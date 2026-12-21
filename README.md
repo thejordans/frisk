@@ -21,7 +21,7 @@ app/                  the Flutter app (lib/, test/, integration_test/, one folde
 app/rust_builder/     the Flutter plugin that builds crates/bridge for each platform (cargokit)
 app/lib/src/rust/     Dart bindings generated from crates/bridge/src/api (don't edit)
 docs/                 PLAN.md, ARCHITECTURE.md
-.github/workflows/    ci.yml (every push), apple.yml (by hand or on a version tag)
+.github/workflows/    ci.yml and apple.yml (both on every push)
 ```
 
 The plan's other crates (exchange, geo, net, cli, wasm) and `native/` arrive with the phases
@@ -58,14 +58,19 @@ Before committing: `cargo fmt --all`, `cargo clippy --workspace --all-targets --
   missing. CI uploads a debug APK on every run (Actions → the run → Artifacts).
 - **Apple** (on a Mac): Xcode and CocoaPods; `flutter run -d macos`, or `flutter run` with an
   iPhone connected (sign with your Apple ID in Xcode: open `app/ios/Runner.xcworkspace`, Runner →
-  Signing & Capabilities → Team). Bundle id `app.thejordans.frisk`. The Apple workflow builds iOS
-  and macOS unsigned when started by hand or by a `v*` tag.
+  Signing & Capabilities → Team). Bundle id `com.brallex.frisk`. Without a Mac: the Apple workflow
+  (every push) runs the integration test on an iOS Simulator and on macOS and keeps a screenshot
+  of each plus an unsigned `Frisk-unsigned.ipa` for two weeks (Actions → the run → Artifacts). The
+  .ipa can be signed and installed on an iPhone with a free Apple ID by a tool such as Impactor or
+  Sideloader on Linux; such installs expire after 7 days. Use a separate Apple ID for that, not the
+  one with your iCloud.
 - **Windows**: Visual Studio with "Desktop development with C++"; `flutter run -d windows`.
 
 ## Where everything is
 
 | What | Where |
 |---|---|
-| Code | `thejordans/frisk` (private), laptop checkout `~/thejordans/apps/frisk` |
+| Code | `thejordans/frisk` (**public**, MIT licence), laptop checkout `~/thejordans/apps/frisk` |
+| Identity | bundle id / application id `com.brallex.frisk` on every platform; published as Brallex |
 | Old app (live until Frisk replaces it) | `thejordans/food`, backups in `thejordans/food-data` |
 | Secrets | none yet (Apple and Android signing come with the first releases) |

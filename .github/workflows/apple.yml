@@ -1,16 +1,20 @@
-# iOS and macOS builds without signing, to catch breakage. Started by hand
-# (Actions → Apple → Run workflow) or by a version tag: macOS runners count ten
-# times against a private repo's free minutes. Signed builds for TestFlight are
-# made on a Mac for now (README, "Apple").
+# iOS and macOS without an Apple account: the integration test against the real
+# Rust library on an iOS Simulator and on macOS, a screenshot of each, and an
+# unsigned iOS app (.ipa) to sign and install with a free Apple ID (README,
+# "Apple"). Free because the repo is public (macOS runners are metered on private
+# repos).
 name: Apple
 
 on:
-  workflow_dispatch:
   push:
-    tags: ['v*']
+  workflow_dispatch:
+
+concurrency:
+  group: apple-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  ios:
     runs-on: macos-latest
     defaults:
       run:
@@ -18,10 +22,60 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
       - uses: subosito/flutter-action@v2
         with:
           flutter-version-file: app/pubspec.yaml
           cache: true
-      - run: flutter build macos --debug
-      - run: flutter build ios --debug --no-codesign
+      - name: Boot an iPhone simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          echo "Simulator: $udid"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid"
+          echo "SIM=$udid" >> "$GITHUB_ENV"
+      - run: flutter test integration_test -d "$SIM"
+      - name: Screenshot
+        run: |
+          flutter build ios --simulator --debug
+          xcrun simctl install "$SIM" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$SIM" com.brallex.frisk
+          sleep 15
+          xcrun simctl io "$SIM" screenshot ../ios-simulator.png
+      - name: Unsigned .ipa
+        run: |
+          flutter build ios --release --no-codesign
+          mkdir -p Payload && cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr ../Frisk-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: |
+            ios-simulator.png
+            Frisk-unsigned.ipa
+          retention-days: 14
+
+  macos:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: app/pubspec.yaml
+          cache: true
+      - run: flutter test integration_test -d macos
+      - name: Screenshot
+        run: |
+          flutter build macos --release
+          open build/macos/Build/Products/Release/Frisk.app
+          sleep 15
+          screencapture -x ../macos.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: macos.png
+          retention-days: 14

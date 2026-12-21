@@ -253,8 +253,11 @@ Each phase ends with something the family can use or that I can test on real dev
 ## Distribution and CI
 
 - **Apple**: Apple Developer Program ($99 a year) for TestFlight and the App Store; one bundle id
-  family `app.thejordans.frisk`. Builds and signing on my Mac to start with; GitHub's macOS runners
-  count ten times against a private repo's free minutes, so CI on macOS only for tagged releases.
+  family `com.brallex.frisk`, enrolled as an individual (the App Store shows the legal name as
+  seller; "Brallex" as seller would need a company). No Mac of our own: the repo is public (MIT,
+  2026-12-21), so GitHub's macOS runners are free; CI builds, tests on the iOS Simulator, and with
+  the paid membership signs and uploads to TestFlight with an App Store Connect API key. Before
+  that, test installs on an iPhone use a free Apple ID (7-day builds).
 - **Android**: a signing key kept in the repo's secrets; APKs first, Play later if friends want it.
 - **Linux**: Flatpak (Flathub later) and AppImage. **Windows**: MSIX or a plain installer.
 - **Secrets** are all new (Apple certificates and App Store Connect key, Android keystore); nothing
@@ -264,8 +267,6 @@ Each phase ends with something the family can use or that I can test on real dev
 ## Open questions
 
 - A domain of its own, or `frisk.thejordans.app`.
-- Open source or private? Local-first apps with an open format are a good fit for open source;
-  decide before the first public release.
 - Where the catalog lives under the new name (keep food.thejordans.app, or `frisk.thejordans.app`).
 - Map tiles: which offline source, and how big a download per area.
 - iOS distribution beyond the family: TestFlight only, or the App Store.
@@ -274,5 +275,5 @@ Each phase ends with something the family can use or that I can test on real dev
 
 **Frisk** (decided 2026-12-21): Swedish for healthy and fresh, short, and it reads well in English.
 Other candidates were Jordy, Jori, Jory, Jordi, Jord, Ork and Spänst. Bundle id
-`app.thejordans.frisk` (can't change after the first release; the display name can). Still to check
+`com.brallex.frisk` (can't change after the first release; the display name can). Still to check
 before a public release: apps with the same name on the App Store and Play.

@@ -6,8 +6,9 @@ What has been built and how, a section per feature, dated. The plan and its deci
 ## Groundwork (phase 0, 2026-12-21)
 
 - **Workspace**: a Cargo workspace at the root (`crates/*`, Rust pinned in `rust-toolchain.toml`)
-  and the Flutter app in `app/` (created with `--org app.thejordans`, so the bundle id / application
-  id is `app.thejordans.frisk` on every platform). Flutter is pinned by `environment.flutter` in
+  and the Flutter app in `app/`. The bundle id / application id is `com.brallex.frisk` on every
+  platform (created as `app.thejordans.frisk`, changed the same day before anything was registered;
+  Android's `MainActivity` lives in the matching Kotlin package). Flutter is pinned by `environment.flutter` in
   `app/pubspec.yaml`, which CI reads. Material comes from the `material_ui` package.
 - **frisk_core** (`crates/core`, edition 2024): the library with all the rules. For now `about()`
   opens an in-memory SQLite (rusqlite with `bundled`, so every platform gets the same SQLite,
@@ -32,7 +33,8 @@ What has been built and how, a section per feature, dated. The plan and its deci
 - **CI** (`.github/workflows/ci.yml`, every push to any branch): rustfmt, clippy with
   warnings as errors, Rust tests; dart format, flutter analyze, widget tests; the Linux integration
   test and release build; an Android debug APK for arm64 (every phone from the last decade), uploaded as an artifact for a week. **Apple**
-  (`apple.yml`): unsigned iOS and macOS builds, by hand or on a `v*` tag only.
+  (`apple.yml`, every push, free since the repo is public): the integration test on an iOS
+  Simulator and on macOS, a screenshot of each, and an unsigned .ipa, kept as artifacts.
 
 Verified 2026-12-21: Linux (integration test and release build in this repo's first session;
 the app showed "Kärnan 0.1.0 · SQLite 3.50.2"). Still to see with our own eyes: iPhone, Mac,

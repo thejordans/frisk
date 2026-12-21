@@ -8,7 +8,7 @@
 PRODUCT_NAME = Frisk
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = app.thejordans.frisk
+PRODUCT_BUNDLE_IDENTIFIER = com.brallex.frisk
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 app.thejordans. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 Brallex. MIT License.
