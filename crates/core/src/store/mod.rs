@@ -166,14 +166,13 @@ impl Store {
             self.check(tbl, col)?;
         }
         let tx = self.db.transaction()?;
-        let mut seq: i64 = tx.query_row(
+        let last: i64 = tx.query_row(
             "SELECT coalesce(max(seq), 0) FROM crdt_op WHERE device = ?1",
             [&self.device],
             |r| r.get(0),
         )?;
-        for (col, val) in fields {
+        for (seq, (col, val)) in (last + 1..).zip(fields) {
             self.clock = self.clock.tick((self.now)());
-            seq += 1;
             let op = Op {
                 device: self.device.clone(),
                 seq,
