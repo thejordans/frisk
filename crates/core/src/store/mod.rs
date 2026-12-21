@@ -1,0 +1,331 @@
+//! The local database: SQLite with Frisk's tables (`schema`), and every change
+//! recorded as an operation that can be sent to other devices and merged there
+//! (docs/ARCHITECTURE.md, "Store and sync").
+//!
+//! A change is one field of one row: (table, row id, column, JSON value), stamped
+//! with a hybrid logical clock and the device that made it. Merging keeps, per
+//! field, the change with the latest (clock, device): the last write wins. The
+//! same set of changes gives the same database on every device, in whatever order
+//! and however many times they arrive. Rows are never removed: `deleted = 1`.
+
+pub mod hlc;
+pub mod schema;
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::path::Path;
+
+use rusqlite::types::Value as SqlValue;
+use rusqlite::{Connection, OptionalExtension, params};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use self::hlc::{Hlc, wall_ms};
+use crate::Id;
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("database: {0}")]
+    Db(#[from] rusqlite::Error),
+    #[error("no such table or column: {0}")]
+    Unknown(String),
+    #[error("bad data: {0}")]
+    Bad(String),
+}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+/// One change: a field of a row, as made by a device at a time.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Op {
+    pub device: Id,
+    /// The device's own counter, 1, 2, 3 …: what a peer has seen of it.
+    pub seq: i64,
+    pub hlc: String,
+    pub tbl: String,
+    pub row: Id,
+    pub col: String,
+    pub val: Value,
+}
+
+/// How much of each device's changes a store has: device -> highest seq.
+pub type Version = BTreeMap<Id, i64>;
+
+/// A new id: a UUIDv7, which sorts by creation time.
+pub fn new_id() -> Id {
+    uuid::Uuid::now_v7().to_string()
+}
+
+fn to_sql(v: &Value) -> SqlValue {
+    match v {
+        Value::Null => SqlValue::Null,
+        Value::Bool(b) => SqlValue::Integer(i64::from(*b)),
+        Value::Number(n) => n.as_i64().map_or_else(
+            || SqlValue::Real(n.as_f64().unwrap_or(0.0)),
+            SqlValue::Integer,
+        ),
+        Value::String(s) => SqlValue::Text(s.clone()),
+        other => SqlValue::Text(other.to_string()),
+    }
+}
+
+/// Tables that hold sync bookkeeping, not data.
+const BOOKKEEPING: [&str; 4] = ["meta", "crdt_op", "crdt_clock", "device"];
+
+pub struct Store {
+    db: Connection,
+    device: Id,
+    clock: Hlc,
+    /// The columns of every data table, so changes from elsewhere can only touch them.
+    columns: HashMap<String, HashSet<String>>,
+    /// The wall clock (milliseconds); tests set their own.
+    now: Box<dyn Fn() -> u64 + Send>,
+}
+
+impl Store {
+    pub fn open(path: impl AsRef<Path>) -> Result<Store> {
+        Store::init(Connection::open(path)?)
+    }
+
+    pub fn open_in_memory() -> Result<Store> {
+        Store::init(Connection::open_in_memory()?)
+    }
+
+    fn init(db: Connection) -> Result<Store> {
+        db.pragma_update(None, "journal_mode", "WAL")?;
+        migrate(&db)?;
+        let device = match db
+            .query_row("SELECT value FROM meta WHERE key = 'device'", [], |r| {
+                r.get::<_, String>(0)
+            })
+            .optional()?
+        {
+            Some(d) => d,
+            None => {
+                let d = new_id();
+                db.execute("INSERT INTO meta (key, value) VALUES ('device', ?1)", [&d])?;
+                db.execute("INSERT INTO device (id, is_self) VALUES (?1, 1)", [&d])?;
+                d
+            }
+        };
+        let clock = db
+            .query_row("SELECT value FROM meta WHERE key = 'clock'", [], |r| {
+                r.get::<_, String>(0)
+            })
+            .optional()?
+            .and_then(|s| Hlc::parse(&s))
+            .unwrap_or_default();
+        let mut columns: HashMap<String, HashSet<String>> = HashMap::new();
+        let tables: Vec<String> = db
+            .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")?
+            .query_map([], |r| r.get(0))?
+            .collect::<std::result::Result<_, _>>()?;
+        for t in tables
+            .into_iter()
+            .filter(|t| !BOOKKEEPING.contains(&t.as_str()))
+        {
+            let cols = db
+                .prepare(&format!("PRAGMA table_info(\"{t}\")"))?
+                .query_map([], |r| r.get::<_, String>(1))?
+                .collect::<std::result::Result<_, _>>()?;
+            columns.insert(t, cols);
+        }
+        Ok(Store {
+            db,
+            device,
+            clock,
+            columns,
+            now: Box::new(wall_ms),
+        })
+    }
+
+    /// This install's device id.
+    pub fn device(&self) -> &str {
+        &self.device
+    }
+
+    /// For reading: queries go straight to SQLite. Writes go through `write`.
+    pub fn conn(&self) -> &Connection {
+        &self.db
+    }
+
+    /// Replaces the wall clock (tests).
+    pub fn set_time_source(&mut self, now: impl Fn() -> u64 + Send + 'static) {
+        self.now = Box::new(now);
+    }
+
+    fn check(&self, tbl: &str, col: &str) -> Result<()> {
+        match self.columns.get(tbl) {
+            Some(cols) if cols.contains(col) && col != "id" => Ok(()),
+            _ => Err(Error::Unknown(format!("{tbl}.{col}"))),
+        }
+    }
+
+    /// Sets fields of a row (made if it doesn't exist), as changes that sync.
+    pub fn write(&mut self, tbl: &str, row: &str, fields: &[(&str, Value)]) -> Result<()> {
+        for (col, _) in fields {
+            self.check(tbl, col)?;
+        }
+        let tx = self.db.transaction()?;
+        let mut seq: i64 = tx.query_row(
+            "SELECT coalesce(max(seq), 0) FROM crdt_op WHERE device = ?1",
+            [&self.device],
+            |r| r.get(0),
+        )?;
+        for (col, val) in fields {
+            self.clock = self.clock.tick((self.now)());
+            seq += 1;
+            let op = Op {
+                device: self.device.clone(),
+                seq,
+                hlc: self.clock.to_string(),
+                tbl: tbl.into(),
+                row: row.into(),
+                col: (*col).into(),
+                val: val.clone(),
+            };
+            apply_one(&tx, &op)?;
+        }
+        tx.execute(
+            "INSERT OR REPLACE INTO meta (key, value) VALUES ('clock', ?1)",
+            [self.clock.to_string()],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// A new row with these fields; returns its id.
+    pub fn insert(&mut self, tbl: &str, fields: &[(&str, Value)]) -> Result<Id> {
+        let id = new_id();
+        let mut all: Vec<(&str, Value)> = vec![("deleted", Value::from(0))];
+        all.extend(fields.iter().cloned());
+        self.write(tbl, &id, &all)?;
+        Ok(id)
+    }
+
+    /// Marks a row deleted (it stays, so the deletion syncs and can't be undone by older changes).
+    pub fn delete(&mut self, tbl: &str, row: &str) -> Result<()> {
+        self.write(tbl, row, &[("deleted", Value::from(1))])
+    }
+
+    /// Merges changes from elsewhere; returns how many were new. Changes to
+    /// unknown tables or columns are refused (all of them, before any is applied).
+    pub fn apply(&mut self, ops: &[Op]) -> Result<usize> {
+        for op in ops {
+            self.check(&op.tbl, &op.col)?;
+            Hlc::parse(&op.hlc).ok_or_else(|| Error::Bad(format!("clock {}", op.hlc)))?;
+        }
+        let tx = self.db.transaction()?;
+        let mut new = 0;
+        for op in ops {
+            let seen: bool = tx.query_row(
+                "SELECT count(*) FROM crdt_op WHERE device = ?1 AND seq = ?2",
+                params![op.device, op.seq],
+                |r| r.get::<_, i64>(0),
+            )? > 0;
+            if seen {
+                continue;
+            }
+            self.clock = self.clock.recv(Hlc::parse(&op.hlc).unwrap(), (self.now)());
+            tx.execute(
+                "INSERT OR IGNORE INTO device (id) VALUES (?1)",
+                [&op.device],
+            )?;
+            apply_one(&tx, op)?;
+            new += 1;
+        }
+        tx.execute(
+            "INSERT OR REPLACE INTO meta (key, value) VALUES ('clock', ?1)",
+            [self.clock.to_string()],
+        )?;
+        tx.commit()?;
+        Ok(new)
+    }
+
+    /// The highest change seen from each device.
+    pub fn version(&self) -> Result<Version> {
+        let mut st = self
+            .db
+            .prepare("SELECT device, max(seq) FROM crdt_op GROUP BY device")?;
+        let v = st
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<std::result::Result<_, _>>()?;
+        Ok(v)
+    }
+
+    /// Every change a peer with `have` hasn't seen, oldest first per device.
+    pub fn ops_since(&self, have: &Version) -> Result<Vec<Op>> {
+        let mut st = self.db.prepare(
+            "SELECT device, seq, hlc, tbl, row, col, val FROM crdt_op ORDER BY device, seq",
+        )?;
+        let rows = st.query_map([], |r| {
+            Ok(Op {
+                device: r.get(0)?,
+                seq: r.get(1)?,
+                hlc: r.get(2)?,
+                tbl: r.get(3)?,
+                row: r.get(4)?,
+                col: r.get(5)?,
+                val: serde_json::from_str(&r.get::<_, String>(6)?).unwrap_or(Value::Null),
+            })
+        })?;
+        let mut out = vec![];
+        for op in rows {
+            let op = op?;
+            if op.seq > have.get(&op.device).copied().unwrap_or(0) {
+                out.push(op);
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// Records a change and, if it is the latest for its field, sets the field.
+fn apply_one(tx: &Connection, op: &Op) -> Result<()> {
+    tx.execute(
+        "INSERT INTO crdt_op (device, seq, hlc, tbl, row, col, val) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![op.device, op.seq, op.hlc, op.tbl, op.row, op.col, op.val.to_string()],
+    )?;
+    let current: Option<(String, String)> = tx
+        .query_row(
+            "SELECT hlc, device FROM crdt_clock WHERE tbl = ?1 AND row = ?2 AND col = ?3",
+            params![op.tbl, op.row, op.col],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?;
+    if current
+        .is_some_and(|(h, d)| (h.as_str(), d.as_str()) >= (op.hlc.as_str(), op.device.as_str()))
+    {
+        return Ok(()); // an equal or later change already set this field
+    }
+    tx.execute(
+        "INSERT OR REPLACE INTO crdt_clock (tbl, row, col, hlc, device) VALUES (?1, ?2, ?3, ?4, ?5)",
+        params![op.tbl, op.row, op.col, op.hlc, op.device],
+    )?;
+    // tbl and col were checked against the schema
+    tx.execute(
+        &format!("INSERT OR IGNORE INTO \"{}\" (id) VALUES (?1)", op.tbl),
+        [&op.row],
+    )?;
+    tx.execute(
+        &format!(
+            "UPDATE \"{}\" SET \"{}\" = ?1 WHERE id = ?2",
+            op.tbl, op.col
+        ),
+        params![to_sql(&op.val), op.row],
+    )?;
+    Ok(())
+}
+
+fn migrate(db: &Connection) -> Result<()> {
+    let at: usize = db.pragma_query_value(None, "user_version", |r| r.get(0))?;
+    for (i, m) in schema::MIGRATIONS.iter().enumerate().skip(at) {
+        db.execute_batch(&format!(
+            "BEGIN; {m}; PRAGMA user_version = {}; COMMIT;",
+            i + 1
+        ))?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;
