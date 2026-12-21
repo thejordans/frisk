@@ -29,7 +29,7 @@ What has been built and how, a section per feature, dated. The plan and its deci
 - **Tests**: `cargo test` for the core; `flutter test` renders the app with a made-up `About`
   (no Rust needed); `integration_test/core_test.dart` runs the real Rust library on a device or
   desktop (in CI on Linux under xvfb).
-- **CI** (`.github/workflows/ci.yml`, every push to main and every PR): rustfmt, clippy with
+- **CI** (`.github/workflows/ci.yml`, every push to any branch): rustfmt, clippy with
   warnings as errors, Rust tests; dart format, flutter analyze, widget tests; the Linux integration
   test and release build; an Android debug APK, uploaded as an artifact for a week. **Apple**
   (`apple.yml`): unsigned iOS and macOS builds, by hand or on a `v*` tag only.

@@ -1,12 +1,10 @@
-# On every push and pull request: the Rust core, the Flutter app, and builds for
+# On every push to any branch (pull requests from this repo are covered by that): the Rust core, the Flutter app, and builds for
 # Linux (with the integration test against the real Rust library) and Android.
 # Apple builds are in apple.yml (macOS runners cost ten times the minutes).
 name: CI
 
 on:
   push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 concurrency:
