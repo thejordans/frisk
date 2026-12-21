@@ -5,6 +5,8 @@
 pub mod advice;
 pub mod alternatives;
 pub mod balance;
+pub mod browse;
+pub mod categories;
 pub mod editor;
 pub mod format;
 pub mod goals;
