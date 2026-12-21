@@ -5,10 +5,12 @@
 pub mod alternatives;
 pub mod editor;
 pub mod format;
+pub mod goals;
 pub mod groceries;
 pub mod parse;
 pub mod refs;
 pub mod shopping;
 pub mod slug;
 pub mod sv;
+pub mod week;
 pub mod yields;

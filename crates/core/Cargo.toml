@@ -9,6 +9,7 @@ rust-version.workspace = true
 
 [dependencies]
 fancy-regex = "0.14"
+jiff = { version = "0.2", features = ["tzdb-bundle-always"] }
 regex = "1"
 unicode-normalization = "0.1"
 rusqlite.workspace = true
