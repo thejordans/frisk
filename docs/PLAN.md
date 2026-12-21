@@ -51,6 +51,7 @@ Non-goals (for now)
 | Website | food.thejordans.app becomes a **static, public catalog** of recipes and ingredient packs, generated from the export format, with links that open the app | No login or database to run; anyone can download into their app |
 | Language | **Swedish first**, but strings in ARB files from day one so English can be added | Friends on Android/Windows may not all read Swedish; adding i18n later is painful |
 | Look | Food's look carries over: white + deep green `#1d5b42`, copper `#c27a3d`, full dark theme, Figtree | Continuity for the family |
+| Licence and repo | **MIT**, repo **public** (2026-12-21); published as **Brallex**, bundle id `com.brallex.frisk` | Open format, open code; public repos get free macOS runners, so no Mac is needed |
 | Food (SvelteKit) | **Left alone** while the new app is built; retired only when the new one is good enough (see "Leaving Food") | No disruption for the family |
 
 ## Architecture
@@ -209,7 +210,9 @@ Each phase ends with something the family can use or that I can test on real dev
 (docs/ARCHITECTURE.md, "Groundwork")*
 - New repo, Cargo workspace, Flutter app skeleton, flutter_rust_bridge wired up, CI building the
   core and running its tests on Linux, plus one Flutter build per platform family.
-- Done when: "hello from Rust" shows on an iPhone, a Mac, Android and Linux.
+- Done when: "hello from Rust" shows on an iPhone, a Mac, Android and Linux. (Without a Mac:
+  the integration test on macOS and an iOS Simulator in CI, plus the .ipa sideloaded on an
+  iPhone with a free Apple ID.)
 
 **1. The core**
 - Port Food's pure logic to Rust with its Vitest tests as the spec: parsing, editor format,

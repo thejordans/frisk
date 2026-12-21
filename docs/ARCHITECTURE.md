@@ -36,6 +36,12 @@ What has been built and how, a section per feature, dated. The plan and its deci
   (`apple.yml`, every push, free since the repo is public): the integration test on an iOS
   Simulator and on macOS, a screenshot of each, and an unsigned .ipa, kept as artifacts.
 
-Verified 2026-12-21: Linux (integration test and release build in this repo's first session;
-the app showed "Kärnan 0.1.0 · SQLite 3.50.2"). Still to see with our own eyes: iPhone, Mac,
-Android (CI builds the APK), Windows.
+Verified 2026-12-21: the integration test against the real Rust library passes on Linux, on
+macOS and on an iOS Simulator (CI); Android builds (CI). The app showed "Kärnan 0.1.0 · SQLite
+3.50.2" on Linux. Still to see with our own eyes: a real iPhone (a free-Apple-ID sideload of the
+.ipa), an Android phone (the APK), Windows (nothing builds it yet).
+
+The first iOS run hung: `flutter test` waited for the app on a freshly booted simulator until the
+run was cancelled. Launching the app once with `simctl` first (which the screenshot step does)
+and giving the test 15 minutes fixed it; if it hangs again, `ios-simulator.log` in the artifacts
+has the app's own log.
