@@ -25,5 +25,6 @@ pub mod slug;
 pub mod suggest;
 pub mod sv;
 pub mod tools;
+pub mod trends;
 pub mod week;
 pub mod yields;

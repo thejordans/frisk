@@ -27,36 +27,108 @@ pub struct Category {
     pub section: &'static str,
 }
 
-const fn c(key: &'static str, name: &'static str, group: Option<Group>, color: Option<ColorNeed>, section: &'static str) -> Category {
-    Category { key, name, group, color, section }
+const fn c(
+    key: &'static str,
+    name: &'static str,
+    group: Option<Group>,
+    color: Option<ColorNeed>,
+    section: &'static str,
+) -> Category {
+    Category {
+        key,
+        name,
+        group,
+        color,
+        section,
+    }
 }
 
 use ColorNeed::*;
 use Group as G;
 
 pub const CATEGORIES: &[Category] = &[
-    c("veg", "Grönsaker", Some(G::Veg), Some(Required), "Frukt & grönt"),
-    c("root", "Rotfrukter", Some(G::Veg), Some(Required), "Frukt & grönt"),
+    c(
+        "veg",
+        "Grönsaker",
+        Some(G::Veg),
+        Some(Required),
+        "Frukt & grönt",
+    ),
+    c(
+        "root",
+        "Rotfrukter",
+        Some(G::Veg),
+        Some(Required),
+        "Frukt & grönt",
+    ),
     c("potato", "Potatis", Some(G::Potato), None, "Frukt & grönt"),
-    c("fruit", "Frukt och bär", Some(G::Fruit), Some(Required), "Frukt & grönt"),
-    c("legumes", "Baljväxter", Some(G::Legumes), Some(Optional), "Skafferi"),
+    c(
+        "fruit",
+        "Frukt och bär",
+        Some(G::Fruit),
+        Some(Required),
+        "Frukt & grönt",
+    ),
+    c(
+        "legumes",
+        "Baljväxter",
+        Some(G::Legumes),
+        Some(Optional),
+        "Skafferi",
+    ),
     c("nuts", "Nötter och frön", Some(G::Nuts), None, "Skafferi"),
-    c("grains", "Pasta, ris och gryn", Some(G::Grain), None, "Skafferi"),
+    c(
+        "grains",
+        "Pasta, ris och gryn",
+        Some(G::Grain),
+        None,
+        "Skafferi",
+    ),
     c("bread", "Bröd", Some(G::Grain), None, "Bröd"),
     c("baking", "Mjöl och bakning", None, None, "Skafferi"),
     c("meat", "Kött", Some(G::RedMeat), None, "Kött & fisk"),
     c("poultry", "Fågel", Some(G::Poultry), None, "Kött & fisk"),
-    c("processed", "Chark och korv", Some(G::ProcessedMeat), None, "Kött & fisk"),
-    c("fish", "Fisk och skaldjur", Some(G::Fish), None, "Kött & fisk"),
-    c("dairy", "Mjölk, grädde och fil", Some(G::Dairy), None, "Mejeri & ägg"),
+    c(
+        "processed",
+        "Chark och korv",
+        Some(G::ProcessedMeat),
+        None,
+        "Kött & fisk",
+    ),
+    c(
+        "fish",
+        "Fisk och skaldjur",
+        Some(G::Fish),
+        None,
+        "Kött & fisk",
+    ),
+    c(
+        "dairy",
+        "Mjölk, grädde och fil",
+        Some(G::Dairy),
+        None,
+        "Mejeri & ägg",
+    ),
     c("cheese", "Ost", Some(G::Dairy), None, "Ost"),
     c("egg", "Ägg", Some(G::Egg), None, "Mejeri & ägg"),
     c("plant_based", "Växtbaserat", None, None, "Skafferi"),
     c("fat", "Fett och olja", Some(G::Fat), None, "Skafferi"),
     c("sauce", "Såser och smaksättare", None, None, "Skafferi"),
-    c("spice", "Kryddor och örter", Some(G::Herb), Some(Optional), "Kryddor"),
+    c(
+        "spice",
+        "Kryddor och örter",
+        Some(G::Herb),
+        Some(Optional),
+        "Kryddor",
+    ),
     c("stock", "Buljong och fond", None, None, "Skafferi"),
-    c("sweet", "Socker, sylt och sött", Some(G::Sweets), None, "Skafferi"),
+    c(
+        "sweet",
+        "Socker, sylt och sött",
+        Some(G::Sweets),
+        None,
+        "Skafferi",
+    ),
     c("snack", "Snacks", Some(G::Snack), None, "Skafferi"),
     c("drink", "Drycker", Some(G::Drink), None, "Övrigt"),
     c("other", "Övrigt", None, None, "Övrigt"),
@@ -64,7 +136,10 @@ pub const CATEGORIES: &[Category] = &[
 
 /// The category for a key, "other" when unknown.
 pub fn category_of(key: Option<&str>) -> &'static Category {
-    CATEGORIES.iter().find(|c| Some(c.key) == key).unwrap_or(CATEGORIES.last().unwrap())
+    CATEGORIES
+        .iter()
+        .find(|c| Some(c.key) == key)
+        .unwrap_or(CATEGORIES.last().unwrap())
 }
 
 pub fn is_category(v: &str) -> bool {
@@ -109,6 +184,13 @@ mod tests {
 
     #[test]
     fn needs_a_colour_for_vegetables_roots_and_fruit_only() {
-        assert_eq!(CATEGORIES.iter().filter(|c| c.color == Some(Required)).map(|c| c.key).collect::<Vec<_>>(), vec!["veg", "root", "fruit"]);
+        assert_eq!(
+            CATEGORIES
+                .iter()
+                .filter(|c| c.color == Some(Required))
+                .map(|c| c.key)
+                .collect::<Vec<_>>(),
+            vec!["veg", "root", "fruit"]
+        );
     }
 }

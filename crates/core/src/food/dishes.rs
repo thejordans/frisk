@@ -10,7 +10,9 @@ use serde_json::Value;
 
 use super::balance::{Facts, recipe_facts};
 use super::nutrients::{Nutrition, grams_of, resolve};
-use super::recipe_nutrition::{LineResult, LineStatus, NData, NLine, NRecipe, Picks, recipe_nutrition};
+use super::recipe_nutrition::{
+    LineResult, LineStatus, NData, NLine, NRecipe, Picks, recipe_nutrition,
+};
 use crate::Id;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -47,7 +49,9 @@ pub struct Place {
 }
 
 /// What a dish may say per portion (more than a label, less than a full analysis).
-pub const DISH_KEYS: [&str; 8] = ["kcal", "protein", "fat", "satfat", "carbs", "sugars", "fiber", "salt"];
+pub const DISH_KEYS: [&str; 8] = [
+    "kcal", "protein", "fat", "satfat", "carbs", "sugars", "fiber", "salt",
+];
 
 fn tidy(v: f64) -> f64 {
     if v == 0.0 || !v.is_finite() {
@@ -65,7 +69,11 @@ pub fn read_portion(v: &Value) -> Option<Nutrition> {
     let mut out = Nutrition::new();
     for k in DISH_KEYS {
         let max = if k == "kcal" { 10_000.0 } else { 2_000.0 };
-        if let Some(x) = o.get(k).and_then(Value::as_f64).filter(|x| x.is_finite() && *x >= 0.0 && *x < max) {
+        if let Some(x) = o
+            .get(k)
+            .and_then(Value::as_f64)
+            .filter(|x| x.is_finite() && *x >= 0.0 && *x < max)
+        {
             out.insert(k.into(), tidy(x));
         }
     }
@@ -88,7 +96,11 @@ pub struct OutResults {
 /// Searching eating out: every word in the dish's name or its place's name ("thai
 /// pad", "max vego"). Dishes first (shortest names first), then places.
 pub fn search_out(places: &[Place], q: &str, limit: usize) -> OutResults {
-    let w: Vec<String> = q.to_lowercase().split_whitespace().map(str::to_string).collect();
+    let w: Vec<String> = q
+        .to_lowercase()
+        .split_whitespace()
+        .map(str::to_string)
+        .collect();
     if w.is_empty() {
         return OutResults::default();
     }
@@ -100,11 +112,20 @@ pub fn search_out(places: &[Place], q: &str, limit: usize) -> OutResults {
         .iter()
         .flat_map(|p| p.dishes.iter().map(move |d| (p, d)))
         .filter(|(p, d)| hit(&format!("{} {}", d.name, p.name)))
-        .map(|(p, d)| DishHit { dish: d.clone(), place_id: p.id.clone(), place_name: p.name.clone() })
+        .map(|(p, d)| DishHit {
+            dish: d.clone(),
+            place_id: p.id.clone(),
+            place_name: p.name.clone(),
+        })
         .collect();
     dishes.sort_by_key(|d| d.dish.name.chars().count());
     dishes.truncate(limit);
-    let places = places.iter().filter(|p| hit(&p.name)).take(limit).cloned().collect();
+    let places = places
+        .iter()
+        .filter(|p| hit(&p.name))
+        .take(limit)
+        .cloned()
+        .collect();
     OutResults { dishes, places }
 }
 
@@ -129,7 +150,12 @@ pub const MAX_PARTS: usize = 40;
 /// The restaurant adjustment: what a restaurant kitchen adds on top of a dish
 /// cooked like ours, about 1 msk oil (≈ 120 kcal, 13 g fat) and 1 g salt a portion.
 pub fn restaurant_extra() -> Nutrition {
-    super::nutrients::nutrition([("kcal", 120.0), ("fat", 13.0), ("satfat", 1.0), ("salt", 1.0)])
+    super::nutrients::nutrition([
+        ("kcal", 120.0),
+        ("fat", 13.0),
+        ("satfat", 1.0),
+        ("salt", 1.0),
+    ])
 }
 
 pub fn parts_recipe(parts: &[Part]) -> NRecipe {
@@ -182,7 +208,9 @@ pub fn count_parts(data: &NData, parts: &[Part]) -> PartsResult {
             // water, spices: no values, but they weigh
             (None, LineStatus::Zero, Some(gid)) => {
                 let p = &parts[l.position as usize];
-                p.quantity.and_then(|q| grams_of(q, p.unit.as_deref(), &resolve(gid, |i| d.entry(i)).units))
+                p.quantity.and_then(|q| {
+                    grams_of(q, p.unit.as_deref(), &resolve(gid, |i| d.entry(i)).units)
+                })
             }
             _ => None,
         };
@@ -191,7 +219,13 @@ pub fn count_parts(data: &NData, parts: &[Part]) -> PartsResult {
             break;
         }
     }
-    PartsResult { total: r.total, lines: r.lines, counted: r.counted, of: r.of, grams: if parts.is_empty() { None } else { grams } }
+    PartsResult {
+        total: r.total,
+        lines: r.lines,
+        counted: r.counted,
+        of: r.of,
+        grams: if parts.is_empty() { None } else { grams },
+    }
 }
 
 /// A built dish's values per portion: its parts, plus the restaurant adjustment
@@ -212,11 +246,19 @@ pub fn dish_portion(total: &Nutrition, extra: bool) -> Nutrition {
 /// A composed ingredient's values per 100 g: the parts' total over what they weigh
 /// (`weight`, the finished weight when given, else their own).
 pub fn per100(total: &Nutrition, grams: Option<f64>, weight: Option<f64>) -> Option<Nutrition> {
-    let w = weight.filter(|w| *w > 0.0).or(grams).filter(|w| *w != 0.0)?;
+    let w = weight
+        .filter(|w| *w > 0.0)
+        .or(grams)
+        .filter(|w| *w != 0.0)?;
     if !total.contains_key("kcal") {
         return None;
     }
-    Some(total.iter().map(|(k, v)| (k.clone(), tidy(v * 100.0 / w))).collect())
+    Some(
+        total
+            .iter()
+            .map(|(k, v)| (k.clone(), tidy(v * 100.0 / w)))
+            .collect(),
+    )
 }
 
 /// What a portion of these parts brings to Balans, as a recipe would.
@@ -245,19 +287,54 @@ mod tests {
     use serde_json::json;
 
     fn dish(id: &str, place: &str, name: &str, kcal: f64) -> Dish {
-        Dish { id: id.into(), place_id: place.into(), name: name.into(), nutrition: nutrition([("kcal", kcal)]), source: DishSource::Guess, note: None, restaurant_extra: false, parts: vec![] }
+        Dish {
+            id: id.into(),
+            place_id: place.into(),
+            name: name.into(),
+            nutrition: nutrition([("kcal", kcal)]),
+            source: DishSource::Guess,
+            note: None,
+            restaurant_extra: false,
+            parts: vec![],
+        }
     }
     fn places() -> Vec<Place> {
         vec![
-            Place { id: "1".into(), name: "Thai Garden".into(), note: None, dishes: vec![dish("1", "1", "Pad thai med kyckling", 750.0), dish("2", "1", "Grön curry", 680.0)] },
-            Place { id: "2".into(), name: "Max".into(), note: None, dishes: vec![dish("3", "2", "Originalburgare", 520.0), dish("5", "2", "Vegoburgare", 480.0)] },
-            Place { id: "3".into(), name: "Pizzeria Venezia".into(), note: None, dishes: vec![] },
+            Place {
+                id: "1".into(),
+                name: "Thai Garden".into(),
+                note: None,
+                dishes: vec![
+                    dish("1", "1", "Pad thai med kyckling", 750.0),
+                    dish("2", "1", "Grön curry", 680.0),
+                ],
+            },
+            Place {
+                id: "2".into(),
+                name: "Max".into(),
+                note: None,
+                dishes: vec![
+                    dish("3", "2", "Originalburgare", 520.0),
+                    dish("5", "2", "Vegoburgare", 480.0),
+                ],
+            },
+            Place {
+                id: "3".into(),
+                name: "Pizzeria Venezia".into(),
+                note: None,
+                dishes: vec![],
+            },
         ]
     }
 
     #[test]
     fn reads_values_per_portion_kcal_needed() {
-        assert_eq!(read_portion(&json!({ "kcal": 750, "protein": 32.5, "fat": -1, "salt": "x", "vitc": 3 })), Some(nutrition([("kcal", 750.0), ("protein", 32.5)])));
+        assert_eq!(
+            read_portion(
+                &json!({ "kcal": 750, "protein": 32.5, "fat": -1, "salt": "x", "vitc": 3 })
+            ),
+            Some(nutrition([("kcal", 750.0), ("protein", 32.5)]))
+        );
         assert_eq!(read_portion(&json!({ "protein": 30 })), None);
         assert_eq!(read_portion(&Value::Null), None);
         assert_eq!(read_portion(&json!({ "kcal": 20000 })), None);
@@ -266,34 +343,131 @@ mod tests {
     #[test]
     fn searches_dishes_and_places_by_every_word() {
         let r = search_out(&places(), "thai", 12);
-        assert_eq!(r.dishes.iter().map(|d| d.dish.name.as_str()).collect::<Vec<_>>(), vec!["Grön curry", "Pad thai med kyckling"]);
-        assert_eq!(r.places.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(), vec!["Thai Garden"]);
-        assert_eq!(search_out(&places(), "max vego", 12).dishes.iter().map(|d| d.dish.id.as_str()).collect::<Vec<_>>(), vec!["5"]);
-        assert_eq!(search_out(&places(), "venezia", 12).places.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), vec!["3"]);
+        assert_eq!(
+            r.dishes
+                .iter()
+                .map(|d| d.dish.name.as_str())
+                .collect::<Vec<_>>(),
+            vec!["Grön curry", "Pad thai med kyckling"]
+        );
+        assert_eq!(
+            r.places.iter().map(|p| p.name.as_str()).collect::<Vec<_>>(),
+            vec!["Thai Garden"]
+        );
+        assert_eq!(
+            search_out(&places(), "max vego", 12)
+                .dishes
+                .iter()
+                .map(|d| d.dish.id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["5"]
+        );
+        assert_eq!(
+            search_out(&places(), "venezia", 12)
+                .places
+                .iter()
+                .map(|p| p.id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["3"]
+        );
         assert_eq!(search_out(&places(), " ", 12), OutResults::default());
     }
 
-    fn g(id: &str, name: &str, n: Option<Nutrition>, src: Option<NutritionSource>, units: Units) -> (Id, NGrocery) {
-        (id.into(), NGrocery { entry: NutritionEntry { id: id.into(), parent_id: None, nutrition: n, nutrition_source: src, units }, name: name.into(), ..Default::default() })
+    fn g(
+        id: &str,
+        name: &str,
+        n: Option<Nutrition>,
+        src: Option<NutritionSource>,
+        units: Units,
+    ) -> (Id, NGrocery) {
+        (
+            id.into(),
+            NGrocery {
+                entry: NutritionEntry {
+                    id: id.into(),
+                    parent_id: None,
+                    nutrition: n,
+                    nutrition_source: src,
+                    units,
+                },
+                name: name.into(),
+                ..Default::default()
+            },
+        )
     }
     fn data() -> NData {
         let lmv = Some(NutritionSource::Lmv);
         NData {
             groceries: HashMap::from([
-                g("1", "Ris", Some(nutrition([("kcal", 130.0), ("carbs", 28.0), ("protein", 2.7)])), lmv, Units::new()),
-                g("2", "Kyckling", Some(nutrition([("kcal", 110.0), ("protein", 23.0), ("fat", 2.0)])), lmv, Units::new()),
-                g("3", "Vatten", None, Some(NutritionSource::Zero), nutrition([("dl", 100.0)])),
-                g("4", "Majonnäs", Some(nutrition([("kcal", 700.0), ("fat", 77.0)])), Some(NutritionSource::Label), Units::new()),
-                g("5", "Ägg", Some(nutrition([("kcal", 140.0)])), lmv, Units::new()),
+                g(
+                    "1",
+                    "Ris",
+                    Some(nutrition([
+                        ("kcal", 130.0),
+                        ("carbs", 28.0),
+                        ("protein", 2.7),
+                    ])),
+                    lmv,
+                    Units::new(),
+                ),
+                g(
+                    "2",
+                    "Kyckling",
+                    Some(nutrition([
+                        ("kcal", 110.0),
+                        ("protein", 23.0),
+                        ("fat", 2.0),
+                    ])),
+                    lmv,
+                    Units::new(),
+                ),
+                g(
+                    "3",
+                    "Vatten",
+                    None,
+                    Some(NutritionSource::Zero),
+                    nutrition([("dl", 100.0)]),
+                ),
+                g(
+                    "4",
+                    "Majonnäs",
+                    Some(nutrition([("kcal", 700.0), ("fat", 77.0)])),
+                    Some(NutritionSource::Label),
+                    Units::new(),
+                ),
+                g(
+                    "5",
+                    "Ägg",
+                    Some(nutrition([("kcal", 140.0)])),
+                    lmv,
+                    Units::new(),
+                ),
             ]),
             recipes: HashMap::from([(
                 "7".into(),
-                NRecipe { id: "7".into(), servings: Some(4.0), lines: vec![NLine { position: 0, quantity_min: Some(400.0), unit: Some("g".into()), grocery_id: Some("2".into()), name: "Kyckling".into(), ..Default::default() }] },
+                NRecipe {
+                    id: "7".into(),
+                    servings: Some(4.0),
+                    lines: vec![NLine {
+                        position: 0,
+                        quantity_min: Some(400.0),
+                        unit: Some("g".into()),
+                        grocery_id: Some("2".into()),
+                        name: "Kyckling".into(),
+                        ..Default::default()
+                    }],
+                },
             )]),
         }
     }
     fn part(grocery: Option<&str>, q: Option<f64>, unit: Option<&str>, sub: Option<&str>) -> Part {
-        Part { grocery_id: grocery.map(Into::into), sub_recipe_id: sub.map(Into::into), quantity: q, unit: unit.map(Into::into), name: "x".into() }
+        Part {
+            grocery_id: grocery.map(Into::into),
+            sub_recipe_id: sub.map(Into::into),
+            quantity: q,
+            unit: unit.map(Into::into),
+            name: "x".into(),
+        }
     }
     fn close(a: f64, b: f64) -> bool {
         (a - b).abs() < 1e-6
@@ -301,18 +475,36 @@ mod tests {
 
     #[test]
     fn sums_the_parts_and_their_weight() {
-        let r = count_parts(&data(), &[part(Some("1"), Some(250.0), Some("g"), None), part(Some("2"), Some(150.0), Some("g"), None)]);
+        let r = count_parts(
+            &data(),
+            &[
+                part(Some("1"), Some(250.0), Some("g"), None),
+                part(Some("2"), Some(150.0), Some("g"), None),
+            ],
+        );
         assert!(close(r.total["kcal"], 325.0 + 165.0));
         assert_eq!((r.grams, r.counted), (Some(400.0), 2));
     }
 
     #[test]
     fn weighs_what_counts_as_nothing_too() {
-        let r = count_parts(&data(), &[part(Some("4"), Some(30.0), Some("g"), None), part(Some("3"), Some(0.5), Some("dl"), None)]);
+        let r = count_parts(
+            &data(),
+            &[
+                part(Some("4"), Some(30.0), Some("g"), None),
+                part(Some("3"), Some(0.5), Some("dl"), None),
+            ],
+        );
         assert_eq!(r.grams, Some(80.0));
         assert!(close(r.total["kcal"], 210.0));
-        assert!(close(per100(&r.total, r.grams, None).unwrap()["kcal"], 262.5));
-        assert!(close(per100(&r.total, r.grams, Some(50.0)).unwrap()["kcal"], 420.0));
+        assert!(close(
+            per100(&r.total, r.grams, None).unwrap()["kcal"],
+            262.5
+        ));
+        assert!(close(
+            per100(&r.total, r.grams, Some(50.0)).unwrap()["kcal"],
+            420.0
+        ));
         assert_eq!(per100(&Nutrition::new(), Some(100.0), None), None);
         assert_eq!(per100(&nutrition([("kcal", 10.0)]), None, None), None);
     }
@@ -327,13 +519,28 @@ mod tests {
     #[test]
     fn says_which_part_has_no_weight() {
         let r = count_parts(&data(), &[part(Some("5"), Some(2.0), Some("st"), None)]);
-        assert_eq!((r.lines[0].status, r.counted, r.grams), (LineStatus::NoWeight, 0, None));
+        assert_eq!(
+            (r.lines[0].status, r.counted, r.grams),
+            (LineStatus::NoWeight, 0, None)
+        );
     }
 
     #[test]
     fn adds_the_restaurant_adjustment_when_on() {
         let r = count_parts(&data(), &[part(Some("2"), Some(100.0), Some("g"), None)]);
-        assert_eq!(dish_portion(&r.total, false), nutrition([("kcal", 110.0), ("protein", 23.0), ("fat", 2.0)]));
-        assert_eq!(dish_portion(&r.total, true), nutrition([("kcal", 230.0), ("protein", 23.0), ("fat", 15.0), ("satfat", 1.0), ("salt", 1.0)]));
+        assert_eq!(
+            dish_portion(&r.total, false),
+            nutrition([("kcal", 110.0), ("protein", 23.0), ("fat", 2.0)])
+        );
+        assert_eq!(
+            dish_portion(&r.total, true),
+            nutrition([
+                ("kcal", 230.0),
+                ("protein", 23.0),
+                ("fat", 15.0),
+                ("satfat", 1.0),
+                ("salt", 1.0)
+            ])
+        );
     }
 }

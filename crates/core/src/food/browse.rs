@@ -92,7 +92,10 @@ fn decode(s: &str) -> String {
         match bytes[i] {
             b'+' => out.push(b' '),
             b'%' if i + 2 < bytes.len() => {
-                match u8::from_str_radix(std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or("zz"), 16) {
+                match u8::from_str_radix(
+                    std::str::from_utf8(&bytes[i + 1..i + 3]).unwrap_or("zz"),
+                    16,
+                ) {
                     Ok(b) => {
                         out.push(b);
                         i += 2;
@@ -122,7 +125,11 @@ fn encode(s: &str) -> String {
 /// Filters from a query string ("tag=Middag&time=30"); nonsense is ignored.
 pub fn read_filters(query: &str) -> Filters {
     let mut f = Filters::default();
-    for pair in query.trim_start_matches('?').split('&').filter(|p| !p.is_empty()) {
+    for pair in query
+        .trim_start_matches('?')
+        .split('&')
+        .filter(|p| !p.is_empty())
+    {
         let (k, v) = pair.split_once('=').unwrap_or((pair, ""));
         let v = decode(v);
         match k {
@@ -155,7 +162,11 @@ pub fn filter_query(f: &Filters) -> String {
     if f.sort != Sort::Az {
         p.push(format!("sort={}", encode(&f.sort.as_text())));
     }
-    if p.is_empty() { String::new() } else { format!("?{}", p.join("&")) }
+    if p.is_empty() {
+        String::new()
+    } else {
+        format!("?{}", p.join("&"))
+    }
 }
 
 /// Any filter at all (sorting alone isn't one).
@@ -190,15 +201,17 @@ pub fn matches(c: &BrowseCard, f: &Filters) -> bool {
     if !f.tags.iter().all(|t| c.tags.contains(t)) || !f.ing.iter().all(|i| c.ing.contains(i)) {
         return false;
     }
-    if let Some(t) = f.time {
-        if c.minutes.is_none_or(|m| m > t as f64) {
-            return false;
-        }
+    if let Some(t) = f.time
+        && c.minutes.is_none_or(|m| m > t as f64)
+    {
+        return false;
     }
     if f.c.as_ref().is_some_and(|x| !c.in_.contains(x)) {
         return false;
     }
-    f.q.to_lowercase().split_whitespace().all(|w| c.search.contains(w))
+    f.q.to_lowercase()
+        .split_whitespace()
+        .all(|w| c.search.contains(w))
 }
 
 pub fn sort_cards(cards: &[BrowseCard], sort: &Sort) -> Vec<BrowseCard> {
@@ -208,17 +221,32 @@ pub fn sort_cards(cards: &[BrowseCard], sort: &Sort) -> Vec<BrowseCard> {
         // recipes not counted (or without the value) last
         let v = |c: &BrowseCard| c.n.as_ref().and_then(|n| n.get(key)).copied();
         out.sort_by(|a, b| match (v(a), v(b)) {
-            (Some(x), Some(y)) => (if most { y.total_cmp(&x) } else { x.total_cmp(&y) }).then_with(|| az(a, b)),
+            (Some(x), Some(y)) => (if most {
+                y.total_cmp(&x)
+            } else {
+                x.total_cmp(&y)
+            })
+            .then_with(|| az(a, b)),
             (x, y) => x.is_none().cmp(&y.is_none()).then_with(|| az(a, b)),
         });
         return out;
     }
-    let cmp: Box<dyn Fn(&BrowseCard, &BrowseCard) -> Ordering> = match sort {
+    type Cmp = Box<dyn Fn(&BrowseCard, &BrowseCard) -> Ordering>;
+    let cmp: Cmp = match sort {
         Sort::Rating => Box::new(move |a, b| {
-            b.rating_avg.unwrap_or(-1.0).total_cmp(&a.rating_avg.unwrap_or(-1.0)).then(b.rating_count.cmp(&a.rating_count)).then_with(|| az(a, b))
+            b.rating_avg
+                .unwrap_or(-1.0)
+                .total_cmp(&a.rating_avg.unwrap_or(-1.0))
+                .then(b.rating_count.cmp(&a.rating_count))
+                .then_with(|| az(a, b))
         }),
         Sort::New => Box::new(move |a, b| b.created_at.cmp(&a.created_at).then_with(|| az(a, b))),
-        Sort::Quick => Box::new(move |a, b| a.minutes.unwrap_or(f64::INFINITY).total_cmp(&b.minutes.unwrap_or(f64::INFINITY)).then_with(|| az(a, b))),
+        Sort::Quick => Box::new(move |a, b| {
+            a.minutes
+                .unwrap_or(f64::INFINITY)
+                .total_cmp(&b.minutes.unwrap_or(f64::INFINITY))
+                .then_with(|| az(a, b))
+        }),
         _ => Box::new(az),
     };
     out.sort_by(|a, b| cmp(a, b));
@@ -228,7 +256,11 @@ pub fn sort_cards(cards: &[BrowseCard], sort: &Sort) -> Vec<BrowseCard> {
 /// How many recipes each choice would show, added to the filters there are now
 /// (facet counts). `base` is `f` with the filter being chosen taken out; `key`
 /// reads a card's values for the kind of choice.
-pub fn counts(cards: &[BrowseCard], base: &Filters, key: impl Fn(&BrowseCard) -> Vec<String>) -> BTreeMap<String, usize> {
+pub fn counts(
+    cards: &[BrowseCard],
+    base: &Filters,
+    key: impl Fn(&BrowseCard) -> Vec<String>,
+) -> BTreeMap<String, usize> {
     let mut out = BTreeMap::new();
     for c in cards.iter().filter(|c| matches(c, base)) {
         for k in key(c).into_iter().collect::<HashSet<_>>() {
@@ -245,16 +277,47 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     fn card(slug: &str) -> BrowseCard {
-        BrowseCard { id: slug.into(), slug: slug.into(), title: slug.into(), created_at: "2026-01-01".into(), search: slug.into(), ..Default::default() }
+        BrowseCard {
+            id: slug.into(),
+            slug: slug.into(),
+            title: slug.into(),
+            created_at: "2026-01-01".into(),
+            search: slug.into(),
+            ..Default::default()
+        }
     }
     fn s(v: &[&str]) -> Vec<String> {
         v.iter().map(|x| x.to_string()).collect()
     }
     fn cards() -> Vec<BrowseCard> {
         vec![
-            BrowseCard { tags: s(&["Middag"]), ing: s(&["1", "2"]), minutes: Some(45.0), rating_avg: Some(4.0), rating_count: 2, created_at: "2026-03-01".into(), search: "chili bönor".into(), ..card("chili") },
-            BrowseCard { tags: s(&["Middag", "Snabbt"]), ing: s(&["5"]), minutes: Some(20.0), rating_avg: Some(5.0), rating_count: 1, in_: s(&["new", "7"]), search: "tacos".into(), ..card("tacos") },
-            BrowseCard { tags: s(&["Bakning"]), minutes: Some(90.0), created_at: "2026-05-01".into(), search: "bullar".into(), ..card("bullar") },
+            BrowseCard {
+                tags: s(&["Middag"]),
+                ing: s(&["1", "2"]),
+                minutes: Some(45.0),
+                rating_avg: Some(4.0),
+                rating_count: 2,
+                created_at: "2026-03-01".into(),
+                search: "chili bönor".into(),
+                ..card("chili")
+            },
+            BrowseCard {
+                tags: s(&["Middag", "Snabbt"]),
+                ing: s(&["5"]),
+                minutes: Some(20.0),
+                rating_avg: Some(5.0),
+                rating_count: 1,
+                in_: s(&["new", "7"]),
+                search: "tacos".into(),
+                ..card("tacos")
+            },
+            BrowseCard {
+                tags: s(&["Bakning"]),
+                minutes: Some(90.0),
+                created_at: "2026-05-01".into(),
+                search: "bullar".into(),
+                ..card("bullar")
+            },
         ]
     }
     fn slugs(v: &[BrowseCard]) -> Vec<&str> {
@@ -264,17 +327,40 @@ mod tests {
     #[test]
     fn reads_and_writes_filters() {
         let f = read_filters("tag=Middag&tag=Snabbt&ing=2&time=30&c=7&q=%20tacos%20&sort=quick");
-        assert_eq!(f, Filters { tags: s(&["Middag", "Snabbt"]), ing: s(&["2"]), time: Some(30), c: Some("7".into()), q: "tacos".into(), sort: Sort::Quick });
-        assert_eq!(filter_query(&f), "?tag=Middag&tag=Snabbt&ing=2&time=30&c=7&q=tacos&sort=quick");
+        assert_eq!(
+            f,
+            Filters {
+                tags: s(&["Middag", "Snabbt"]),
+                ing: s(&["2"]),
+                time: Some(30),
+                c: Some("7".into()),
+                q: "tacos".into(),
+                sort: Sort::Quick
+            }
+        );
+        assert_eq!(
+            filter_query(&f),
+            "?tag=Middag&tag=Snabbt&ing=2&time=30&c=7&q=tacos&sort=quick"
+        );
         assert_eq!(filter_query(&Filters::default()), "");
-        assert_eq!(read_filters(&filter_query(&Filters { q: "köttbullar & mos".into(), ..Default::default() })).q, "köttbullar & mos");
+        assert_eq!(
+            read_filters(&filter_query(&Filters {
+                q: "köttbullar & mos".into(),
+                ..Default::default()
+            }))
+            .q,
+            "köttbullar & mos"
+        );
     }
 
     #[test]
     fn ignores_nonsense() {
         let f = read_filters("time=17&sort=x");
         assert_eq!((f.time, f.sort), (None, Sort::Az));
-        assert!(!is_filtered(&Filters { sort: Sort::New, ..Default::default() }));
+        assert!(!is_filtered(&Filters {
+            sort: Sort::New,
+            ..Default::default()
+        }));
         assert_eq!(Sort::parse("most:iron"), Some(Sort::Most("iron".into())));
         assert_eq!(Sort::parse("most:nonsense"), None);
         assert_eq!(Sort::Az.nutrient(), None);
@@ -282,36 +368,119 @@ mod tests {
 
     #[test]
     fn every_filter_must_hold() {
-        let pick = |f: Filters| cards().into_iter().filter(|c| matches(c, &f)).map(|c| c.slug).collect::<Vec<_>>();
-        assert_eq!(pick(Filters { tags: s(&["Middag"]), ..Default::default() }), vec!["chili", "tacos"]);
-        assert_eq!(pick(Filters { tags: s(&["Middag", "Snabbt"]), ..Default::default() }), vec!["tacos"]);
-        assert_eq!(pick(Filters { ing: s(&["1"]), ..Default::default() }), vec!["chili"]);
-        assert_eq!(pick(Filters { time: Some(45), ..Default::default() }), vec!["chili", "tacos"]);
-        assert_eq!(pick(Filters { c: Some("7".into()), ..Default::default() }), vec!["tacos"]);
-        assert_eq!(pick(Filters { q: "BÖNOR chili".into(), ..Default::default() }), vec!["chili"]);
+        let pick = |f: Filters| {
+            cards()
+                .into_iter()
+                .filter(|c| matches(c, &f))
+                .map(|c| c.slug)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            pick(Filters {
+                tags: s(&["Middag"]),
+                ..Default::default()
+            }),
+            vec!["chili", "tacos"]
+        );
+        assert_eq!(
+            pick(Filters {
+                tags: s(&["Middag", "Snabbt"]),
+                ..Default::default()
+            }),
+            vec!["tacos"]
+        );
+        assert_eq!(
+            pick(Filters {
+                ing: s(&["1"]),
+                ..Default::default()
+            }),
+            vec!["chili"]
+        );
+        assert_eq!(
+            pick(Filters {
+                time: Some(45),
+                ..Default::default()
+            }),
+            vec!["chili", "tacos"]
+        );
+        assert_eq!(
+            pick(Filters {
+                c: Some("7".into()),
+                ..Default::default()
+            }),
+            vec!["tacos"]
+        );
+        assert_eq!(
+            pick(Filters {
+                q: "BÖNOR chili".into(),
+                ..Default::default()
+            }),
+            vec!["chili"]
+        );
     }
 
     #[test]
     fn sorts() {
-        assert_eq!(slugs(&sort_cards(&cards(), &Sort::Rating)), vec!["tacos", "chili", "bullar"]);
-        assert_eq!(slugs(&sort_cards(&cards(), &Sort::New)), vec!["bullar", "chili", "tacos"]);
-        assert_eq!(slugs(&sort_cards(&cards(), &Sort::Quick)), vec!["tacos", "chili", "bullar"]);
-        assert_eq!(slugs(&sort_cards(&cards(), &Sort::Az)), vec!["bullar", "chili", "tacos"]);
+        assert_eq!(
+            slugs(&sort_cards(&cards(), &Sort::Rating)),
+            vec!["tacos", "chili", "bullar"]
+        );
+        assert_eq!(
+            slugs(&sort_cards(&cards(), &Sort::New)),
+            vec!["bullar", "chili", "tacos"]
+        );
+        assert_eq!(
+            slugs(&sort_cards(&cards(), &Sort::Quick)),
+            vec!["tacos", "chili", "bullar"]
+        );
+        assert_eq!(
+            slugs(&sort_cards(&cards(), &Sort::Az)),
+            vec!["bullar", "chili", "tacos"]
+        );
     }
 
     #[test]
     fn sorts_by_a_value_per_serving_uncounted_last() {
-        let c = |t: &str, iron: Option<f64>| BrowseCard { n: iron.map(|i| nutrition([("iron", i)])), ..card(t) };
-        let v = vec![c("A", Some(2.0)), c("B", None), c("C", Some(5.0)), c("D", Some(1.0))];
-        assert_eq!(slugs(&sort_cards(&v, &Sort::Most("iron".into()))), vec!["C", "A", "D", "B"]);
-        assert_eq!(slugs(&sort_cards(&v, &Sort::Least("iron".into()))), vec!["D", "A", "C", "B"]);
+        let c = |t: &str, iron: Option<f64>| BrowseCard {
+            n: iron.map(|i| nutrition([("iron", i)])),
+            ..card(t)
+        };
+        let v = vec![
+            c("A", Some(2.0)),
+            c("B", None),
+            c("C", Some(5.0)),
+            c("D", Some(1.0)),
+        ];
+        assert_eq!(
+            slugs(&sort_cards(&v, &Sort::Most("iron".into()))),
+            vec!["C", "A", "D", "B"]
+        );
+        assert_eq!(
+            slugs(&sort_cards(&v, &Sort::Least("iron".into()))),
+            vec!["D", "A", "C", "B"]
+        );
     }
 
     #[test]
     fn counts_what_each_choice_would_show() {
-        let f = Filters { tags: s(&["Middag"]), ..Default::default() };
-        assert_eq!(counts(&cards(), &f, |c| c.tags.clone()), BTreeMap::from([("Middag".into(), 2), ("Snabbt".into(), 1)]));
+        let f = Filters {
+            tags: s(&["Middag"]),
+            ..Default::default()
+        };
+        assert_eq!(
+            counts(&cards(), &f, |c| c.tags.clone()),
+            BTreeMap::from([("Middag".into(), 2), ("Snabbt".into(), 1)])
+        );
         let base = Filters { time: None, ..f };
-        assert_eq!(counts(&cards(), &base, |c| if c.minutes.is_some_and(|m| m <= 30.0) { vec!["30".into()] } else { vec![] }), BTreeMap::from([("30".into(), 1)]));
+        assert_eq!(
+            counts(&cards(), &base, |c| {
+                if c.minutes.is_some_and(|m| m <= 30.0) {
+                    vec!["30".into()]
+                } else {
+                    vec![]
+                }
+            }),
+            BTreeMap::from([("30".into(), 1)])
+        );
     }
 }

@@ -64,12 +64,22 @@ pub struct Suggestion {
 }
 
 fn days_with(entries: &[(BalanceEntry, Option<Id>)], g: Group) -> usize {
-    entries.iter().filter(|(e, _)| e.facts.as_ref().is_some_and(|f| f.grams(g) >= 50.0)).map(|(e, _)| e.day.as_str()).collect::<HashSet<_>>().len()
+    entries
+        .iter()
+        .filter(|(e, _)| e.facts.as_ref().is_some_and(|f| f.grams(g) >= 50.0))
+        .map(|(e, _)| e.day.as_str())
+        .collect::<HashSet<_>>()
+        .len()
 }
 
 /// The context from the last 7 days of entries (`day` = today), each with the
 /// recipe it was, if any.
-pub fn week_context(entries: &[(BalanceEntry, Option<Id>)], day: &str, targets: Targets, kcal_left: Option<f64>) -> WeekContext {
+pub fn week_context(
+    entries: &[(BalanceEntry, Option<Id>)],
+    day: &str,
+    targets: Targets,
+    kcal_left: Option<f64>,
+) -> WeekContext {
     let mut week = Facts::default();
     let mut today = Facts::default();
     let mut last_eaten: HashMap<Id, i64> = HashMap::new();
@@ -102,7 +112,11 @@ pub fn week_context(entries: &[(BalanceEntry, Option<Id>)], day: &str, targets: 
 /// red or processed meat when the week already had a lot, for what was just
 /// eaten, and for far more kcal than are left today. `jitter` (0–1 per candidate)
 /// keeps it from always picking the same; pass `|| 0.0` for a stable order.
-pub fn rank(candidates: &[Candidate], ctx: &WeekContext, jitter: &mut dyn FnMut() -> f64) -> Vec<Suggestion> {
+pub fn rank(
+    candidates: &[Candidate],
+    ctx: &WeekContext,
+    jitter: &mut dyn FnMut() -> f64,
+) -> Vec<Suggestion> {
     let eaten: HashSet<&Id> = ctx.week.plants.iter().collect();
     let meat_week = ctx.week.grams(Group::RedMeat) + ctx.week.grams(Group::ProcessedMeat);
     let mut out: Vec<Suggestion> = candidates
@@ -126,7 +140,11 @@ pub fn rank(candidates: &[Candidate], ctx: &WeekContext, jitter: &mut dyn FnMut(
                     why.push(Why::NewPlants);
                 }
             }
-            let new_colors: Vec<Color> = COLORS.iter().copied().filter(|x| f.colors.contains(x) && !ctx.colors_today.contains(x)).collect();
+            let new_colors: Vec<Color> = COLORS
+                .iter()
+                .copied()
+                .filter(|x| f.colors.contains(x) && !ctx.colors_today.contains(x))
+                .collect();
             if !new_colors.is_empty() {
                 score += new_colors.len() as f64 * 0.7;
                 if new_colors.len() >= 2 {
@@ -148,7 +166,8 @@ pub fn rank(candidates: &[Candidate], ctx: &WeekContext, jitter: &mut dyn FnMut(
                     why.push(Why::Nourishing);
                 }
             }
-            if meat_week > 500.0 && f.grams(Group::RedMeat) + f.grams(Group::ProcessedMeat) >= 80.0 {
+            if meat_week > 500.0 && f.grams(Group::RedMeat) + f.grams(Group::ProcessedMeat) >= 80.0
+            {
                 score -= 2.0;
             }
             if let Some(ago) = ctx.last_eaten.get(&c.id) {
@@ -168,7 +187,13 @@ pub fn rank(candidates: &[Candidate], ctx: &WeekContext, jitter: &mut dyn FnMut(
                     why.push(Why::Light);
                 }
             }
-            Suggestion { candidate: c.clone(), score: score + jitter() * 1.5, why, new_plants, new_colors }
+            Suggestion {
+                candidate: c.clone(),
+                score: score + jitter() * 1.5,
+                why,
+                new_plants,
+                new_colors,
+            }
         })
         .collect();
     out.sort_by(|a, b| b.score.total_cmp(&a.score));
@@ -177,7 +202,12 @@ pub fn rank(candidates: &[Candidate], ctx: &WeekContext, jitter: &mut dyn FnMut(
 
 /// Picks `n` for days in a row (a weekly menu): each pick counts as eaten before
 /// the next is chosen, so the week gets fish, legumes and variety spread out.
-pub fn plan_days(candidates: &[Candidate], ctx: &WeekContext, n: usize, jitter: &mut dyn FnMut() -> f64) -> Vec<Suggestion> {
+pub fn plan_days(
+    candidates: &[Candidate],
+    ctx: &WeekContext,
+    n: usize,
+    jitter: &mut dyn FnMut() -> f64,
+) -> Vec<Suggestion> {
     let mut out = vec![];
     let mut c = ctx.clone();
     let mut left: Vec<Candidate> = candidates.to_vec();
@@ -185,7 +215,10 @@ pub fn plan_days(candidates: &[Candidate], ctx: &WeekContext, n: usize, jitter: 
         if left.is_empty() {
             break;
         }
-        let day_ctx = WeekContext { colors_today: vec![], ..c.clone() };
+        let day_ctx = WeekContext {
+            colors_today: vec![],
+            ..c.clone()
+        };
         let best = rank(&left, &day_ctx, jitter).remove(0);
         add_facts(&mut c.week, &best.candidate.facts, 1.0);
         if best.candidate.facts.grams(Group::Fish) >= 50.0 {
@@ -210,22 +243,55 @@ mod tests {
     use super::*;
 
     fn facts(g: &[(Group, f64)], plants: &[&str], colors: &[Color]) -> Facts {
-        Facts { g: g.iter().copied().collect(), plants: plants.iter().map(|s| s.to_string()).collect(), colors: colors.to_vec(), zero: Nutrition::new() }
+        Facts {
+            g: g.iter().copied().collect(),
+            plants: plants.iter().map(|s| s.to_string()).collect(),
+            colors: colors.to_vec(),
+            zero: Nutrition::new(),
+        }
     }
     fn c(id: &str, f: Facts, treat: bool) -> Candidate {
-        Candidate { id: id.into(), slug: format!("r{id}"), title: format!("R{id}"), facts: f, kcal: Some(500.0), treat, density: None }
+        Candidate {
+            id: id.into(),
+            slug: format!("r{id}"),
+            title: format!("R{id}"),
+            facts: f,
+            kcal: Some(500.0),
+            treat,
+            density: None,
+        }
     }
     fn salmon() -> Candidate {
-        c("1", facts(&[(Group::Fish, 150.0), (Group::Veg, 100.0)], &["10", "11"], &[Color::Green, Color::Orange]), false)
+        c(
+            "1",
+            facts(
+                &[(Group::Fish, 150.0), (Group::Veg, 100.0)],
+                &["10", "11"],
+                &[Color::Green, Color::Orange],
+            ),
+            false,
+        )
     }
     fn beans() -> Candidate {
-        c("2", facts(&[(Group::Legumes, 120.0), (Group::Veg, 200.0)], &["12", "13", "14"], &[Color::Red, Color::Purple]), false)
+        c(
+            "2",
+            facts(
+                &[(Group::Legumes, 120.0), (Group::Veg, 200.0)],
+                &["12", "13", "14"],
+                &[Color::Red, Color::Purple],
+            ),
+            false,
+        )
     }
     fn brownie() -> Candidate {
         c("3", facts(&[(Group::Sweets, 60.0)], &[], &[]), true)
     }
     fn steak() -> Candidate {
-        c("4", facts(&[(Group::RedMeat, 200.0), (Group::Potato, 200.0)], &[], &[]), false)
+        c(
+            "4",
+            facts(&[(Group::RedMeat, 200.0), (Group::Potato, 200.0)], &[], &[]),
+            false,
+        )
     }
     fn ids(v: &[Suggestion]) -> Vec<&str> {
         v.iter().map(|s| s.candidate.id.as_str()).collect()
@@ -239,7 +305,13 @@ mod tests {
         first.sort();
         assert_eq!(first, vec!["1", "2"]);
         assert_eq!(ids(&r).last(), Some(&"3"));
-        assert!(r.iter().find(|x| x.candidate.id == "1").unwrap().why.contains(&Why::Fish));
+        assert!(
+            r.iter()
+                .find(|x| x.candidate.id == "1")
+                .unwrap()
+                .why
+                .contains(&Why::Fish)
+        );
         let b = &r.iter().find(|x| x.candidate.id == "2").unwrap().why;
         for w in [Why::Legumes, Why::NewPlants, Why::Colors, Why::Greens] {
             assert!(b.contains(&w), "{w:?}");
@@ -248,8 +320,21 @@ mod tests {
 
     #[test]
     fn stops_pushing_fish_once_the_week_has_enough_and_avoids_what_was_just_eaten() {
-        let e = |day: &str| BalanceEntry { day: day.into(), nutrition: Nutrition::new(), facts: Some(facts(&[(Group::Fish, 150.0)], &[], &[])), tag: None };
-        let ctx = week_context(&[(e("2026-11-18"), Some("1".into())), (e("2026-11-19"), Some("1".into()))], "2026-11-20", Targets::default(), None);
+        let e = |day: &str| BalanceEntry {
+            day: day.into(),
+            nutrition: Nutrition::new(),
+            facts: Some(facts(&[(Group::Fish, 150.0)], &[], &[])),
+            tag: None,
+        };
+        let ctx = week_context(
+            &[
+                (e("2026-11-18"), Some("1".into())),
+                (e("2026-11-19"), Some("1".into())),
+            ],
+            "2026-11-20",
+            Targets::default(),
+            None,
+        );
         assert_eq!(ctx.fish_days, 2);
         assert_eq!(ctx.last_eaten["1"], 1);
         let r = rank(&[salmon(), steak()], &ctx, &mut || 0.0);
@@ -260,8 +345,21 @@ mod tests {
     #[test]
     fn spreads_a_week_no_repeats_fish_and_legumes_both_in() {
         let ctx = week_context(&[], "2026-11-20", Targets::default(), None);
-        let chicken = c("5", facts(&[(Group::Poultry, 150.0), (Group::Veg, 150.0)], &["15"], &[Color::Green]), false);
-        let plan = plan_days(&[salmon(), beans(), steak(), brownie(), chicken], &ctx, 4, &mut || 0.0);
+        let chicken = c(
+            "5",
+            facts(
+                &[(Group::Poultry, 150.0), (Group::Veg, 150.0)],
+                &["15"],
+                &[Color::Green],
+            ),
+            false,
+        );
+        let plan = plan_days(
+            &[salmon(), beans(), steak(), brownie(), chicken],
+            &ctx,
+            4,
+            &mut || 0.0,
+        );
         let got = ids(&plan);
         assert_eq!(got.iter().collect::<HashSet<_>>().len(), 4);
         assert!(got.contains(&"1") && got.contains(&"2"));

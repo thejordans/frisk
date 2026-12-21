@@ -385,10 +385,9 @@ pub fn read_targets(v: &Value) -> Targets {
             if let Some(x) = x
                 .as_f64()
                 .filter(|x| x.is_finite() && *x > 0.0 && *x < 100000.0)
+                && known.iter().any(|(m, _)| m == k)
             {
-                if known.iter().any(|(m, _)| m == k) {
-                    out.micros.insert(k.clone(), x);
-                }
+                out.micros.insert(k.clone(), x);
             }
         }
     }

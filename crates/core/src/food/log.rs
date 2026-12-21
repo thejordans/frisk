@@ -114,7 +114,12 @@ pub fn kind_of(recipe_id: Option<&str>, grocery_id: Option<&str>) -> EntryKind {
 }
 
 /// What `amount` `unit` of a library entry gives, or `None` when we don't know what the unit weighs.
-pub fn grocery_nutrition(per100: &Nutrition, units: &Units, amount: f64, unit: Option<&str>) -> Option<Nutrition> {
+pub fn grocery_nutrition(
+    per100: &Nutrition,
+    units: &Units,
+    amount: f64,
+    unit: Option<&str>,
+) -> Option<Nutrition> {
     grams_of(amount, unit, units).map(|g| scaled(per100, g))
 }
 
@@ -124,7 +129,12 @@ pub fn log_units(units: &Units) -> Vec<String> {
     if units.contains_key("dl") {
         out.extend(["dl", "msk", "tsk"].map(String::from));
     }
-    out.extend(units.keys().filter(|u| *u != "dl" && !is_mass(u) && !is_volume(u)).cloned());
+    out.extend(
+        units
+            .keys()
+            .filter(|u| *u != "dl" && !is_mass(u) && !is_volume(u))
+            .cloned(),
+    );
     out
 }
 
@@ -134,7 +144,9 @@ pub fn default_amount(units: &Units) -> (f64, String) {
     if units.contains_key("st") {
         return (1.0, "st".into());
     }
-    let piece = units.iter().find(|(u, g)| *u != "dl" && !is_mass(u) && !is_volume(u) && !(*u == "förp" && **g > 400.0));
+    let piece = units.iter().find(|(u, g)| {
+        *u != "dl" && !is_mass(u) && !is_volume(u) && !(*u == "förp" && **g > 400.0)
+    });
     if let Some((u, _)) = piece {
         return (1.0, u.clone());
     }
@@ -175,11 +187,22 @@ pub enum CalendarDot {
     Logged,
 }
 
-pub fn calendar_dot(tracking: super::goals::Tracking, kcal: f64, points: f64, balance: f64, kcal_goal: Option<f64>, budget: f64) -> CalendarDot {
+pub fn calendar_dot(
+    tracking: super::goals::Tracking,
+    kcal: f64,
+    points: f64,
+    balance: f64,
+    kcal_goal: Option<f64>,
+    budget: f64,
+) -> CalendarDot {
     use super::goals::Tracking;
     match tracking {
         Tracking::Points => {
-            if points > budget { CalendarDot::Over } else { CalendarDot::Within }
+            if points > budget {
+                CalendarDot::Over
+            } else {
+                CalendarDot::Within
+            }
         }
         Tracking::Balance => {
             if balance >= 70.0 {
@@ -214,7 +237,10 @@ mod tests {
     #[test]
     fn guesses_the_meal_from_the_hour() {
         use Meal::*;
-        assert_eq!([7, 12, 15, 18, 23, 2].map(meal_at), [Breakfast, Lunch, Snack, Dinner, Snack, Snack]);
+        assert_eq!(
+            [7, 12, 15, 18, 23, 2].map(meal_at),
+            [Breakfast, Lunch, Snack, Dinner, Snack, Snack]
+        );
     }
 
     #[test]
@@ -223,21 +249,51 @@ mod tests {
         let n = grocery_nutrition(&banan, &nutrition([("st", 120.0)]), 1.0, Some("st")).unwrap();
         assert_eq!(n["kcal"], 114.0);
         assert!((n["protein"] - 1.32).abs() < 1e-9);
-        assert!((grocery_nutrition(&banan, &Units::new(), 50.0, Some("g")).unwrap()["kcal"] - 47.5).abs() < 1e-9);
-        assert!((grocery_nutrition(&nutrition([("kcal", 47.0)]), &nutrition([("dl", 103.0)]), 2.0, Some("dl")).unwrap()["kcal"] - 96.82).abs() < 1e-9);
-        assert_eq!(grocery_nutrition(&banan, &Units::new(), 1.0, Some("st")), None);
+        assert!(
+            (grocery_nutrition(&banan, &Units::new(), 50.0, Some("g")).unwrap()["kcal"] - 47.5)
+                .abs()
+                < 1e-9
+        );
+        assert!(
+            (grocery_nutrition(
+                &nutrition([("kcal", 47.0)]),
+                &nutrition([("dl", 103.0)]),
+                2.0,
+                Some("dl")
+            )
+            .unwrap()["kcal"]
+                - 96.82)
+                .abs()
+                < 1e-9
+        );
+        assert_eq!(
+            grocery_nutrition(&banan, &Units::new(), 1.0, Some("st")),
+            None
+        );
     }
 
     #[test]
     fn offers_grams_volumes_and_its_own_pieces() {
-        assert_eq!(log_units(&nutrition([("dl", 103.0)])), vec!["g", "dl", "msk", "tsk"]);
-        assert_eq!(log_units(&nutrition([("st", 120.0), ("klyfta", 5.0)])), vec!["g", "klyfta", "st"]);
+        assert_eq!(
+            log_units(&nutrition([("dl", 103.0)])),
+            vec!["g", "dl", "msk", "tsk"]
+        );
+        assert_eq!(
+            log_units(&nutrition([("st", 120.0), ("klyfta", 5.0)])),
+            vec!["g", "klyfta", "st"]
+        );
         let d = |u: Units| default_amount(&u);
         assert_eq!(d(nutrition([("st", 120.0)])), (1.0, "st".into()));
-        assert_eq!(d(nutrition([("burk", 400.0), ("dl", 100.0)])), (1.0, "burk".into()));
+        assert_eq!(
+            d(nutrition([("burk", 400.0), ("dl", 100.0)])),
+            (1.0, "burk".into())
+        );
         assert_eq!(d(nutrition([("dl", 100.0)])), (100.0, "g".into()));
         assert_eq!(d(nutrition([("förp", 150.0)])), (1.0, "förp".into()));
-        assert_eq!(d(nutrition([("förp", 1000.0), ("dl", 100.0)])), (2.0, "dl".into()));
+        assert_eq!(
+            d(nutrition([("förp", 1000.0), ("dl", 100.0)])),
+            (2.0, "dl".into())
+        );
         assert_eq!(d(nutrition([("förp", 500.0)])), (100.0, "g".into()));
     }
 
@@ -245,9 +301,18 @@ mod tests {
     fn sums_and_rescales() {
         let a = nutrition([("kcal", 300.0), ("protein", 10.0)]);
         let b = nutrition([("kcal", 150.0)]);
-        assert_eq!(totals([&a, &b]), nutrition([("kcal", 450.0), ("protein", 10.0)]));
-        assert_eq!(rescale(&nutrition([("kcal", 400.0), ("fat", 10.0)]), 1.0, 1.5), nutrition([("kcal", 600.0), ("fat", 15.0)]));
-        assert_eq!(rescale(&nutrition([("kcal", 400.0)]), 0.0, 2.0), nutrition([("kcal", 400.0)]));
+        assert_eq!(
+            totals([&a, &b]),
+            nutrition([("kcal", 450.0), ("protein", 10.0)])
+        );
+        assert_eq!(
+            rescale(&nutrition([("kcal", 400.0), ("fat", 10.0)]), 1.0, 1.5),
+            nutrition([("kcal", 600.0), ("fat", 15.0)])
+        );
+        assert_eq!(
+            rescale(&nutrition([("kcal", 400.0)]), 0.0, 2.0),
+            nutrition([("kcal", 400.0)])
+        );
     }
 
     #[test]
@@ -255,10 +320,22 @@ mod tests {
         assert_eq!(progress(1500.0, Some(2000.0)), Some((75.0, false)));
         assert_eq!(progress(2500.0, Some(2000.0)), Some((100.0, true)));
         assert_eq!(progress(100.0, None), None);
-        assert_eq!(calendar_dot(Tracking::Kcal, 2100.0, 0.0, 0.0, Some(2000.0), 0.0), CalendarDot::Over);
-        assert_eq!(calendar_dot(Tracking::Kcal, 2100.0, 0.0, 0.0, None, 0.0), CalendarDot::Logged);
-        assert_eq!(calendar_dot(Tracking::Balance, 0.0, 0.0, 55.0, None, 0.0), CalendarDot::Mid);
-        assert_eq!(calendar_dot(Tracking::Points, 0.0, 50.0, 0.0, None, 57.0), CalendarDot::Within);
+        assert_eq!(
+            calendar_dot(Tracking::Kcal, 2100.0, 0.0, 0.0, Some(2000.0), 0.0),
+            CalendarDot::Over
+        );
+        assert_eq!(
+            calendar_dot(Tracking::Kcal, 2100.0, 0.0, 0.0, None, 0.0),
+            CalendarDot::Logged
+        );
+        assert_eq!(
+            calendar_dot(Tracking::Balance, 0.0, 0.0, 55.0, None, 0.0),
+            CalendarDot::Mid
+        );
+        assert_eq!(
+            calendar_dot(Tracking::Points, 0.0, 50.0, 0.0, None, 57.0),
+            CalendarDot::Within
+        );
     }
 
     #[test]
@@ -271,7 +348,10 @@ mod tests {
 
     #[test]
     fn reads_picks_as_food_stored_them() {
-        let p: LogPicks = serde_json::from_str(r#"{"kindAt":{"0":"12"},"lineAt":{"3":{"grocery_id":"5","grams":100}},"extra":[]}"#).unwrap();
+        let p: LogPicks = serde_json::from_str(
+            r#"{"kindAt":{"0":"12"},"lineAt":{"3":{"grocery_id":"5","grams":100}},"extra":[]}"#,
+        )
+        .unwrap();
         assert_eq!(p.kind_at[&0], "12");
         assert!(changed_lines(Some(&p)));
     }
