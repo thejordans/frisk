@@ -205,7 +205,8 @@ Backups
 
 Each phase ends with something the family can use or that I can test on real devices.
 
-**0. Groundwork**
+**0. Groundwork** — *built 2026-12-21 except running on Apple, Android and Windows devices
+(docs/ARCHITECTURE.md, "Groundwork")*
 - New repo, Cargo workspace, Flutter app skeleton, flutter_rust_bridge wired up, CI building the
   core and running its tests on Linux, plus one Flutter build per platform family.
 - Done when: "hello from Rust" shows on an iPhone, a Mac, Android and Linux.

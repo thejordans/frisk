@@ -1,0 +1,27 @@
+# iOS and macOS builds without signing, to catch breakage. Started by hand
+# (Actions → Apple → Run workflow) or by a version tag: macOS runners count ten
+# times against a private repo's free minutes. Signed builds for TestFlight are
+# made on a Mac for now (README, "Apple").
+name: Apple
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: app/pubspec.yaml
+          cache: true
+      - run: flutter build macos --debug
+      - run: flutter build ios --debug --no-codesign

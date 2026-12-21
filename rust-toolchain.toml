@@ -1,0 +1,5 @@
+# The Rust version everyone (and CI) builds with. Mobile targets are added on
+# demand by cargokit when the Flutter app builds for iOS/Android.
+[toolchain]
+channel = "1.97.0"
+components = ["rustfmt", "clippy"]

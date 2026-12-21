@@ -1,0 +1,39 @@
+# Frisk — architecture
+
+What has been built and how, a section per feature, dated. The plan and its decisions are in
+[PLAN.md](PLAN.md); when building changes a decision, change it there too.
+
+## Groundwork (phase 0, 2026-12-21)
+
+- **Workspace**: a Cargo workspace at the root (`crates/*`, Rust pinned in `rust-toolchain.toml`)
+  and the Flutter app in `app/` (created with `--org app.thejordans`, so the bundle id / application
+  id is `app.thejordans.frisk` on every platform). Flutter is pinned by `environment.flutter` in
+  `app/pubspec.yaml`, which CI reads. Material comes from the `material_ui` package.
+- **frisk_core** (`crates/core`, edition 2024): the library with all the rules. For now `about()`
+  opens an in-memory SQLite (rusqlite with `bundled`, so every platform gets the same SQLite,
+  compiled from source) and reports the core's and SQLite's versions: proof that the core and its
+  database build and run everywhere.
+- **frisk_bridge** (`crates/bridge`, edition 2021 because the generated code expects it): the API
+  the app calls, made with **flutter_rust_bridge 2.13** (`flutter_rust_bridge_codegen integrate`,
+  then moved out of `app/rust`). Each module under `src/api/` becomes Dart in
+  `app/lib/src/rust/api/`; `src/frb_generated.rs` and `app/lib/src/rust/frb_generated*.dart` are
+  generated (`flutter_rust_bridge_codegen generate` in `app/`, config in
+  `app/flutter_rust_bridge.yaml`). Errors are `anyhow::Result` and arrive in Dart as exceptions.
+- **Building the Rust code for each platform** is done by the `frisk_bridge` Flutter plugin in
+  `app/rust_builder/` with **cargokit**: CMake on Linux and Windows, Gradle on Android, CocoaPods on
+  iOS and macOS, each pointing at `crates/bridge` with a path relative to where Flutter places the
+  plugin (that's why the Windows path has more `../` than the others).
+- **The app** (`app/lib`): `main.dart` initialises the Rust library (`RustLib.init()`), asks the core
+  `about()` and shows `HomePage` (`src/ui/`), in Food's green and copper (`src/ui/theme.dart`), light
+  and dark following the system.
+- **Tests**: `cargo test` for the core; `flutter test` renders the app with a made-up `About`
+  (no Rust needed); `integration_test/core_test.dart` runs the real Rust library on a device or
+  desktop (in CI on Linux under xvfb).
+- **CI** (`.github/workflows/ci.yml`, every push to main and every PR): rustfmt, clippy with
+  warnings as errors, Rust tests; dart format, flutter analyze, widget tests; the Linux integration
+  test and release build; an Android debug APK, uploaded as an artifact for a week. **Apple**
+  (`apple.yml`): unsigned iOS and macOS builds, by hand or on a `v*` tag only.
+
+Verified 2026-12-21: Linux (integration test and release build in this repo's first session;
+the app showed "Kärnan 0.1.0 · SQLite 3.50.2"). Still to see with our own eyes: iPhone, Mac,
+Android (CI builds the APK), Windows.
