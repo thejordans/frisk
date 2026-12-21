@@ -8,15 +8,20 @@ replaces it.
 - [docs/PLAN.md](docs/PLAN.md): the plan: goals, decisions, architecture, phases. Start here.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): what has been built and how, a section per feature.
 
-**Status**: phase 0 (groundwork). The app starts, calls the Rust core and shows its version and
-SQLite's; nothing else yet.
+**Status**: phase 1 (the core) built: all of Food's logic in Rust with its tests, the local
+database with sync-ready change log and merge, and the `frisk` tool that imports Food's backup.
+The app still only shows "Hej från Rust"; phase 2 builds the screens.
 
 ## Layout
 
 ```
 Cargo.toml            the Rust workspace (crates/*); rust-toolchain.toml pins Rust
-crates/core/          frisk_core: domain logic, database, sync, formats (all the rules)
+crates/core/          frisk_core: all the rules
+  src/food/           Food's logic, a module per Food file (parse, nutrients, balance, trends …)
+  src/store/          the SQLite database: schema, change log, merge, reading the kitchen
+  src/chart.rs        curve helpers for charts
 crates/bridge/        frisk_bridge: the thin API the app calls (flutter_rust_bridge)
+crates/cli/           frisk_cli: the `frisk` command-line tool
 app/                  the Flutter app (lib/, test/, integration_test/, one folder per platform)
 app/rust_builder/     the Flutter plugin that builds crates/bridge for each platform (cargokit)
 app/lib/src/rust/     Dart bindings generated from crates/bridge/src/api (don't edit)
@@ -24,8 +29,21 @@ docs/                 PLAN.md, ARCHITECTURE.md
 .github/workflows/    ci.yml and apple.yml (both on every push)
 ```
 
-The plan's other crates (exchange, geo, net, cli, wasm) and `native/` arrive with the phases
-that need them.
+The plan's other crates (exchange, geo, net, wasm) and `native/` arrive with the phases that
+need them.
+
+## The frisk tool
+
+```bash
+cargo run -p frisk_cli -- import-food --from ../food-data --to /tmp/frisk/frisk.db --person 1
+cargo run -p frisk_cli -- stats /tmp/frisk/frisk.db     # rows per table
+cargo run -p frisk_cli -- verify /tmp/frisk/frisk.db    # recount every recipe against what Food stored
+```
+
+`import-food` reads Food's nightly backup (a checkout of `thejordans/food-data`: `kitchen.db` and
+`images/`). Food's ids become stable UUIDs, so importing again gives the same ids. Photos are copied
+to `blobs/` next to the database, named by their hash. `--person` picks whose log, weight, goals,
+collections and lists come along (Food's person id; without it only the shared kitchen).
 
 ## Developing
 
@@ -46,7 +64,8 @@ flutter_rust_bridge_codegen generate         # after changing crates/bridge/src/
 The first build for a platform compiles the Rust crates for it (cargokit adds the Rust target with
 rustup), so it takes a few minutes.
 
-Before committing: `cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`,
+Before committing (and with `cargo fmt` run last, since clippy's fixes can be reformatted):
+`cargo fmt --all`, `cargo clippy --workspace --all-targets -- -D warnings`,
 `cargo test --workspace`, and in `app/`: `dart format lib test integration_test`, `flutter analyze`,
 `flutter test`. CI runs the same, plus the Linux integration test and an Android build.
 

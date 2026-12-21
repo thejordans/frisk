@@ -214,7 +214,8 @@ Each phase ends with something the family can use or that I can test on real dev
   the integration test on macOS and an iOS Simulator in CI, plus the .ipa sideloaded on an
   iPhone with a free Apple ID.)
 
-**1. The core**
+**1. The core** — *built 2026-12-21, except the exchange format, moved to phase 3 where packs and
+the catalog use it (docs/ARCHITECTURE.md, "Food's logic in Rust", "Store and sync", "Importing Food")*
 - Port Food's pure logic to Rust with its Vitest tests as the spec: parsing, editor format,
   amounts and units, scaling, alternatives, step references, nutrition, recipe nutrition,
   goals, tracking/balance, quality and advice, shopping merge, weeks, trends, chart curves.
@@ -231,6 +232,7 @@ Each phase ends with something the family can use or that I can test on real dev
 - Done when: I log every day in it for two weeks without opening Food.
 
 **3. Sync and the catalog**
+- The exchange format (moved here from phase 1): recipes, ingredients and packs as JSON in a zip.
 - Synced-folder sync between my own devices; packs (download, follow, update); the static catalog
   site with deep links; publishing from the app.
 - Done when: my phone, Mac and Linux machines stay in step through a folder, and a friend can

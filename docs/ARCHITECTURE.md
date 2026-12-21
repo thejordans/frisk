@@ -45,3 +45,65 @@ The first iOS run hung: `flutter test` waited for the app on a freshly booted si
 run was cancelled. Launching the app once with `simctl` first (which the screenshot step does)
 and giving the test 15 minutes fixed it; if it hangs again, `ios-simulator.log` in the artifacts
 has the app's own log.
+
+## Food's logic in Rust (phase 1, 2026-12-21)
+
+Every pure module of Food's `src/lib/*.ts` is a module of `frisk_core::food` with the same name
+(`recipeNutrition.ts` -> `recipe_nutrition.rs`), and its Vitest tests are Rust tests beside it
+(189 of them, a few merged). Changed on the way, on purpose:
+
+- **One language per text.** Food's English columns and English-name matching (`name_en`,
+  `title_en`, `plural_en`, the second editor box) are gone; content is in the user's language. The
+  UI language is still `format::Lang` (sv, en) for amounts, units and labels.
+- **Ids are text** (`crate::Id`, a UUIDv7) everywhere Food had numbers.
+- **Nutrition** is a `BTreeMap<String, f64>` (`nutrients::Nutrition`) with Food's keys, so stored
+  JSON reads unchanged; `nutrients::val` reads a key as 0 when missing.
+- **Swedish sorting** (`food::sv`): å, ä, ö after z, accents ignored, where Food used
+  `localeCompare(…, 'sv')`.
+- **Dates** use `jiff` (with the time zone database built in, for phones without one); days, weeks
+  and months stay text ("2026-11-16", "2026-W47") as in Food.
+- `chart.rs` gives the monotone curve as Bézier pieces (Flutter draws them) as well as SVG.
+- Regexes with a lookbehind (`refs::auto_link`) use `fancy-regex`; the rest `regex`.
+- Left out as web-only: photo resizing and R2 keys (`photos.ts`, `pic.ts`), drag and drop, page
+  helpers, the UI strings in `i18n.ts` (they go to ARB files with the screens).
+
+## Store and sync (phase 1, 2026-12-21)
+
+`frisk_core::store` is the local SQLite database. Its tables (`store/schema.rs`, migrations by
+`PRAGMA user_version`) follow Food's, with the rules that make merging work: text ids (UUIDv7, or
+made from the row's own values for pairs and names: "recipe/tag", a barcode, a day), a `deleted`
+flag instead of removing rows, every column nullable or defaulted, no foreign keys or unique
+constraints, JSON as text, REAL positions. No accounts: personal tables hold the person using
+this install; `profile` and `goal` are single rows with fixed ids.
+
+- **Every write is a change per field** (`Op`: device, the device's own counter `seq`, a hybrid
+  logical clock `hlc`, table, row, column, JSON value), recorded in `crdt_op`. The winning change
+  per field is in `crdt_clock`; the data tables hold the result.
+- **Merging** (`Store::apply`): a change is set if its (clock, device) is later than the field's;
+  already-seen changes are skipped. So the same set of changes gives the same database in any
+  order, any number of times: a property test (`store/tests.rs`) has three devices edit the same
+  rows and merges everything in random orders with duplicates.
+- **What a peer lacks**: `Store::version` (highest `seq` per device) and `Store::ops_since`. The
+  transports (a synced folder, iroh) only move these.
+- **Safety**: changes may only touch tables and columns of the schema (checked against SQLite's
+  own list), so a change from elsewhere can't run SQL.
+- **The clock** (`store/hlc.rs`) is wall milliseconds and a counter, written as text that sorts in
+  time order; receiving a change moves it past the sender's.
+- `store::kitchen::ndata` reads recipes and the library into the food logic's shapes. A line's
+  position there is its place in the recipe, and `alternative_of` (stored as the other line's id)
+  becomes a position.
+
+Not yet: compacting old changes, sharing scopes (which rows go to which peers), and the transports.
+
+## Importing Food (phase 1, 2026-12-21)
+
+`frisk import-food` (`crates/cli/src/import_food.rs`) reads Food's backup and writes it through the
+store, so the import is ordinary changes that sync like any other. Food's ids become UUIDv5 of
+"food:<kind>:<id>" (one namespace for all), and ids inside JSON follow (a log entry's facts and
+picks, a dish's facts). Photos: the original of each (Food's own copies at 640 and 1600 px are
+made again by Frisk when needed) is copied to `blobs/` as its BLAKE3 hash; rotation and crop come
+along. The old "fast" tag on quick entries becomes "out". Food's weekly-menu and stage-2 shopping
+tables (one row each, unused) are left behind.
+
+`frisk verify` counts every recipe again with the ported code and compares it with the kcal Food
+stored: on the backup of 2026-12-21 all 54 recipes agree.

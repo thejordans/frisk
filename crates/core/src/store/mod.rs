@@ -9,6 +9,7 @@
 //! and however many times they arrive. Rows are never removed: `deleted = 1`.
 
 pub mod hlc;
+pub mod kitchen;
 pub mod schema;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -45,6 +46,14 @@ pub struct Op {
     pub row: Id,
     pub col: String,
     pub val: Value,
+}
+
+/// A row's fields to write (`Store::write_rows`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Row {
+    pub tbl: String,
+    pub id: Id,
+    pub fields: Vec<(String, Value)>,
 }
 
 /// How much of each device's changes a store has: device -> highest seq.
@@ -162,27 +171,44 @@ impl Store {
 
     /// Sets fields of a row (made if it doesn't exist), as changes that sync.
     pub fn write(&mut self, tbl: &str, row: &str, fields: &[(&str, Value)]) -> Result<()> {
-        for (col, _) in fields {
-            self.check(tbl, col)?;
+        self.write_rows(&[Row {
+            tbl: tbl.into(),
+            id: row.into(),
+            fields: fields
+                .iter()
+                .map(|(c, v)| (c.to_string(), v.clone()))
+                .collect(),
+        }])
+    }
+
+    /// Writes many rows in one transaction (imports): all of them, or none.
+    pub fn write_rows(&mut self, rows: &[Row]) -> Result<()> {
+        for r in rows {
+            for (col, _) in &r.fields {
+                self.check(&r.tbl, col)?;
+            }
         }
         let tx = self.db.transaction()?;
-        let last: i64 = tx.query_row(
+        let mut seq: i64 = tx.query_row(
             "SELECT coalesce(max(seq), 0) FROM crdt_op WHERE device = ?1",
             [&self.device],
             |r| r.get(0),
         )?;
-        for (seq, (col, val)) in (last + 1..).zip(fields) {
-            self.clock = self.clock.tick((self.now)());
-            let op = Op {
-                device: self.device.clone(),
-                seq,
-                hlc: self.clock.to_string(),
-                tbl: tbl.into(),
-                row: row.into(),
-                col: (*col).into(),
-                val: val.clone(),
-            };
-            apply_one(&tx, &op)?;
+        for r in rows {
+            for (col, val) in &r.fields {
+                self.clock = self.clock.tick((self.now)());
+                seq += 1;
+                let op = Op {
+                    device: self.device.clone(),
+                    seq,
+                    hlc: self.clock.to_string(),
+                    tbl: r.tbl.clone(),
+                    row: r.id.clone(),
+                    col: col.clone(),
+                    val: val.clone(),
+                };
+                apply_one(&tx, &op)?;
+            }
         }
         tx.execute(
             "INSERT OR REPLACE INTO meta (key, value) VALUES ('clock', ?1)",
