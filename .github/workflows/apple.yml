@@ -16,11 +16,12 @@ concurrency:
 jobs:
   ios:
     runs-on: macos-latest
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: rustup toolchain install
       - uses: subosito/flutter-action@v2
         with:
@@ -34,34 +35,43 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid"
           echo "SIM=$udid" >> "$GITHUB_ENV"
-      - run: flutter test integration_test -d "$SIM"
-      - name: Screenshot
+      - name: Launch the app and screenshot it
         run: |
           flutter build ios --simulator --debug
           xcrun simctl install "$SIM" build/ios/iphonesimulator/Runner.app
           xcrun simctl launch "$SIM" com.brallex.frisk
-          sleep 15
+          sleep 20
           xcrun simctl io "$SIM" screenshot ../ios-simulator.png
+          xcrun simctl spawn "$SIM" log show --last 2m --style compact \
+            --predicate 'process == "Runner"' > ../ios-simulator.log || true
+          tail -40 ../ios-simulator.log
+          xcrun simctl terminate "$SIM" com.brallex.frisk || true
       - name: Unsigned .ipa
         run: |
           flutter build ios --release --no-codesign
           mkdir -p Payload && cp -R build/ios/iphoneos/Runner.app Payload/
           zip -qr ../Frisk-unsigned.ipa Payload
-      - uses: actions/upload-artifact@v4
+      - name: Integration test
+        timeout-minutes: 15
+        run: flutter test integration_test -d "$SIM"
+      - uses: actions/upload-artifact@v5
+        if: always()
         with:
           name: ios
           path: |
             ios-simulator.png
+            ios-simulator.log
             Frisk-unsigned.ipa
           retention-days: 14
 
   macos:
     runs-on: macos-latest
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: rustup toolchain install
       - uses: subosito/flutter-action@v2
         with:
@@ -74,7 +84,7 @@ jobs:
           open build/macos/Build/Products/Release/Frisk.app
           sleep 15
           screencapture -x ../macos.png
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: macos
           path: macos.png
