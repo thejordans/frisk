@@ -1,6 +1,7 @@
 //! Frisk's core. Everything with rules in it lives here, not in the Flutter app
 //! (docs/PLAN.md, "Architecture").
 
+pub mod chart;
 pub mod food;
 
 /// The id of anything stored: a UUIDv7 as text (docs/PLAN.md, "Decisions").

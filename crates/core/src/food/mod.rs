@@ -12,5 +12,6 @@ pub mod refs;
 pub mod shopping;
 pub mod slug;
 pub mod sv;
+pub mod tools;
 pub mod week;
 pub mod yields;
