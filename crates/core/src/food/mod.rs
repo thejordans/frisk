@@ -3,9 +3,12 @@
 //! a module's doc names the file it came from.
 
 pub mod alternatives;
+pub mod editor;
 pub mod format;
+pub mod groceries;
 pub mod parse;
 pub mod refs;
 pub mod shopping;
 pub mod slug;
+pub mod sv;
 pub mod yields;
