@@ -1,6 +1,10 @@
 //! Frisk's core. Everything with rules in it lives here, not in the Flutter app
-//! (docs/PLAN.md, "Architecture"). For now it only proves that the core and its
-//! bundled SQLite build and run on every platform (phase 0).
+//! (docs/PLAN.md, "Architecture").
+
+pub mod food;
+
+/// The id of anything stored: a UUIDv7 as text (docs/PLAN.md, "Decisions").
+pub type Id = String;
 
 /// The core's version, from Cargo.toml.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

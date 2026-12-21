@@ -1,0 +1,7 @@
+//! Food: recipes, ingredients, nutrition, the log, goals and trends. Ported from
+//! Food (`thejordans/food` `src/lib/*.ts`) module by module, each with its tests;
+//! a module's doc names the file it came from.
+
+pub mod format;
+pub mod parse;
+pub mod shopping;
