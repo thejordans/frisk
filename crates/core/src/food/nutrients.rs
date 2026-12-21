@@ -39,6 +39,7 @@ pub struct Nutrient {
     pub of: Option<&'static str>,
 }
 
+#[allow(clippy::too_many_arguments)]
 const fn n(
     key: &'static str,
     sv: &'static str,
@@ -511,10 +512,11 @@ pub fn label_nutrition(typed: &BTreeMap<String, f64>, vol: Option<f64>) -> Optio
         raw.insert("alcohol".into(), alcohol_grams(v));
     }
     let alcohol = val(&raw, "alcohol") != 0.0;
-    if alcohol && !raw.contains_key("carbs") {
-        if let Some(s) = raw.get("sugars").copied() {
-            raw.insert("carbs".into(), s);
-        }
+    if alcohol
+        && !raw.contains_key("carbs")
+        && let Some(s) = raw.get("sugars").copied()
+    {
+        raw.insert("carbs".into(), s);
     }
     if !raw.contains_key("kcal") && alcohol {
         raw.insert("kcal".into(), energy_from(&raw));
@@ -554,10 +556,10 @@ pub fn from_lmv(rows: &[LmvValue]) -> Nutrition {
             .iter()
             .find(|n| n.lmv == with_unit)
             .or_else(|| NUTRIENTS.iter().find(|n| n.lmv == r.euro_fir_kod));
-        if let Some(n) = key {
-            if r.varde.is_finite() {
-                out.insert(n.key.into(), precision4(r.varde));
-            }
+        if let Some(n) = key
+            && r.varde.is_finite()
+        {
+            out.insert(n.key.into(), precision4(r.varde));
         }
     }
     out
@@ -714,16 +716,16 @@ pub fn resolve<'a>(id: &str, get: impl Fn(&str) -> Option<&'a NutritionEntry>) -
             break;
         }
         let pieces_too = out.from.is_none(); // still at or below the entry the values come from
-        if out.from.is_none() {
-            if let Some(src) = g.nutrition_source {
-                out.nutrition = if src == NutritionSource::Zero {
-                    Some(Nutrition::new())
-                } else {
-                    g.nutrition.clone()
-                };
-                out.source = Some(src);
-                out.from = Some(g.id.clone());
-            }
+        if out.from.is_none()
+            && let Some(src) = g.nutrition_source
+        {
+            out.nutrition = if src == NutritionSource::Zero {
+                Some(Nutrition::new())
+            } else {
+                g.nutrition.clone()
+            };
+            out.source = Some(src);
+            out.from = Some(g.id.clone());
         }
         for (u, grams) in &g.units {
             if !out.units.contains_key(u) && (pieces_too || u == "dl") {
@@ -766,7 +768,7 @@ pub fn add_into(a: &mut Nutrition, b: &Nutrition) {
 fn group(int: &str, sep: char) -> String {
     let mut out = String::new();
     for (i, c) in int.chars().enumerate() {
-        if i > 0 && (int.len() - i) % 3 == 0 {
+        if i > 0 && (int.len() - i).is_multiple_of(3) {
             out.push(sep);
         }
         out.push(c);

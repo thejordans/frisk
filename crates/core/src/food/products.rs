@@ -242,10 +242,10 @@ pub fn pack_size(
     unit: Option<&str>,
 ) -> Option<(f64, bool)> {
     let u = unit.unwrap_or("").to_lowercase();
-    if let Some(n) = to_num(amount).filter(|n| *n > 0.0) {
-        if u == "g" || u == "ml" {
-            return Some((n, u == "ml"));
-        }
+    if let Some(n) = to_num(amount).filter(|n| *n > 0.0)
+        && (u == "g" || u == "ml")
+    {
+        return Some((n, u == "ml"));
     }
     let c = PACK.captures(quantity?)?;
     let v: f64 = c[1].replace(',', ".").parse().ok()?;
