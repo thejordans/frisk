@@ -28,7 +28,10 @@ pub fn is_tool_type(v: &str) -> bool {
 
 /// The type for a key, "other" when unknown.
 pub fn tool_type_of(key: Option<&str>) -> (&'static str, &'static str) {
-    *TOOL_TYPES.iter().find(|(k, _)| Some(*k) == key).unwrap_or(TOOL_TYPES.last().unwrap())
+    *TOOL_TYPES
+        .iter()
+        .find(|(k, _)| Some(*k) == key)
+        .unwrap_or(TOOL_TYPES.last().unwrap())
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -58,7 +61,11 @@ pub enum RecipeKind {
 pub const DRINK_TAGS: &[&str] = &["Drinkar", "Alkoholfritt", "Smoothies", "Kaffe & te"];
 
 pub fn kind_of_tags<S: AsRef<str>>(tags: &[S]) -> RecipeKind {
-    if tags.iter().any(|t| DRINK_TAGS.contains(&t.as_ref())) { RecipeKind::Drink } else { RecipeKind::Food }
+    if tags.iter().any(|t| DRINK_TAGS.contains(&t.as_ref())) {
+        RecipeKind::Drink
+    } else {
+        RecipeKind::Food
+    }
 }
 
 /// A Swedish standard glass ("standardglas") is 12 g of alcohol.

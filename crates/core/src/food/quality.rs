@@ -65,13 +65,45 @@ pub struct Person {
 /// 2023 recommended or adequate intake for adults by sex; the average of the two
 /// when not known. Iron: 15 mg for women up to 50, 8 after; vitamin D 20 µg over 70.
 pub fn micro_refs(p: Person) -> Vec<(&'static str, f64)> {
-    let iron_w = if p.age.unwrap_or(30.0) > 50.0 { 8.0 } else { 15.0 };
-    let w = [("vita", 700.0), ("vitd", 10.0), ("vite", 10.0), ("vitc", 95.0), ("folate", 330.0), ("vitb12", 4.0), ("calcium", 950.0), ("iron", iron_w), ("magnesium", 300.0), ("potassium", 3500.0), ("zinc", 9.7)];
-    let m = [("vita", 800.0), ("vitd", 10.0), ("vite", 11.0), ("vitc", 110.0), ("folate", 330.0), ("vitb12", 4.0), ("calcium", 950.0), ("iron", 9.0), ("magnesium", 350.0), ("potassium", 3500.0), ("zinc", 12.7)];
+    let iron_w = if p.age.unwrap_or(30.0) > 50.0 {
+        8.0
+    } else {
+        15.0
+    };
+    let w = [
+        ("vita", 700.0),
+        ("vitd", 10.0),
+        ("vite", 10.0),
+        ("vitc", 95.0),
+        ("folate", 330.0),
+        ("vitb12", 4.0),
+        ("calcium", 950.0),
+        ("iron", iron_w),
+        ("magnesium", 300.0),
+        ("potassium", 3500.0),
+        ("zinc", 9.7),
+    ];
+    let m = [
+        ("vita", 800.0),
+        ("vitd", 10.0),
+        ("vite", 11.0),
+        ("vitc", 110.0),
+        ("folate", 330.0),
+        ("vitb12", 4.0),
+        ("calcium", 950.0),
+        ("iron", 9.0),
+        ("magnesium", 350.0),
+        ("potassium", 3500.0),
+        ("zinc", 12.7),
+    ];
     let mut out: Vec<(&str, f64)> = match p.sex {
         Some(Sex::Female) => w.to_vec(),
         Some(Sex::Male) => m.to_vec(),
-        None => w.iter().zip(&m).map(|((k, a), (_, b))| (*k, (a + b) / 2.0)).collect(),
+        None => w
+            .iter()
+            .zip(&m)
+            .map(|((k, a), (_, b))| (*k, (a + b) / 2.0))
+            .collect(),
     };
     if p.age.unwrap_or(0.0) > 70.0 {
         out.iter_mut().find(|(k, _)| *k == "vitd").unwrap().1 = 20.0;
@@ -85,7 +117,10 @@ pub fn micros() -> Vec<(&'static str, f64)> {
 }
 
 fn micro(key: &str) -> f64 {
-    micros().into_iter().find(|(k, _)| *k == key).map_or(0.0, |(_, v)| v)
+    micros()
+        .into_iter()
+        .find(|(k, _)| *k == key)
+        .map_or(0.0, |(_, v)| v)
 }
 
 /// Free sugar (NNR, WHO): added sugar, plus the sugar in honey, syrup and juice.
@@ -99,14 +134,22 @@ pub fn free_sugar(n: &Nutrition) -> f64 {
     let kcal = val(n, "kcal");
     let added = val(n, "addedsugar");
     let sugars = val(n, "sugars");
-    if kcal > 0.0 && val(n, "fiber") * 100.0 / kcal < 1.0 && sugars * 4.0 / kcal >= 0.6 && val(n, "protein") * 4.0 / kcal < 0.1 {
+    if kcal > 0.0
+        && val(n, "fiber") * 100.0 / kcal < 1.0
+        && sugars * 4.0 / kcal >= 0.6
+        && val(n, "protein") * 4.0 / kcal < 0.1
+    {
         return added.max(sugars);
     }
     added
 }
 
 fn limited(n: &Nutrition, key: &str) -> f64 {
-    if key == "freesugar" { free_sugar(n) } else { val(n, key) }
+    if key == "freesugar" {
+        free_sugar(n)
+    } else {
+        val(n, key)
+    }
 }
 
 /// Nutrient density (after NRF 9.3): per 100 kcal, the % of the reference intake of
@@ -119,8 +162,14 @@ pub fn density(n: &Nutrition) -> Option<f64> {
         return None;
     }
     let per = 100.0 / kcal;
-    let good: f64 = ENCOURAGE.iter().map(|(k, ri)| (val(n, k) * per / ri * 100.0).min(100.0)).sum();
-    let bad: f64 = LIMIT.iter().map(|(k, lim)| limited(n, k) * per / lim * 100.0).sum();
+    let good: f64 = ENCOURAGE
+        .iter()
+        .map(|(k, ri)| (val(n, k) * per / ri * 100.0).min(100.0))
+        .sum();
+    let bad: f64 = LIMIT
+        .iter()
+        .map(|(k, lim)| limited(n, k) * per / lim * 100.0)
+        .sum();
     Some((good - bad).round())
 }
 
@@ -171,17 +220,32 @@ pub struct Highlights {
 
 /// What a serving (or an amount eaten) is rich in, and what it has a lot of.
 pub fn highlights(n: &Nutrition, max: usize) -> Highlights {
-    let extra = [("vitd", micro("vitd")), ("folate", micro("folate")), ("vitb12", micro("vitb12")), ("zinc", micro("zinc"))];
+    let extra = [
+        ("vitd", micro("vitd")),
+        ("folate", micro("folate")),
+        ("vitb12", micro("vitb12")),
+        ("zinc", micro("zinc")),
+    ];
     let mut rich: Vec<Share> = ENCOURAGE
         .iter()
         .copied()
         .chain(extra)
-        .map(|(k, ri)| Share { key: k.into(), share: val(n, k) / ri })
+        .map(|(k, ri)| Share {
+            key: k.into(),
+            share: val(n, k) / ri,
+        })
         .filter(|x| x.share >= 0.2)
         .collect();
     rich.sort_by(|a, b| b.share.total_cmp(&a.share));
     rich.truncate(max);
-    let mut much: Vec<Share> = LIMIT.iter().map(|(k, lim)| Share { key: (*k).into(), share: limited(n, k) / lim }).filter(|x| x.share >= 0.3).collect();
+    let mut much: Vec<Share> = LIMIT
+        .iter()
+        .map(|(k, lim)| Share {
+            key: (*k).into(),
+            share: limited(n, k) / lim,
+        })
+        .filter(|x| x.share >= 0.3)
+        .collect();
     much.sort_by(|a, b| b.share.total_cmp(&a.share));
     Highlights { rich, much }
 }
@@ -196,7 +260,13 @@ pub struct Coverage {
 /// A day's vitamins and minerals: each one's share of the reference intake (at most
 /// 1), and their average. Values not known simply add nothing.
 pub fn micro_coverage(day: &Nutrition, refs: &[(&str, f64)]) -> Coverage {
-    let mut each: Vec<Share> = refs.iter().map(|(k, ri)| Share { key: (*k).into(), share: (val(day, k) / ri).min(1.0) }).collect();
+    let mut each: Vec<Share> = refs
+        .iter()
+        .map(|(k, ri)| Share {
+            key: (*k).into(),
+            share: (val(day, k) / ri).min(1.0),
+        })
+        .collect();
     let average = each.iter().map(|x| x.share).sum::<f64>() / each.len() as f64;
     each.sort_by(|a, b| a.share.total_cmp(&b.share));
     Coverage { average, each }
@@ -208,7 +278,21 @@ mod tests {
     use super::*;
 
     fn spinach() -> Nutrition {
-        nutrition([("kcal", 23.0), ("protein", 2.9), ("fiber", 2.2), ("vita", 469.0), ("vitc", 28.0), ("vite", 2.0), ("calcium", 99.0), ("iron", 2.7), ("magnesium", 79.0), ("potassium", 558.0), ("satfat", 0.0), ("addedsugar", 0.0), ("salt", 0.2)])
+        nutrition([
+            ("kcal", 23.0),
+            ("protein", 2.9),
+            ("fiber", 2.2),
+            ("vita", 469.0),
+            ("vitc", 28.0),
+            ("vite", 2.0),
+            ("calcium", 99.0),
+            ("iron", 2.7),
+            ("magnesium", 79.0),
+            ("potassium", 558.0),
+            ("satfat", 0.0),
+            ("addedsugar", 0.0),
+            ("salt", 0.2),
+        ])
     }
     fn sugar() -> Nutrition {
         nutrition([("kcal", 405.0), ("addedsugar", 100.0), ("sugars", 100.0)])
@@ -226,43 +310,155 @@ mod tests {
     #[test]
     fn treats() {
         assert!(is_treat(&sugar()));
-        assert!(is_treat(&nutrition([("kcal", 556.0), ("satfat", 30.0), ("addedsugar", 45.0)])));
+        assert!(is_treat(&nutrition([
+            ("kcal", 556.0),
+            ("satfat", 30.0),
+            ("addedsugar", 45.0)
+        ])));
         assert!(!is_treat(&nutrition([("kcal", 30.0), ("addedsugar", 5.0)])));
-        assert!(!is_treat(&nutrition([("kcal", 52.0), ("sugars", 10.0), ("addedsugar", 0.0), ("fiber", 2.4)]))); // an apple
-        assert!(is_treat(&nutrition([("kcal", 450.0), ("addedsugar", 20.0), ("satfat", 5.0)]))); // Mariekex
-        assert!(is_treat(&nutrition([("kcal", 45.0), ("sugars", 9.0), ("addedsugar", 0.0), ("fiber", 0.1), ("protein", 0.7)]))); // juice
-        assert!(!is_treat(&nutrition([("kcal", 700.0), ("satfat", 25.0), ("addedsugar", 3.0)]))); // a creamy curry
+        assert!(!is_treat(&nutrition([
+            ("kcal", 52.0),
+            ("sugars", 10.0),
+            ("addedsugar", 0.0),
+            ("fiber", 2.4)
+        ]))); // an apple
+        assert!(is_treat(&nutrition([
+            ("kcal", 450.0),
+            ("addedsugar", 20.0),
+            ("satfat", 5.0)
+        ]))); // Mariekex
+        assert!(is_treat(&nutrition([
+            ("kcal", 45.0),
+            ("sugars", 9.0),
+            ("addedsugar", 0.0),
+            ("fiber", 0.1),
+            ("protein", 0.7)
+        ]))); // juice
+        assert!(!is_treat(&nutrition([
+            ("kcal", 700.0),
+            ("satfat", 25.0),
+            ("addedsugar", 3.0)
+        ]))); // a creamy curry
     }
 
     #[test]
     fn says_what_a_serving_is_rich_in_and_has_a_lot_of() {
-        let h = highlights(&nutrition([("kcal", 600.0), ("vitc", 60.0), ("potassium", 900.0), ("fiber", 4.0), ("salt", 2.4), ("satfat", 3.0)]), 4);
-        assert_eq!(h.rich.iter().map(|x| x.key.as_str()).collect::<Vec<_>>(), vec!["vitc", "potassium"]);
-        assert_eq!(h.much.iter().map(|x| x.key.as_str()).collect::<Vec<_>>(), vec!["salt"]);
+        let h = highlights(
+            &nutrition([
+                ("kcal", 600.0),
+                ("vitc", 60.0),
+                ("potassium", 900.0),
+                ("fiber", 4.0),
+                ("salt", 2.4),
+                ("satfat", 3.0),
+            ]),
+            4,
+        );
+        assert_eq!(
+            h.rich.iter().map(|x| x.key.as_str()).collect::<Vec<_>>(),
+            vec!["vitc", "potassium"]
+        );
+        assert_eq!(
+            h.much.iter().map(|x| x.key.as_str()).collect::<Vec<_>>(),
+            vec!["salt"]
+        );
     }
 
     #[test]
     fn averages_a_day_of_vitamins_and_minerals() {
         let c = micro_coverage(&nutrition([("vitc", 160.0), ("iron", 7.0)]), &micros());
-        assert_eq!(c.each.last().unwrap(), &Share { key: "vitc".into(), share: 1.0 });
+        assert_eq!(
+            c.each.last().unwrap(),
+            &Share {
+                key: "vitc".into(),
+                share: 1.0
+            }
+        );
         assert!((c.average - (1.0 + 7.0 / 12.0) / 11.0).abs() < 1e-9);
     }
 
     #[test]
     fn uses_nnr_reference_intakes_by_sex_and_age() {
         let get = |p: Person, k: &str| micro_refs(p).into_iter().find(|(x, _)| *x == k).unwrap().1;
-        assert_eq!(get(Person { sex: Some(Sex::Female), age: Some(30.0) }, "iron"), 15.0);
-        assert_eq!(get(Person { sex: Some(Sex::Female), age: Some(60.0) }, "iron"), 8.0);
-        assert_eq!(get(Person { sex: Some(Sex::Male), age: Some(30.0) }, "vitc"), 110.0);
-        assert_eq!(get(Person { sex: Some(Sex::Male), age: Some(75.0) }, "vitd"), 20.0);
+        assert_eq!(
+            get(
+                Person {
+                    sex: Some(Sex::Female),
+                    age: Some(30.0)
+                },
+                "iron"
+            ),
+            15.0
+        );
+        assert_eq!(
+            get(
+                Person {
+                    sex: Some(Sex::Female),
+                    age: Some(60.0)
+                },
+                "iron"
+            ),
+            8.0
+        );
+        assert_eq!(
+            get(
+                Person {
+                    sex: Some(Sex::Male),
+                    age: Some(30.0)
+                },
+                "vitc"
+            ),
+            110.0
+        );
+        assert_eq!(
+            get(
+                Person {
+                    sex: Some(Sex::Male),
+                    age: Some(75.0)
+                },
+                "vitd"
+            ),
+            20.0
+        );
         assert_eq!(get(Person::default(), "iron"), 12.0);
     }
 
     #[test]
     fn free_sugar_in_honey_and_juice_not_fruit_or_milk() {
-        assert_eq!(free_sugar(&nutrition([("kcal", 332.0), ("sugars", 80.0), ("addedsugar", 0.0)])), 80.0);
-        assert_eq!(free_sugar(&nutrition([("kcal", 52.0), ("sugars", 10.0), ("addedsugar", 0.0), ("fiber", 2.4)])), 0.0);
-        assert_eq!(free_sugar(&nutrition([("kcal", 46.0), ("sugars", 5.0), ("addedsugar", 0.0), ("protein", 3.5)])), 0.0);
-        assert_eq!(free_sugar(&nutrition([("kcal", 100.0), ("sugars", 12.0), ("addedsugar", 8.0), ("protein", 3.0)])), 8.0);
+        assert_eq!(
+            free_sugar(&nutrition([
+                ("kcal", 332.0),
+                ("sugars", 80.0),
+                ("addedsugar", 0.0)
+            ])),
+            80.0
+        );
+        assert_eq!(
+            free_sugar(&nutrition([
+                ("kcal", 52.0),
+                ("sugars", 10.0),
+                ("addedsugar", 0.0),
+                ("fiber", 2.4)
+            ])),
+            0.0
+        );
+        assert_eq!(
+            free_sugar(&nutrition([
+                ("kcal", 46.0),
+                ("sugars", 5.0),
+                ("addedsugar", 0.0),
+                ("protein", 3.5)
+            ])),
+            0.0
+        );
+        assert_eq!(
+            free_sugar(&nutrition([
+                ("kcal", 100.0),
+                ("sugars", 12.0),
+                ("addedsugar", 8.0),
+                ("protein", 3.0)
+            ])),
+            8.0
+        );
     }
 }

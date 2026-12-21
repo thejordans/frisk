@@ -62,7 +62,12 @@ pub fn month_of(d: &str) -> Month {
 
 /// The month before or after: add_months("2026-01", -1) = "2025-12".
 pub fn add_months(m: &str, n: i64) -> Month {
-    text(date(&format!("{m}-01")).checked_add(n.months()).expect("month out of range"))[..7].to_string()
+    text(
+        date(&format!("{m}-01"))
+            .checked_add(n.months())
+            .expect("month out of range"),
+    )[..7]
+        .to_string()
 }
 
 /// 1 = Monday … 7 = Sunday
@@ -94,13 +99,21 @@ pub fn week_of(d: &str) -> Week {
 }
 
 fn weeks_in_year(year: i16) -> i8 {
-    if week_of(&format!("{year}-12-28")).ends_with("53") { 53 } else { 52 }
+    if week_of(&format!("{year}-12-28")).ends_with("53") {
+        53
+    } else {
+        52
+    }
 }
 
 /// Monday of an ISO week.
 pub fn monday(w: &str) -> Day {
     let (y, n) = parse_week(w).unwrap_or_else(|| panic!("not a week: {w}"));
-    text(jiff::civil::ISOWeekDate::new(y, n, Weekday::Monday).expect("week out of range").date())
+    text(
+        jiff::civil::ISOWeekDate::new(y, n, Weekday::Monday)
+            .expect("week out of range")
+            .date(),
+    )
 }
 
 /// Monday … Sunday
@@ -143,7 +156,18 @@ mod tests {
     #[test]
     fn lists_monday_to_sunday() {
         assert_eq!(monday("2026-W47"), "2026-11-16");
-        assert_eq!(days_of("2026-W01"), vec!["2025-12-29", "2025-12-30", "2025-12-31", "2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"]);
+        assert_eq!(
+            days_of("2026-W01"),
+            vec![
+                "2025-12-29",
+                "2025-12-30",
+                "2025-12-31",
+                "2026-01-01",
+                "2026-01-02",
+                "2026-01-03",
+                "2026-01-04"
+            ]
+        );
     }
 
     #[test]
@@ -165,7 +189,10 @@ mod tests {
 
     #[test]
     fn knows_today_in_sweden() {
-        assert_eq!(today_in("Europe/Stockholm", "2026-11-15T23:30:00Z".parse().unwrap()), "2026-11-16");
+        assert_eq!(
+            today_in("Europe/Stockholm", "2026-11-15T23:30:00Z".parse().unwrap()),
+            "2026-11-16"
+        );
     }
 
     #[test]

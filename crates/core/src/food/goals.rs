@@ -29,7 +29,13 @@ pub enum Activity {
 }
 
 impl Activity {
-    pub const ALL: [Activity; 5] = [Activity::Sedentary, Activity::Light, Activity::Moderate, Activity::Active, Activity::Very];
+    pub const ALL: [Activity; 5] = [
+        Activity::Sedentary,
+        Activity::Light,
+        Activity::Moderate,
+        Activity::Active,
+        Activity::Very,
+    ];
 
     pub fn factor(self) -> f64 {
         match self {
@@ -77,7 +83,12 @@ pub struct Plan {
     pub fat_pct: f64,
 }
 
-pub const DEFAULT_PLAN: Plan = Plan { activity: Activity::Light, pace: -0.25, protein_per_kg: 1.6, fat_pct: 30.0 };
+pub const DEFAULT_PLAN: Plan = Plan {
+    activity: Activity::Light,
+    pace: -0.25,
+    protein_per_kg: 1.6,
+    fat_pct: 30.0,
+};
 
 /// Whole years from a birth date ("1993-04-02") to a day.
 pub fn age_on(birth: &str, day: &str) -> i32 {
@@ -129,8 +140,12 @@ pub fn measured_tdee(eaten: &[DayKcal], weighings: &[Weighing], formula: f64) ->
         return None;
     }
     let first = &weighings[0].day;
-    let t: Vec<f64> = weighings.iter().map(|w| days_between(first, &w.day) as f64).collect();
-    let span = t.iter().cloned().fold(f64::MIN, f64::max) - t.iter().cloned().fold(f64::MAX, f64::min);
+    let t: Vec<f64> = weighings
+        .iter()
+        .map(|w| days_between(first, &w.day) as f64)
+        .collect();
+    let span =
+        t.iter().cloned().fold(f64::MIN, f64::max) - t.iter().cloned().fold(f64::MAX, f64::min);
     if span < 14.0 {
         return None;
     }
@@ -148,7 +163,12 @@ pub fn measured_tdee(eaten: &[DayKcal], weighings: &[Weighing], formula: f64) ->
     if tdee <= 0.0 || (tdee - formula).abs() / formula > 0.3 {
         return None;
     }
-    Some(Measured { tdee, days: days.len(), weighings: weighings.len(), span: span.round() as i64 })
+    Some(Measured {
+        tdee,
+        days: days.len(),
+        weighings: weighings.len(),
+        span: span.round() as i64,
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -186,7 +206,11 @@ pub fn goals_for(b: &Body, p: &Plan, measured: Option<&Measured>) -> Goals {
         fat,
         carbs,
         tdee: tdee.round(),
-        source: if measured.is_some() { GoalSource::Measured } else { GoalSource::Formula },
+        source: if measured.is_some() {
+            GoalSource::Measured
+        } else {
+            GoalSource::Formula
+        },
         floored: wanted < floor && tdee > floor,
     }
 }
@@ -206,7 +230,12 @@ mod tests {
     use super::super::week::add_days;
     use super::*;
 
-    const ALEX: Body = Body { sex: Sex::Male, height: 185.0, weight: 87.0, age: 33.0 };
+    const ALEX: Body = Body {
+        sex: Sex::Male,
+        height: 185.0,
+        weight: 87.0,
+        age: 33.0,
+    };
 
     fn close(a: f64, b: f64, digits: i32) -> bool {
         (a - b).abs() < 10f64.powi(-digits) / 2.0
@@ -221,14 +250,37 @@ mod tests {
 
     #[test]
     fn uses_mifflin_st_jeor_and_an_activity_factor() {
-        assert!(close(bmr(&ALEX), 10.0 * 87.0 + 6.25 * 185.0 - 5.0 * 33.0 + 5.0, 2));
-        assert!(close(bmr(&Body { sex: Sex::Female, ..ALEX }), bmr(&ALEX) - 166.0, 2));
-        assert!(close(formula_tdee(&ALEX, Activity::Sedentary), bmr(&ALEX) * 1.2, 2));
+        assert!(close(
+            bmr(&ALEX),
+            10.0 * 87.0 + 6.25 * 185.0 - 5.0 * 33.0 + 5.0,
+            2
+        ));
+        assert!(close(
+            bmr(&Body {
+                sex: Sex::Female,
+                ..ALEX
+            }),
+            bmr(&ALEX) - 166.0,
+            2
+        ));
+        assert!(close(
+            formula_tdee(&ALEX, Activity::Sedentary),
+            bmr(&ALEX) * 1.2,
+            2
+        ));
     }
 
     #[test]
     fn sets_kcal_by_pace_and_macros_by_weight_and_fat_share() {
-        let g = goals_for(&ALEX, &Plan { activity: Activity::Moderate, pace: -0.5, ..DEFAULT_PLAN }, None);
+        let g = goals_for(
+            &ALEX,
+            &Plan {
+                activity: Activity::Moderate,
+                pace: -0.5,
+                ..DEFAULT_PLAN
+            },
+            None,
+        );
         let tdee = formula_tdee(&ALEX, Activity::Moderate);
         assert_eq!(g.kcal, ((tdee - 550.0) / 10.0).round() * 10.0);
         assert_eq!(g.protein, (1.6f64 * 87.0).round());
@@ -239,8 +291,21 @@ mod tests {
 
     #[test]
     fn never_goes_below_the_floor() {
-        let small = Body { sex: Sex::Female, height: 155.0, weight: 50.0, age: 60.0 };
-        let g = goals_for(&small, &Plan { activity: Activity::Sedentary, pace: -0.75, ..DEFAULT_PLAN }, None);
+        let small = Body {
+            sex: Sex::Female,
+            height: 155.0,
+            weight: 50.0,
+            age: 60.0,
+        };
+        let g = goals_for(
+            &small,
+            &Plan {
+                activity: Activity::Sedentary,
+                pace: -0.75,
+                ..DEFAULT_PLAN
+            },
+            None,
+        );
         assert_eq!(g.kcal, 1200.0);
         assert!(g.floored);
     }
@@ -248,21 +313,51 @@ mod tests {
     #[test]
     fn measures_the_burn_from_the_log_and_the_weight_trend() {
         let start = "2026-10-01";
-        let eaten: Vec<_> = (0..28).map(|i| DayKcal { day: add_days(start, i), kcal: 2200.0 }).collect();
+        let eaten: Vec<_> = (0..28)
+            .map(|i| DayKcal {
+                day: add_days(start, i),
+                kcal: 2200.0,
+            })
+            .collect();
         // losing 0.5 kg a week: 550 kcal a day more burnt than eaten
-        let weighings: Vec<_> = [0, 7, 14, 21, 27].iter().map(|&i| Weighing { day: add_days(start, i), kg: 90.0 - 0.5 * i as f64 / 7.0 }).collect();
+        let weighings: Vec<_> = [0, 7, 14, 21, 27]
+            .iter()
+            .map(|&i| Weighing {
+                day: add_days(start, i),
+                kg: 90.0 - 0.5 * i as f64 / 7.0,
+            })
+            .collect();
         let m = measured_tdee(&eaten, &weighings, 2700.0).unwrap();
         assert!(close(m.tdee, 2750.0, 0));
         assert_eq!(m.days, 28);
-        assert_eq!(goals_for(&ALEX, &DEFAULT_PLAN, Some(&m)).source, GoalSource::Measured);
+        assert_eq!(
+            goals_for(&ALEX, &DEFAULT_PLAN, Some(&m)).source,
+            GoalSource::Measured
+        );
     }
 
     #[test]
     fn needs_enough_data_and_a_believable_result() {
-        let eaten: Vec<_> = (0..10).map(|i| DayKcal { day: add_days("2026-10-01", i), kcal: 2200.0 }).collect();
-        let w: Vec<_> = [0, 7, 14, 21].iter().map(|&i| Weighing { day: add_days("2026-10-01", i), kg: 90.0 }).collect();
+        let eaten: Vec<_> = (0..10)
+            .map(|i| DayKcal {
+                day: add_days("2026-10-01", i),
+                kcal: 2200.0,
+            })
+            .collect();
+        let w: Vec<_> = [0, 7, 14, 21]
+            .iter()
+            .map(|&i| Weighing {
+                day: add_days("2026-10-01", i),
+                kg: 90.0,
+            })
+            .collect();
         assert_eq!(measured_tdee(&eaten, &w, 2200.0), None); // too few days
-        let lots: Vec<_> = (0..20).map(|i| DayKcal { day: add_days("2026-10-01", i), kcal: 900.0 }).collect();
+        let lots: Vec<_> = (0..20)
+            .map(|i| DayKcal {
+                day: add_days("2026-10-01", i),
+                kcal: 900.0,
+            })
+            .collect();
         assert_eq!(measured_tdee(&lots, &w, 2600.0), None); // far from the formula
     }
 }

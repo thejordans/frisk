@@ -39,53 +39,372 @@ pub struct Nutrient {
     pub of: Option<&'static str>,
 }
 
-const fn n(key: &'static str, sv: &'static str, en: &'static str, unit: &'static str, group: NutrientGroup, lmv: &'static str, ri: Option<f64>, of: Option<&'static str>) -> Nutrient {
-    Nutrient { key, sv, en, unit, group, lmv, ri, of }
+const fn n(
+    key: &'static str,
+    sv: &'static str,
+    en: &'static str,
+    unit: &'static str,
+    group: NutrientGroup,
+    lmv: &'static str,
+    ri: Option<f64>,
+    of: Option<&'static str>,
+) -> Nutrient {
+    Nutrient {
+        key,
+        sv,
+        en,
+        unit,
+        group,
+        lmv,
+        ri,
+        of,
+    }
 }
 
 use NutrientGroup::*;
 
 /// Every value we keep, in the order they are shown.
 pub const NUTRIENTS: &[Nutrient] = &[
-    n("kcal", "Energi", "Energy", "kcal", Energy, "ENERC:kcal", Some(2000.0), None),
-    n("kj", "Energi", "Energy", "kJ", Energy, "ENERC:kJ", Some(8400.0), None),
+    n(
+        "kcal",
+        "Energi",
+        "Energy",
+        "kcal",
+        Energy,
+        "ENERC:kcal",
+        Some(2000.0),
+        None,
+    ),
+    n(
+        "kj",
+        "Energi",
+        "Energy",
+        "kJ",
+        Energy,
+        "ENERC:kJ",
+        Some(8400.0),
+        None,
+    ),
     n("fat", "Fett", "Fat", "g", Macro, "FAT", Some(70.0), None),
-    n("satfat", "varav mättat fett", "of which saturates", "g", Macro, "FASAT", Some(20.0), Some("fat")),
-    n("monofat", "varav enkelomättat fett", "of which mono-unsaturates", "g", Detail, "FAMS", None, Some("fat")),
-    n("polyfat", "varav fleromättat fett", "of which polyunsaturates", "g", Detail, "FAPU", None, Some("fat")),
-    n("carbs", "Kolhydrater", "Carbohydrate", "g", Macro, "CHO", Some(260.0), None),
-    n("sugars", "varav sockerarter", "of which sugars", "g", Macro, "SUGAR", Some(90.0), Some("carbs")),
-    n("addedsugar", "varav tillsatt socker", "of which added sugar", "g", Detail, "SUGAD", None, Some("carbs")),
+    n(
+        "satfat",
+        "varav mättat fett",
+        "of which saturates",
+        "g",
+        Macro,
+        "FASAT",
+        Some(20.0),
+        Some("fat"),
+    ),
+    n(
+        "monofat",
+        "varav enkelomättat fett",
+        "of which mono-unsaturates",
+        "g",
+        Detail,
+        "FAMS",
+        None,
+        Some("fat"),
+    ),
+    n(
+        "polyfat",
+        "varav fleromättat fett",
+        "of which polyunsaturates",
+        "g",
+        Detail,
+        "FAPU",
+        None,
+        Some("fat"),
+    ),
+    n(
+        "carbs",
+        "Kolhydrater",
+        "Carbohydrate",
+        "g",
+        Macro,
+        "CHO",
+        Some(260.0),
+        None,
+    ),
+    n(
+        "sugars",
+        "varav sockerarter",
+        "of which sugars",
+        "g",
+        Macro,
+        "SUGAR",
+        Some(90.0),
+        Some("carbs"),
+    ),
+    n(
+        "addedsugar",
+        "varav tillsatt socker",
+        "of which added sugar",
+        "g",
+        Detail,
+        "SUGAD",
+        None,
+        Some("carbs"),
+    ),
     n("fiber", "Fiber", "Fibre", "g", Macro, "FIBT", None, None),
-    n("protein", "Protein", "Protein", "g", Macro, "PROT", Some(50.0), None),
+    n(
+        "protein",
+        "Protein",
+        "Protein",
+        "g",
+        Macro,
+        "PROT",
+        Some(50.0),
+        None,
+    ),
     n("salt", "Salt", "Salt", "g", Macro, "NACL", Some(6.0), None),
-    n("wholegrain", "Fullkorn", "Wholegrain", "g", Detail, "WHOLET", None, None),
-    n("ala", "Omega-3 (ALA)", "Omega-3 (ALA)", "g", Detail, "F18:3", None, None),
-    n("epa", "Omega-3 (EPA)", "Omega-3 (EPA)", "g", Detail, "F20:5", None, None),
-    n("dha", "Omega-3 (DHA)", "Omega-3 (DHA)", "g", Detail, "F22:6", None, None),
-    n("cholesterol", "Kolesterol", "Cholesterol", "mg", Detail, "CHORL", None, None),
-    n("alcohol", "Alkohol", "Alcohol", "g", Detail, "ALC", None, None),
-    n("vita", "Vitamin A", "Vitamin A", "µg", Vitamin, "VITA", Some(800.0), None),
-    n("vitd", "Vitamin D", "Vitamin D", "µg", Vitamin, "VITD", Some(5.0), None),
-    n("vite", "Vitamin E", "Vitamin E", "mg", Vitamin, "VITE", Some(12.0), None),
-    n("vitc", "Vitamin C", "Vitamin C", "mg", Vitamin, "VITC", Some(80.0), None),
-    n("thiamin", "Tiamin (B1)", "Thiamin (B1)", "mg", Vitamin, "THIACLHCL", Some(1.1), None),
-    n("riboflavin", "Riboflavin (B2)", "Riboflavin (B2)", "mg", Vitamin, "RIBF", Some(1.4), None),
-    n("niacin", "Niacin", "Niacin", "mg", Vitamin, "NIA", Some(16.0), None),
-    n("vitb6", "Vitamin B6", "Vitamin B6", "mg", Vitamin, "VITB6", Some(1.4), None),
-    n("folate", "Folat", "Folate", "µg", Vitamin, "FOL", Some(200.0), None),
-    n("vitb12", "Vitamin B12", "Vitamin B12", "µg", Vitamin, "VITB12", Some(2.5), None),
-    n("calcium", "Kalcium", "Calcium", "mg", Mineral, "CA", Some(800.0), None),
-    n("iron", "Järn", "Iron", "mg", Mineral, "FE", Some(14.0), None),
-    n("magnesium", "Magnesium", "Magnesium", "mg", Mineral, "MG", Some(375.0), None),
-    n("potassium", "Kalium", "Potassium", "mg", Mineral, "K", Some(2000.0), None),
-    n("phosphorus", "Fosfor", "Phosphorus", "mg", Mineral, "P", Some(700.0), None),
-    n("zinc", "Zink", "Zinc", "mg", Mineral, "ZN", Some(10.0), None),
-    n("selenium", "Selen", "Selenium", "µg", Mineral, "SE", Some(55.0), None),
-    n("iodine", "Jod", "Iodine", "µg", Mineral, "ID", Some(150.0), None),
-    n("sodium", "Natrium", "Sodium", "mg", Mineral, "NA", None, None),
+    n(
+        "wholegrain",
+        "Fullkorn",
+        "Wholegrain",
+        "g",
+        Detail,
+        "WHOLET",
+        None,
+        None,
+    ),
+    n(
+        "ala",
+        "Omega-3 (ALA)",
+        "Omega-3 (ALA)",
+        "g",
+        Detail,
+        "F18:3",
+        None,
+        None,
+    ),
+    n(
+        "epa",
+        "Omega-3 (EPA)",
+        "Omega-3 (EPA)",
+        "g",
+        Detail,
+        "F20:5",
+        None,
+        None,
+    ),
+    n(
+        "dha",
+        "Omega-3 (DHA)",
+        "Omega-3 (DHA)",
+        "g",
+        Detail,
+        "F22:6",
+        None,
+        None,
+    ),
+    n(
+        "cholesterol",
+        "Kolesterol",
+        "Cholesterol",
+        "mg",
+        Detail,
+        "CHORL",
+        None,
+        None,
+    ),
+    n(
+        "alcohol", "Alkohol", "Alcohol", "g", Detail, "ALC", None, None,
+    ),
+    n(
+        "vita",
+        "Vitamin A",
+        "Vitamin A",
+        "µg",
+        Vitamin,
+        "VITA",
+        Some(800.0),
+        None,
+    ),
+    n(
+        "vitd",
+        "Vitamin D",
+        "Vitamin D",
+        "µg",
+        Vitamin,
+        "VITD",
+        Some(5.0),
+        None,
+    ),
+    n(
+        "vite",
+        "Vitamin E",
+        "Vitamin E",
+        "mg",
+        Vitamin,
+        "VITE",
+        Some(12.0),
+        None,
+    ),
+    n(
+        "vitc",
+        "Vitamin C",
+        "Vitamin C",
+        "mg",
+        Vitamin,
+        "VITC",
+        Some(80.0),
+        None,
+    ),
+    n(
+        "thiamin",
+        "Tiamin (B1)",
+        "Thiamin (B1)",
+        "mg",
+        Vitamin,
+        "THIACLHCL",
+        Some(1.1),
+        None,
+    ),
+    n(
+        "riboflavin",
+        "Riboflavin (B2)",
+        "Riboflavin (B2)",
+        "mg",
+        Vitamin,
+        "RIBF",
+        Some(1.4),
+        None,
+    ),
+    n(
+        "niacin",
+        "Niacin",
+        "Niacin",
+        "mg",
+        Vitamin,
+        "NIA",
+        Some(16.0),
+        None,
+    ),
+    n(
+        "vitb6",
+        "Vitamin B6",
+        "Vitamin B6",
+        "mg",
+        Vitamin,
+        "VITB6",
+        Some(1.4),
+        None,
+    ),
+    n(
+        "folate",
+        "Folat",
+        "Folate",
+        "µg",
+        Vitamin,
+        "FOL",
+        Some(200.0),
+        None,
+    ),
+    n(
+        "vitb12",
+        "Vitamin B12",
+        "Vitamin B12",
+        "µg",
+        Vitamin,
+        "VITB12",
+        Some(2.5),
+        None,
+    ),
+    n(
+        "calcium",
+        "Kalcium",
+        "Calcium",
+        "mg",
+        Mineral,
+        "CA",
+        Some(800.0),
+        None,
+    ),
+    n(
+        "iron",
+        "Järn",
+        "Iron",
+        "mg",
+        Mineral,
+        "FE",
+        Some(14.0),
+        None,
+    ),
+    n(
+        "magnesium",
+        "Magnesium",
+        "Magnesium",
+        "mg",
+        Mineral,
+        "MG",
+        Some(375.0),
+        None,
+    ),
+    n(
+        "potassium",
+        "Kalium",
+        "Potassium",
+        "mg",
+        Mineral,
+        "K",
+        Some(2000.0),
+        None,
+    ),
+    n(
+        "phosphorus",
+        "Fosfor",
+        "Phosphorus",
+        "mg",
+        Mineral,
+        "P",
+        Some(700.0),
+        None,
+    ),
+    n(
+        "zinc",
+        "Zink",
+        "Zinc",
+        "mg",
+        Mineral,
+        "ZN",
+        Some(10.0),
+        None,
+    ),
+    n(
+        "selenium",
+        "Selen",
+        "Selenium",
+        "µg",
+        Mineral,
+        "SE",
+        Some(55.0),
+        None,
+    ),
+    n(
+        "iodine",
+        "Jod",
+        "Iodine",
+        "µg",
+        Mineral,
+        "ID",
+        Some(150.0),
+        None,
+    ),
+    n(
+        "sodium", "Natrium", "Sodium", "mg", Mineral, "NA", None, None,
+    ),
     n("water", "Vatten", "Water", "g", Other, "WATER", None, None),
-    n("waste", "Svinn (skal etc.)", "Waste (peel etc.)", "%", Other, "WASTE", None, None),
+    n(
+        "waste",
+        "Svinn (skal etc.)",
+        "Waste (peel etc.)",
+        "%",
+        Other,
+        "WASTE",
+        None,
+        None,
+    ),
 ];
 
 pub fn nutrient(key: &str) -> Option<&'static Nutrient> {
@@ -132,7 +451,9 @@ pub fn val(n: &Nutrition, key: &str) -> f64 {
 }
 
 /// What a package label says per 100 g, in the order labels list it (EU 1169/2011).
-pub const LABEL_KEYS: [&str; 8] = ["kcal", "fat", "satfat", "carbs", "sugars", "fiber", "protein", "salt"];
+pub const LABEL_KEYS: [&str; 8] = [
+    "kcal", "fat", "satfat", "carbs", "sugars", "fiber", "protein", "salt",
+];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -163,8 +484,17 @@ pub fn alcohol_vol(grams: f64) -> f64 {
 /// Energy from what gives energy (EU 1169/2011 Annex XIV: fat 9, alcohol 7,
 /// carbohydrate and protein 4, fibre 2 kcal per gram).
 pub fn energy_from(n: &Nutrition) -> f64 {
-    let carbs = n.get("carbs").or_else(|| n.get("sugars")).copied().unwrap_or(0.0);
-    (9.0 * val(n, "fat") + 7.0 * val(n, "alcohol") + 4.0 * carbs + 4.0 * val(n, "protein") + 2.0 * val(n, "fiber")).round()
+    let carbs = n
+        .get("carbs")
+        .or_else(|| n.get("sugars"))
+        .copied()
+        .unwrap_or(0.0);
+    (9.0 * val(n, "fat")
+        + 7.0 * val(n, "alcohol")
+        + 4.0 * carbs
+        + 4.0 * val(n, "protein")
+        + 2.0 * val(n, "fiber"))
+    .round()
 }
 
 /// What was typed from a package or bottle -> values: the label rows, alcohol from
@@ -220,7 +550,10 @@ pub fn from_lmv(rows: &[LmvValue]) -> Nutrition {
     let mut out = Nutrition::new();
     for r in rows {
         let with_unit = format!("{}:{}", r.euro_fir_kod, r.enhet);
-        let key = NUTRIENTS.iter().find(|n| n.lmv == with_unit).or_else(|| NUTRIENTS.iter().find(|n| n.lmv == r.euro_fir_kod));
+        let key = NUTRIENTS
+            .iter()
+            .find(|n| n.lmv == with_unit)
+            .or_else(|| NUTRIENTS.iter().find(|n| n.lmv == r.euro_fir_kod));
         if let Some(n) = key {
             if r.varde.is_finite() {
                 out.insert(n.key.into(), precision4(r.varde));
@@ -236,7 +569,11 @@ pub fn clean(v: &Nutrition) -> Nutrition {
     let mut out = Nutrition::new();
     for (k, x) in v {
         let Some(n) = nutrient(k) else { continue };
-        if !x.is_finite() || *x < 0.0 || (n.unit == "g" && *x > 100.0) || (n.unit == "kcal" && *x > 900.0) {
+        if !x.is_finite()
+            || *x < 0.0
+            || (n.unit == "g" && *x > 100.0)
+            || (n.unit == "kcal" && *x > 900.0)
+        {
             continue;
         }
         out.insert(k.clone(), *x);
@@ -248,7 +585,8 @@ pub fn clean(v: &Nutrition) -> Nutrition {
         out.entry("sodium".into()).or_insert((salt * 400.0).round());
     }
     if let Some(sodium) = out.get("sodium").copied() {
-        out.entry("salt".into()).or_insert((sodium * 2.5 / 1000.0 * 100.0).round() / 100.0);
+        out.entry("salt".into())
+            .or_insert((sodium * 2.5 / 1000.0 * 100.0).round() / 100.0);
     }
     out
 }
@@ -257,7 +595,10 @@ pub fn clean(v: &Nutrition) -> Nutrition {
 /// that aren't numbers are dropped.
 pub fn clean_json(v: &serde_json::Value) -> Option<Nutrition> {
     let obj = v.as_object()?;
-    let raw: Nutrition = obj.iter().filter_map(|(k, x)| x.as_f64().map(|f| (k.clone(), f))).collect();
+    let raw: Nutrition = obj
+        .iter()
+        .filter_map(|(k, x)| x.as_f64().map(|f| (k.clone(), f)))
+        .collect();
     Some(clean(&raw))
 }
 
@@ -297,7 +638,9 @@ pub fn is_volume(unit: &str) -> bool {
 
 /// Units that need a weight of their own: all but g/hg/kg/mg; every volume unit uses "dl".
 pub fn weighed_units() -> Vec<&'static str> {
-    unit_keys().filter(|u| !is_mass(u) && (*u == "dl" || !is_volume(u))).collect()
+    unit_keys()
+        .filter(|u| !is_mass(u) && (*u == "dl" || !is_volume(u)))
+        .collect()
 }
 
 /// Grams per unit key ("dl" for every volume unit, "st" for a piece …).
@@ -362,10 +705,10 @@ pub fn entries_by_id(entries: &[NutritionEntry]) -> HashMap<Id, NutritionEntry> 
 /// same per dl), but a piece or a pack only from the entry whose values are used:
 /// Japansk soja gets Soja's, while Vitlök, with values of its own, doesn't count a
 /// whole garlic as one of Lök's onions.
-pub fn resolve(id: &str, by_id: &HashMap<Id, NutritionEntry>) -> Resolved {
+pub fn resolve<'a>(id: &str, get: impl Fn(&str) -> Option<&'a NutritionEntry>) -> Resolved {
     let mut out = Resolved::default();
     let mut seen = HashSet::new();
-    let mut at = by_id.get(id);
+    let mut at = get(id);
     while let Some(g) = at {
         if !seen.insert(g.id.clone()) {
             break;
@@ -373,7 +716,11 @@ pub fn resolve(id: &str, by_id: &HashMap<Id, NutritionEntry>) -> Resolved {
         let pieces_too = out.from.is_none(); // still at or below the entry the values come from
         if out.from.is_none() {
             if let Some(src) = g.nutrition_source {
-                out.nutrition = if src == NutritionSource::Zero { Some(Nutrition::new()) } else { g.nutrition.clone() };
+                out.nutrition = if src == NutritionSource::Zero {
+                    Some(Nutrition::new())
+                } else {
+                    g.nutrition.clone()
+                };
                 out.source = Some(src);
                 out.from = Some(g.id.clone());
             }
@@ -384,7 +731,7 @@ pub fn resolve(id: &str, by_id: &HashMap<Id, NutritionEntry>) -> Resolved {
                 out.unit_from.insert(u.clone(), g.id.clone());
             }
         }
-        at = g.parent_id.as_ref().and_then(|p| by_id.get(p));
+        at = g.parent_id.as_deref().and_then(&get);
     }
     out
 }
@@ -393,8 +740,16 @@ pub fn resolve(id: &str, by_id: &HashMap<Id, NutritionEntry>) -> Resolved {
 /// nothing in them). Adds `freesugar` when the food has energy, so sums of foods
 /// (recipes, a day's log) know their free sugar even though no label says it.
 pub fn scaled(per100: &Nutrition, grams: f64) -> Nutrition {
-    let mut out: Nutrition = per100.iter().filter(|(k, _)| *k != "waste").map(|(k, v)| (k.clone(), v * grams / 100.0)).collect();
-    let free = if val(per100, "kcal") != 0.0 && !per100.contains_key("freesugar") { free_sugar(per100) } else { 0.0 };
+    let mut out: Nutrition = per100
+        .iter()
+        .filter(|(k, _)| *k != "waste")
+        .map(|(k, v)| (k.clone(), v * grams / 100.0))
+        .collect();
+    let free = if val(per100, "kcal") != 0.0 && !per100.contains_key("freesugar") {
+        free_sugar(per100)
+    } else {
+        0.0
+    };
     if free > 0.0 {
         out.insert("freesugar".into(), free * grams / 100.0);
     }
@@ -430,12 +785,18 @@ pub fn fmt_amount(v: f64, lang: Lang) -> String {
         (v * 100.0).round() / 100.0
     };
     let s = super::format::js_number(n);
-    let (int, frac) = s.split_once('.').map_or((s.as_str(), None), |(a, b)| (a, Some(b)));
+    let (int, frac) = s
+        .split_once('.')
+        .map_or((s.as_str(), None), |(a, b)| (a, Some(b)));
     let (sep, dec) = match lang {
         Lang::Sv => ('\u{a0}', ','),
         Lang::En => (',', '.'),
     };
-    let int = if int.len() > 3 && !int.starts_with('-') { group(int, sep) } else { int.to_string() };
+    let int = if int.len() > 3 && !int.starts_with('-') {
+        group(int, sep)
+    } else {
+        int.to_string()
+    };
     match frac {
         Some(f) => format!("{int}{dec}{f}"),
         None => int,
@@ -453,9 +814,19 @@ pub struct EnergySplit {
 /// Energy split as on labels: % of the energy from protein (4 kcal/g), fat (9),
 /// carbohydrate (4), and alcohol (7) when there is any.
 pub fn energy_split(n: &Nutrition) -> Option<EnergySplit> {
-    let (p, f, c, a) = (val(n, "protein") * 4.0, val(n, "fat") * 9.0, val(n, "carbs") * 4.0, val(n, "alcohol") * 7.0);
+    let (p, f, c, a) = (
+        val(n, "protein") * 4.0,
+        val(n, "fat") * 9.0,
+        val(n, "carbs") * 4.0,
+        val(n, "alcohol") * 7.0,
+    );
     let total = p + f + c + a;
-    (total > 0.0).then(|| EnergySplit { protein: p / total * 100.0, fat: f / total * 100.0, carbs: c / total * 100.0, alcohol: a / total * 100.0 })
+    (total > 0.0).then(|| EnergySplit {
+        protein: p / total * 100.0,
+        fat: f / total * 100.0,
+        carbs: c / total * 100.0,
+        alcohol: a / total * 100.0,
+    })
 }
 
 /// Builds a nutrition from pairs (tests and data).
@@ -474,16 +845,48 @@ mod tests {
 
     #[test]
     fn maps_livsmedelsverket_codes() {
-        let row = |c: &str, u: &str, v: f64| LmvValue { euro_fir_kod: c.into(), enhet: u.into(), varde: v };
-        let n = from_lmv(&[row("ENERC", "kcal", 40.0), row("ENERC", "kJ", 167.0), row("PROT", "g", 1.1), row("NACL", "g", 0.01), row("F18:3", "g", 0.123456), row("ASH", "g", 0.5)]);
-        assert_eq!(n, nutrition([("kcal", 40.0), ("kj", 167.0), ("protein", 1.1), ("salt", 0.01), ("ala", 0.1235)]));
+        let row = |c: &str, u: &str, v: f64| LmvValue {
+            euro_fir_kod: c.into(),
+            enhet: u.into(),
+            varde: v,
+        };
+        let n = from_lmv(&[
+            row("ENERC", "kcal", 40.0),
+            row("ENERC", "kJ", 167.0),
+            row("PROT", "g", 1.1),
+            row("NACL", "g", 0.01),
+            row("F18:3", "g", 0.123456),
+            row("ASH", "g", 0.5),
+        ]);
+        assert_eq!(
+            n,
+            nutrition([
+                ("kcal", 40.0),
+                ("kj", 167.0),
+                ("protein", 1.1),
+                ("salt", 0.01),
+                ("ala", 0.1235)
+            ])
+        );
     }
 
     #[test]
     fn clean_keeps_known_numbers_and_fills_kj_and_sodium() {
         let v = serde_json::json!({ "kcal": 226, "fat": 10.1, "salt": 1, "nonsense": 3, "protein": -1, "carbs": "29" });
-        assert_eq!(clean_json(&v).unwrap(), nutrition([("kcal", 226.0), ("kj", 946.0), ("fat", 10.1), ("salt", 1.0), ("sodium", 400.0)]));
-        assert_eq!(clean_json(&serde_json::json!({ "fat": 120, "kcal": 1200 })).unwrap(), Nutrition::new());
+        assert_eq!(
+            clean_json(&v).unwrap(),
+            nutrition([
+                ("kcal", 226.0),
+                ("kj", 946.0),
+                ("fat", 10.1),
+                ("salt", 1.0),
+                ("sodium", 400.0)
+            ])
+        );
+        assert_eq!(
+            clean_json(&serde_json::json!({ "fat": 120, "kcal": 1200 })).unwrap(),
+            Nutrition::new()
+        );
         assert_eq!(clean_json(&serde_json::json!([1, 2])), None);
     }
 
@@ -497,9 +900,15 @@ mod tests {
         assert_eq!(n["carbs"], 22.9);
         assert_eq!(n["kcal"], 202.0);
         assert_eq!(energy_from(&nutrition([("alcohol", 30.0)])), 210.0);
-        assert_eq!(label_nutrition(&nutrition([("kcal", 230.0), ("sugars", 0.0)]), Some(38.0)).unwrap()["kcal"], 230.0);
+        assert_eq!(
+            label_nutrition(&nutrition([("kcal", 230.0), ("sugars", 0.0)]), Some(38.0)).unwrap()["kcal"],
+            230.0
+        );
         assert_eq!(label_nutrition(&nutrition([("sugars", 10.0)]), None), None);
-        assert_eq!(label_nutrition(&nutrition([("kcal", 50.0), ("fat", 2.0)]), None), Some(nutrition([("kcal", 50.0), ("kj", 209.0), ("fat", 2.0)])));
+        assert_eq!(
+            label_nutrition(&nutrition([("kcal", 50.0), ("fat", 2.0)]), None),
+            Some(nutrition([("kcal", 50.0), ("kj", 209.0), ("fat", 2.0)]))
+        );
     }
 
     #[test]
@@ -521,8 +930,20 @@ mod tests {
         assert_eq!(unit_row(Some("burk")).as_deref(), Some("burk"));
     }
 
-    fn e(id: &str, parent: Option<&str>, nutrition: Option<Nutrition>, source: Option<NutritionSource>, units: Units) -> NutritionEntry {
-        NutritionEntry { id: id.into(), parent_id: parent.map(Into::into), nutrition, nutrition_source: source, units }
+    fn e(
+        id: &str,
+        parent: Option<&str>,
+        nutrition: Option<Nutrition>,
+        source: Option<NutritionSource>,
+        units: Units,
+    ) -> NutritionEntry {
+        NutritionEntry {
+            id: id.into(),
+            parent_id: parent.map(Into::into),
+            nutrition,
+            nutrition_source: source,
+            units,
+        }
     }
     fn map(v: Vec<NutritionEntry>) -> HashMap<Id, NutritionEntry> {
         entries_by_id(&v)
@@ -532,47 +953,111 @@ mod tests {
     fn resolve_uses_the_nearest_entry_above() {
         let lmv = Some(NutritionSource::Lmv);
         let by_id = map(vec![
-            e("1", None, Some(nutrition([("kcal", 53.0)])), lmv, nutrition([("dl", 115.0), ("st", 10.0)])), // Soja
-            e("2", Some("1"), None, None, nutrition([("st", 12.0)])),                                          // Japansk soja
-            e("3", None, None, Some(NutritionSource::Zero), Units::new()),                                    // Peppar
-            e("4", Some("3"), None, None, Units::new()),                                                      // Svartpeppar
+            e(
+                "1",
+                None,
+                Some(nutrition([("kcal", 53.0)])),
+                lmv,
+                nutrition([("dl", 115.0), ("st", 10.0)]),
+            ), // Soja
+            e("2", Some("1"), None, None, nutrition([("st", 12.0)])), // Japansk soja
+            e("3", None, None, Some(NutritionSource::Zero), Units::new()), // Peppar
+            e("4", Some("3"), None, None, Units::new()),              // Svartpeppar
             e("5", None, None, None, Units::new()),
         ]);
-        let r = resolve("2", &by_id);
+        let r = resolve("2", |i| by_id.get(i));
         assert_eq!(r.nutrition, Some(nutrition([("kcal", 53.0)])));
         assert_eq!(r.from.as_deref(), Some("1"));
         assert_eq!(r.units, nutrition([("st", 12.0), ("dl", 115.0)]));
-        assert_eq!(r.unit_from, BTreeMap::from([("st".to_string(), "2".to_string()), ("dl".to_string(), "1".to_string())]));
-        let z = resolve("4", &by_id);
-        assert_eq!((z.nutrition, z.source, z.from.as_deref()), (Some(Nutrition::new()), Some(NutritionSource::Zero), Some("3")));
-        let none = resolve("5", &by_id);
+        assert_eq!(
+            r.unit_from,
+            BTreeMap::from([
+                ("st".to_string(), "2".to_string()),
+                ("dl".to_string(), "1".to_string())
+            ])
+        );
+        let z = resolve("4", |i| by_id.get(i));
+        assert_eq!(
+            (z.nutrition, z.source, z.from.as_deref()),
+            (
+                Some(Nutrition::new()),
+                Some(NutritionSource::Zero),
+                Some("3")
+            )
+        );
+        let none = resolve("5", |i| by_id.get(i));
         assert_eq!((none.nutrition, none.source, none.from), (None, None, None));
-        let lp = map(vec![e("7", Some("8"), None, None, Units::new()), e("8", Some("7"), None, None, Units::new())]);
-        assert_eq!(resolve("7", &lp).from, None);
+        let lp = map(vec![
+            e("7", Some("8"), None, None, Units::new()),
+            e("8", Some("7"), None, None, Units::new()),
+        ]);
+        assert_eq!(resolve("7", |i| lp.get(i)).from, None);
     }
 
     #[test]
     fn takes_grams_per_dl_from_above_but_not_a_piece() {
         let lmv = Some(NutritionSource::Lmv);
         let tree = map(vec![
-            e("10", None, Some(nutrition([("kcal", 39.0)])), lmv, nutrition([("st", 100.0), ("dl", 60.0)])), // Lök
-            e("11", Some("10"), Some(nutrition([("kcal", 128.0)])), lmv, nutrition([("klyfta", 5.0)])),      // Vitlök
-            e("12", Some("10"), None, None, nutrition([("st", 15.0)])),                                      // Salladslök
+            e(
+                "10",
+                None,
+                Some(nutrition([("kcal", 39.0)])),
+                lmv,
+                nutrition([("st", 100.0), ("dl", 60.0)]),
+            ), // Lök
+            e(
+                "11",
+                Some("10"),
+                Some(nutrition([("kcal", 128.0)])),
+                lmv,
+                nutrition([("klyfta", 5.0)]),
+            ), // Vitlök
+            e("12", Some("10"), None, None, nutrition([("st", 15.0)])), // Salladslök
         ]);
-        assert_eq!(resolve("11", &tree).units, nutrition([("klyfta", 5.0), ("dl", 60.0)]));
-        assert_eq!(resolve("12", &tree).units, nutrition([("st", 15.0), ("dl", 60.0)]));
+        assert_eq!(
+            resolve("11", |i| tree.get(i)).units,
+            nutrition([("klyfta", 5.0), ("dl", 60.0)])
+        );
+        assert_eq!(
+            resolve("12", |i| tree.get(i)).units,
+            nutrition([("st", 15.0), ("dl", 60.0)])
+        );
     }
 
     #[test]
     fn scaled_and_energy_split() {
-        assert_eq!(scaled(&nutrition([("kcal", 40.0), ("protein", 1.1), ("waste", 10.0)]), 250.0), nutrition([("kcal", 100.0), ("protein", 2.75)]));
-        let s = energy_split(&nutrition([("protein", 4.6), ("fat", 10.1), ("carbs", 29.1)])).unwrap();
-        assert_eq!((s.protein.round(), s.fat.round(), s.carbs.round()), (8.0, 40.0, 52.0));
+        assert_eq!(
+            scaled(
+                &nutrition([("kcal", 40.0), ("protein", 1.1), ("waste", 10.0)]),
+                250.0
+            ),
+            nutrition([("kcal", 100.0), ("protein", 2.75)])
+        );
+        let s = energy_split(&nutrition([
+            ("protein", 4.6),
+            ("fat", 10.1),
+            ("carbs", 29.1),
+        ]))
+        .unwrap();
+        assert_eq!(
+            (s.protein.round(), s.fat.round(), s.carbs.round()),
+            (8.0, 40.0, 52.0)
+        );
         assert_eq!(energy_split(&Nutrition::new()), None);
-        assert_eq!(energy_split(&nutrition([("protein", 1.0), ("fat", 1.0)])).unwrap().alcohol, 0.0);
+        assert_eq!(
+            energy_split(&nutrition([("protein", 1.0), ("fat", 1.0)]))
+                .unwrap()
+                .alcohol,
+            0.0
+        );
         let m = energy_split(&nutrition([("carbs", 22.9), ("alcohol", 15.78)])).unwrap();
         assert_eq!((m.carbs.round(), m.alcohol.round()), (45.0, 55.0));
-        assert_eq!(energy_split(&nutrition([("alcohol", 32.0)])).unwrap().alcohol, 100.0);
+        assert_eq!(
+            energy_split(&nutrition([("alcohol", 32.0)]))
+                .unwrap()
+                .alcohol,
+            100.0
+        );
     }
 
     #[test]
