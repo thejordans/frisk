@@ -12,11 +12,21 @@ pub enum Lang {
     En,
 }
 
-const GLYPHS: [(f64, &str); 5] = [(0.25, "¼"), (1.0 / 3.0, "⅓"), (0.5, "½"), (2.0 / 3.0, "⅔"), (0.75, "¾")];
+const GLYPHS: [(f64, &str); 5] = [
+    (0.25, "¼"),
+    (1.0 / 3.0, "⅓"),
+    (0.5, "½"),
+    (2.0 / 3.0, "⅔"),
+    (0.75, "¾"),
+];
 
 /// A number as JavaScript's `String(n)` writes it: "3", "3.5", "0.1".
 pub fn js_number(v: f64) -> String {
-    if v.fract() == 0.0 && v.abs() < 1e15 { format!("{}", v as i64) } else { format!("{v}") }
+    if v.fract() == 0.0 && v.abs() < 1e15 {
+        format!("{}", v as i64)
+    } else {
+        format!("{v}")
+    }
 }
 
 fn decimal(s: String, lang: Lang) -> String {
@@ -51,7 +61,11 @@ pub fn amount(v: f64, unit: Option<&str>, lang: Lang) -> String {
         return js_number(whole + 1.0);
     }
     if let Some((_, g)) = GLYPHS.iter().find(|(f, _)| (frac - f).abs() < 0.04) {
-        return if whole == 0.0 { g.to_string() } else { format!("{}{g}", js_number(whole)) };
+        return if whole == 0.0 {
+            g.to_string()
+        } else {
+            format!("{}{g}", js_number(whole))
+        };
     }
     decimal(format!("{:.1}", (v * 10.0).round() / 10.0), lang)
 }
@@ -59,7 +73,9 @@ pub fn amount(v: f64, unit: Option<&str>, lang: Lang) -> String {
 /// "100–125" for a range, else the amount.
 pub fn quantity(min: f64, max: Option<f64>, unit: Option<&str>, lang: Lang) -> String {
     match max {
-        Some(max) if max > min => format!("{}–{}", amount(min, unit, lang), amount(max, unit, lang)),
+        Some(max) if max > min => {
+            format!("{}–{}", amount(min, unit, lang), amount(max, unit, lang))
+        }
         _ => amount(min, unit, lang),
     }
 }
@@ -87,7 +103,11 @@ pub fn stars_of(avg: Option<f64>) -> Vec<Star> {
 
 /// Servings stepper: cookies (16) step by 4, dinners by 1.
 pub fn servings_step(base: f64) -> f64 {
-    if base >= 8.0 { (base / 4.0).round().max(1.0) } else { 1.0 }
+    if base >= 8.0 {
+        (base / 4.0).round().max(1.0)
+    } else {
+        1.0
+    }
 }
 
 const SV_PLURAL: &[(&str, &str)] = &[
@@ -131,7 +151,9 @@ const EN_UNITS: &[(&str, &str, &str)] = &[
 pub fn unit_label(unit: &str, lang: Lang, plural: bool) -> String {
     match lang {
         Lang::Sv => {
-            let p = plural.then(|| SV_PLURAL.iter().find(|(k, _)| *k == unit)).flatten();
+            let p = plural
+                .then(|| SV_PLURAL.iter().find(|(k, _)| *k == unit))
+                .flatten();
             p.map_or(unit, |(_, p)| p).to_string()
         }
         Lang::En => match EN_UNITS.iter().find(|(k, _, _)| *k == unit) {

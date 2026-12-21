@@ -59,19 +59,26 @@ pub enum Segment {
 }
 
 static REF: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\{([^{}|#*\n]+?)(?:#([0-9]+))?(?:\*([0-9.,/½¼¾⅓⅔]+))?(\+)?(?:\|([^{}\n]*))?\}").unwrap()
+    Regex::new(r"\{([^{}|#*\n]+?)(?:#([0-9]+))?(?:\*([0-9.,/½¼¾⅓⅔]+))?(\+)?(?:\|([^{}\n]*))?\}")
+        .unwrap()
 });
 static SPACES: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s+").unwrap());
 static SENTENCE_END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"[.!?:\n]\s*$").unwrap());
 
 fn key(s: &str) -> String {
-    SPACES.replace_all(&s.trim().to_lowercase(), " ").into_owned()
+    SPACES
+        .replace_all(&s.trim().to_lowercase(), " ")
+        .into_owned()
 }
 
 /// Index of the nth (1-based) ingredient with this name.
 pub fn find_ingredient(list: &[RefIngredient], name: &str, nth: usize) -> Option<usize> {
     let k = key(name);
-    list.iter().enumerate().filter(|(_, g)| key(&g.name) == k).nth(nth.max(1) - 1).map(|(i, _)| i)
+    list.iter()
+        .enumerate()
+        .filter(|(_, g)| key(&g.name) == k)
+        .nth(nth.max(1) - 1)
+        .map(|(i, _)| i)
 }
 
 /// The old "+" (the line and all its alternatives) is dropped from the raw text.
@@ -96,7 +103,10 @@ pub fn split_refs(text: &str, list: &[RefIngredient]) -> Vec<Segment> {
             out.push(Segment::Text(text[last..whole.start()].to_string()));
         }
         let nth = m.get(2).map_or(1, |n| n.as_str().parse().unwrap_or(1));
-        let part = m.get(3).and_then(|p| parse_number(p.as_str())).unwrap_or(1.0);
+        let part = m
+            .get(3)
+            .and_then(|p| parse_number(p.as_str()))
+            .unwrap_or(1.0);
         let before = &text[..whole.start()];
         let start = before.trim().is_empty() || SENTENCE_END.is_match(before);
         let inner = &whole.as_str()[1..whole.as_str().len() - 1];
@@ -123,7 +133,11 @@ pub fn has_refs(text: &str) -> bool {
 pub fn ref_for(list: &[RefIngredient], i: usize) -> String {
     let k = key(&list[i].name);
     let nth = list[..=i].iter().filter(|g| key(&g.name) == k).count();
-    let n = if nth > 1 { format!("#{nth}") } else { String::new() };
+    let n = if nth > 1 {
+        format!("#{nth}")
+    } else {
+        String::new()
+    };
     format!("{{{}{n}}}", list[i].name.trim())
 }
 
@@ -143,7 +157,11 @@ pub fn follow_pick(r: &Ref, used: impl Fn(usize) -> usize) -> Ref {
         return r.clone();
     }
     let label = (r.label.as_deref() == Some("")).then(String::new);
-    Ref { i: Some(j), label, ..r.clone() }
+    Ref {
+        i: Some(j),
+        label,
+        ..r.clone()
+    }
 }
 
 /// English words that keep their capital ("Japanese soy sauce").
@@ -156,7 +174,9 @@ static PROPER: LazyLock<Regex> = LazyLock::new(|| {
 /// "smör"); "BBQ-sås", "Ö" and words like "Japanese" stay.
 pub fn in_sentence(name: &str, start: bool) -> String {
     let mut chars = name.chars();
-    let Some(first) = chars.next() else { return String::new() };
+    let Some(first) = chars.next() else {
+        return String::new();
+    };
     let rest = chars.as_str();
     if start {
         return first.to_uppercase().chain(rest.chars()).collect();
@@ -169,19 +189,43 @@ pub fn in_sentence(name: &str, start: bool) -> String {
 }
 
 /// The words a reference stands for, scaled by `factor`; `start` = it begins a sentence.
-pub fn ref_text(g: &RefIngredient, label: Option<&str>, factor: f64, lang: Lang, start: bool) -> String {
+pub fn ref_text(
+    g: &RefIngredient,
+    label: Option<&str>,
+    factor: f64,
+    lang: Lang,
+    start: bool,
+) -> String {
     // own words (after |) are shown as written; the ingredient's name follows the sentence
     let named = label.unwrap_or(&g.name);
     let Some(min) = g.quantity_min else {
-        return if label.is_some() { named.to_string() } else { in_sentence(named, start) };
+        return if label.is_some() {
+            named.to_string()
+        } else {
+            in_sentence(named, start)
+        };
     };
     let max = g.quantity_max.map(|m| m * factor);
     let amount = quantity(min * factor, max, g.unit.as_deref(), lang);
     let plural = max.unwrap_or(min * factor) > 1.0;
-    let many = if plural && g.unit.is_none() && label.is_none() { g.plural.as_deref() } else { None };
-    let name = if label.is_some() { named.to_string() } else { in_sentence(many.unwrap_or(named), false) };
-    let unit = g.unit.as_deref().map_or(String::new(), |u| format!(" {}", unit_label(u, lang, plural)));
-    let name = if name.is_empty() { name } else { format!(" {name}") };
+    let many = if plural && g.unit.is_none() && label.is_none() {
+        g.plural.as_deref()
+    } else {
+        None
+    };
+    let name = if label.is_some() {
+        named.to_string()
+    } else {
+        in_sentence(many.unwrap_or(named), false)
+    };
+    let unit = g.unit.as_deref().map_or(String::new(), |u| {
+        format!(" {}", unit_label(u, lang, plural))
+    });
+    let name = if name.is_empty() {
+        name
+    } else {
+        format!(" {name}")
+    };
     format!("{amount}{unit}{name}")
 }
 
@@ -211,7 +255,10 @@ fn part_text(p: f64) -> String {
 }
 
 fn fold(s: &str) -> String {
-    key(s).chars().filter(|c| !c.is_whitespace() && *c != '-').collect()
+    key(s)
+        .chars()
+        .filter(|c| !c.is_whitespace() && *c != '-')
+        .collect()
 }
 
 const WORD: &str = r"(?:[\p{L}][\p{L}%/-]*|[0-9]+(?:[.,][0-9]+)?%)"; // "4%" in "2,5 dl 4% matlagningsgrädde"
@@ -250,7 +297,9 @@ pub fn auto_link(text: &str, list: &[RefIngredient]) -> (String, usize) {
             Segment::Text(part) => AMOUNT
                 .replace_all(&part, |c: &fancy_regex::Captures| {
                     let whole = c.get(0).unwrap().as_str().to_string();
-                    let Some(lo) = parse_number(&c[1]) else { return whole };
+                    let Some(lo) = parse_number(&c[1]) else {
+                        return whole;
+                    };
                     let hi = c.get(2).and_then(|m| parse_number(m.as_str()));
                     let unit_word = c.get(3).map(|m| m.as_str());
                     let unit = unit_word.and_then(normalise_unit);
@@ -263,7 +312,11 @@ pub fn auto_link(text: &str, list: &[RefIngredient]) -> (String, usize) {
                     for m in match_words(&words, &names) {
                         let g = &list[m.i];
                         let Some(gmin) = g.quantity_min else { continue };
-                        let u = if unit.is_none() && g.unit.as_deref() == Some("st") { Some("st") } else { unit };
+                        let u = if unit.is_none() && g.unit.as_deref() == Some("st") {
+                            Some("st")
+                        } else {
+                            unit
+                        };
                         if unit_family(u) != unit_family(g.unit.as_deref()) {
                             continue;
                         }
@@ -288,7 +341,11 @@ pub fn auto_link(text: &str, list: &[RefIngredient]) -> (String, usize) {
                     count += 1;
                     let r = ref_for(list, m.i);
                     let label = m.label.map_or(String::new(), |l| format!("|{l}"));
-                    let after = if m.after.is_empty() { String::new() } else { format!(" {}", m.after) };
+                    let after = if m.after.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" {}", m.after)
+                    };
                     format!("{}{part}{label}}}{after}", &r[..r.len() - 1])
                 })
                 .into_owned(),
@@ -314,17 +371,26 @@ fn with_alternatives(text: &str, list: &[RefIngredient]) -> String {
             let whole = &c[0];
             let refs: Vec<Ref> = BRACED
                 .captures_iter(whole)
-                .filter_map(|m| match split_refs(&format!("{{{}}}", &m[1]), list).into_iter().next() {
-                    Some(Segment::Ref(r)) => Some(r),
-                    _ => None,
+                .filter_map(|m| {
+                    match split_refs(&format!("{{{}}}", &m[1]), list)
+                        .into_iter()
+                        .next()
+                    {
+                        Some(Segment::Ref(r)) => Some(r),
+                        _ => None,
+                    }
                 })
                 .collect();
             let (main, rest) = refs.split_first().unwrap();
-            let Some(mi) = main.i else { return whole.to_string() };
+            let Some(mi) = main.i else {
+                return whole.to_string();
+            };
             if list[mi].alternative_of.is_some() {
                 return whole.to_string();
             }
-            let alts: Vec<usize> = (0..list.len()).filter(|j| list[*j].alternative_of == Some(mi)).collect();
+            let alts: Vec<usize> = (0..list.len())
+                .filter(|j| list[*j].alternative_of == Some(mi))
+                .collect();
             if rest.len() != alts.len() || rest.iter().zip(&alts).any(|(r, a)| r.i != Some(*a)) {
                 return whole.to_string();
             }
@@ -356,7 +422,8 @@ fn match_words(words: &[&str], names: &[String]) -> Vec<Match> {
                     } else {
                         let fp = fold(&phrase);
                         fp.chars().count() >= 4
-                            && (fold(name).starts_with(&fp) || key(name).split(' ').next_back() == Some(key(&phrase).as_str()))
+                            && (fold(name).starts_with(&fp)
+                                || key(name).split(' ').next_back() == Some(key(&phrase).as_str()))
                     };
                     if !ok {
                         continue;
@@ -381,7 +448,12 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     fn g(name: &str, q: Option<f64>, unit: Option<&str>) -> RefIngredient {
-        RefIngredient { name: name.into(), quantity_min: q, unit: unit.map(Into::into), ..Default::default() }
+        RefIngredient {
+            name: name.into(),
+            quantity_min: q,
+            unit: unit.map(Into::into),
+            ..Default::default()
+        }
     }
     fn list() -> Vec<RefIngredient> {
         vec![
@@ -414,9 +486,21 @@ mod tests {
             split_refs("Smält {smör} och {ägg|äggen}.", &list()),
             vec![
                 Segment::Text("Smält ".into()),
-                Segment::Ref(Ref { i: Some(0), label: None, part: 1.0, raw: "smör".into(), start: false }),
+                Segment::Ref(Ref {
+                    i: Some(0),
+                    label: None,
+                    part: 1.0,
+                    raw: "smör".into(),
+                    start: false
+                }),
                 Segment::Text(" och ".into()),
-                Segment::Ref(Ref { i: Some(2), label: Some("äggen".into()), part: 1.0, raw: "ägg|äggen".into(), start: false }),
+                Segment::Ref(Ref {
+                    i: Some(2),
+                    label: Some("äggen".into()),
+                    part: 1.0,
+                    raw: "ägg|äggen".into(),
+                    start: false
+                }),
                 Segment::Text(".".into()),
             ]
         );
@@ -425,11 +509,26 @@ mod tests {
     #[test]
     fn writes_amounts_out_scaled() {
         let l = list();
-        assert_eq!(render_refs("Smält {smör} i {mjölk}.", &l, 1.0, SV), "Smält 50 g smör i 5 dl mjölk.");
-        assert_eq!(render_refs("Smält {smör} i {mjölk}.", &l, 2.0, SV), "Smält 100 g smör i 10 dl mjölk.");
-        assert_eq!(render_refs("Melt {smör}.", &l, 0.5, Lang::En), "Melt 25 g smör.");
-        assert_eq!(render_refs("Häll i {mjölk|}, sen {salt}.", &l, 1.0, SV), "Häll i 5 dl, sen salt.");
-        assert_eq!(render_refs("Vispa {ägg|äggulor}", &l, 1.0, SV), "Vispa 3 äggulor");
+        assert_eq!(
+            render_refs("Smält {smör} i {mjölk}.", &l, 1.0, SV),
+            "Smält 50 g smör i 5 dl mjölk."
+        );
+        assert_eq!(
+            render_refs("Smält {smör} i {mjölk}.", &l, 2.0, SV),
+            "Smält 100 g smör i 10 dl mjölk."
+        );
+        assert_eq!(
+            render_refs("Melt {smör}.", &l, 0.5, Lang::En),
+            "Melt 25 g smör."
+        );
+        assert_eq!(
+            render_refs("Häll i {mjölk|}, sen {salt}.", &l, 1.0, SV),
+            "Häll i 5 dl, sen salt."
+        );
+        assert_eq!(
+            render_refs("Vispa {ägg|äggulor}", &l, 1.0, SV),
+            "Vispa 3 äggulor"
+        );
         assert_eq!(render_refs("Lite {grädde}", &l, 1.0, SV), "Lite grädde");
     }
 
@@ -441,55 +540,116 @@ mod tests {
 
     #[test]
     fn links_exact_amounts_with_any_spelling_of_the_unit() {
-        assert_eq!(auto_link("Smält 50 gram smör och häll i 5 dl mjölk.", &list()), ("Smält {smör} och häll i {mjölk}.".to_string(), 2));
+        assert_eq!(
+            auto_link("Smält 50 gram smör och häll i 5 dl mjölk.", &list()),
+            ("Smält {smör} och häll i {mjölk}.".to_string(), 2)
+        );
         assert_eq!(link("Vispa 3 ägg.", &list()), "Vispa {ägg}.");
     }
 
     #[test]
     fn links_part_of_an_ingredient_and_leaves_more_than_there_is() {
-        assert_eq!(auto_link("Ta 25 g smör", &list()), ("Ta {smör*1/2}".to_string(), 1));
+        assert_eq!(
+            auto_link("Ta 25 g smör", &list()),
+            ("Ta {smör*1/2}".to_string(), 1)
+        );
         assert_eq!(auto_link("Ta 150 g smör", &list()).1, 0);
         let mjol = [g("vetemjöl", Some(1.0), Some("kg"))];
         assert_eq!(link("Häll i 500 gram mjöl", &mjol), "Häll i 500 gram mjöl");
-        assert_eq!(link("Häll i 500 gram vetemjöl", &mjol), "Häll i {vetemjöl*1/2}");
+        assert_eq!(
+            link("Häll i 500 gram vetemjöl", &mjol),
+            "Häll i {vetemjöl*1/2}"
+        );
     }
 
     #[test]
     fn keeps_words_between_amount_and_name() {
-        assert_eq!(link("Värm 300 gram kallt vatten till 37 grader.", &[g("vatten", Some(300.0), Some("g"))]), "Värm {vatten|kallt vatten} till 37 grader.");
-        assert_eq!(link("Stek 1 finhackad rödlök tills den är mjuk.", &[g("rödlök", Some(1.0), None)]), "Stek {rödlök|finhackad rödlök} tills den är mjuk.");
-        assert_eq!(link("med 50 gram hackad sallad, och", &[g("sallad", Some(50.0), Some("g"))]), "med {sallad|hackad sallad}, och");
+        assert_eq!(
+            link(
+                "Värm 300 gram kallt vatten till 37 grader.",
+                &[g("vatten", Some(300.0), Some("g"))]
+            ),
+            "Värm {vatten|kallt vatten} till 37 grader."
+        );
+        assert_eq!(
+            link(
+                "Stek 1 finhackad rödlök tills den är mjuk.",
+                &[g("rödlök", Some(1.0), None)]
+            ),
+            "Stek {rödlök|finhackad rödlök} tills den är mjuk."
+        );
+        assert_eq!(
+            link(
+                "med 50 gram hackad sallad, och",
+                &[g("sallad", Some(50.0), Some("g"))]
+            ),
+            "med {sallad|hackad sallad}, och"
+        );
     }
 
     #[test]
     fn accepts_a_shorter_or_differently_spaced_name() {
-        assert_eq!(link("Skiva upp 600 gram kyckling i filéer", &[g("kycklingbröst", Some(600.0), Some("g"))]), "Skiva upp {kycklingbröst|kyckling} i filéer");
-        assert_eq!(link("Häll i 100 ml teriyaki sås", &[g("teriyakisås", Some(100.0), Some("ml"))]), "Häll i {teriyakisås|teriyaki sås}");
-        assert_eq!(link("strimla 1 chili.", &[g("röd chili", Some(1.0), None)]), "strimla {röd chili|chili}.");
+        assert_eq!(
+            link(
+                "Skiva upp 600 gram kyckling i filéer",
+                &[g("kycklingbröst", Some(600.0), Some("g"))]
+            ),
+            "Skiva upp {kycklingbröst|kyckling} i filéer"
+        );
+        assert_eq!(
+            link(
+                "Häll i 100 ml teriyaki sås",
+                &[g("teriyakisås", Some(100.0), Some("ml"))]
+            ),
+            "Häll i {teriyakisås|teriyaki sås}"
+        );
+        assert_eq!(
+            link("strimla 1 chili.", &[g("röd chili", Some(1.0), None)]),
+            "strimla {röd chili|chili}."
+        );
     }
 
     #[test]
     fn reads_a_fat_content_as_part_of_the_name() {
-        assert_eq!(link("Häll i 2,5 dl 4% matlagningsgrädde och", &[g("4% matlagningsgrädde", Some(2.5), Some("dl"))]), "Häll i {4% matlagningsgrädde} och");
+        assert_eq!(
+            link(
+                "Häll i 2,5 dl 4% matlagningsgrädde och",
+                &[g("4% matlagningsgrädde", Some(2.5), Some("dl"))]
+            ),
+            "Häll i {4% matlagningsgrädde} och"
+        );
     }
 
     #[test]
     fn renders_parts_scaled() {
         assert_eq!(render_refs("{mjölk*1/2}", &list(), 2.0, SV), "5 dl mjölk");
-        assert_eq!(render_refs("{mjölk*1/2|mjölken}", &list(), 1.0, SV), "2½ dl mjölken");
+        assert_eq!(
+            render_refs("{mjölk*1/2|mjölken}", &list(), 1.0, SV),
+            "2½ dl mjölken"
+        );
     }
 
     #[test]
     fn leaves_times_temperatures_sizes_and_references_alone() {
-        assert_eq!(auto_link("Grädda 10 min i 225 grader, 2 cm stora bitar", &list()).1, 0);
+        assert_eq!(
+            auto_link("Grädda 10 min i 225 grader, 2 cm stora bitar", &list()).1,
+            0
+        );
         assert_eq!(link("{smör} och 5 dl mjölk", &list()), "{smör} och {mjölk}");
         assert_eq!(auto_link("Ta 150 dl mjölk", &list()).1, 0);
     }
 
     #[test]
     fn handles_decimals_fractions_and_st() {
-        let l = [g("grädde", Some(2.5), Some("dl")), g("socker", Some(0.5), Some("dl")), g("st ägg", Some(2.0), Some("st"))];
-        assert_eq!(link("Vispa 2,5 dl grädde med ½ dl socker", &l), "Vispa {grädde} med {socker}");
+        let l = [
+            g("grädde", Some(2.5), Some("dl")),
+            g("socker", Some(0.5), Some("dl")),
+            g("st ägg", Some(2.0), Some("st")),
+        ];
+        assert_eq!(
+            link("Vispa 2,5 dl grädde med ½ dl socker", &l),
+            "Vispa {grädde} med {socker}"
+        );
         assert_eq!(link("Vispa 2.5 dl grädde", &l), "Vispa {grädde}");
         let agg = [g("ägg", Some(2.0), Some("st"))];
         assert_eq!(link("Knäck 2 ägg", &agg), "Knäck {ägg}");
@@ -498,12 +658,31 @@ mod tests {
 
     #[test]
     fn capital_letters() {
-        let l = [g("Smör", Some(50.0), Some("g")), g("Salt", None, None), g("BBQ-sås", Some(1.0), Some("dl"))];
-        assert_eq!(render_refs("Smält {smör} i en kastrull.", &l, 1.0, SV), "Smält 50 g smör i en kastrull.");
-        assert_eq!(render_refs("Smaka av med {salt}.", &l, 1.0, SV), "Smaka av med salt.");
-        assert_eq!(render_refs("{salt} efter smak. {salt} igen", &l, 1.0, SV), "Salt efter smak. Salt igen");
-        assert_eq!(render_refs("Pensla med {bbq-sås}.", &l, 1.0, SV), "Pensla med 1 dl BBQ-sås.");
-        assert_eq!(render_refs("Vispa {smör|Smöret}.", &l, 1.0, SV), "Vispa 50 g Smöret.");
+        let l = [
+            g("Smör", Some(50.0), Some("g")),
+            g("Salt", None, None),
+            g("BBQ-sås", Some(1.0), Some("dl")),
+        ];
+        assert_eq!(
+            render_refs("Smält {smör} i en kastrull.", &l, 1.0, SV),
+            "Smält 50 g smör i en kastrull."
+        );
+        assert_eq!(
+            render_refs("Smaka av med {salt}.", &l, 1.0, SV),
+            "Smaka av med salt."
+        );
+        assert_eq!(
+            render_refs("{salt} efter smak. {salt} igen", &l, 1.0, SV),
+            "Salt efter smak. Salt igen"
+        );
+        assert_eq!(
+            render_refs("Pensla med {bbq-sås}.", &l, 1.0, SV),
+            "Pensla med 1 dl BBQ-sås."
+        );
+        assert_eq!(
+            render_refs("Vispa {smör|Smöret}.", &l, 1.0, SV),
+            "Vispa 50 g Smöret."
+        );
     }
 
     fn yeast() -> Vec<RefIngredient> {
@@ -523,9 +702,18 @@ mod tests {
     #[test]
     fn alternatives_in_the_method() {
         let y = yeast();
-        assert_eq!(render_refs("Blanda i {Torrjäst}.", &y, 1.0, SV), "Blanda i 3,5 g torrjäst.");
-        assert_eq!(render_refs("Blanda i {Torrjäst+}.", &y, 2.0, SV), "Blanda i 7 g torrjäst.");
-        assert_eq!(render_refs("Häll i {Grädde*1/2+|vispgrädde}.", &y, 1.0, SV), "Häll i 1½ dl vispgrädde.");
+        assert_eq!(
+            render_refs("Blanda i {Torrjäst}.", &y, 1.0, SV),
+            "Blanda i 3,5 g torrjäst."
+        );
+        assert_eq!(
+            render_refs("Blanda i {Torrjäst+}.", &y, 2.0, SV),
+            "Blanda i 7 g torrjäst."
+        );
+        assert_eq!(
+            render_refs("Häll i {Grädde*1/2+|vispgrädde}.", &y, 1.0, SV),
+            "Häll i 1½ dl vispgrädde."
+        );
         assert_eq!(ref_for(&y, 0), "{Torrjäst}");
     }
 
@@ -543,21 +731,45 @@ mod tests {
         assert_eq!((b.i, b.label.as_deref()), (Some(3), Some("")));
         assert_eq!(follow_pick(&r("{Torrjäst}"), used).i, Some(0));
         let c = follow_pick(&r("{Grädde}"), used);
-        assert_eq!(ref_shown(&y, c.i.unwrap(), &c, 1.0, SV), "1 burk kokosmjölk");
+        assert_eq!(
+            ref_shown(&y, c.i.unwrap(), &c, 1.0, SV),
+            "1 burk kokosmjölk"
+        );
     }
 
     #[test]
     fn links_a_eller_b_to_a() {
         let y = yeast();
-        assert_eq!(link("Blanda i 3,5 g torrjäst eller 12,5 g jäst.", &y), "Blanda i {Torrjäst}.");
-        assert_eq!(link("Häll i 3 dl grädde, 1 burk kokosmjölk eller 3 dl mjölk.", &y), "Häll i {Grädde}.");
-        assert_eq!(link("Häll i 3 dl grädde eller 1 burk kokosmjölk.", &y), "Häll i {Grädde} eller {Kokosmjölk}.");
+        assert_eq!(
+            link("Blanda i 3,5 g torrjäst eller 12,5 g jäst.", &y),
+            "Blanda i {Torrjäst}."
+        );
+        assert_eq!(
+            link(
+                "Häll i 3 dl grädde, 1 burk kokosmjölk eller 3 dl mjölk.",
+                &y
+            ),
+            "Häll i {Grädde}."
+        );
+        assert_eq!(
+            link("Häll i 3 dl grädde eller 1 burk kokosmjölk.", &y),
+            "Häll i {Grädde} eller {Kokosmjölk}."
+        );
     }
 
     #[test]
     fn proper_words_keep_their_capital() {
-        let l = [g("Japanese soy sauce", Some(1.0), Some("msk")), g("Grekisk yoghurt", Some(80.0), Some("g"))];
-        assert_eq!(render_refs("Add {Japanese soy sauce}.", &l, 1.0, Lang::En), "Add 1 tbsp Japanese soy sauce.");
-        assert_eq!(render_refs("Häll i {Grekisk yoghurt}.", &l, 1.0, SV), "Häll i 80 g grekisk yoghurt.");
+        let l = [
+            g("Japanese soy sauce", Some(1.0), Some("msk")),
+            g("Grekisk yoghurt", Some(80.0), Some("g")),
+        ];
+        assert_eq!(
+            render_refs("Add {Japanese soy sauce}.", &l, 1.0, Lang::En),
+            "Add 1 tbsp Japanese soy sauce."
+        );
+        assert_eq!(
+            render_refs("Häll i {Grekisk yoghurt}.", &l, 1.0, SV),
+            "Häll i 80 g grekisk yoghurt."
+        );
     }
 }

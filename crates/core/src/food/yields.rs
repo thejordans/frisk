@@ -36,21 +36,34 @@ pub fn yield_label(unit: Option<&str>, lang: Lang, plural: bool) -> String {
 }
 
 /// "4 portioner", "3–4 servings", "16 st".
-pub fn yield_text(min: Option<f64>, max: Option<f64>, unit: Option<&str>, lang: Lang) -> Option<String> {
+pub fn yield_text(
+    min: Option<f64>,
+    max: Option<f64>,
+    unit: Option<&str>,
+    lang: Lang,
+) -> Option<String> {
     let min = min?;
     let num = |n: f64| {
         let s = js_number((n * 10.0).round() / 10.0);
-        if lang == Lang::Sv { s.replace('.', ",") } else { s }
+        if lang == Lang::Sv {
+            s.replace('.', ",")
+        } else {
+            s
+        }
     };
     let amount = match max {
         Some(max) if max > min => format!("{}–{}", num(min), num(max)),
         _ => num(min),
     };
-    Some(format!("{amount} {}", yield_label(unit, lang, max.unwrap_or(min) != 1.0)))
+    Some(format!(
+        "{amount} {}",
+        yield_label(unit, lang, max.unwrap_or(min) != 1.0)
+    ))
 }
 
-static AMOUNT: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^\s*([0-9]+(?:[.,][0-9]+)?)\s*(?:[-–]\s*([0-9]+(?:[.,][0-9]+)?))?\s*$").unwrap());
+static AMOUNT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^\s*([0-9]+(?:[.,][0-9]+)?)\s*(?:[-–]\s*([0-9]+(?:[.,][0-9]+)?))?\s*$").unwrap()
+});
 
 /// "4", "3-4", "2,5" -> (min, max); `None` when it isn't a number.
 pub fn parse_yield_amount(s: &str) -> Option<(f64, Option<f64>)> {
@@ -83,11 +96,26 @@ mod tests {
 
     #[test]
     fn names_the_unit_in_the_language() {
-        assert_eq!(yield_text(Some(3.0), Some(4.0), Some("portion"), Lang::Sv).unwrap(), "3–4 portioner");
-        assert_eq!(yield_text(Some(1.0), None, Some("portion"), Lang::En).unwrap(), "1 serving");
-        assert_eq!(yield_text(Some(16.0), None, Some("st"), Lang::En).unwrap(), "16 pieces");
-        assert_eq!(yield_text(Some(2.5), None, None, Lang::Sv).unwrap(), "2,5 portioner");
+        assert_eq!(
+            yield_text(Some(3.0), Some(4.0), Some("portion"), Lang::Sv).unwrap(),
+            "3–4 portioner"
+        );
+        assert_eq!(
+            yield_text(Some(1.0), None, Some("portion"), Lang::En).unwrap(),
+            "1 serving"
+        );
+        assert_eq!(
+            yield_text(Some(16.0), None, Some("st"), Lang::En).unwrap(),
+            "16 pieces"
+        );
+        assert_eq!(
+            yield_text(Some(2.5), None, None, Lang::Sv).unwrap(),
+            "2,5 portioner"
+        );
         assert_eq!(yield_label(None, Lang::Sv, true), "portioner");
-        assert_eq!(yield_label(Some("små bakelser"), Lang::En, true), "små bakelser");
+        assert_eq!(
+            yield_label(Some("små bakelser"), Lang::En, true),
+            "små bakelser"
+        );
     }
 }

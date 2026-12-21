@@ -86,7 +86,11 @@ mod tests {
         }
     }
     fn r(name: &'static str, of: Option<usize>, section: Option<&str>) -> R {
-        R { name, of, section: section.map(Into::into) }
+        R {
+            name,
+            of,
+            section: section.map(Into::into),
+        }
     }
     fn ofs(rows: &[R]) -> Vec<Option<usize>> {
         rows.iter().map(|x| x.of).collect()
@@ -94,26 +98,69 @@ mod tests {
 
     #[test]
     fn puts_alternatives_right_after_their_line_with_its_heading() {
-        let rows = [r("mjöl", None, None), r("jäst", Some(3), Some("Deg")), r("salt", None, None), r("torrjäst", None, Some("Deg"))];
-        assert_eq!(order_alternatives(&rows), vec![r("mjöl", None, None), r("salt", None, None), r("torrjäst", None, Some("Deg")), r("jäst", Some(2), Some("Deg"))]);
+        let rows = [
+            r("mjöl", None, None),
+            r("jäst", Some(3), Some("Deg")),
+            r("salt", None, None),
+            r("torrjäst", None, Some("Deg")),
+        ];
+        assert_eq!(
+            order_alternatives(&rows),
+            vec![
+                r("mjöl", None, None),
+                r("salt", None, None),
+                r("torrjäst", None, Some("Deg")),
+                r("jäst", Some(2), Some("Deg"))
+            ]
+        );
     }
 
     #[test]
     fn keeps_the_order_of_several_alternatives() {
-        let rows = [r("crème fraîche", None, None), r("lätt", Some(0), None), r("mini", Some(0), None)];
+        let rows = [
+            r("crème fraîche", None, None),
+            r("lätt", Some(0), None),
+            r("mini", Some(0), None),
+        ];
         let o = order_alternatives(&rows);
-        assert_eq!(o.iter().map(|x| (x.name, x.of)).collect::<Vec<_>>(), vec![("crème fraîche", None), ("lätt", Some(0)), ("mini", Some(0))]);
+        assert_eq!(
+            o.iter().map(|x| (x.name, x.of)).collect::<Vec<_>>(),
+            vec![
+                ("crème fraîche", None),
+                ("lätt", Some(0)),
+                ("mini", Some(0))
+            ]
+        );
         assert_eq!(alternatives_of(&ofs(&o), 0), vec![1, 2]);
     }
 
     #[test]
     fn an_alternative_of_an_alternative_belongs_to_the_main_line() {
-        assert_eq!(ofs(&order_alternatives(&[r("a", None, None), r("b", Some(0), None), r("c", Some(1), None)])), vec![None, Some(0), Some(0)]);
+        assert_eq!(
+            ofs(&order_alternatives(&[
+                r("a", None, None),
+                r("b", Some(0), None),
+                r("c", Some(1), None)
+            ])),
+            vec![None, Some(0), Some(0)]
+        );
     }
 
     #[test]
     fn drops_pointers_to_nothing_itself_or_in_a_loop() {
-        assert_eq!(ofs(&order_alternatives(&[r("a", Some(7), None), r("b", Some(1), None)])), vec![None, None]);
-        assert_eq!(ofs(&order_alternatives(&[r("a", Some(1), None), r("b", Some(0), None)])), vec![None, None]);
+        assert_eq!(
+            ofs(&order_alternatives(&[
+                r("a", Some(7), None),
+                r("b", Some(1), None)
+            ])),
+            vec![None, None]
+        );
+        assert_eq!(
+            ofs(&order_alternatives(&[
+                r("a", Some(1), None),
+                r("b", Some(0), None)
+            ])),
+            vec![None, None]
+        );
     }
 }

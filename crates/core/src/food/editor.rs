@@ -145,8 +145,16 @@ pub fn parse_steps(text: &str) -> Vec<StepRow> {
     for l in step_lines(text) {
         match l {
             StepLine::Heading(h) => section = Some(h),
-            StepLine::Tip(t) => rows.push(StepRow { section: section.clone(), text: t, numbered: false }),
-            StepLine::Step(t) => rows.push(StepRow { section: section.clone(), text: t, numbered: true }),
+            StepLine::Tip(t) => rows.push(StepRow {
+                section: section.clone(),
+                text: t,
+                numbered: false,
+            }),
+            StepLine::Step(t) => rows.push(StepRow {
+                section: section.clone(),
+                text: t,
+                numbered: true,
+            }),
         }
     }
     rows
@@ -196,7 +204,10 @@ pub fn to_text(ingredients: &[IngredientRow], steps: &[StepRow]) -> EditorText {
         };
         st += &format!("{prefix}{}\n", s.text);
     }
-    EditorText { ingredients: ing, steps: st }
+    EditorText {
+        ingredients: ing,
+        steps: st,
+    }
 }
 
 // ------------------------------------------------------------------ structured ingredients
@@ -220,7 +231,13 @@ pub fn number_text(n: f64) -> String {
 }
 
 /// The line for a structured ingredient: "2-3 dl mjölk (gärna standard)".
-pub fn ingredient_line(quantity_min: Option<f64>, quantity_max: Option<f64>, unit: Option<&str>, name: &str, note: Option<&str>) -> String {
+pub fn ingredient_line(
+    quantity_min: Option<f64>,
+    quantity_max: Option<f64>,
+    unit: Option<&str>,
+    name: &str,
+    note: Option<&str>,
+) -> String {
     let mut parts = vec![];
     if let Some(min) = quantity_min {
         parts.push(match quantity_max {
@@ -271,7 +288,8 @@ mod tests {
 
     #[test]
     fn ingredients_with_sections() {
-        let rows = parse_ingredients("## Smörkräm\n250 g smör\n1 dl florsocker (sållat)\n\nLite salt");
+        let rows =
+            parse_ingredients("## Smörkräm\n250 g smör\n1 dl florsocker (sållat)\n\nLite salt");
         assert_eq!(rows.len(), 3);
         assert_eq!(rows[0].section.as_deref(), Some("Smörkräm"));
         assert_eq!(rows[0].quantity_min, Some(250.0));
@@ -293,14 +311,32 @@ mod tests {
 
     #[test]
     fn numbered_steps_can_be_several_lines_long() {
-        let rows = parse_steps("1. Skala potatisen.\nKoka den mjuk.\n2. Mosa.\n> Tips: smör\nServera");
-        assert_eq!(rows.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(), vec!["Skala potatisen.\nKoka den mjuk.", "Mosa.", "Tips: smör", "Servera"]);
-        assert_eq!(rows.iter().map(|r| r.numbered).collect::<Vec<_>>(), vec![true, true, false, true]);
+        let rows =
+            parse_steps("1. Skala potatisen.\nKoka den mjuk.\n2. Mosa.\n> Tips: smör\nServera");
+        assert_eq!(
+            rows.iter().map(|r| r.text.as_str()).collect::<Vec<_>>(),
+            vec![
+                "Skala potatisen.\nKoka den mjuk.",
+                "Mosa.",
+                "Tips: smör",
+                "Servera"
+            ]
+        );
+        assert_eq!(
+            rows.iter().map(|r| r.numbered).collect::<Vec<_>>(),
+            vec![true, true, false, true]
+        );
     }
 
     #[test]
     fn without_numbers_every_line_is_a_step() {
-        assert_eq!(parse_steps("Skala\nKoka").iter().map(|r| r.text.as_str()).collect::<Vec<_>>(), vec!["Skala", "Koka"]);
+        assert_eq!(
+            parse_steps("Skala\nKoka")
+                .iter()
+                .map(|r| r.text.as_str())
+                .collect::<Vec<_>>(),
+            vec!["Skala", "Koka"]
+        );
     }
 
     #[test]
@@ -331,11 +367,25 @@ mod tests {
 
     #[test]
     fn writes_a_line_that_parses_back_to_the_same_thing() {
-        let line = ingredient_line(Some(2.0), Some(3.0), Some("dl"), "mjölk", Some("gärna standard"));
+        let line = ingredient_line(
+            Some(2.0),
+            Some(3.0),
+            Some("dl"),
+            "mjölk",
+            Some("gärna standard"),
+        );
         assert_eq!(line, "2-3 dl mjölk (gärna standard)");
         assert_eq!(
             parse_ingredient(&line),
-            ParsedIngredient { quantity: Some(Quantity { min: 2.0, max: Some(3.0) }), unit: Some("dl".into()), name: "mjölk".into(), note: Some("gärna standard".into()) }
+            ParsedIngredient {
+                quantity: Some(Quantity {
+                    min: 2.0,
+                    max: Some(3.0)
+                }),
+                unit: Some("dl".into()),
+                name: "mjölk".into(),
+                note: Some("gärna standard".into())
+            }
         );
         assert_eq!(ingredient_line(None, None, None, "salt", None), "salt");
     }
@@ -343,14 +393,28 @@ mod tests {
     #[test]
     fn draft_lists_headings_and_references_in_order() {
         let t = draft_steps(&[
-            DraftSection { name: None, refs: vec!["{mjöl}".into(), "{ägg}".into()] },
-            DraftSection { name: Some("Smörkräm".into()), refs: vec!["{smör}".into(), "{florsocker}".into()] },
+            DraftSection {
+                name: None,
+                refs: vec!["{mjöl}".into(), "{ägg}".into()],
+            },
+            DraftSection {
+                name: Some("Smörkräm".into()),
+                refs: vec!["{smör}".into(), "{florsocker}".into()],
+            },
         ]);
         assert_eq!(t, "{mjöl}\n{ägg}\n\n## Smörkräm\n{smör}\n{florsocker}");
-        let rows: Vec<_> = parse_steps(&t).into_iter().map(|x| (x.section, x.text)).collect();
+        let rows: Vec<_> = parse_steps(&t)
+            .into_iter()
+            .map(|x| (x.section, x.text))
+            .collect();
         assert_eq!(
             rows,
-            vec![(None, "{mjöl}".into()), (None, "{ägg}".into()), (Some("Smörkräm".into()), "{smör}".into()), (Some("Smörkräm".into()), "{florsocker}".into())]
+            vec![
+                (None, "{mjöl}".into()),
+                (None, "{ägg}".into()),
+                (Some("Smörkräm".into()), "{smör}".into()),
+                (Some("Smörkräm".into()), "{florsocker}".into())
+            ]
         );
     }
 }

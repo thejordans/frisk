@@ -17,7 +17,11 @@ pub fn sort_key(s: &str) -> Vec<u32> {
             'ö' | 'ø' => 'z' as u32 + 3,
             _ => {
                 // the base letter of é, ü, ç …
-                let base = c.to_string().nfd().find(|d| !is_combining_mark(*d)).unwrap_or(c);
+                let base = c
+                    .to_string()
+                    .nfd()
+                    .find(|d| !is_combining_mark(*d))
+                    .unwrap_or(c);
                 base as u32
             }
         };
@@ -40,6 +44,9 @@ mod tests {
     fn swedish_order() {
         let mut v = vec!["Ört", "ägg", "Zucchini", "apelsin", "Ål", "éclair", "Banan"];
         v.sort_by(|a, b| cmp(a, b));
-        assert_eq!(v, vec!["apelsin", "Banan", "éclair", "Zucchini", "Ål", "ägg", "Ört"]);
+        assert_eq!(
+            v,
+            vec!["apelsin", "Banan", "éclair", "Zucchini", "Ål", "ägg", "Ört"]
+        );
     }
 }
