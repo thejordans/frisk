@@ -14,6 +14,8 @@ import 'package:material_ui/material_ui.dart';
 /// `flutter test integration_test` (on Linux CI under xvfb).
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  // a tap that lands on something else is a bug, not a warning
+  WidgetController.hitTestWarningShouldBeFatal = true;
   setUpAll(() async {
     await initializeDateFormatting('sv');
     await RustLib.init();
@@ -131,10 +133,13 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('Skanna streckkod'));
       await settle(t);
-      await t.enterText(
-        find.widgetWithText(TextField, 'Skriv siffrorna'),
-        '7310865004703',
-      );
+      final digits = find.widgetWithText(TextField, 'Skriv siffrorna');
+      // the last one wrong: refused by the core, which must not take the app down
+      await t.enterText(digits, '7310865004704');
+      await t.tap(find.byTooltip('Sök'));
+      await settle(t);
+      expect(find.textContaining('Siffrorna stämmer inte'), findsOneWidget);
+      await t.enterText(digits, '7310865004703');
       await t.tap(find.byTooltip('Sök'));
       await settle(t);
     }

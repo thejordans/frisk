@@ -36,6 +36,9 @@ class _ScannerPageState extends State<ScannerPage> {
         )
       : null;
 
+  /// What was wrong with the digits typed.
+  String? _error;
+
   /// One code is enough: the camera goes on seeing it while the page closes.
   bool _done = false;
 
@@ -69,7 +72,7 @@ class _ScannerPageState extends State<ScannerPage> {
     try {
       await _found(_digits.text);
     } catch (e) {
-      if (mounted) say(ScaffoldMessenger.of(context), problem(context.l10n, e));
+      if (mounted) setState(() => _error = problem(context.l10n, e));
     }
   }
 
@@ -145,8 +148,13 @@ class _ScannerPageState extends State<ScannerPage> {
                       keyboardType: TextInputType.number,
                       textInputAction: TextInputAction.search,
                       onSubmitted: (_) => _typed(),
+                      onChanged: (_) {
+                        if (_error != null) setState(() => _error = null);
+                      },
                       decoration: InputDecoration(
                         labelText: l.scanType,
+                        errorText: _error,
+                        errorMaxLines: 2,
                         suffixIcon: IconButton(
                           icon: const Icon(Icons.arrow_forward),
                           tooltip: l.lookUp,

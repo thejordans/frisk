@@ -162,4 +162,6 @@ leads to one entry (`grocery_barcode`; a new link moves it).
   ingredient's page (its codes, add one).
 - Needs: the camera text in both `Info.plist`, camera and network entitlements on macOS, INTERNET
   in Android's main manifest (Flutter's template only has it for debug builds).
+- Found by this feature's test: on Linux every refused call crashed the app, as the bridge library got
+  half its unwinder from Flutter's engine. It now carries its own (`crates/bridge/build.rs`).
 - Not yet: scanning onto a shopping list, and refreshing a product's values.

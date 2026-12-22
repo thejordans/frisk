@@ -43,13 +43,17 @@ Future<String?> scanProduct(BuildContext context) async {
   return hit.groceryId ?? await _add(context, hit.code);
 }
 
-Future<BarcodeHit?> _scan(BuildContext context) => Navigator.push<BarcodeHit>(
-  context,
-  MaterialPageRoute(
-    fullscreenDialog: true,
-    builder: (_) => const ScannerPage(),
-  ),
-);
+/// Messages from the page before ("Loggat till …") would lie over the digits.
+Future<BarcodeHit?> _scan(BuildContext context) {
+  ScaffoldMessenger.of(context).clearSnackBars();
+  return Navigator.push<BarcodeHit>(
+    context,
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => const ScannerPage(),
+    ),
+  );
+}
 
 /// Reads a barcode for an ingredient we have.
 Future<void> addBarcode(BuildContext context, String grocery) async {
