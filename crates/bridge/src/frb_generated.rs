@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1030093023;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2034995709;
 
 // Section: executor
 
@@ -74,6 +74,43 @@ fn wire__crate__api__about__about_impl(
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
                         let output_ok = crate::api::about::about()?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__app__add_collection_to_list_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "add_collection_to_list",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_list = <String>::sse_decode(&mut deserializer);
+            let api_collection = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::app::add_collection_to_list(api_list, api_collection)?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
@@ -186,6 +223,51 @@ fn wire__crate__api__app__add_recipe_to_list_impl(
                         let output_ok = crate::api::app::add_recipe_to_list(
                             api_list,
                             api_recipe,
+                            api_servings,
+                        )?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__app__add_to_collection_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "add_to_collection",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_collection = <String>::sse_decode(&mut deserializer);
+            let api_recipe = <Option<String>>::sse_decode(&mut deserializer);
+            let api_title = <String>::sse_decode(&mut deserializer);
+            let api_weekday = <Option<i64>>::sse_decode(&mut deserializer);
+            let api_servings = <Option<f64>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::app::add_to_collection(
+                            api_collection,
+                            api_recipe,
+                            api_title,
+                            api_weekday,
                             api_servings,
                         )?;
                         std::result::Result::Ok(output_ok)
@@ -406,6 +488,78 @@ fn wire__crate__api__app__clear_done_impl(
         },
     )
 }
+fn wire__crate__api__app__collection_view_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "collection_view",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            let api_today = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::app::collection_view(api_id, api_today)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__app__collections_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "collections",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_today = <String>::sse_decode(&mut deserializer);
+            let api_recipe = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::app::collections(api_today, api_recipe)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__app__counts_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -468,6 +622,41 @@ fn wire__crate__api__app__day_view_impl(
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
                         let output_ok = crate::api::app::day_view(api_day)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__app__delete_collection_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "delete_collection",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::app::delete_collection(api_id)?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
@@ -954,6 +1143,44 @@ fn wire__crate__api__app__merge_backup_impl(
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
                         let output_ok = crate::api::app::merge_backup(api_path)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__app__move_collection_item_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "move_collection_item",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            let api_weekday = <Option<i64>>::sse_decode(&mut deserializer);
+            let api_before = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::app::move_collection_item(api_id, api_weekday, api_before)?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
@@ -1473,6 +1700,78 @@ fn wire__crate__api__app__recipes_impl(
         },
     )
 }
+fn wire__crate__api__app__remove_collection_item_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "remove_collection_item",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::app::remove_collection_item(api_id)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__app__remove_from_collection_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "remove_from_collection",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_collection = <String>::sse_decode(&mut deserializer);
+            let api_recipe = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::app::remove_from_collection(api_collection, api_recipe)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__app__remove_list_item_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1508,6 +1807,41 @@ fn wire__crate__api__app__remove_list_item_impl(
         },
     )
 }
+fn wire__crate__api__app__restore_collection_item_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "restore_collection_item",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::app::restore_collection_item(api_id)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__app__restore_entry_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1536,6 +1870,46 @@ fn wire__crate__api__app__restore_entry_impl(
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
                         let output_ok = crate::api::app::restore_entry(api_id)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__app__save_collection_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "save_collection",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <Option<String>>::sse_decode(&mut deserializer);
+            let api_name = <String>::sse_decode(&mut deserializer);
+            let api_by_day = <bool>::sse_decode(&mut deserializer);
+            let api_week = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::app::save_collection(
+                            api_id, api_name, api_by_day, api_week,
+                        )?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
@@ -1719,6 +2093,42 @@ fn wire__crate__api__app__search_log_impl(
         },
     )
 }
+fn wire__crate__api__app__set_item_servings_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "set_item_servings",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            let api_servings = <Option<f64>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::app::set_item_servings(api_id, api_servings)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__app__set_weight_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1748,6 +2158,47 @@ fn wire__crate__api__app__set_weight_impl(
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
                         let output_ok = crate::api::app::set_weight(api_day, api_kg)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__app__suggest_dishes_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "suggest_dishes",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_collection = <String>::sse_decode(&mut deserializer);
+            let api_weekday = <Option<i64>>::sse_decode(&mut deserializer);
+            let api_today = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::app::suggest_dishes(
+                            api_collection,
+                            api_weekday,
+                            api_today,
+                        )?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
@@ -1902,6 +2353,42 @@ fn wire__crate__api__app__update_entry_impl(
         },
     )
 }
+fn wire__crate__api__app__week_choices_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "week_choices",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_today = <String>::sse_decode(&mut deserializer);
+            let api_chosen = <Option<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::app::week_choices(api_today, api_chosen)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__app__write_backup_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -2003,6 +2490,53 @@ const _: fn() = || {
         let _: String = CategoryView.key;
         let _: String = CategoryView.name;
         let _: i64 = CategoryView.count;
+    }
+    {
+        let CollectionDay = None::<frisk_core::app::view::CollectionDay>.unwrap();
+        let _: Option<i64> = CollectionDay.weekday;
+        let _: Option<String> = CollectionDay.date;
+        let _: bool = CollectionDay.today;
+        let _: bool = CollectionDay.past;
+        let _: Vec<frisk_core::app::view::CollectionItemView> = CollectionDay.items;
+    }
+    {
+        let CollectionItemView = None::<frisk_core::app::view::CollectionItemView>.unwrap();
+        let _: String = CollectionItemView.id;
+        let _: Option<String> = CollectionItemView.recipe_id;
+        let _: String = CollectionItemView.title;
+        let _: Option<i64> = CollectionItemView.minutes;
+        let _: Option<f64> = CollectionItemView.kcal;
+        let _: Option<String> = CollectionItemView.photo;
+        let _: i64 = CollectionItemView.quarter_turns;
+        let _: Option<i64> = CollectionItemView.weekday;
+        let _: f64 = CollectionItemView.servings;
+        let _: Option<f64> = CollectionItemView.own_servings;
+        let _: f64 = CollectionItemView.step;
+        let _: String = CollectionItemView.servings_label;
+    }
+    {
+        let CollectionSummary = None::<frisk_core::app::view::CollectionSummary>.unwrap();
+        let _: String = CollectionSummary.id;
+        let _: String = CollectionSummary.name;
+        let _: String = CollectionSummary.group;
+        let _: bool = CollectionSummary.by_day;
+        let _: Option<String> = CollectionSummary.week;
+        let _: Option<i64> = CollectionSummary.week_number;
+        let _: bool = CollectionSummary.this_week;
+        let _: i64 = CollectionSummary.count;
+        let _: Vec<frisk_core::app::view::PhotoView> = CollectionSummary.photos;
+        let _: i64 = CollectionSummary.has;
+    }
+    {
+        let CollectionView = None::<frisk_core::app::view::CollectionView>.unwrap();
+        let _: String = CollectionView.id;
+        let _: String = CollectionView.name;
+        let _: bool = CollectionView.by_day;
+        let _: Option<String> = CollectionView.week;
+        let _: Option<i64> = CollectionView.week_number;
+        let _: Vec<frisk_core::app::view::CollectionDay> = CollectionView.days;
+        let _: i64 = CollectionView.empty_days;
+        let _: Option<i64> = CollectionView.next_day;
     }
     {
         let DataCounts = None::<frisk_core::app::view::DataCounts>.unwrap();
@@ -2306,6 +2840,7 @@ const _: fn() = || {
         let _: i64 = RecipeView.counted;
         let _: i64 = RecipeView.countable;
         let _: Vec<frisk_core::app::view::LinkView> = RecipeView.used_in;
+        let _: bool = RecipeView.saved;
     }
     {
         let ShoppingList = None::<frisk_core::app::view::ShoppingList>.unwrap();
@@ -2357,6 +2892,15 @@ const _: fn() = || {
         let _: Option<frisk_core::app::view::BurnView> = TrendsView.burn;
         let _: Vec<Option<f64>> = TrendsView.weekdays;
         let _: Option<f64> = TrendsView.weekend;
+    }
+    {
+        let WeekChoice = None::<frisk_core::app::view::WeekChoice>.unwrap();
+        let _: String = WeekChoice.week;
+        let _: i64 = WeekChoice.number;
+        let _: String = WeekChoice.from;
+        let _: String = WeekChoice.to;
+        let _: bool = WeekChoice.this_week;
+        let _: bool = WeekChoice.suggested;
     }
     {
         let WeightTrend = None::<frisk_core::app::view::WeightTrend>.unwrap();
@@ -2558,6 +3102,109 @@ impl SseDecode for frisk_core::app::view::CategoryView {
             key: var_key,
             name: var_name,
             count: var_count,
+        };
+    }
+}
+
+impl SseDecode for frisk_core::app::view::CollectionDay {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_weekday = <Option<i64>>::sse_decode(deserializer);
+        let mut var_date = <Option<String>>::sse_decode(deserializer);
+        let mut var_today = <bool>::sse_decode(deserializer);
+        let mut var_past = <bool>::sse_decode(deserializer);
+        let mut var_items =
+            <Vec<frisk_core::app::view::CollectionItemView>>::sse_decode(deserializer);
+        return frisk_core::app::view::CollectionDay {
+            weekday: var_weekday,
+            date: var_date,
+            today: var_today,
+            past: var_past,
+            items: var_items,
+        };
+    }
+}
+
+impl SseDecode for frisk_core::app::view::CollectionItemView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_recipeId = <Option<String>>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_minutes = <Option<i64>>::sse_decode(deserializer);
+        let mut var_kcal = <Option<f64>>::sse_decode(deserializer);
+        let mut var_photo = <Option<String>>::sse_decode(deserializer);
+        let mut var_quarterTurns = <i64>::sse_decode(deserializer);
+        let mut var_weekday = <Option<i64>>::sse_decode(deserializer);
+        let mut var_servings = <f64>::sse_decode(deserializer);
+        let mut var_ownServings = <Option<f64>>::sse_decode(deserializer);
+        let mut var_step = <f64>::sse_decode(deserializer);
+        let mut var_servingsLabel = <String>::sse_decode(deserializer);
+        return frisk_core::app::view::CollectionItemView {
+            id: var_id,
+            recipe_id: var_recipeId,
+            title: var_title,
+            minutes: var_minutes,
+            kcal: var_kcal,
+            photo: var_photo,
+            quarter_turns: var_quarterTurns,
+            weekday: var_weekday,
+            servings: var_servings,
+            own_servings: var_ownServings,
+            step: var_step,
+            servings_label: var_servingsLabel,
+        };
+    }
+}
+
+impl SseDecode for frisk_core::app::view::CollectionSummary {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_group = <String>::sse_decode(deserializer);
+        let mut var_byDay = <bool>::sse_decode(deserializer);
+        let mut var_week = <Option<String>>::sse_decode(deserializer);
+        let mut var_weekNumber = <Option<i64>>::sse_decode(deserializer);
+        let mut var_thisWeek = <bool>::sse_decode(deserializer);
+        let mut var_count = <i64>::sse_decode(deserializer);
+        let mut var_photos = <Vec<frisk_core::app::view::PhotoView>>::sse_decode(deserializer);
+        let mut var_has = <i64>::sse_decode(deserializer);
+        return frisk_core::app::view::CollectionSummary {
+            id: var_id,
+            name: var_name,
+            group: var_group,
+            by_day: var_byDay,
+            week: var_week,
+            week_number: var_weekNumber,
+            this_week: var_thisWeek,
+            count: var_count,
+            photos: var_photos,
+            has: var_has,
+        };
+    }
+}
+
+impl SseDecode for frisk_core::app::view::CollectionView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_byDay = <bool>::sse_decode(deserializer);
+        let mut var_week = <Option<String>>::sse_decode(deserializer);
+        let mut var_weekNumber = <Option<i64>>::sse_decode(deserializer);
+        let mut var_days = <Vec<frisk_core::app::view::CollectionDay>>::sse_decode(deserializer);
+        let mut var_emptyDays = <i64>::sse_decode(deserializer);
+        let mut var_nextDay = <Option<i64>>::sse_decode(deserializer);
+        return frisk_core::app::view::CollectionView {
+            id: var_id,
+            name: var_name,
+            by_day: var_byDay,
+            week: var_week,
+            week_number: var_weekNumber,
+            days: var_days,
+            empty_days: var_emptyDays,
+            next_day: var_nextDay,
         };
     }
 }
@@ -2935,6 +3582,48 @@ impl SseDecode for frisk_core::app::view::ListChoiceView {
     }
 }
 
+impl SseDecode for Vec<frisk_core::app::view::CollectionDay> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<frisk_core::app::view::CollectionDay>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<frisk_core::app::view::CollectionItemView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<frisk_core::app::view::CollectionItemView>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<frisk_core::app::view::CollectionSummary> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<frisk_core::app::view::CollectionSummary>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<frisk_core::app::view::EntryView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3286,6 +3975,20 @@ impl SseDecode for Vec<frisk_core::app::view::TrendColumn> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<frisk_core::app::view::TrendColumn>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<frisk_core::app::view::WeekChoice> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<frisk_core::app::view::WeekChoice>::sse_decode(
                 deserializer,
             ));
         }
@@ -3745,6 +4448,7 @@ impl SseDecode for frisk_core::app::view::RecipeView {
         let mut var_counted = <i64>::sse_decode(deserializer);
         let mut var_countable = <i64>::sse_decode(deserializer);
         let mut var_usedIn = <Vec<frisk_core::app::view::LinkView>>::sse_decode(deserializer);
+        let mut var_saved = <bool>::sse_decode(deserializer);
         return frisk_core::app::view::RecipeView {
             id: var_id,
             title: var_title,
@@ -3767,6 +4471,7 @@ impl SseDecode for frisk_core::app::view::RecipeView {
             counted: var_counted,
             countable: var_countable,
             used_in: var_usedIn,
+            saved: var_saved,
         };
     }
 }
@@ -3905,6 +4610,26 @@ impl SseDecode for () {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {}
 }
 
+impl SseDecode for frisk_core::app::view::WeekChoice {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_week = <String>::sse_decode(deserializer);
+        let mut var_number = <i64>::sse_decode(deserializer);
+        let mut var_from = <String>::sse_decode(deserializer);
+        let mut var_to = <String>::sse_decode(deserializer);
+        let mut var_thisWeek = <bool>::sse_decode(deserializer);
+        let mut var_suggested = <bool>::sse_decode(deserializer);
+        return frisk_core::app::view::WeekChoice {
+            week: var_week,
+            number: var_number,
+            from: var_from,
+            to: var_to,
+            this_week: var_thisWeek,
+            suggested: var_suggested,
+        };
+    }
+}
+
 impl SseDecode for frisk_core::app::view::WeightTrend {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3966,55 +4691,70 @@ fn pde_ffi_dispatcher_primary_impl(
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
         1 => wire__crate__api__about__about_impl(port, ptr, rust_vec_len, data_len),
-        2 => wire__crate__api__app__add_entry_impl(port, ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__app__add_list_item_impl(port, ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__app__add_recipe_to_list_impl(port, ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__app__all_categories_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__app__balance_trend_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__app__calendar_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__app__categories_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__app__check_list_item_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__app__clear_done_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__app__counts_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__app__day_view_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__app__delete_entry_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__app__delete_list_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__app__delete_recipe_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__app__find_barcode_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__app__grocery_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__app__grocery_draft_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__about__init_app_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__app__library_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__app__link_barcode_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__app__list_view_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__app__lists_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__app__log_options_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__app__merge_backup_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__app__open_app_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__app__own_product_draft_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__app__pick_choice_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__app__preview_entry_impl(port, ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__app__product_draft_impl(port, ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__app__product_hits_impl(port, ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__app__profile_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__app__rate_recipe_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__app__recipe_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__app__recipe_draft_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__app__recipe_tags_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__app__recipes_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__app__remove_list_item_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__app__restore_entry_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__app__save_grocery_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__app__save_list_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__app__save_profile_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__app__save_recipe_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__app__search_log_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__app__set_weight_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__app__trend_sources_impl(port, ptr, rust_vec_len, data_len),
-        51 => wire__crate__api__app__trends_impl(port, ptr, rust_vec_len, data_len),
-        52 => wire__crate__api__app__unlink_barcode_impl(port, ptr, rust_vec_len, data_len),
-        53 => wire__crate__api__app__update_entry_impl(port, ptr, rust_vec_len, data_len),
-        54 => wire__crate__api__app__write_backup_impl(port, ptr, rust_vec_len, data_len),
+        2 => wire__crate__api__app__add_collection_to_list_impl(port, ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__app__add_entry_impl(port, ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__app__add_list_item_impl(port, ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__app__add_recipe_to_list_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__app__add_to_collection_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__app__all_categories_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__app__balance_trend_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__app__calendar_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__app__categories_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__app__check_list_item_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__app__clear_done_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__app__collection_view_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__app__collections_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__app__counts_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__app__day_view_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__app__delete_collection_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__app__delete_entry_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__app__delete_list_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__app__delete_recipe_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__app__find_barcode_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__app__grocery_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__app__grocery_draft_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__about__init_app_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__app__library_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__app__link_barcode_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__app__list_view_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__app__lists_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__app__log_options_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__app__merge_backup_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__app__move_collection_item_impl(port, ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__app__open_app_impl(port, ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__app__own_product_draft_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__app__pick_choice_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__app__preview_entry_impl(port, ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__app__product_draft_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__app__product_hits_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__app__profile_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__app__rate_recipe_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__app__recipe_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__app__recipe_draft_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__app__recipe_tags_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__app__recipes_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__app__remove_collection_item_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__app__remove_from_collection_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__app__remove_list_item_impl(port, ptr, rust_vec_len, data_len),
+        51 => {
+            wire__crate__api__app__restore_collection_item_impl(port, ptr, rust_vec_len, data_len)
+        }
+        52 => wire__crate__api__app__restore_entry_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__app__save_collection_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__app__save_grocery_impl(port, ptr, rust_vec_len, data_len),
+        55 => wire__crate__api__app__save_list_impl(port, ptr, rust_vec_len, data_len),
+        56 => wire__crate__api__app__save_profile_impl(port, ptr, rust_vec_len, data_len),
+        57 => wire__crate__api__app__save_recipe_impl(port, ptr, rust_vec_len, data_len),
+        58 => wire__crate__api__app__search_log_impl(port, ptr, rust_vec_len, data_len),
+        59 => wire__crate__api__app__set_item_servings_impl(port, ptr, rust_vec_len, data_len),
+        60 => wire__crate__api__app__set_weight_impl(port, ptr, rust_vec_len, data_len),
+        61 => wire__crate__api__app__suggest_dishes_impl(port, ptr, rust_vec_len, data_len),
+        62 => wire__crate__api__app__trend_sources_impl(port, ptr, rust_vec_len, data_len),
+        63 => wire__crate__api__app__trends_impl(port, ptr, rust_vec_len, data_len),
+        64 => wire__crate__api__app__unlink_barcode_impl(port, ptr, rust_vec_len, data_len),
+        65 => wire__crate__api__app__update_entry_impl(port, ptr, rust_vec_len, data_len),
+        66 => wire__crate__api__app__week_choices_impl(port, ptr, rust_vec_len, data_len),
+        67 => wire__crate__api__app__write_backup_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -4027,10 +4767,10 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        25 => wire__crate__api__app__meal_at_impl(ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__app__product_search_url_impl(ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__app__product_url_impl(ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__app__read_number_impl(ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__app__meal_at_impl(ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__app__product_search_url_impl(ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__app__product_url_impl(ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__app__read_number_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -4272,6 +5012,117 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::Categor
     for frisk_core::app::view::CategoryView
 {
     fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::CategoryView> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::CollectionDay> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.weekday.into_into_dart().into_dart(),
+            self.0.date.into_into_dart().into_dart(),
+            self.0.today.into_into_dart().into_dart(),
+            self.0.past.into_into_dart().into_dart(),
+            self.0.items.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::CollectionDay>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::CollectionDay>>
+    for frisk_core::app::view::CollectionDay
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::CollectionDay> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::CollectionItemView> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.id.into_into_dart().into_dart(),
+            self.0.recipe_id.into_into_dart().into_dart(),
+            self.0.title.into_into_dart().into_dart(),
+            self.0.minutes.into_into_dart().into_dart(),
+            self.0.kcal.into_into_dart().into_dart(),
+            self.0.photo.into_into_dart().into_dart(),
+            self.0.quarter_turns.into_into_dart().into_dart(),
+            self.0.weekday.into_into_dart().into_dart(),
+            self.0.servings.into_into_dart().into_dart(),
+            self.0.own_servings.into_into_dart().into_dart(),
+            self.0.step.into_into_dart().into_dart(),
+            self.0.servings_label.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::CollectionItemView>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::CollectionItemView>>
+    for frisk_core::app::view::CollectionItemView
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::CollectionItemView> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::CollectionSummary> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.id.into_into_dart().into_dart(),
+            self.0.name.into_into_dart().into_dart(),
+            self.0.group.into_into_dart().into_dart(),
+            self.0.by_day.into_into_dart().into_dart(),
+            self.0.week.into_into_dart().into_dart(),
+            self.0.week_number.into_into_dart().into_dart(),
+            self.0.this_week.into_into_dart().into_dart(),
+            self.0.count.into_into_dart().into_dart(),
+            self.0.photos.into_into_dart().into_dart(),
+            self.0.has.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::CollectionSummary>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::CollectionSummary>>
+    for frisk_core::app::view::CollectionSummary
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::CollectionSummary> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::CollectionView> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.id.into_into_dart().into_dart(),
+            self.0.name.into_into_dart().into_dart(),
+            self.0.by_day.into_into_dart().into_dart(),
+            self.0.week.into_into_dart().into_dart(),
+            self.0.week_number.into_into_dart().into_dart(),
+            self.0.days.into_into_dart().into_dart(),
+            self.0.empty_days.into_into_dart().into_dart(),
+            self.0.next_day.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::CollectionView>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::CollectionView>>
+    for frisk_core::app::view::CollectionView
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::CollectionView> {
         self.into()
     }
 }
@@ -5059,6 +5910,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::RecipeV
             self.0.counted.into_into_dart().into_dart(),
             self.0.countable.into_into_dart().into_dart(),
             self.0.used_in.into_into_dart().into_dart(),
+            self.0.saved.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -5218,6 +6070,31 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::TrendsV
     for frisk_core::app::view::TrendsView
 {
     fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::TrendsView> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::WeekChoice> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.week.into_into_dart().into_dart(),
+            self.0.number.into_into_dart().into_dart(),
+            self.0.from.into_into_dart().into_dart(),
+            self.0.to.into_into_dart().into_dart(),
+            self.0.this_week.into_into_dart().into_dart(),
+            self.0.suggested.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::WeekChoice>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::WeekChoice>>
+    for frisk_core::app::view::WeekChoice
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::WeekChoice> {
         self.into()
     }
 }
@@ -5392,6 +6269,65 @@ impl SseEncode for frisk_core::app::view::CategoryView {
         <String>::sse_encode(self.key, serializer);
         <String>::sse_encode(self.name, serializer);
         <i64>::sse_encode(self.count, serializer);
+    }
+}
+
+impl SseEncode for frisk_core::app::view::CollectionDay {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<i64>>::sse_encode(self.weekday, serializer);
+        <Option<String>>::sse_encode(self.date, serializer);
+        <bool>::sse_encode(self.today, serializer);
+        <bool>::sse_encode(self.past, serializer);
+        <Vec<frisk_core::app::view::CollectionItemView>>::sse_encode(self.items, serializer);
+    }
+}
+
+impl SseEncode for frisk_core::app::view::CollectionItemView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <Option<String>>::sse_encode(self.recipe_id, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <Option<i64>>::sse_encode(self.minutes, serializer);
+        <Option<f64>>::sse_encode(self.kcal, serializer);
+        <Option<String>>::sse_encode(self.photo, serializer);
+        <i64>::sse_encode(self.quarter_turns, serializer);
+        <Option<i64>>::sse_encode(self.weekday, serializer);
+        <f64>::sse_encode(self.servings, serializer);
+        <Option<f64>>::sse_encode(self.own_servings, serializer);
+        <f64>::sse_encode(self.step, serializer);
+        <String>::sse_encode(self.servings_label, serializer);
+    }
+}
+
+impl SseEncode for frisk_core::app::view::CollectionSummary {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <String>::sse_encode(self.group, serializer);
+        <bool>::sse_encode(self.by_day, serializer);
+        <Option<String>>::sse_encode(self.week, serializer);
+        <Option<i64>>::sse_encode(self.week_number, serializer);
+        <bool>::sse_encode(self.this_week, serializer);
+        <i64>::sse_encode(self.count, serializer);
+        <Vec<frisk_core::app::view::PhotoView>>::sse_encode(self.photos, serializer);
+        <i64>::sse_encode(self.has, serializer);
+    }
+}
+
+impl SseEncode for frisk_core::app::view::CollectionView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <bool>::sse_encode(self.by_day, serializer);
+        <Option<String>>::sse_encode(self.week, serializer);
+        <Option<i64>>::sse_encode(self.week_number, serializer);
+        <Vec<frisk_core::app::view::CollectionDay>>::sse_encode(self.days, serializer);
+        <i64>::sse_encode(self.empty_days, serializer);
+        <Option<i64>>::sse_encode(self.next_day, serializer);
     }
 }
 
@@ -5629,6 +6565,36 @@ impl SseEncode for frisk_core::app::view::ListChoiceView {
         <String>::sse_encode(self.id, serializer);
         <String>::sse_encode(self.recipe, serializer);
         <Vec<String>>::sse_encode(self.options, serializer);
+    }
+}
+
+impl SseEncode for Vec<frisk_core::app::view::CollectionDay> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <frisk_core::app::view::CollectionDay>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<frisk_core::app::view::CollectionItemView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <frisk_core::app::view::CollectionItemView>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<frisk_core::app::view::CollectionSummary> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <frisk_core::app::view::CollectionSummary>::sse_encode(item, serializer);
+        }
     }
 }
 
@@ -5895,6 +6861,16 @@ impl SseEncode for Vec<frisk_core::app::view::TrendColumn> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <frisk_core::app::view::TrendColumn>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<frisk_core::app::view::WeekChoice> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <frisk_core::app::view::WeekChoice>::sse_encode(item, serializer);
         }
     }
 }
@@ -6212,6 +7188,7 @@ impl SseEncode for frisk_core::app::view::RecipeView {
         <i64>::sse_encode(self.counted, serializer);
         <i64>::sse_encode(self.countable, serializer);
         <Vec<frisk_core::app::view::LinkView>>::sse_encode(self.used_in, serializer);
+        <bool>::sse_encode(self.saved, serializer);
     }
 }
 
@@ -6301,6 +7278,18 @@ impl SseEncode for u8 {
 impl SseEncode for () {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {}
+}
+
+impl SseEncode for frisk_core::app::view::WeekChoice {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.week, serializer);
+        <i64>::sse_encode(self.number, serializer);
+        <String>::sse_encode(self.from, serializer);
+        <String>::sse_encode(self.to, serializer);
+        <bool>::sse_encode(self.this_week, serializer);
+        <bool>::sse_encode(self.suggested, serializer);
+    }
 }
 
 impl SseEncode for frisk_core::app::view::WeightTrend {

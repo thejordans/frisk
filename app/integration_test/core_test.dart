@@ -110,6 +110,69 @@ void main() {
       (lists.single.name, lists.single.left),
       ('Veckan', 1),
     ); // not the water
+
+    // ---- saved in a new weekly menu, on Friday, for as many as shown
+    await tapText(t, 'Spara');
+    await tapText(t, 'Ny samling');
+    await tapText(t, 'Planera per dag');
+    await tapText(t, 'Spara'); // named after the week by itself
+    await t.tap(find.byTooltip('fredag'));
+    await t.pumpAndSettle();
+    await t.tapAt(const Offset(20, 20));
+    await t.pumpAndSettle();
+    await reach(t, find.text('Sparat'));
+    await back(t);
+    await tapText(t, 'Samlingar');
+    await tapText(t, 'Denna vecka · 1 rätt');
+    final menu = (await core.collections(today: dayNow())).single;
+    Future<String> plan() async {
+      final c = await core.collectionView(id: menu.id, today: dayNow());
+      return [
+        for (final d in c.days)
+          for (final i in d.items) '${d.weekday} ${i.title} ${i.servings}',
+      ].join(', ');
+    }
+
+    expect(await plan(), '5 Gröt 3.0');
+    await t.tap(await reach(t, find.byTooltip('Lägg till: fredag')));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, 'Hämtmat');
+    await t.pumpAndSettle();
+    await tapText(t, 'Lägg till som text');
+    expect(await plan(), '5 Gröt 3.0, 5 Hämtmat 0.0');
+    // dragged above the other one, by mouse or by press and hold
+    await reach(t, find.text('Hämtmat'));
+    final hold = await t.startGesture(t.getCenter(find.text('Hämtmat')));
+    await t.pump(const Duration(milliseconds: 600));
+    await hold.moveBy(const Offset(0, -20));
+    await t.pump();
+    await hold.moveTo(
+      t.getTopLeft(find.byTooltip('Ändra Gröt')) + const Offset(-60, 4),
+    );
+    await t.pump();
+    await hold.up();
+    await t.pumpAndSettle();
+    expect(await plan(), '5 Hämtmat 0.0, 5 Gröt 3.0');
+    // another day from its sheet; away and back
+    await t.tap(await reach(t, find.byTooltip('Ändra Hämtmat')));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('tisdag'));
+    await t.pumpAndSettle();
+    expect(await plan(), '2 Hämtmat 0.0, 5 Gröt 3.0');
+    await tapText(t, 'Ta bort');
+    expect(await plan(), '5 Gröt 3.0');
+    await tapText(t, 'Ångra');
+    expect(await plan(), '2 Hämtmat 0.0, 5 Gröt 3.0');
+    // opens for as many as planned; all of it on the list
+    await tapText(t, 'Gröt');
+    await reach(t, find.textContaining('Koka 3 dl havregryn i 6 dl vatten.'));
+    await back(t);
+    await t.tap(find.byTooltip('Lägg allt på en inköpslista'));
+    await t.pumpAndSettle();
+    await tapText(t, 'Veckan');
+    final bought = await core.listView(id: lists.single.id);
+    expect(bought.sections.single.items.single.amount, '6 dl');
+    await back(t);
     await back(t);
 
     // ---- the day shows it; taking it away can be undone

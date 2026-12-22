@@ -934,3 +934,266 @@ fn where_it_came_from() {
     assert_eq!((r.title.as_str(), r.id.clone()), ("Pannkakor", None));
     assert!(k.app.trend_sources("x' OR 1", DAY, DAY).is_err());
 }
+
+// ---------------------------------------------------------------- collections
+
+fn dish(app: &mut App, title: &str, tag: &str) -> Id {
+    app.save_recipe(&RecipeDraft {
+        id: None,
+        title: title.into(),
+        description: String::new(),
+        servings: "4".into(),
+        yield_unit: "portion".into(),
+        minutes: None,
+        tags: vec![tag.into()],
+        ingredients: "4 dl mjölk".into(),
+        method: String::new(),
+    })
+    .unwrap()
+}
+
+/// "måndag: Pannkakor ×4, Takeaway" for each day with something.
+fn planned(app: &mut App, id: &str) -> Vec<String> {
+    app.collection(id, DAY)
+        .unwrap()
+        .days
+        .iter()
+        .filter(|d| !d.items.is_empty())
+        .map(|d| {
+            let items: Vec<&str> = d.items.iter().map(|i| i.title.as_str()).collect();
+            format!("{}: {}", d.weekday.unwrap_or(0), items.join(", "))
+        })
+        .collect()
+}
+
+#[test]
+fn a_collection_keeps_its_order_and_takes_the_newest_first() {
+    let mut k = kitchen();
+    let soup = dish(&mut k.app, "Soppa", "Middag");
+    let pie = dish(&mut k.app, "Paj", "Middag");
+    let c = k
+        .app
+        .save_collection(None, " Helg ", false, Some("2026-W52"))
+        .unwrap();
+    assert!(!k.app.recipe(&soup, None).unwrap().saved);
+    let mut add = |r: &str| {
+        k.app
+            .add_to_collection(&c, Some(r), "", Some(3), None)
+            .unwrap()
+    };
+    let (p, s, y) = (add(&k.pancakes.clone()), add(&soup), add(&pie));
+    let v = k.app.collection(&c, DAY).unwrap();
+    assert_eq!(
+        (v.name.as_str(), v.by_day, v.week, v.days.len()),
+        ("Helg", false, None, 1)
+    );
+    assert_eq!(planned(&mut k.app, &c), ["0: Paj, Soppa, Pannkakor"]);
+    assert!(k.app.recipe(&soup, None).unwrap().saved);
+    // between, first, last
+    k.app.move_collection_item(&p, None, Some(&s)).unwrap();
+    assert_eq!(planned(&mut k.app, &c), ["0: Paj, Pannkakor, Soppa"]);
+    k.app.move_collection_item(&s, None, Some(&y)).unwrap();
+    assert_eq!(planned(&mut k.app, &c), ["0: Soppa, Paj, Pannkakor"]);
+    k.app.move_collection_item(&s, None, None).unwrap();
+    assert_eq!(planned(&mut k.app, &c), ["0: Paj, Pannkakor, Soppa"]);
+    // out of room between two: still lands where it was put
+    for _ in 0..60 {
+        k.app.move_collection_item(&s, None, Some(&p)).unwrap();
+        assert_eq!(planned(&mut k.app, &c), ["0: Paj, Soppa, Pannkakor"]);
+        k.app.move_collection_item(&p, None, Some(&s)).unwrap();
+        assert_eq!(planned(&mut k.app, &c), ["0: Paj, Pannkakor, Soppa"]);
+    }
+    k.app.remove_from_collection(&c, &pie).unwrap();
+    k.app.remove_collection_item(&s).unwrap();
+    assert_eq!(planned(&mut k.app, &c), ["0: Pannkakor"]);
+    k.app.restore_collection_item(&s).unwrap();
+    assert_eq!(planned(&mut k.app, &c), ["0: Pannkakor, Soppa"]);
+    // a deleted recipe leaves its name; a deleted collection saves nothing
+    let pancakes = k.pancakes.clone();
+    k.app.delete_recipe(&pancakes).unwrap();
+    let v = k.app.collection(&c, DAY).unwrap();
+    assert_eq!(
+        (
+            v.days[0].items[0].title.as_str(),
+            &v.days[0].items[0].recipe_id
+        ),
+        ("Pannkakor", &None)
+    );
+    k.app.delete_collection(&c).unwrap();
+    assert!(!k.app.recipe(&soup, None).unwrap().saved);
+    assert!(k.app.collection(&c, DAY).is_err());
+}
+
+#[test]
+fn a_weekly_menu_has_days_dates_and_servings() {
+    let mut k = kitchen(); // DAY is a Tuesday in week 52
+    let pancakes = k.pancakes.clone();
+    let m = k
+        .app
+        .save_collection(None, "Vecka 52", true, Some("2026-W52"))
+        .unwrap();
+    let mut add = |r: Option<&str>, t: &str, d: Option<i64>, n: Option<f64>| {
+        k.app.add_to_collection(&m, r, t, d, n)
+    };
+    let mon = add(Some(&pancakes), "", Some(1), None).unwrap();
+    add(None, " Takeaway ", Some(5), None).unwrap();
+    let fri = add(Some(&pancakes), "", Some(5), Some(8.0)).unwrap();
+    assert!(add(None, " ", Some(1), None).is_err());
+    assert!(add(None, "x", Some(8), None).is_err());
+    assert!(add(Some(&pancakes), "", None, Some(0.0)).is_err());
+    assert_eq!(
+        planned(&mut k.app, &m),
+        ["1: Pannkakor", "5: Takeaway, Pannkakor"]
+    );
+    let v = k.app.collection(&m, DAY).unwrap();
+    assert_eq!(
+        (v.week_number, v.days.len(), v.empty_days, v.next_day),
+        (Some(52), 8, 5, Some(2))
+    );
+    assert_eq!(v.days[1].date.as_deref(), Some("2026-12-21"));
+    assert!(v.days[1].past && v.days[2].today && !v.days[2].past);
+    let f = &v.days[5].items[1];
+    assert_eq!(
+        (f.servings, f.own_servings, f.servings_label.as_str()),
+        (8.0, Some(8.0), "portioner")
+    );
+    let f = &v.days[1].items[0];
+    assert_eq!(
+        (f.servings, f.own_servings, f.kcal),
+        (4.0, None, Some(178.0))
+    );
+    // to another day, in front of what is there
+    let first = v.days[5].items[0].id.clone();
+    k.app
+        .move_collection_item(&mon, Some(5), Some(&first))
+        .unwrap();
+    k.app.move_collection_item(&fri, None, None).unwrap();
+    assert_eq!(
+        planned(&mut k.app, &m),
+        ["0: Pannkakor", "5: Pannkakor, Takeaway"]
+    );
+    k.app.set_item_servings(&fri, None).unwrap();
+    assert!(k.app.set_item_servings(&fri, Some(f64::NAN)).is_err());
+    assert!(
+        k.app
+            .save_collection(Some(&m), "Vecka 52", true, Some("2026-W60"))
+            .is_err()
+    );
+    // no longer by day: one list, and the days come back with it
+    k.app
+        .save_collection(Some(&m), "Vecka 52", false, None)
+        .unwrap();
+    assert_eq!(k.app.collection(&m, DAY).unwrap().days.len(), 1);
+}
+
+#[test]
+fn collections_are_grouped_by_when_they_are_for() {
+    let mut k = kitchen();
+    let mut make =
+        |n: &str, w: Option<&str>| k.app.save_collection(None, n, w.is_some(), w).unwrap();
+    make("Vecka 50", Some("2026-W50"));
+    make("Vecka 51", Some("2026-W51"));
+    make("Vecka 53", Some("2026-W53"));
+    let now = make("Vecka 52", Some("2026-W52"));
+    make("Älskade", None);
+    make("Bakning", None);
+    let pancakes = k.pancakes.clone();
+    for _ in 0..2 {
+        k.app
+            .add_to_collection(&now, Some(&pancakes), "", None, None)
+            .unwrap();
+    }
+    let all = k.app.collections(DAY, Some(&pancakes)).unwrap();
+    let show: Vec<String> = all
+        .iter()
+        .map(|c| format!("{} {} {}", c.group, c.name, c.has))
+        .collect();
+    assert_eq!(
+        show,
+        [
+            "menu Vecka 52 2",
+            "menu Vecka 53 0",
+            "other Bakning 0",
+            "other Älskade 0",
+            "past Vecka 51 0",
+            "past Vecka 50 0"
+        ]
+    );
+    assert!(all[0].this_week && !all[1].this_week);
+    let w = k.app.week_choices(DAY, Some("2025-W10")).unwrap();
+    assert_eq!(
+        (w[0].week.as_str(), w[0].from.as_str(), w[0].to.as_str()),
+        ("2025-W10", "2025-03-03", "2025-03-09")
+    );
+    // 52 and 53 have a menu
+    assert_eq!(w.iter().find(|w| w.suggested).unwrap().week, "2027-W01");
+}
+
+#[test]
+fn a_whole_menu_goes_on_a_shopping_list() {
+    let mut k = kitchen();
+    let soup = dish(&mut k.app, "Soppa", "Middag"); // 4 dl milk for 4
+    let pancakes = k.pancakes.clone();
+    let m = k.app.save_collection(None, "Vecka 52", true, None).unwrap();
+    k.app
+        .add_to_collection(&m, Some(&soup), "", Some(1), Some(2.0))
+        .unwrap();
+    k.app
+        .add_to_collection(&m, Some(&pancakes), "", Some(2), None)
+        .unwrap();
+    k.app
+        .add_to_collection(&m, None, "Takeaway", Some(3), None)
+        .unwrap();
+    let list = k.app.save_list(None, "Veckan").unwrap();
+    assert_eq!(k.app.add_collection_to_list(&list, &m).unwrap(), 2);
+    let l = k.app.list(&list).unwrap();
+    let milk = l
+        .sections
+        .iter()
+        .flat_map(|s| &s.items)
+        .find(|i| i.name == "Mjölk")
+        .unwrap();
+    assert_eq!(milk.amount, "8 dl");
+    assert_eq!(
+        l.choices
+            .iter()
+            .map(|c| c.recipe.as_str())
+            .collect::<Vec<_>>(),
+        ["Pannkakor"]
+    );
+}
+
+#[test]
+fn suggests_for_the_days_left_without_repeating() {
+    let mut k = kitchen();
+    for i in 0..4 {
+        dish(&mut k.app, &format!("Rätt {i}"), "Middag");
+    }
+    dish(&mut k.app, "Kaka", "Bakning");
+    dish(&mut k.app, "Drink", "Drinkar");
+    let pancakes = k.pancakes.clone();
+    let m = k
+        .app
+        .save_collection(None, "Vecka 52", true, Some("2026-W52"))
+        .unwrap();
+    k.app
+        .add_to_collection(&m, Some(&pancakes), "", Some(3), None)
+        .unwrap();
+    // Tuesday and Thursday–Sunday are left, and four other dinners
+    let mut got = k.app.suggest_dishes(&m, None, DAY).unwrap();
+    got.sort();
+    assert_eq!(got, ["Rätt 0", "Rätt 1", "Rätt 2", "Rätt 3"]);
+    let days: Vec<i64> = k
+        .app
+        .collection(&m, DAY)
+        .unwrap()
+        .days
+        .iter()
+        .filter(|d| !d.items.is_empty())
+        .filter_map(|d| d.weekday)
+        .collect();
+    assert_eq!(days, [2, 3, 4, 5, 6]);
+    assert!(k.app.suggest_dishes(&m, Some(7), DAY).unwrap().is_empty());
+    let plain = k.app.save_collection(None, "Helg", false, None).unwrap();
+    assert!(k.app.suggest_dishes(&plain, None, DAY).is_err());
+}

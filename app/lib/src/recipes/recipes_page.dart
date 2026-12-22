@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../collections/collections_page.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
@@ -36,7 +37,17 @@ class _RecipesPageState extends State<RecipesPage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l.navRecipes)),
+      appBar: AppBar(
+        title: Text(l.navRecipes),
+        actions: [
+          TextButton.icon(
+            onPressed: () => openCollections(context),
+            icon: const Icon(Icons.bookmarks_outlined),
+            label: Text(l.collections),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: null,
         onPressed: _new,

@@ -7,6 +7,8 @@ import '../../../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`
+
 class BalanceBar {
   /// greens, wholegrain, sugar …, or "n:<nutrient>"
   final String key;
@@ -265,6 +267,229 @@ class CategoryView {
           key == other.key &&
           name == other.name &&
           count == other.count;
+}
+
+class CollectionDay {
+  /// 1 = Monday; null = no day.
+  final PlatformInt64? weekday;
+  final String? date;
+  final bool today;
+  final bool past;
+  final List<CollectionItemView> items;
+
+  const CollectionDay({
+    this.weekday,
+    this.date,
+    required this.today,
+    required this.past,
+    required this.items,
+  });
+
+  @override
+  int get hashCode =>
+      weekday.hashCode ^
+      date.hashCode ^
+      today.hashCode ^
+      past.hashCode ^
+      items.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CollectionDay &&
+          runtimeType == other.runtimeType &&
+          weekday == other.weekday &&
+          date == other.date &&
+          today == other.today &&
+          past == other.past &&
+          items == other.items;
+}
+
+class CollectionItemView {
+  final String id;
+
+  /// Null for a line of text ("Takeaway").
+  final String? recipeId;
+  final String title;
+  final PlatformInt64? minutes;
+
+  /// Per serving.
+  final double? kcal;
+  final String? photo;
+  final PlatformInt64 quarterTurns;
+  final PlatformInt64? weekday;
+
+  /// How many it is for; 0 = it doesn't scale.
+  final double servings;
+
+  /// Set when it isn't as the recipe is written.
+  final double? ownServings;
+  final double step;
+  final String servingsLabel;
+
+  const CollectionItemView({
+    required this.id,
+    this.recipeId,
+    required this.title,
+    this.minutes,
+    this.kcal,
+    this.photo,
+    required this.quarterTurns,
+    this.weekday,
+    required this.servings,
+    this.ownServings,
+    required this.step,
+    required this.servingsLabel,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      recipeId.hashCode ^
+      title.hashCode ^
+      minutes.hashCode ^
+      kcal.hashCode ^
+      photo.hashCode ^
+      quarterTurns.hashCode ^
+      weekday.hashCode ^
+      servings.hashCode ^
+      ownServings.hashCode ^
+      step.hashCode ^
+      servingsLabel.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CollectionItemView &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          recipeId == other.recipeId &&
+          title == other.title &&
+          minutes == other.minutes &&
+          kcal == other.kcal &&
+          photo == other.photo &&
+          quarterTurns == other.quarterTurns &&
+          weekday == other.weekday &&
+          servings == other.servings &&
+          ownServings == other.ownServings &&
+          step == other.step &&
+          servingsLabel == other.servingsLabel;
+}
+
+class CollectionSummary {
+  final String id;
+  final String name;
+
+  /// menu (this week's and those to come) | other | past
+  final String group;
+  final bool byDay;
+
+  /// The ISO week of a menu, if it is for one.
+  final String? week;
+  final PlatformInt64? weekNumber;
+  final bool thisWeek;
+  final PlatformInt64 count;
+
+  /// Up to four of its recipes' photos.
+  final List<PhotoView> photos;
+
+  /// How often the recipe asked about is in it.
+  final PlatformInt64 has;
+
+  const CollectionSummary({
+    required this.id,
+    required this.name,
+    required this.group,
+    required this.byDay,
+    this.week,
+    this.weekNumber,
+    required this.thisWeek,
+    required this.count,
+    required this.photos,
+    required this.has,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      group.hashCode ^
+      byDay.hashCode ^
+      week.hashCode ^
+      weekNumber.hashCode ^
+      thisWeek.hashCode ^
+      count.hashCode ^
+      photos.hashCode ^
+      has.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CollectionSummary &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          group == other.group &&
+          byDay == other.byDay &&
+          week == other.week &&
+          weekNumber == other.weekNumber &&
+          thisWeek == other.thisWeek &&
+          count == other.count &&
+          photos == other.photos &&
+          has == other.has;
+}
+
+class CollectionView {
+  final String id;
+  final String name;
+  final bool byDay;
+  final String? week;
+  final PlatformInt64? weekNumber;
+
+  /// Planned by day: "no day yet" and Monday–Sunday; else one with everything.
+  final List<CollectionDay> days;
+
+  /// Days left without a dish.
+  final PlatformInt64 emptyDays;
+
+  /// Where a new dish goes unless told otherwise.
+  final PlatformInt64? nextDay;
+
+  const CollectionView({
+    required this.id,
+    required this.name,
+    required this.byDay,
+    this.week,
+    this.weekNumber,
+    required this.days,
+    required this.emptyDays,
+    this.nextDay,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      byDay.hashCode ^
+      week.hashCode ^
+      weekNumber.hashCode ^
+      days.hashCode ^
+      emptyDays.hashCode ^
+      nextDay.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CollectionView &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          byDay == other.byDay &&
+          week == other.week &&
+          weekNumber == other.weekNumber &&
+          days == other.days &&
+          emptyDays == other.emptyDays &&
+          nextDay == other.nextDay;
 }
 
 class DataCounts {
@@ -1542,6 +1767,9 @@ class RecipeView {
   final PlatformInt64 countable;
   final List<LinkView> usedIn;
 
+  /// In any collection.
+  final bool saved;
+
   const RecipeView({
     required this.id,
     required this.title,
@@ -1564,6 +1792,7 @@ class RecipeView {
     required this.counted,
     required this.countable,
     required this.usedIn,
+    required this.saved,
   });
 
   @override
@@ -1588,7 +1817,8 @@ class RecipeView {
       much.hashCode ^
       counted.hashCode ^
       countable.hashCode ^
-      usedIn.hashCode;
+      usedIn.hashCode ^
+      saved.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1615,7 +1845,8 @@ class RecipeView {
           much == other.much &&
           counted == other.counted &&
           countable == other.countable &&
-          usedIn == other.usedIn;
+          usedIn == other.usedIn &&
+          saved == other.saved;
 }
 
 class ShoppingList {
@@ -1836,6 +2067,47 @@ class TrendsView {
           burn == other.burn &&
           weekdays == other.weekdays &&
           weekend == other.weekend;
+}
+
+class WeekChoice {
+  final String week;
+  final PlatformInt64 number;
+  final String from;
+  final String to;
+  final bool thisWeek;
+
+  /// The first one without a menu.
+  final bool suggested;
+
+  const WeekChoice({
+    required this.week,
+    required this.number,
+    required this.from,
+    required this.to,
+    required this.thisWeek,
+    required this.suggested,
+  });
+
+  @override
+  int get hashCode =>
+      week.hashCode ^
+      number.hashCode ^
+      from.hashCode ^
+      to.hashCode ^
+      thisWeek.hashCode ^
+      suggested.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WeekChoice &&
+          runtimeType == other.runtimeType &&
+          week == other.week &&
+          number == other.number &&
+          from == other.from &&
+          to == other.to &&
+          thisWeek == other.thisWeek &&
+          suggested == other.suggested;
 }
 
 class WeightTrend {

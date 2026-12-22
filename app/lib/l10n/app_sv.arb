@@ -719,5 +719,116 @@
         "type": "int"
       }
     }
+  },
+  "collections": "Samlingar",
+  "newCollection": "Ny samling",
+  "editCollection": "Redigera samling",
+  "collectionName": "Samlingens namn",
+  "noCollections": "Inga samlingar än",
+  "noCollectionsHelp": "Samla recept du gillar, eller planera veckans middagar. Tryck på Spara i ett recept.",
+  "weeklyMenu": "Veckomeny",
+  "weeklyMenus": "Veckomenyer",
+  "pastWeeks": "Tidigare veckor",
+  "thisWeek": "Denna vecka",
+  "nRecipes": "{n, plural, other{{n} recept}}",
+  "@nRecipes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nDishes": "{n, plural, =1{1 rätt} other{{n} rätter}}",
+  "@nDishes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "byDay": "Planera per dag",
+  "byDayHelp": "En veckomeny, måndag till söndag",
+  "forWeek": "För vecka",
+  "noWeek": "Ingen särskild vecka",
+  "weekN": "Vecka {n}",
+  "@weekN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "removeCollection": "Ta bort samlingen?",
+  "removeCollectionHelp": "Recepten finns kvar.",
+  "emptyCollection": "Samlingen är tom",
+  "emptyCollectionHelp": "Lägg till recept här, eller tryck på Spara i ett recept.",
+  "allToList": "Lägg allt på en inköpslista",
+  "noDay": "Ingen dag",
+  "noDayYet": "Ingen dag än",
+  "nothingPlanned": "Inget planerat",
+  "addOn": "Lägg till: {day}",
+  "@addOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "addIn": "Lägg till i {name}",
+  "@addIn": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dishSearch": "Sök recept, eller skriv fritt",
+  "addAsText": "Lägg till som text",
+  "suggestOne": "Föreslå en rätt",
+  "suggestDays": "{n, plural, =1{Föreslå för 1 tom dag} other{Föreslå för {n} tomma dagar}}",
+  "@suggestDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "suggested": "Tillagt: {dishes}",
+  "@suggested": {
+    "placeholders": {
+      "dishes": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestNone": "Hittade inget att föreslå. Förslagen tas från recept i kategorier som Middag och Lunch.",
+  "changeDish": "Ändra {dish}",
+  "@changeDish": {
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "removedDish": "Tog bort {dish}",
+  "@removedDish": {
+    "placeholders": {
+      "dish": {
+        "type": "String"
+      }
+    }
+  },
+  "order": "Ordning",
+  "moveUp": "Flytta upp",
+  "moveDown": "Flytta ner",
+  "saveIn": "Spara i …",
+  "isSaved": "Sparat",
+  "suggestedN": "La till {n} rätter",
+  "@suggestedN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
   }
 }

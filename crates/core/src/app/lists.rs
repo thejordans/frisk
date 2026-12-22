@@ -277,11 +277,17 @@ impl App {
     /// Adds a recipe's ingredients for `servings` (0 = as written), with my usual
     /// kinds; a line with alternatives waits on the list for one to be picked.
     pub fn add_recipe_to_list(&mut self, list: &str, recipe: &str, servings: f64) -> Result<()> {
-        self.must_exist("list", list)?;
         self.must_exist("recipe", recipe)?;
-        let title: String = self
-            .one("SELECT title FROM recipe WHERE id = ?1", [recipe])?
-            .unwrap_or_default();
+        self.add_dishes_to_list(list, &[(recipe.into(), servings)])
+    }
+
+    /// Several recipes at once, each for its servings (0 = as written).
+    pub(super) fn add_dishes_to_list(
+        &mut self,
+        list: &str,
+        dishes: &[(String, f64)],
+    ) -> Result<()> {
+        self.must_exist("list", list)?;
         let usual = self.usual()?;
         let groceries = self.groceries()?;
         let data = self.data()?;
@@ -323,9 +329,8 @@ impl App {
                 (id.clone(), l)
             })
             .collect();
-        let expanded = expand_recipe(&lines, &recipe.to_string());
         let chosen = self.chosen_sections()?;
-        let dish = |ingredients: Vec<DishIngredient>| Dish {
+        let dish = |recipe: &str, servings: f64, ingredients: Vec<DishIngredient>| Dish {
             recipe_servings: data.recipes.get(recipe).and_then(|r| r.servings),
             servings: Some(servings).filter(|s| *s > 0.0),
             ingredients: ingredients
@@ -333,30 +338,36 @@ impl App {
                 .map(|i| as_usual(i, &usual, &groceries, &by_id))
                 .collect(),
         };
-        let items = merge_dishes(&[dish(expanded.items)], &chosen);
-        self.put(list, &items)?;
-        let rows: Vec<_> = expanded
-            .choices
-            .into_iter()
-            .map(|c| {
+        let mut all = vec![];
+        let mut rows: Vec<Fields> = vec![];
+        for (recipe, servings) in dishes {
+            let expanded = expand_recipe(&lines, recipe);
+            all.push(dish(recipe, *servings, expanded.items));
+            if expanded.choices.is_empty() {
+                continue;
+            }
+            let title: Option<String> =
+                self.one("SELECT title FROM recipe WHERE id = ?1", [recipe])?;
+            for c in expanded.choices {
                 let options: Vec<Opt> = c
                     .options
                     .into_iter()
                     .map(|o| {
-                        let one = merge_dishes(&[dish(vec![o.line.clone()])], &chosen)
-                            .into_iter()
-                            .next();
+                        let one =
+                            merge_dishes(&[dish(recipe, *servings, vec![o.line.clone()])], &chosen)
+                                .into_iter()
+                                .next();
                         Opt {
                             line: OptLine {
                                 quantity: one.as_ref().and_then(|x| x.quantity),
                                 unit: one.as_ref().and_then(|x| x.unit.clone()).or(o.line.unit),
                                 name: one.map_or(o.line.name, |x| x.name),
                             },
-                            items: merge_dishes(&[dish(o.items)], &chosen),
+                            items: merge_dishes(&[dish(recipe, *servings, o.items)], &chosen),
                         }
                     })
                     .collect();
-                (
+                rows.push((
                     "list_choice",
                     new_id(),
                     vec![
@@ -365,9 +376,10 @@ impl App {
                         ("recipe", json!(title)),
                         ("options", json!(options)),
                     ],
-                )
-            })
-            .collect();
+                ));
+            }
+        }
+        self.put(list, &merge_dishes(&all, &chosen))?;
         self.store.write_changed(&rows)
     }
 

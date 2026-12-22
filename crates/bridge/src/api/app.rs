@@ -116,6 +116,66 @@ pub fn all_categories() -> Vec<CategoryView> {
         .collect()
 }
 
+// ---- collections and weekly menus
+pub fn collections(today: String, recipe: Option<String>) -> Result<Vec<CollectionSummary>> {
+    with(|a| a.collections(&today, recipe.as_deref()))
+}
+pub fn collection_view(id: String, today: String) -> Result<CollectionView> {
+    with(|a| a.collection(&id, &today))
+}
+pub fn save_collection(
+    id: Option<String>,
+    name: String,
+    by_day: bool,
+    week: Option<String>,
+) -> Result<String> {
+    with(|a| a.save_collection(id.as_deref(), &name, by_day, week.as_deref()))
+}
+pub fn delete_collection(id: String) -> Result<()> {
+    with(|a| a.delete_collection(&id))
+}
+pub fn week_choices(today: String, chosen: Option<String>) -> Result<Vec<WeekChoice>> {
+    with(|a| a.week_choices(&today, chosen.as_deref()))
+}
+pub fn add_to_collection(
+    collection: String,
+    recipe: Option<String>,
+    title: String,
+    weekday: Option<i64>,
+    servings: Option<f64>,
+) -> Result<String> {
+    with(|a| a.add_to_collection(&collection, recipe.as_deref(), &title, weekday, servings))
+}
+pub fn remove_from_collection(collection: String, recipe: String) -> Result<()> {
+    with(|a| a.remove_from_collection(&collection, &recipe))
+}
+pub fn remove_collection_item(id: String) -> Result<()> {
+    with(|a| a.remove_collection_item(&id))
+}
+pub fn restore_collection_item(id: String) -> Result<()> {
+    with(|a| a.restore_collection_item(&id))
+}
+pub fn set_item_servings(id: String, servings: Option<f64>) -> Result<()> {
+    with(|a| a.set_item_servings(&id, servings))
+}
+pub fn move_collection_item(
+    id: String,
+    weekday: Option<i64>,
+    before: Option<String>,
+) -> Result<()> {
+    with(|a| a.move_collection_item(&id, weekday, before.as_deref()))
+}
+pub fn suggest_dishes(
+    collection: String,
+    weekday: Option<i64>,
+    today: String,
+) -> Result<Vec<String>> {
+    with(|a| a.suggest_dishes(&collection, weekday, &today))
+}
+pub fn add_collection_to_list(list: String, collection: String) -> Result<i64> {
+    with(|a| a.add_collection_to_list(&list, &collection))
+}
+
 // ---- shopping lists
 pub fn lists() -> Result<Vec<ListSummary>> {
     with(|a| a.lists())

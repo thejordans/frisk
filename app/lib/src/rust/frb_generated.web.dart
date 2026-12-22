@@ -108,6 +108,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CategoryView dco_decode_category_view(dynamic raw);
 
   @protected
+  CollectionDay dco_decode_collection_day(dynamic raw);
+
+  @protected
+  CollectionItemView dco_decode_collection_item_view(dynamic raw);
+
+  @protected
+  CollectionSummary dco_decode_collection_summary(dynamic raw);
+
+  @protected
+  CollectionView dco_decode_collection_view(dynamic raw);
+
+  @protected
   DataCounts dco_decode_data_counts(dynamic raw);
 
   @protected
@@ -166,6 +178,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ListChoiceView dco_decode_list_choice_view(dynamic raw);
+
+  @protected
+  List<CollectionDay> dco_decode_list_collection_day(dynamic raw);
+
+  @protected
+  List<CollectionItemView> dco_decode_list_collection_item_view(dynamic raw);
+
+  @protected
+  List<CollectionSummary> dco_decode_list_collection_summary(dynamic raw);
 
   @protected
   List<EntryView> dco_decode_list_entry_view(dynamic raw);
@@ -247,6 +268,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<TrendColumn> dco_decode_list_trend_column(dynamic raw);
+
+  @protected
+  List<WeekChoice> dco_decode_list_week_choice(dynamic raw);
 
   @protected
   LogHit dco_decode_log_hit(dynamic raw);
@@ -357,6 +381,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  WeekChoice dco_decode_week_choice(dynamic raw);
+
+  @protected
   WeightTrend dco_decode_weight_trend(dynamic raw);
 
   @protected
@@ -446,6 +473,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CategoryView sse_decode_category_view(SseDeserializer deserializer);
 
   @protected
+  CollectionDay sse_decode_collection_day(SseDeserializer deserializer);
+
+  @protected
+  CollectionItemView sse_decode_collection_item_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CollectionSummary sse_decode_collection_summary(SseDeserializer deserializer);
+
+  @protected
+  CollectionView sse_decode_collection_view(SseDeserializer deserializer);
+
+  @protected
   DataCounts sse_decode_data_counts(SseDeserializer deserializer);
 
   @protected
@@ -508,6 +549,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ListChoiceView sse_decode_list_choice_view(SseDeserializer deserializer);
+
+  @protected
+  List<CollectionDay> sse_decode_list_collection_day(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<CollectionItemView> sse_decode_list_collection_item_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<CollectionSummary> sse_decode_list_collection_summary(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<EntryView> sse_decode_list_entry_view(SseDeserializer deserializer);
@@ -601,6 +657,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<TrendColumn> sse_decode_list_trend_column(SseDeserializer deserializer);
+
+  @protected
+  List<WeekChoice> sse_decode_list_week_choice(SseDeserializer deserializer);
 
   @protected
   LogHit sse_decode_log_hit(SseDeserializer deserializer);
@@ -717,6 +776,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
+
+  @protected
+  WeekChoice sse_decode_week_choice(SseDeserializer deserializer);
 
   @protected
   WeightTrend sse_decode_weight_trend(SseDeserializer deserializer);
@@ -845,6 +907,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_category_view(CategoryView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_collection_day(CollectionDay self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_collection_item_view(
+    CollectionItemView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_collection_summary(
+    CollectionSummary self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_collection_view(
+    CollectionView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_data_counts(DataCounts self, SseSerializer serializer);
 
   @protected
@@ -922,6 +1005,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_choice_view(
     ListChoiceView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_collection_day(
+    List<CollectionDay> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_collection_item_view(
+    List<CollectionItemView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_collection_summary(
+    List<CollectionSummary> self,
     SseSerializer serializer,
   );
 
@@ -1067,6 +1168,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_week_choice(
+    List<WeekChoice> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_log_hit(LogHit self, SseSerializer serializer);
 
   @protected
@@ -1197,6 +1304,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_week_choice(WeekChoice self, SseSerializer serializer);
 
   @protected
   void sse_encode_weight_trend(WeightTrend self, SseSerializer serializer);

@@ -169,6 +169,7 @@ pub struct RecipeCard {
     pub quarter_turns: i64,
 }
 
+#[derive(Clone)]
 pub struct PhotoView {
     pub path: String,
     pub quarter_turns: i64,
@@ -201,6 +202,8 @@ pub struct RecipeView {
     pub counted: i64,
     pub countable: i64,
     pub used_in: Vec<LinkView>,
+    /// In any collection.
+    pub saved: bool,
 }
 
 pub struct LinkView {
@@ -342,6 +345,77 @@ pub struct ProductHit {
     pub size: String,
     /// Per 100 g.
     pub kcal: Option<f64>,
+}
+
+// ---------------------------------------------------------------- collections
+
+pub struct CollectionSummary {
+    pub id: String,
+    pub name: String,
+    /// menu (this week's and those to come) | other | past
+    pub group: String,
+    pub by_day: bool,
+    /// The ISO week of a menu, if it is for one.
+    pub week: Option<String>,
+    pub week_number: Option<i64>,
+    pub this_week: bool,
+    pub count: i64,
+    /// Up to four of its recipes' photos.
+    pub photos: Vec<PhotoView>,
+    /// How often the recipe asked about is in it.
+    pub has: i64,
+}
+
+pub struct CollectionView {
+    pub id: String,
+    pub name: String,
+    pub by_day: bool,
+    pub week: Option<String>,
+    pub week_number: Option<i64>,
+    /// Planned by day: "no day yet" and Monday–Sunday; else one with everything.
+    pub days: Vec<CollectionDay>,
+    /// Days left without a dish.
+    pub empty_days: i64,
+    /// Where a new dish goes unless told otherwise.
+    pub next_day: Option<i64>,
+}
+
+pub struct CollectionDay {
+    /// 1 = Monday; null = no day.
+    pub weekday: Option<i64>,
+    pub date: Option<String>,
+    pub today: bool,
+    pub past: bool,
+    pub items: Vec<CollectionItemView>,
+}
+
+pub struct CollectionItemView {
+    pub id: String,
+    /// Null for a line of text ("Takeaway").
+    pub recipe_id: Option<String>,
+    pub title: String,
+    pub minutes: Option<i64>,
+    /// Per serving.
+    pub kcal: Option<f64>,
+    pub photo: Option<String>,
+    pub quarter_turns: i64,
+    pub weekday: Option<i64>,
+    /// How many it is for; 0 = it doesn't scale.
+    pub servings: f64,
+    /// Set when it isn't as the recipe is written.
+    pub own_servings: Option<f64>,
+    pub step: f64,
+    pub servings_label: String,
+}
+
+pub struct WeekChoice {
+    pub week: String,
+    pub number: i64,
+    pub from: String,
+    pub to: String,
+    pub this_week: bool,
+    /// The first one without a menu.
+    pub suggested: bool,
 }
 
 // ---------------------------------------------------------------- shopping lists

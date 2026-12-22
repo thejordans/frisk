@@ -19,12 +19,11 @@ Future<String?> newList(BuildContext context) async {
   return id;
 }
 
-/// Puts a recipe's ingredients on a list: the one there is, or one picked.
+/// Puts ingredients on a list picked, or on a new one.
 Future<void> addToList(
-  BuildContext context, {
-  required String recipe,
-  required double servings,
-}) async {
+  BuildContext context,
+  Future<void> Function(String list) add,
+) async {
   final l = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   final lists = await core.lists();
@@ -63,11 +62,7 @@ Future<void> addToList(
   }
   if (id == null || !context.mounted) return;
   final list = id;
-  final ok = await change(
-    context,
-    () => core.addRecipeToList(list: list, recipe: recipe, servings: servings),
-  );
-  if (!ok) return;
+  if (!await change(context, () => add(list))) return;
   final name = (await core.lists()).where((x) => x.id == list).first.name;
   say(messenger, l.addedToList(name));
 }

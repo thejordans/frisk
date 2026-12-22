@@ -183,3 +183,25 @@ nothing is stored. The rules are in `food::trends`, what the screens get in `app
 - **`ui/trend_chart.dart`** is the one chart: columns or dots, a line that smooths them, the goal dashed,
   a day read by tap, drag or hover, and the same numbers as a table.
 - Not carried over: switching a card between lines, columns and averages, and the macros day by day.
+
+## Collections and weekly menus (phase 2, 2026-12-22)
+
+As Food's ("Collections, shopping lists…" in its ARCHITECTURE), reached from Recept. Rules in
+`app/collections.rs`, screens in `lib/src/collections/`.
+
+- **A collection** is a named group of recipes; planned by day it is a weekly menu ("no day yet" and
+  Monday–Sunday), with dates when it is for an ISO week. The overview has this week's menu and those to
+  come first, then the ones without a week, then the weeks that have been.
+- **Items** are recipes (with their own servings, or as written) or a line of text ("Takeaway"). New ones go
+  first in a plain collection, last in a menu's day. An item whose recipe is deleted stays as text.
+- **Order** is a number per item, and moving one writes only that item's row (halfway between its new
+  neighbours), so two devices sorting the same menu both keep their changes. Only when there is no room
+  left is the day numbered again.
+- **Moving**: drag with a mouse, press and hold then drag with a finger (the page scrolls at its edges), or
+  the dish's sheet, which also works with a keyboard or a screen reader.
+- **"Spara"** on a recipe opens "Spara i …"; a menu asks for the day, and the servings shown come along. A
+  recipe opened from a menu shows the servings planned.
+- **Everything on a shopping list** at once: `add_dishes_to_list` merges all recipes before they go on.
+- **"Föreslå"** fills a day, or every empty day that hasn't been, with `food::suggest::plan_days`: what is
+  planned counts as eaten on top of the last 7 days. Meals only (by category), no treats.
+- Not carried over: making a recipe from a line of text.

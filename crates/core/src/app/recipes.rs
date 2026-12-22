@@ -409,6 +409,7 @@ impl App {
             counted: n.counted as i64,
             countable: n.of as i64,
             used_in,
+            saved: self.is_saved(id)?,
         })
     }
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../collections/collection_sheets.dart';
 import '../library/grocery_page.dart';
 import '../lists/list_page.dart';
 import '../log/log_sheet.dart';
@@ -9,14 +10,19 @@ import '../ui/nutrition_table.dart';
 import '../ui/widgets.dart';
 import 'recipe_editor.dart';
 
-Future<void> openRecipe(BuildContext context, String id) => Navigator.push(
-  context,
-  MaterialPageRoute(builder: (_) => RecipePage(id: id)),
-);
+/// `servings`: how many to show it for; null = as it is written.
+Future<void> openRecipe(BuildContext context, String id, {double? servings}) =>
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RecipePage(id: id, servings: servings),
+      ),
+    );
 
 class RecipePage extends StatefulWidget {
-  const RecipePage({super.key, required this.id});
+  const RecipePage({super.key, required this.id, this.servings});
   final String id;
+  final double? servings;
 
   @override
   State<RecipePage> createState() => _RecipePageState();
@@ -24,7 +30,7 @@ class RecipePage extends StatefulWidget {
 
 class _RecipePageState extends State<RecipePage> {
   /// Null: as the recipe is written.
-  double? _servings;
+  late double? _servings = widget.servings;
 
   /// Ingredients ticked off while cooking.
   final _ticked = <String>{};
@@ -115,11 +121,26 @@ class _RecipePageState extends State<RecipePage> {
                     OutlinedButton.icon(
                       onPressed: () => addToList(
                         context,
-                        recipe: r.id,
-                        servings: r.servings,
+                        (list) => core.addRecipeToList(
+                          list: list,
+                          recipe: r.id,
+                          servings: r.servings,
+                        ),
                       ),
                       icon: const Icon(Icons.shopping_cart_outlined),
                       label: Text(l.toList),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => saveRecipeIn(
+                        context,
+                        recipe: r.id,
+                        title: r.title,
+                        servings: _servings,
+                      ),
+                      icon: Icon(
+                        r.saved ? Icons.bookmark : Icons.bookmark_border,
+                      ),
+                      label: Text(r.saved ? l.isSaved : l.save),
                     ),
                   ],
                 ),

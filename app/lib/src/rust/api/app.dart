@@ -126,6 +126,93 @@ Future<String> saveGrocery({required GroceryDraft draft}) =>
 Future<List<CategoryView>> allCategories() =>
     RustLib.instance.api.crateApiAppAllCategories();
 
+Future<List<CollectionSummary>> collections({
+  required String today,
+  String? recipe,
+}) => RustLib.instance.api.crateApiAppCollections(today: today, recipe: recipe);
+
+Future<CollectionView> collectionView({
+  required String id,
+  required String today,
+}) => RustLib.instance.api.crateApiAppCollectionView(id: id, today: today);
+
+Future<String> saveCollection({
+  String? id,
+  required String name,
+  required bool byDay,
+  String? week,
+}) => RustLib.instance.api.crateApiAppSaveCollection(
+  id: id,
+  name: name,
+  byDay: byDay,
+  week: week,
+);
+
+Future<void> deleteCollection({required String id}) =>
+    RustLib.instance.api.crateApiAppDeleteCollection(id: id);
+
+Future<List<WeekChoice>> weekChoices({required String today, String? chosen}) =>
+    RustLib.instance.api.crateApiAppWeekChoices(today: today, chosen: chosen);
+
+Future<String> addToCollection({
+  required String collection,
+  String? recipe,
+  required String title,
+  PlatformInt64? weekday,
+  double? servings,
+}) => RustLib.instance.api.crateApiAppAddToCollection(
+  collection: collection,
+  recipe: recipe,
+  title: title,
+  weekday: weekday,
+  servings: servings,
+);
+
+Future<void> removeFromCollection({
+  required String collection,
+  required String recipe,
+}) => RustLib.instance.api.crateApiAppRemoveFromCollection(
+  collection: collection,
+  recipe: recipe,
+);
+
+Future<void> removeCollectionItem({required String id}) =>
+    RustLib.instance.api.crateApiAppRemoveCollectionItem(id: id);
+
+Future<void> restoreCollectionItem({required String id}) =>
+    RustLib.instance.api.crateApiAppRestoreCollectionItem(id: id);
+
+Future<void> setItemServings({required String id, double? servings}) =>
+    RustLib.instance.api.crateApiAppSetItemServings(id: id, servings: servings);
+
+Future<void> moveCollectionItem({
+  required String id,
+  PlatformInt64? weekday,
+  String? before,
+}) => RustLib.instance.api.crateApiAppMoveCollectionItem(
+  id: id,
+  weekday: weekday,
+  before: before,
+);
+
+Future<List<String>> suggestDishes({
+  required String collection,
+  PlatformInt64? weekday,
+  required String today,
+}) => RustLib.instance.api.crateApiAppSuggestDishes(
+  collection: collection,
+  weekday: weekday,
+  today: today,
+);
+
+Future<PlatformInt64> addCollectionToList({
+  required String list,
+  required String collection,
+}) => RustLib.instance.api.crateApiAppAddCollectionToList(
+  list: list,
+  collection: collection,
+);
+
 Future<List<ListSummary>> lists() => RustLib.instance.api.crateApiAppLists();
 
 Future<ShoppingList> listView({required String id}) =>
