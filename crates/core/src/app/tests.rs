@@ -1898,3 +1898,104 @@ fn a_dish_from_ingredients_follows_them() {
             .contains("parts")
     );
 }
+
+// ------------------------------------------------------------ copies by themselves
+
+#[test]
+fn a_copy_a_day_when_something_changed_and_back_to_one() {
+    let mut k = kitchen();
+    let dir = k._dir.0.join("kopior");
+    let photo = k
+        .app
+        .draft_photo(&pixels([9, 9, 9, 255], 8, 8), 8, 8)
+        .unwrap();
+    let d = RecipeDraft {
+        photos: vec![photo],
+        ..k.app.recipe_draft(Some(&k.pancakes)).unwrap()
+    };
+    k.app.save_recipe(&d).unwrap();
+    let kept = k
+        .app
+        .add_entry("2026-12-20", "lunch", &quick("Bulle", 300.0))
+        .unwrap();
+    assert!(k.app.auto_copy(&dir, "2026-12-20").unwrap());
+    assert!(!k.app.auto_copy(&dir, "2026-12-20").unwrap()); // once a day
+    assert!(!k.app.auto_copy(&dir, "2026-12-21").unwrap()); // nothing new
+    assert_eq!(files(&dir.join("Foton")), 1);
+
+    // then: a recipe removed with its photo, an entry changed, another added
+    let d = RecipeDraft {
+        photos: vec![],
+        ..k.app.recipe_draft(Some(&k.pancakes)).unwrap()
+    };
+    k.app.save_recipe(&d).unwrap();
+    k.app.delete_recipe(&k.pancakes.clone()).unwrap();
+    k.app
+        .update_entry(&kept, "lunch", &quick("Bulle", 500.0))
+        .unwrap();
+    k.app
+        .add_entry("2026-12-20", "snack", &quick("Kaka", 200.0))
+        .unwrap();
+    assert_eq!(files(&k.app.blobs), 0);
+    assert!(k.app.auto_copy(&dir, "2026-12-22").unwrap());
+    let c = k.app.copies(&dir, "2026-12-22", false).unwrap();
+    let days: Vec<_> = c.copies.iter().map(|c| c.day.as_deref().unwrap()).collect();
+    assert_eq!(days, ["2026-12-22", "2026-12-20"]);
+
+    k.app.go_back(&dir, &c.copies[1].file).unwrap();
+    assert_eq!(k.app.day("2026-12-20").unwrap().kcal, 300.0);
+    let r = k.app.recipe(&k.pancakes, None, None).unwrap();
+    assert_eq!((r.photos.len(), r.kcal), (1, Some(178.0)));
+
+    // and forward again, to how it was just before
+    let c = k.app.copies(&dir, "2026-12-22", false).unwrap();
+    assert!(c.copies.last().unwrap().day.is_none());
+    k.app.go_back(&dir, &c.copies.last().unwrap().file).unwrap();
+    assert_eq!(k.app.day("2026-12-20").unwrap().kcal, 700.0);
+    assert!(k.app.recipe(&k.pancakes, None, None).is_err());
+
+    assert!(k.app.go_back(&dir, "../frisk.db").is_err());
+    assert!(k.app.go_back(&dir, "Frisk 2020-01-01.frisk").is_err());
+    let left: Vec<String> = std::fs::read_dir(&k._dir.0)
+        .unwrap()
+        .map(|f| f.unwrap().file_name().into_string().unwrap())
+        .filter(|f| f.starts_with("merge-") || f.starts_with("backup-"))
+        .collect();
+    assert!(left.is_empty(), "{left:?}");
+}
+
+#[test]
+fn a_copy_without_photos_can_be_merged_on_a_new_device() {
+    let mut k = kitchen();
+    let dir = k._dir.0.join("kopior");
+    k.app.auto_copy(&dir, DAY).unwrap();
+    let new = Dir::new();
+    let mut phone = App::open(&new.0).unwrap();
+    assert!(!phone.auto_copy(&dir, "2026-12-23").unwrap()); // empty: nothing to copy
+    phone
+        .merge_backup(dir.join(format!("Frisk {DAY}.frisk")))
+        .unwrap();
+    assert!(phone.recipe(&k.pancakes, None, None).is_ok());
+    // and the other way of getting it back, on an empty app
+    let third = Dir::new();
+    let mut other = App::open(&third.0).unwrap();
+    other.go_back(&dir, &format!("Frisk {DAY}.frisk")).unwrap();
+    assert!(other.recipe(&k.pancakes, None, None).is_ok());
+}
+
+#[test]
+fn reminds_of_a_copy_elsewhere_but_not_too_often() {
+    let mut k = kitchen();
+    let dir = k._dir.0.join("kopior");
+    k.app.auto_copy(&dir, "2026-12-01").unwrap();
+    let due = |k: &Kitchen, day: &str| k.app.copies(&dir, day, false).unwrap().remind;
+    assert!(!due(&k, "2026-12-14"));
+    assert!(due(&k, "2026-12-15"));
+    assert!(!k.app.copies(&dir, "2026-12-15", true).unwrap().remind); // their own folder
+    k.app.remind_later("2026-12-15").unwrap();
+    assert!(!due(&k, "2026-12-28"));
+    assert!(due(&k, "2026-12-29"));
+    k.app.exported("2026-12-29").unwrap();
+    assert!(!due(&k, "2027-01-27"));
+    assert!(due(&k, "2027-01-28"));
+}

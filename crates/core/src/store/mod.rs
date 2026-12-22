@@ -281,6 +281,98 @@ impl Store {
         self.write(tbl, row, &[("deleted", Value::from(1))])
     }
 
+    /// Something this device remembers for itself: not data, and never synced.
+    pub fn note(&self, key: &str) -> Result<Option<String>> {
+        Ok(self
+            .db
+            .query_row(
+                "SELECT value FROM meta WHERE key = ?1",
+                [format!("note.{key}")],
+                |r| r.get(0),
+            )
+            .optional()?)
+    }
+
+    pub fn set_note(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+        let key = format!("note.{key}");
+        match value {
+            Some(v) => self.db.execute(
+                "INSERT OR REPLACE INTO meta (key, value) VALUES (?1, ?2)",
+                [&key, v],
+            )?,
+            None => self.db.execute("DELETE FROM meta WHERE key = ?1", [&key])?,
+        };
+        Ok(())
+    }
+
+    /// Every row of a table with its fields, by id.
+    fn all_rows(&self, tbl: &str) -> Result<HashMap<Id, HashMap<String, SqlValue>>> {
+        let mut st = self.db.prepare(&format!("SELECT * FROM \"{tbl}\""))?;
+        let cols: Vec<String> = st.column_names().into_iter().map(Into::into).collect();
+        let mut out = HashMap::new();
+        let mut rows = st.query([])?;
+        while let Some(r) = rows.next()? {
+            let mut fields = HashMap::new();
+            for (i, c) in cols.iter().enumerate() {
+                fields.insert(c.clone(), r.get::<_, SqlValue>(i)?);
+            }
+            if let Some(SqlValue::Text(id)) = fields.remove("id") {
+                out.insert(id, fields);
+            }
+        }
+        Ok(out)
+    }
+
+    /// Makes all data as it is in `other`, as new changes made here and now: what
+    /// differs is set, what isn't there is marked deleted.
+    pub fn become_like(&mut self, other: &Store) -> Result<()> {
+        let mut out: Vec<Row> = vec![];
+        let mut tables: Vec<&String> = self.columns.keys().collect();
+        tables.sort();
+        for tbl in tables {
+            let mut mine = self.all_rows(tbl)?;
+            for (id, theirs) in other.all_rows(tbl)? {
+                let had = mine.remove(&id).unwrap_or_default();
+                let fields: Vec<(String, Value)> = theirs
+                    .into_iter()
+                    .filter(|(c, v)| !had.get(c).is_some_and(|h| same(h, v)))
+                    .filter_map(|(c, v)| {
+                        Some((
+                            c,
+                            match v {
+                                SqlValue::Null => Value::Null,
+                                SqlValue::Integer(n) => n.into(),
+                                SqlValue::Real(n) => n.into(),
+                                SqlValue::Text(t) => t.into(),
+                                SqlValue::Blob(_) => return None, // there are none
+                            },
+                        ))
+                    })
+                    .collect();
+                if !fields.is_empty() {
+                    out.push(Row {
+                        tbl: tbl.clone(),
+                        id,
+                        fields,
+                    });
+                }
+            }
+            for (id, row) in mine {
+                if row.get("deleted") != Some(&SqlValue::Integer(1)) {
+                    out.push(Row {
+                        tbl: tbl.clone(),
+                        id,
+                        fields: vec![("deleted".into(), 1.into())],
+                    });
+                }
+            }
+        }
+        if out.is_empty() {
+            return Ok(());
+        }
+        self.write_rows(&out)
+    }
+
     /// Merges changes from elsewhere; returns how many were new. Changes to
     /// unknown tables or columns are refused (all of them, before any is applied).
     pub fn apply(&mut self, ops: &[Op]) -> Result<usize> {

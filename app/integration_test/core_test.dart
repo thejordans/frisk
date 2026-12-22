@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frisk/main.dart';
 import 'package:frisk/src/photos/crop.dart';
 import 'package:frisk/src/photos/pick.dart' as photos;
+import 'package:frisk/src/profile/copies.dart' as copies;
 import 'package:frisk/src/products/products.dart' as products;
 import 'package:frisk/src/rust/api/about.dart';
 import 'package:frisk/src/rust/api/app.dart' as core;
@@ -69,6 +70,7 @@ void main() {
     final dir = await Directory.systemTemp.createTemp('frisk-test');
     addTearDown(() => dir.delete(recursive: true));
     await core.openApp(dir: dir.path);
+    copies.testFolder = dir.path;
     final reported = await about();
     expect(reported.sqliteVersion, startsWith('3.'));
     await t.pumpWidget(FriskApp(about: reported));
@@ -399,6 +401,22 @@ void main() {
     expect(find.text('Grötfrukost'), findsOneWidget);
     await back(t);
     await back(t);
+
+    // ---- the day's copy, and back to it after something went wrong
+    final eaten = (await core.dayView(day: dayNow())).kcal;
+    await copies.makeCopy();
+    expect(copies.copyProblem.value, null);
+    await core.deleteRecipe(id: (await core.recipes(q: 'gröt')).single.id);
+    await core.deletePlace(id: (await core.out(q: '')).places.single.id);
+    await section(t, Icons.person_outline);
+    await reach(t, find.text('Senaste kopian: idag'));
+    await tapText(t, 'Gå tillbaka till en kopia');
+    await tapText(t, 'Idag');
+    await tapText(t, 'Gå tillbaka');
+    final again = (await core.recipes(q: 'gröt')).single;
+    expect(again.photo, isNotNull);
+    expect((await core.out(q: '')).places.single.dishes, 1);
+    expect((await core.dayView(day: dayNow())).kcal, eaten);
 
     // ---- everything in one file, and back
     final file = '${dir.path}/kopia.frisk';

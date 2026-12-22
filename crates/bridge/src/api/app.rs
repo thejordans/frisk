@@ -336,6 +336,28 @@ pub fn counts() -> Result<DataCounts> {
 pub fn write_backup(path: String) -> Result<()> {
     with(|a| a.write_backup(path))
 }
+/// Today's copy in the folder, if one is due. True when it was made.
+pub fn auto_copy(dir: String, today: String) -> Result<bool> {
+    with(|a| a.auto_copy(dir.as_ref(), &today))
+}
+pub fn copies(dir: String, today: String, chosen: bool) -> Result<CopiesView> {
+    with(|a| a.copies(dir.as_ref(), &today, chosen))
+}
+pub fn go_back(dir: String, file: String) -> Result<()> {
+    with(|a| a.go_back(dir.as_ref(), &file))
+}
+pub fn exported(today: String) -> Result<()> {
+    with(|a| a.exported(&today))
+}
+pub fn remind_later(today: String) -> Result<()> {
+    with(|a| a.remind_later(&today))
+}
+pub fn copy_folder() -> Result<Option<String>> {
+    with(|a| a.copy_folder())
+}
+pub fn set_copy_folder(dir: Option<String>) -> Result<()> {
+    with(|a| a.set_copy_folder(dir.as_deref()))
+}
 pub fn merge_backup(path: String) -> Result<MergeReport> {
     with(|a| a.merge_backup(path))
 }

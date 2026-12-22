@@ -4,6 +4,7 @@ import '../rust/api/about.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
+import 'copies.dart';
 import 'data_files.dart';
 
 /// Profil: goals, body, how to track, and the data on this device.
@@ -21,6 +22,7 @@ class ProfilePage extends StatelessWidget {
         children: [
           _Form(p),
           const DataSection(),
+          const CopiesSection(),
           const SizedBox(height: 24),
           Text(
             '${context.l10n.version(about.coreVersion)} · SQLite ${about.sqliteVersion}',

@@ -84,8 +84,11 @@ class Loader<T> extends StatefulWidget {
     required this.load,
     required this.builder,
     this.watch,
+    this.loading = const SizedBox(height: 120),
   });
 
+  /// Shown until there is something.
+  final Widget loading;
   final Future<T> Function() load;
   final Widget Function(BuildContext, T) builder;
   final Object? watch;
@@ -148,7 +151,7 @@ class _LoaderState<T> extends State<Loader<T>> {
         ),
       );
     }
-    if (!_has) return const SizedBox(height: 120);
+    if (!_has) return widget.loading;
     return widget.builder(context, _value as T);
   }
 }

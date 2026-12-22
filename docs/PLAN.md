@@ -161,7 +161,8 @@ Transports, in the order to build them
 
 Backups
 - With no accounts, a lost device without sync or a backup is lost data. The app makes backups
-  hard to miss: an automatic backup to a chosen folder, and a reminder when there's none.
+  hard to miss: an automatic backup to a chosen folder, and a reminder when there's none. (Built 2026-12-22;
+  on phones the folder is the app's own: iCloud Drive and the like need the bookmark of 2. above.)
 
 ## Sharing, packs and the catalog
 
@@ -230,8 +231,9 @@ weight; recipes (search, categories, scaling, stars, editing as text); shopping 
 profile and goals; everything in one file. Barcode scanning with Open Food Facts came the same day.
 The log's calendar and trends came after it, then collections and weekly menus with suggestions,
 then picking alternatives and kinds on a recipe and changing its ingredients for one entry,
-then photos in the recipe editor, turned and cropped, then places and dishes to eat out.
-Left: tips and suggestions in the log, sharing one recipe, automatic backups.*
+then photos in the recipe editor, turned and cropped, then places and dishes to eat out,
+then automatic copies and Frisk's own icon.
+Left: tips and suggestions in the log, sharing one recipe.*
 - Food log (day view, add sheet, calendar), recipes (browse, read, scale, edit), ingredient library,
   barcode scanning + Open Food Facts, shopping lists, collections and weekly menus, profile and
   goals, trends. Backups to a folder; export/import of single items.

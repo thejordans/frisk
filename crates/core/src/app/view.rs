@@ -808,3 +808,19 @@ pub struct BalanceTrend {
     pub average: Option<f64>,
     pub days: Vec<TrendColumn>,
 }
+
+/// The copies made by themselves on this device.
+pub struct CopiesView {
+    /// The newest first.
+    pub copies: Vec<CopyView>,
+    /// When a copy was last saved or sent by hand.
+    pub exported: Option<String>,
+    /// Time to remind that everything is only here.
+    pub remind: bool,
+}
+
+pub struct CopyView {
+    pub file: String,
+    /// None: made just before going back to another.
+    pub day: Option<String>,
+}

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../profile/copies.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
@@ -94,6 +95,7 @@ class _LogPageState extends State<LogPage> with WidgetsBindingObserver {
         builder: (context, d) => PageList(
           maxWidth: 560,
           children: [
+            if (_day == today()) const CopyReminder(),
             _Summary(d),
             for (final m in d.meals) _Meal(day: d, meal: m),
             if (d.partly)

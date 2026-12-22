@@ -7,6 +7,7 @@
 
 mod backup;
 mod collections;
+mod copies;
 pub mod library;
 mod lists;
 mod log;

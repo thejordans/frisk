@@ -12,6 +12,7 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use super::App;
+use super::copies::Taken;
 use super::view::{DataCounts, MergeReport};
 use crate::store::{Error, Result, Store, new_id};
 
@@ -39,6 +40,15 @@ impl App {
 
     /// Writes everything to `to` (replaced if it is there).
     pub fn write_backup(&self, to: impl AsRef<Path>) -> Result<()> {
+        self.write_file(to.as_ref(), true)
+    }
+
+    /// The same without photos.
+    pub(super) fn write_database(&self, to: &Path) -> Result<()> {
+        self.write_file(to, false)
+    }
+
+    fn write_file(&self, to: &Path, photos: bool) -> Result<()> {
         // a consistent copy, whatever is being written meanwhile
         let copy = self.blobs.with_file_name(format!("backup-{}.db", new_id()));
         let copied = self
@@ -47,24 +57,23 @@ impl App {
             .execute("VACUUM INTO ?1", [copy.to_string_lossy()]);
         let written = copied
             .map_err(Error::from)
-            .and_then(|_| self.zip(&copy, to.as_ref()));
+            .and_then(|_| self.zip(&copy, to, photos));
         let _ = std::fs::remove_file(&copy);
         written
     }
 
-    fn zip(&self, db: &Path, to: &Path) -> Result<()> {
+    fn zip(&self, db: &Path, to: &Path, photos: bool) -> Result<()> {
         let mut z = ZipWriter::new(File::create(to)?);
         let deflated = SimpleFileOptions::default()
             .compression_method(CompressionMethod::Deflated)
             .large_file(true);
         z.start_file(DB, deflated).map_err(zip_error)?;
         std::io::copy(&mut File::open(db)?, &mut z)?;
-        let mut st = self.store.conn().prepare(
-            "SELECT DISTINCT blob FROM recipe_image WHERE deleted = 0 AND blob IS NOT NULL",
-        )?;
-        let used: HashSet<String> = st
-            .query_map([], |r| r.get(0))?
-            .collect::<std::result::Result<_, _>>()?;
+        let used = if photos {
+            self.used_photos()?
+        } else {
+            HashSet::new()
+        };
         for b in used {
             if let Some(path) = self.photo(Some(b.clone())) {
                 z.start_file(
@@ -79,24 +88,43 @@ impl App {
         Ok(())
     }
 
+    pub(super) fn used_photos(&self) -> Result<HashSet<String>> {
+        let mut st = self.store.conn().prepare(
+            "SELECT DISTINCT blob FROM recipe_image WHERE deleted = 0 AND blob IS NOT NULL",
+        )?;
+        let v = st
+            .query_map([], |r| r.get(0))?
+            .collect::<std::result::Result<_, _>>()?;
+        Ok(v)
+    }
+
+    /// The database in a file, opened as a store, so one from an older version is
+    /// brought up to date first.
+    pub(super) fn open_database(&self, file: &Path) -> Result<Taken> {
+        let mut z = ZipArchive::new(File::open(file)?).map_err(zip_error)?;
+        let path = self.blobs.with_file_name(format!("merge-{}.db", new_id()));
+        std::io::copy(
+            &mut z.by_name(DB).map_err(zip_error)?,
+            &mut File::create(&path)?,
+        )?;
+        let opened = Store::open(&path);
+        if opened.is_err() {
+            let _ = std::fs::remove_file(&path);
+        }
+        Ok(Taken {
+            store: opened?,
+            path,
+        })
+    }
+
     /// Merges a file made by `write_backup` into what is here.
     pub fn merge_backup(&mut self, from: impl AsRef<Path>) -> Result<MergeReport> {
-        let mut z = ZipArchive::new(File::open(from)?).map_err(zip_error)?;
-        let copy = self.blobs.with_file_name(format!("merge-{}.db", new_id()));
-        let changes = (|| {
-            std::io::copy(
-                &mut z.by_name(DB).map_err(zip_error)?,
-                &mut File::create(&copy)?,
-            )?;
-            // opened as a store, so a file from an older version is brought up to date first
-            let other = Store::open(&copy)?;
-            let ops = other.ops_since(&self.store.version()?)?;
-            self.store.apply(&ops)
-        })();
-        for ext in ["", "-wal", "-shm"] {
-            let _ = std::fs::remove_file(format!("{}{ext}", copy.display()));
-        }
-        let changes = changes?;
+        let ops = self
+            .open_database(from.as_ref())?
+            .store
+            .ops_since(&self.store.version()?)?;
+        let changes = self.store.apply(&ops)?;
+        let mut z = ZipArchive::new(File::open(from.as_ref())?).map_err(zip_error)?;
         self.kitchen_changed();
         let mut photos = 0;
         for i in 0..z.len() {
@@ -118,6 +146,8 @@ impl App {
                 photos += 1;
             }
         }
+        // a copy made by itself has its photos beside it
+        let photos = photos + self.photos_beside(from.as_ref())?;
         Ok(MergeReport {
             changes: changes as i64,
             photos,

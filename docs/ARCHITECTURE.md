@@ -261,3 +261,25 @@ reached from Ingredienser and from the log's search (there a dish tapped, or jus
 - **Always current**: Food stores what a built dish gives and recounts it in the background when the library
   changes. Here `App::built` counts them all when first needed and forgets them with the rest of the
   kitchen (`kitchen_changed`). What is stored on the dish is only for when nothing in it counts any more.
+
+## Automatic copies (phase 2, 2026-12-22)
+
+Rules in `app/copies.rs`, the app's part in `lib/src/profile/copies.dart`.
+
+- **When**: `makeCopy` runs a few seconds after the app opens and each time it comes back. A copy is made
+  at most once a day, and only if something changed since the last one. An empty app makes none, so a fresh
+  install doesn't push out the copies of the one before. Kept: the last 7 days there are, and the last
+  day of each of 12 months.
+- **What**: `Frisk 2026-12-22.frisk`, a file as "Spara en kopia" makes but without photos (about 2 MB), and each
+  photo once in `Foton/`, named by its hash. Merging such a file by hand finds the photos beside it.
+- **Where**: a folder picked on Linux and Windows, else Documents/Frisk; on iOS the app's Documents, shown in
+  Files. That goes with the app when it is removed, hence the reminder on the log after 14 days without
+  a copy saved elsewhere by hand, and then every 30 (not with a folder of one's own). What this
+  device remembers about it is in `meta` (`Store::note`) and never syncs.
+- **Going back** (`Store::become_like`) isn't merging: what is here is newer and would win. The difference is
+  written as new changes, deletions too, after a copy of how it is now, so it can be undone and syncs.
+
+## The icon
+
+An F that is a sprout. `app/art/icon.svg` is the only drawing; `app/art/make-icons.py` makes every platform's
+sizes from it.

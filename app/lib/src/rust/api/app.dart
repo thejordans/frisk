@@ -398,6 +398,34 @@ Future<DataCounts> counts() => RustLib.instance.api.crateApiAppCounts();
 Future<void> writeBackup({required String path}) =>
     RustLib.instance.api.crateApiAppWriteBackup(path: path);
 
+/// Today's copy in the folder, if one is due. True when it was made.
+Future<bool> autoCopy({required String dir, required String today}) =>
+    RustLib.instance.api.crateApiAppAutoCopy(dir: dir, today: today);
+
+Future<CopiesView> copies({
+  required String dir,
+  required String today,
+  required bool chosen,
+}) => RustLib.instance.api.crateApiAppCopies(
+  dir: dir,
+  today: today,
+  chosen: chosen,
+);
+
+Future<void> goBack({required String dir, required String file}) =>
+    RustLib.instance.api.crateApiAppGoBack(dir: dir, file: file);
+
+Future<void> exported({required String today}) =>
+    RustLib.instance.api.crateApiAppExported(today: today);
+
+Future<void> remindLater({required String today}) =>
+    RustLib.instance.api.crateApiAppRemindLater(today: today);
+
+Future<String?> copyFolder() => RustLib.instance.api.crateApiAppCopyFolder();
+
+Future<void> setCopyFolder({String? dir}) =>
+    RustLib.instance.api.crateApiAppSetCopyFolder(dir: dir);
+
 Future<MergeReport> mergeBackup({required String path}) =>
     RustLib.instance.api.crateApiAppMergeBackup(path: path);
 

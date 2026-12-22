@@ -78,6 +78,7 @@ flutter:
         - asset: assets/fonts/Figtree.ttf
   assets:
     - assets/fonts/OFL.txt
+    - assets/icon.png # the window on Linux; made by art/make-icons.py
 
   # To add assets to your application, add an assets section, like this:
   # assets:

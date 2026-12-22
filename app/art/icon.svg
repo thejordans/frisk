@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Frisk">
+  <!-- an F that is a sprout; make-icons.py makes every size from this file -->
+  <rect id="ground" width="1024" height="1024" fill="#1d5b42"/>
+  <g id="mark" transform="translate(-32 -18)">
+    <path d="M324 812V470C324 312 446 208 606 208H776C776 356 664 446 520 446H462C434 446 420 460 420 486V812A48 48 0 0 1 324 812Z" fill="#f7f3ea"/>
+    <path d="M470 664C470 562 546 506 650 506H728C728 606 652 664 546 664Z" fill="#d08a52"/>
+  </g>
+</svg>

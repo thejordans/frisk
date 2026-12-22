@@ -127,6 +127,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CollectionView dco_decode_collection_view(dynamic raw);
 
   @protected
+  CopiesView dco_decode_copies_view(dynamic raw);
+
+  @protected
+  CopyView dco_decode_copy_view(dynamic raw);
+
+  @protected
   CropBox dco_decode_crop_box(dynamic raw);
 
   @protected
@@ -224,6 +230,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CollectionSummary> dco_decode_list_collection_summary(dynamic raw);
+
+  @protected
+  List<CopyView> dco_decode_list_copy_view(dynamic raw);
 
   @protected
   List<DishRow> dco_decode_list_dish_row(dynamic raw);
@@ -584,6 +593,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CollectionView sse_decode_collection_view(SseDeserializer deserializer);
 
   @protected
+  CopiesView sse_decode_copies_view(SseDeserializer deserializer);
+
+  @protected
+  CopyView sse_decode_copy_view(SseDeserializer deserializer);
+
+  @protected
   CropBox sse_decode_crop_box(SseDeserializer deserializer);
 
   @protected
@@ -691,6 +706,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CollectionSummary> sse_decode_list_collection_summary(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<CopyView> sse_decode_list_copy_view(SseDeserializer deserializer);
 
   @protected
   List<DishRow> sse_decode_list_dish_row(SseDeserializer deserializer);
@@ -1123,6 +1141,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_copies_view(CopiesView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_copy_view(CopyView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_crop_box(CropBox self, SseSerializer serializer);
 
   @protected
@@ -1250,6 +1274,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<CollectionSummary> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_copy_view(List<CopyView> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_dish_row(List<DishRow> self, SseSerializer serializer);

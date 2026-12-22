@@ -488,6 +488,52 @@ class CollectionView {
           nextDay == other.nextDay;
 }
 
+/// The copies made by themselves on this device.
+class CopiesView {
+  /// The newest first.
+  final List<CopyView> copies;
+
+  /// When a copy was last saved or sent by hand.
+  final String? exported;
+
+  /// Time to remind that everything is only here.
+  final bool remind;
+
+  const CopiesView({required this.copies, this.exported, required this.remind});
+
+  @override
+  int get hashCode => copies.hashCode ^ exported.hashCode ^ remind.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CopiesView &&
+          runtimeType == other.runtimeType &&
+          copies == other.copies &&
+          exported == other.exported &&
+          remind == other.remind;
+}
+
+class CopyView {
+  final String file;
+
+  /// None: made just before going back to another.
+  final String? day;
+
+  const CopyView({required this.file, this.day});
+
+  @override
+  int get hashCode => file.hashCode ^ day.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CopyView &&
+          runtimeType == other.runtimeType &&
+          file == other.file &&
+          day == other.day;
+}
+
 /// The part shown of a photo, as fractions of it once turned.
 class CropBox {
   final double x;

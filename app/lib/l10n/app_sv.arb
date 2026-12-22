@@ -928,5 +928,45 @@
   "addRecipe": "Lägg till recept",
   "errNameTaken": "Det finns redan en med det namnet.",
   "errPlace": "Skriv var du åt det.",
-  "errParts": "Lägg till minst en ingrediens som har näringsvärden."
+  "errParts": "Lägg till minst en ingrediens som har näringsvärden.",
+  "autoCopies": "Automatiska kopior",
+  "autoCopiesHelp": "Frisk sparar en kopia varje dag du har ändrat något. En vecka av dagar och ett år av månader finns kvar.",
+  "noCopyYet": "Ingen kopia än. Den första kommer strax efter att du börjat.",
+  "lastCopy": "Senaste kopian: {day}",
+  "@lastCopy": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "copyFailed": "Dagens kopia gick inte att spara. Kontrollera att mappen finns och att det finns plats.",
+  "copiesInFiles": "Du hittar dem i appen Filer, under På min iPhone → Frisk. De försvinner om du tar bort Frisk.",
+  "copiesIn": "De ligger i {folder}",
+  "@copiesIn": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "goBack": "Gå tillbaka till en kopia",
+  "goBackHelp": "Allt blir som det var då.",
+  "goBackSure": "Gå tillbaka till {day}?",
+  "@goBackSure": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "goForwardSure": "Gå tillbaka till hur det var före återställningen?",
+  "goBackSureHelp": "Det du har gjort sedan dess försvinner. Hur det är nu sparas som en egen kopia, så du kan ångra dig.",
+  "goBackYes": "Gå tillbaka",
+  "wentBack": "Klart, allt är som det var då",
+  "copyBefore": "Före senaste återställningen",
+  "pickFolder": "Välj mapp",
+  "remindTitle": "Spara en kopia någon annanstans",
+  "remindHelp": "Allt i Frisk finns bara på den här enheten. Skicka en kopia till dig själv eller spara den i molnet, så har du kvar den om enheten går sönder.",
+  "notNow": "Inte nu"
 }

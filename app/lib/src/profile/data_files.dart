@@ -2,12 +2,11 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
+import 'copies.dart';
 
 /// Everything in one file: saving a copy, and merging one in.
 class DataSection extends StatefulWidget {
@@ -58,24 +57,8 @@ class _DataSectionState extends State<DataSection> {
         : l.imported(n0(r.changes), n0(r.photos));
   }
 
-  Future<String?> _export(L10n l) async {
-    final name = 'Frisk ${today()}.frisk';
-    // iPads point the share sheet at the button
-    final box = context.findRenderObject() as RenderBox?;
-    final from = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
-    if (Platform.isIOS || Platform.isAndroid) {
-      final path = '${(await getTemporaryDirectory()).path}/$name';
-      await core.writeBackup(path: path);
-      final r = await SharePlus.instance.share(
-        ShareParams(files: [XFile(path)], sharePositionOrigin: from),
-      );
-      return r.status == ShareResultStatus.success ? l.exported : null;
-    }
-    final to = await getSaveLocation(suggestedName: name);
-    if (to == null) return null;
-    await core.writeBackup(path: to.path);
-    return l.exported;
-  }
+  Future<String?> _export(L10n l) async =>
+      await saveCopy(context) ? l.exported : null;
 
   @override
   Widget build(BuildContext context) {

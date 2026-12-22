@@ -6,11 +6,16 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'src/profile/copies.dart';
 import 'src/rust/api/about.dart';
 import 'src/rust/api/app.dart' as core;
 import 'src/rust/frb_generated.dart';
 import 'src/shell.dart';
 import 'src/ui/widgets.dart';
+
+/// Kept for as long as the app runs.
+// ignore: unused_element
+AppLifecycleListener? _life;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,6 +38,11 @@ Future<void> main() async {
     FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
   }
   runApp(FriskApp(about: started));
+  if (started != null) {
+    // after the first screen is there; and each time the app comes back
+    Future.delayed(const Duration(seconds: 3), makeCopy);
+    _life = AppLifecycleListener(onResume: makeCopy);
+  }
 }
 
 class FriskApp extends StatelessWidget {
