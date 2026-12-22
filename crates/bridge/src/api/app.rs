@@ -1,0 +1,171 @@
+//! The app's calls into frisk_core::app: one open database per run, behind a lock.
+//! Each call runs on flutter_rust_bridge's worker threads, so the screen never
+//! waits for the database. View models come straight from the core.
+
+use std::sync::Mutex;
+
+use anyhow::{Context, Result};
+pub use frisk_core::app::view::*;
+use frisk_core::app::App;
+
+static APP: Mutex<Option<App>> = Mutex::new(None);
+
+fn with<T>(f: impl FnOnce(&mut App) -> frisk_core::store::Result<T>) -> Result<T> {
+    // a panic in one call must not lock everyone out: the store writes in transactions
+    let mut app = APP.lock().unwrap_or_else(|e| e.into_inner());
+    Ok(f(app.as_mut().context("the database isn't open")?)?)
+}
+
+/// Opens (or makes) the database in `dir`; call once at start.
+pub fn open_app(dir: String) -> Result<()> {
+    *APP.lock().unwrap_or_else(|e| e.into_inner()) = Some(App::open(dir)?);
+    Ok(())
+}
+
+// ---- the log
+pub fn day_view(day: String) -> Result<DayView> {
+    with(|a| a.day(&day))
+}
+pub fn search_log(q: String) -> Result<Vec<LogHit>> {
+    with(|a| a.search_log(&q))
+}
+pub fn log_options(kind: String, id: String) -> Result<LogOptions> {
+    with(|a| a.log_options(&kind, &id))
+}
+pub fn preview_entry(entry: NewEntry) -> Result<EntryPreview> {
+    with(|a| a.preview_entry(&entry))
+}
+pub fn add_entry(day: String, meal: String, entry: NewEntry) -> Result<String> {
+    with(|a| a.add_entry(&day, &meal, &entry))
+}
+pub fn update_entry(id: String, meal: String, entry: NewEntry) -> Result<()> {
+    with(|a| a.update_entry(&id, &meal, &entry))
+}
+pub fn delete_entry(id: String) -> Result<()> {
+    with(|a| a.delete_entry(&id))
+}
+pub fn restore_entry(id: String) -> Result<()> {
+    with(|a| a.restore_entry(&id))
+}
+pub fn set_weight(day: String, kg: Option<f64>) -> Result<()> {
+    with(|a| a.set_weight(&day, kg))
+}
+
+// ---- recipes
+pub fn recipes(q: String, tag: Option<String>) -> Result<Vec<RecipeCard>> {
+    with(|a| a.recipes(&q, tag.as_deref()))
+}
+pub fn recipe_tags() -> Result<Vec<TagCount>> {
+    with(|a| a.recipe_tags())
+}
+pub fn recipe(id: String, servings: Option<f64>) -> Result<RecipeView> {
+    with(|a| a.recipe(&id, servings))
+}
+pub fn rate_recipe(id: String, stars: i64) -> Result<()> {
+    with(|a| a.rate(&id, stars))
+}
+pub fn recipe_draft(id: Option<String>) -> Result<RecipeDraft> {
+    with(|a| a.recipe_draft(id.as_deref()))
+}
+pub fn save_recipe(draft: RecipeDraft) -> Result<String> {
+    with(|a| a.save_recipe(&draft))
+}
+pub fn delete_recipe(id: String) -> Result<()> {
+    with(|a| a.delete_recipe(&id))
+}
+
+// ---- the library
+pub fn categories() -> Result<Vec<CategoryView>> {
+    with(|a| a.categories())
+}
+pub fn library(q: String, category: Option<String>) -> Result<Vec<GroceryRow>> {
+    with(|a| a.library(&q, category.as_deref()))
+}
+pub fn grocery(id: String) -> Result<GroceryView> {
+    with(|a| a.grocery(&id))
+}
+pub fn grocery_draft(id: Option<String>) -> Result<GroceryDraft> {
+    with(|a| a.grocery_draft(id.as_deref()))
+}
+pub fn save_grocery(draft: GroceryDraft) -> Result<String> {
+    with(|a| a.save_grocery(&draft))
+}
+/// Every kind of food an ingredient can be: (key, name) pairs for the editor.
+pub fn all_categories() -> Vec<CategoryView> {
+    frisk_core::food::categories::CATEGORIES
+        .iter()
+        .map(|c| CategoryView {
+            key: c.key.into(),
+            name: c.name.into(),
+            count: 0,
+        })
+        .collect()
+}
+
+// ---- shopping lists
+pub fn lists() -> Result<Vec<ListSummary>> {
+    with(|a| a.lists())
+}
+pub fn list_view(id: String) -> Result<ShoppingList> {
+    with(|a| a.list(&id))
+}
+pub fn save_list(id: Option<String>, name: String) -> Result<String> {
+    with(|a| a.save_list(id.as_deref(), &name))
+}
+pub fn delete_list(id: String) -> Result<()> {
+    with(|a| a.delete_list(&id))
+}
+pub fn add_list_item(list: String, text: String) -> Result<()> {
+    with(|a| a.add_list_item(&list, &text))
+}
+pub fn check_list_item(id: String, checked: bool) -> Result<()> {
+    with(|a| a.check_list_item(&id, checked))
+}
+pub fn remove_list_item(id: String) -> Result<()> {
+    with(|a| a.remove_list_item(&id))
+}
+pub fn clear_done(list: String) -> Result<()> {
+    with(|a| a.clear_done(&list))
+}
+pub fn add_recipe_to_list(list: String, recipe: String, servings: f64) -> Result<()> {
+    with(|a| a.add_recipe_to_list(&list, &recipe, servings))
+}
+pub fn pick_choice(choice: String, option: Option<i64>) -> Result<()> {
+    with(|a| a.pick_choice(&choice, option))
+}
+
+// ---- profile and data
+pub fn profile(day: String) -> Result<ProfileView> {
+    with(|a| a.profile(&day))
+}
+pub fn save_profile(profile: ProfileView) -> Result<()> {
+    with(|a| a.save_profile(&profile))
+}
+pub fn counts() -> Result<DataCounts> {
+    with(|a| a.counts())
+}
+pub fn write_backup(path: String) -> Result<()> {
+    with(|a| a.write_backup(path))
+}
+pub fn merge_backup(path: String) -> Result<MergeReport> {
+    with(|a| a.merge_backup(path))
+}
+
+// ---- small rules the forms need at once
+/// A typed number: "2,5", "1/2", "1½". None when it isn't one.
+#[flutter_rust_bridge::frb(sync)]
+pub fn read_number(text: String) -> Option<f64> {
+    frisk_core::food::parse::parse_number(&text)
+}
+/// The meal it probably is at this hour.
+#[flutter_rust_bridge::frb(sync)]
+pub fn meal_at(hour: u32) -> String {
+    use frisk_core::food::log::Meal::*;
+    match frisk_core::food::log::meal_at(hour) {
+        Breakfast => "breakfast",
+        Lunch => "lunch",
+        Dinner => "dinner",
+        Snack => "snack",
+    }
+    .into()
+}

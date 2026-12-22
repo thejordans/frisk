@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use anyhow::Result;
 use clap::{Parser, Subcommand};
+use frisk_core::app::App;
 use frisk_core::store::Store;
 
 #[derive(Parser)]
@@ -23,7 +24,8 @@ enum Command {
         /// The food-data folder: kitchen.db and images/.
         #[arg(long)]
         from: PathBuf,
-        /// The Frisk database to write (made if missing). Photos go to blobs/ next to it.
+        /// What to write: `something.frisk` for one file to open in the app (Profil →
+        /// Hämta in), else a database (made if missing) with photos in blobs/ next to it.
         #[arg(long)]
         to: PathBuf,
         /// Whose log, weight, goals, ratings and collections to bring (Food's person id).
@@ -41,8 +43,20 @@ enum Command {
 fn main() -> Result<()> {
     match Cli::parse().command {
         Command::ImportFood { from, to, person } => {
-            let report = import_food::run(&from, &to, person)?;
-            println!("{report}");
+            if to.extension().is_some_and(|e| e == "frisk") {
+                let dir = to.with_extension("frisk-import");
+                anyhow::ensure!(!dir.exists(), "{} is in the way", dir.display());
+                let done =
+                    import_food::run(&from, &dir.join("frisk.db"), person).and_then(|report| {
+                        App::open(&dir)?.write_backup(&to)?;
+                        Ok(report)
+                    });
+                // only what was made just now
+                std::fs::remove_dir_all(&dir).ok();
+                println!("{}\nEverything in one file: {}", done?, to.display());
+            } else {
+                println!("{}", import_food::run(&from, &to, person)?);
+            }
         }
         Command::Stats { db } => {
             let store = Store::open(&db)?;

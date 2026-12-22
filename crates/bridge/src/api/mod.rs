@@ -3,3 +3,4 @@
 //! turns these functions into Dart in app/lib/src/rust/.
 
 pub mod about;
+pub mod app;

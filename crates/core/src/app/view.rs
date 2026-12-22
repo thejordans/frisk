@@ -1,0 +1,402 @@
+//! View models: what the app shows, already worded, counted and rounded where
+//! that takes rules. Plain fields only, since they become Dart classes.
+//! Keys ("breakfast", "protein") are named by the app in its own language.
+
+// ---------------------------------------------------------------- the log
+
+pub struct DayView {
+    pub day: String,
+    pub meals: Vec<MealView>,
+    pub kcal: f64,
+    pub goal_kcal: Option<f64>,
+    /// protein, carbs, fat
+    pub macros: Vec<MacroView>,
+    /// kcal | points | balance
+    pub tracking: String,
+    /// Whether kcal are shown too when tracking points or balance.
+    pub show_kcal: bool,
+    pub points: f64,
+    pub points_budget: f64,
+    /// Only when tracking balance.
+    pub balance: Option<BalanceView>,
+    /// The latest weighing on or before the day.
+    pub weight: Option<WeightView>,
+    /// Some entry couldn't be fully counted.
+    pub partly: bool,
+    pub nutrition: Vec<NutrientRow>,
+}
+
+pub struct MealView {
+    /// breakfast | lunch | dinner | snack
+    pub key: String,
+    pub kcal: f64,
+    pub points: f64,
+    pub entries: Vec<EntryView>,
+}
+
+pub struct EntryView {
+    pub id: String,
+    pub meal: String,
+    /// recipe | grocery | dish | quick
+    pub kind: String,
+    /// The recipe, ingredient or dish it was, if any.
+    pub of: Option<String>,
+    pub title: String,
+    pub amount: Option<f64>,
+    pub unit: Option<String>,
+    /// "1½ dl"; empty for quick entries. Portions are worded by the app.
+    pub amount_text: String,
+    pub kcal: Option<f64>,
+    pub protein: Option<f64>,
+    pub carbs: Option<f64>,
+    pub fat: Option<f64>,
+    pub points: f64,
+    pub complete: bool,
+    pub treat: bool,
+}
+
+pub struct MacroView {
+    pub key: String,
+    pub grams: f64,
+    pub goal: Option<f64>,
+}
+
+pub struct WeightView {
+    pub day: String,
+    pub kg: f64,
+}
+
+pub struct BalanceView {
+    pub score: f64,
+    pub sections: Vec<BalanceSection>,
+}
+
+pub struct BalanceSection {
+    /// more | less | nutrients
+    pub key: String,
+    pub score: f64,
+    pub max: f64,
+    pub bars: Vec<BalanceBar>,
+}
+
+pub struct BalanceBar {
+    /// greens, wholegrain, sugar …, or "n:<nutrient>"
+    pub key: String,
+    /// The nutrient's name for "n:" bars; else empty (the app names the rest).
+    pub name: String,
+    /// more: fill it; less: stay under it.
+    pub limit: bool,
+    pub value: f64,
+    pub target: f64,
+    pub over: bool,
+}
+
+pub struct NutrientRow {
+    pub key: String,
+    pub name: String,
+    pub amount: String,
+    /// Shown indented under the one above ("varav mättat fett").
+    pub sub: bool,
+}
+
+/// Something that can be logged, in a search or among the recent.
+pub struct LogHit {
+    /// recipe | grocery | dish | quick
+    pub kind: String,
+    pub id: Option<String>,
+    pub title: String,
+    /// Where it is ("Skafferi › Bönor", a restaurant).
+    pub detail: String,
+    pub kcal: Option<f64>,
+    /// What `kcal` is for: portion | 100g | entry
+    pub per: String,
+    /// Recent ones: the amount last time.
+    pub amount: Option<f64>,
+    pub unit: Option<String>,
+    pub protein: Option<f64>,
+    pub carbs: Option<f64>,
+    pub fat: Option<f64>,
+}
+
+/// What the amount sheet starts with.
+pub struct LogOptions {
+    pub title: String,
+    pub amount: f64,
+    /// None: portions.
+    pub unit: Option<String>,
+    /// The units it can be logged in; empty for portions.
+    pub units: Vec<String>,
+    /// False: its values aren't known, so it can't be logged by amount.
+    pub has_values: bool,
+}
+
+/// Something to log: a recipe, an ingredient or a dish by amount, or a quick entry.
+pub struct NewEntry {
+    /// recipe | grocery | dish | quick
+    pub kind: String,
+    pub id: Option<String>,
+    pub amount: f64,
+    pub unit: Option<String>,
+    /// Quick entries:
+    pub title: String,
+    pub kcal: Option<f64>,
+    pub protein: Option<f64>,
+    pub carbs: Option<f64>,
+    pub fat: Option<f64>,
+    /// home | out | sweet
+    pub tag: Option<String>,
+}
+
+pub struct EntryPreview {
+    pub kcal: Option<f64>,
+    pub protein: f64,
+    pub carbs: f64,
+    pub fat: f64,
+    pub complete: bool,
+}
+
+// ---------------------------------------------------------------- recipes
+
+pub struct RecipeCard {
+    pub id: String,
+    pub title: String,
+    pub tags: Vec<String>,
+    pub minutes: Option<i64>,
+    pub kcal: Option<f64>,
+    pub stars: Option<i64>,
+    /// The cover photo's file.
+    pub photo: Option<String>,
+    pub quarter_turns: i64,
+}
+
+pub struct PhotoView {
+    pub path: String,
+    pub quarter_turns: i64,
+}
+
+pub struct RecipeView {
+    pub id: String,
+    pub title: String,
+    pub description: String,
+    pub tags: Vec<String>,
+    pub minutes: Option<i64>,
+    /// "4 portioner" as written.
+    pub yield_text: Option<String>,
+    /// How many are shown now; 0 = it doesn't scale.
+    pub servings: f64,
+    pub step: f64,
+    /// "portioner", for the servings shown.
+    pub servings_label: String,
+    pub stars: i64,
+    pub photos: Vec<PhotoView>,
+    pub ingredients: Vec<IngredientSection>,
+    pub method: Vec<MethodSection>,
+    pub tools: Vec<String>,
+    /// Per serving.
+    pub kcal: Option<f64>,
+    pub nutrition: Vec<NutrientRow>,
+    pub rich_in: Vec<String>,
+    pub much: Vec<String>,
+    /// How many of the lines could be counted.
+    pub counted: i64,
+    pub countable: i64,
+    pub used_in: Vec<LinkView>,
+}
+
+pub struct LinkView {
+    pub id: String,
+    pub title: String,
+}
+
+pub struct IngredientSection {
+    pub name: Option<String>,
+    pub lines: Vec<IngredientLine>,
+}
+
+pub struct IngredientLine {
+    pub id: String,
+    pub amount: String,
+    pub name: String,
+    pub note: Option<String>,
+    /// An alternative to the line before it ("eller …").
+    pub alternative: bool,
+    /// Another recipe used here.
+    pub recipe_id: Option<String>,
+    pub grocery_id: Option<String>,
+}
+
+pub struct MethodSection {
+    pub name: Option<String>,
+    pub steps: Vec<MethodStep>,
+}
+
+pub struct MethodStep {
+    /// None = a tip.
+    pub number: Option<i64>,
+    pub parts: Vec<MethodPart>,
+}
+
+pub struct MethodPart {
+    pub text: String,
+    /// Stands for an ingredient or a tool: shown emphasised.
+    pub reference: bool,
+}
+
+pub struct TagCount {
+    pub tag: String,
+    pub count: i64,
+}
+
+/// A recipe as text, for the editor. `id` None = a new one.
+pub struct RecipeDraft {
+    pub id: Option<String>,
+    pub title: String,
+    pub description: String,
+    /// "4" or "3-4"
+    pub servings: String,
+    /// food::yields key
+    pub yield_unit: String,
+    pub minutes: Option<i64>,
+    pub tags: Vec<String>,
+    pub ingredients: String,
+    pub method: String,
+}
+
+// ---------------------------------------------------------------- the library
+
+pub struct GroceryRow {
+    pub id: String,
+    pub name: String,
+    pub detail: String,
+    pub kcal: Option<f64>,
+}
+
+pub struct CategoryView {
+    pub key: String,
+    pub name: String,
+    pub count: i64,
+}
+
+pub struct GroceryView {
+    pub id: String,
+    pub name: String,
+    pub path: String,
+    pub category: String,
+    pub brand: Option<String>,
+    /// Per 100 g.
+    pub nutrition: Vec<NutrientRow>,
+    /// lmv | label | zero, or none
+    pub source: Option<String>,
+    /// The entry its values come from, when they aren't its own.
+    pub inherited_from: Option<String>,
+    /// "1 dl = 100 g"
+    pub weights: Vec<String>,
+    pub kinds: Vec<LinkView>,
+    pub recipes: Vec<LinkView>,
+}
+
+/// An ingredient's own values, for its editor. `id` None = a new one.
+pub struct GroceryDraft {
+    pub id: Option<String>,
+    pub name: String,
+    pub brand: String,
+    /// food::categories key
+    pub category: String,
+    /// Label values per 100 g; all empty = keep what it has.
+    pub kcal: Option<f64>,
+    pub fat: Option<f64>,
+    pub satfat: Option<f64>,
+    pub carbs: Option<f64>,
+    pub sugars: Option<f64>,
+    pub fiber: Option<f64>,
+    pub protein: Option<f64>,
+    pub salt: Option<f64>,
+    pub grams_per_dl: Option<f64>,
+    pub grams_per_piece: Option<f64>,
+}
+
+// ---------------------------------------------------------------- shopping lists
+
+pub struct ListSummary {
+    pub id: String,
+    pub name: String,
+    pub left: i64,
+    pub total: i64,
+}
+
+pub struct ShoppingList {
+    pub id: String,
+    pub name: String,
+    /// What is left to buy, by store section in walking order.
+    pub sections: Vec<ListSection>,
+    pub done: Vec<ListItemView>,
+    pub choices: Vec<ListChoiceView>,
+}
+
+pub struct ListSection {
+    pub name: String,
+    pub items: Vec<ListItemView>,
+}
+
+pub struct ListItemView {
+    pub id: String,
+    pub name: String,
+    pub amount: String,
+}
+
+/// A recipe line with alternatives, waiting for one to be picked.
+pub struct ListChoiceView {
+    pub id: String,
+    pub recipe: String,
+    pub options: Vec<String>,
+}
+
+// ---------------------------------------------------------------- profile
+
+pub struct ProfileView {
+    /// female | male
+    pub sex: Option<String>,
+    pub height: Option<f64>,
+    pub birth_date: Option<String>,
+    /// sedentary | light | moderate | active | very
+    pub activity: String,
+    /// kg a week
+    pub pace: f64,
+    pub protein_per_kg: f64,
+    pub fat_pct: f64,
+    /// The goals are worked out from the rest.
+    pub auto: bool,
+    /// Use the measured burn when there is one.
+    pub adaptive: bool,
+    /// kcal | points | balance
+    pub tracking: String,
+    pub show_kcal: bool,
+    /// The goals in use (worked out or typed).
+    pub kcal: Option<f64>,
+    pub protein: Option<f64>,
+    pub carbs: Option<f64>,
+    pub fat: Option<f64>,
+    pub goal_weight: Option<f64>,
+    pub weight: Option<WeightView>,
+    /// What's missing before goals can be worked out: sex, height, birth_date, weight.
+    pub missing: Vec<String>,
+    /// kcal a day by the formula, and measured from the log and weight.
+    pub burn: Option<f64>,
+    pub measured_burn: Option<f64>,
+    /// The lowest sensible goal was used instead of the pace asked for.
+    pub floored: bool,
+}
+
+// ---------------------------------------------------------------- the data
+
+pub struct DataCounts {
+    pub recipes: i64,
+    pub groceries: i64,
+    pub log_entries: i64,
+    pub photos: i64,
+}
+
+pub struct MergeReport {
+    pub changes: i64,
+    pub photos: i64,
+}

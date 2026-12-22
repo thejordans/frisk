@@ -1,18 +1,83 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:frisk/src/rust/third_party/frisk_core/app/view.dart';
+import 'package:frisk/src/ui/nutrition_table.dart';
+import 'package:frisk/src/ui/widgets.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
 
-import 'package:frisk/main.dart';
-import 'package:frisk/src/rust/api/about.dart';
+/// What needs no Rust; the screens are tested against the real core in
+/// integration_test/.
+Widget host(Widget child) => MaterialApp(
+  theme: friskTheme(Brightness.light),
+  localizationsDelegates: [
+    L10n.delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ],
+  supportedLocales: L10n.supportedLocales,
+  home: Scaffold(body: child),
+);
 
 void main() {
-  testWidgets('the first screen shows what the core reported', (tester) async {
+  setUpAll(() => initializeDateFormatting('sv'));
+
+  testWidgets('says what the core refused in Swedish', (tester) async {
+    late L10n l;
     await tester.pumpWidget(
-      const FriskApp(
-        about: About(coreVersion: '0.1.0', sqliteVersion: '3.50.0'),
+      host(
+        Builder(
+          builder: (context) {
+            l = context.l10n;
+            return const SizedBox();
+          },
+        ),
       ),
     );
+    String said(String e) => problem(l, Exception(e));
+    expect(said('bad data: servings'), l.errServings);
+    expect(said('AnyhowException(bad data: no_weight)'), l.errNoWeight);
+    expect(said('bad data: not a Frisk file: invalid Zip'), l.errFile);
+    expect(said('database: locked'), l.errorGeneric);
+    expect(dayName(l, today()), l.today);
+    expect(
+      dayName(l, dayText(DateTime.now().subtract(const Duration(days: 1)))),
+      l.yesterday,
+    );
+    expect(dayName(l, '2026-02-03'), 'Tis 3 feb.');
+    expect(numText(2.5), '2,5');
+    expect(numText(80), '80');
+  });
 
-    expect(find.text('Frisk'), findsOneWidget);
-    expect(find.text('Hej från Rust!'), findsOneWidget);
-    expect(find.text('Kärnan 0.1.0 · SQLite 3.50.0'), findsOneWidget);
+  testWidgets('a loader shows the latest answer, not the slowest', (
+    tester,
+  ) async {
+    Widget page(String q, Duration wait) => host(
+      Loader<String>(
+        watch: q,
+        load: () => Future.delayed(wait, () => q),
+        builder: (_, v) => Text(v),
+      ),
+    );
+    await tester.pumpWidget(page('gammal', const Duration(seconds: 2)));
+    await tester.pumpWidget(page('ny', const Duration(milliseconds: 100)));
+    await tester.pump(const Duration(seconds: 3));
+    expect(find.text('ny'), findsOneWidget);
+  });
+
+  testWidgets('a nutrition table lists its rows', (tester) async {
+    await tester.pumpWidget(
+      host(
+        const NutritionTable([
+          NutrientRow(key: 'fat', name: 'Fett', amount: '10 g', sub: false),
+          NutrientRow(
+            key: 'satfat',
+            name: 'varav mättat fett',
+            amount: '3 g',
+            sub: true,
+          ),
+        ]),
+      ),
+    );
+    expect(find.text('varav mättat fett'), findsOneWidget);
+    expect(find.text('10 g'), findsOneWidget);
   });
 }

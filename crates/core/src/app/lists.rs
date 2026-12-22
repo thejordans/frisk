@@ -1,0 +1,431 @@
+//! Shopping lists: items by store section, adding by hand ("2 dl mjölk") or from a
+//! recipe, and picking between a line's alternatives (Food's `server/lists.ts`).
+
+use std::collections::HashMap;
+
+use serde::{Deserialize, Serialize};
+use serde_json::json;
+
+use super::view::*;
+use super::{App, Usual, json as parse};
+use crate::food::format::{Lang, quantity, unit_label};
+use crate::food::groceries::{Grocery, find_grocery, is_kind_of};
+use crate::food::parse::parse_ingredient;
+use crate::food::shopping::{
+    Dish, DishIngredient, ListItem, ListRow, RecipeLine, expand_recipe, is_section, merge_dishes,
+    merge_into, name_key, section_of, section_order,
+};
+use crate::store::{Error, Fields, Result, new_id};
+
+/// One way to go for a line with alternatives (stored as JSON, Food's shape).
+#[derive(Serialize, Deserialize)]
+struct Opt {
+    line: OptLine,
+    items: Vec<ListItem>,
+}
+#[derive(Serialize, Deserialize)]
+struct OptLine {
+    name: String,
+    quantity: Option<f64>,
+    unit: Option<String>,
+}
+
+fn amount(q: Option<f64>, unit: Option<&str>) -> String {
+    match (q, unit) {
+        (Some(q), Some(u)) => format!(
+            "{} {}",
+            quantity(q, None, Some(u), Lang::Sv),
+            unit_label(u, Lang::Sv, q > 1.0)
+        ),
+        (Some(q), None) => quantity(q, None, None, Lang::Sv),
+        _ => String::new(),
+    }
+}
+
+impl App {
+    pub fn lists(&self) -> Result<Vec<ListSummary>> {
+        let mut st = self.store.conn().prepare_cached(
+            "SELECT l.id, l.name,
+               (SELECT count(*) FROM list_item i WHERE i.list_id = l.id AND i.deleted = 0 AND i.checked = 0),
+               (SELECT count(*) FROM list_item i WHERE i.list_id = l.id AND i.deleted = 0)
+             FROM list l WHERE l.deleted = 0 ORDER BY l.id DESC",
+        )?;
+        let v = st
+            .query_map([], |r| {
+                Ok(ListSummary {
+                    id: r.get(0)?,
+                    name: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
+                    left: r.get(2)?,
+                    total: r.get(3)?,
+                })
+            })?
+            .collect::<std::result::Result<_, _>>()?;
+        Ok(v)
+    }
+
+    /// Makes a list, or renames one.
+    pub fn save_list(&mut self, id: Option<&str>, name: &str) -> Result<String> {
+        let name = name.trim();
+        if name.is_empty() {
+            return Err(Error::Bad("name".into()));
+        }
+        match id {
+            Some(id) => {
+                self.must_exist("list", id)?;
+                self.store.write("list", id, &[("name", json!(name))])?;
+                Ok(id.into())
+            }
+            None => self.store.insert("list", &[("name", json!(name))]),
+        }
+    }
+
+    pub fn delete_list(&mut self, id: &str) -> Result<()> {
+        self.must_exist("list", id)?;
+        self.store.delete("list", id)
+    }
+
+    fn rows(&self, list: &str) -> Result<Vec<(ListRow, String)>> {
+        let mut st = self.store.conn().prepare_cached("SELECT id, name, quantity, unit, checked, section FROM list_item WHERE list_id = ?1 AND deleted = 0 ORDER BY position, id")?;
+        let v = st
+            .query_map([list], |r| {
+                let name = r.get::<_, Option<String>>(1)?.unwrap_or_default();
+                let section = r
+                    .get::<_, Option<String>>(5)?
+                    .filter(|s| is_section(Some(s)))
+                    .unwrap_or_else(|| section_of(&name).into());
+                Ok((
+                    ListRow {
+                        id: r.get(0)?,
+                        name,
+                        quantity: r.get(2)?,
+                        unit: r.get(3)?,
+                        checked: r.get::<_, i64>(4)? != 0,
+                    },
+                    section,
+                ))
+            })?
+            .collect::<std::result::Result<_, _>>()?;
+        Ok(v)
+    }
+
+    pub fn list(&self, id: &str) -> Result<ShoppingList> {
+        self.must_exist("list", id)?;
+        let name: Option<String> = self.one("SELECT name FROM list WHERE id = ?1", [id])?;
+        let mut sections: Vec<ListSection> = vec![];
+        let mut done = vec![];
+        for (r, section) in self.rows(id)? {
+            let item = ListItemView {
+                amount: amount(r.quantity, r.unit.as_deref()),
+                id: r.id,
+                name: r.name,
+            };
+            if r.checked {
+                done.push(item);
+            } else {
+                match sections.iter_mut().find(|s| s.name == section) {
+                    Some(s) => s.items.push(item),
+                    None => sections.push(ListSection {
+                        name: section,
+                        items: vec![item],
+                    }),
+                }
+            }
+        }
+        sections.sort_by_key(|s| section_order(Some(&s.name)));
+        let mut st = self.store.conn().prepare_cached("SELECT id, recipe, options FROM list_choice WHERE list_id = ?1 AND deleted = 0 ORDER BY id")?;
+        let choices = st
+            .query_map([id], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, Option<String>>(1)?,
+                    r.get::<_, Option<String>>(2)?,
+                ))
+            })?
+            .collect::<std::result::Result<Vec<_>, _>>()?
+            .into_iter()
+            .map(|(id, recipe, options)| ListChoiceView {
+                id,
+                recipe: recipe.unwrap_or_default(),
+                options: parse::<Vec<Opt>>(options)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|o| {
+                        format!(
+                            "{} {}",
+                            amount(o.line.quantity, o.line.unit.as_deref()),
+                            o.line.name
+                        )
+                        .trim()
+                        .to_string()
+                    })
+                    .collect(),
+            })
+            .collect();
+        Ok(ShoppingList {
+            id: id.into(),
+            name: name.unwrap_or_default(),
+            sections,
+            done,
+            choices,
+        })
+    }
+
+    /// Store sections picked by hand, by item name.
+    fn chosen_sections(&self) -> Result<HashMap<String, String>> {
+        let mut st = self.store.conn().prepare_cached(
+            "SELECT id, section FROM section_choice WHERE deleted = 0 AND section IS NOT NULL",
+        )?;
+        let v = st
+            .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<std::result::Result<_, _>>()?;
+        Ok(v)
+    }
+
+    /// Puts items on a list: added on top of the same thing still to buy, else a new line.
+    fn put(&mut self, list: &str, wanted: &[ListItem]) -> Result<usize> {
+        let existing: Vec<ListRow> = self.rows(list)?.into_iter().map(|(r, _)| r).collect();
+        let merged = merge_into(&existing, wanted);
+        let groceries = self.groceries()?;
+        let from = self.next_position("list_item", "list_id = ?1", [list])?;
+        let mut rows: Vec<Fields> = merged
+            .update
+            .iter()
+            .map(|u| {
+                (
+                    "list_item",
+                    u.id.clone(),
+                    vec![("quantity", json!(u.quantity)), ("unit", json!(u.unit))],
+                )
+            })
+            .collect();
+        for (i, a) in merged.add.iter().enumerate() {
+            rows.push((
+                "list_item",
+                new_id(),
+                vec![
+                    ("deleted", json!(0)),
+                    ("list_id", json!(list)),
+                    ("name", json!(a.name)),
+                    ("quantity", json!(a.quantity)),
+                    ("unit", json!(a.unit)),
+                    ("section", json!(a.section)),
+                    ("checked", json!(0)),
+                    (
+                        "grocery_id",
+                        json!(find_grocery(&a.name, &groceries).map(|g| &g.id)),
+                    ),
+                    ("position", json!(from + i as f64)),
+                ],
+            ));
+        }
+        self.store.write_changed(&rows)?;
+        Ok(rows.len())
+    }
+
+    /// Adds what is typed: "mjölk", "2 dl grädde", "Kyckling 600 g".
+    pub fn add_list_item(&mut self, list: &str, typed: &str) -> Result<()> {
+        self.must_exist("list", list)?;
+        let p = parse_ingredient(typed);
+        if p.name.is_empty() {
+            return Err(Error::Bad("name".into()));
+        }
+        let groceries = self.groceries()?;
+        let section = self
+            .chosen_sections()?
+            .remove(&name_key(&p.name))
+            .or_else(|| find_grocery(&p.name, &groceries).map(|g| g.shop_section.clone()))
+            .filter(|s| is_section(Some(s)))
+            .unwrap_or_else(|| section_of(&p.name).into());
+        let name = match &p.note {
+            Some(n) => format!("{} ({n})", p.name),
+            None => p.name,
+        };
+        self.put(
+            list,
+            &[ListItem {
+                name,
+                quantity: p.quantity.map(|q| q.max.unwrap_or(q.min)),
+                unit: p.unit,
+                section,
+            }],
+        )?;
+        Ok(())
+    }
+
+    pub fn check_list_item(&mut self, id: &str, checked: bool) -> Result<()> {
+        self.must_exist("list_item", id)?;
+        self.store
+            .write("list_item", id, &[("checked", json!(i64::from(checked)))])
+    }
+
+    pub fn remove_list_item(&mut self, id: &str) -> Result<()> {
+        self.must_exist("list_item", id)?;
+        self.store.delete("list_item", id)
+    }
+
+    /// Takes away what is ticked.
+    pub fn clear_done(&mut self, list: &str) -> Result<()> {
+        let rows: Vec<_> = self
+            .rows(list)?
+            .into_iter()
+            .filter(|(r, _)| r.checked)
+            .map(|(r, _)| ("list_item", r.id, vec![("deleted", json!(1))]))
+            .collect();
+        self.store.write_changed(&rows)
+    }
+
+    /// Adds a recipe's ingredients for `servings` (0 = as written), with my usual
+    /// kinds; a line with alternatives waits on the list for one to be picked.
+    pub fn add_recipe_to_list(&mut self, list: &str, recipe: &str, servings: f64) -> Result<()> {
+        self.must_exist("list", list)?;
+        self.must_exist("recipe", recipe)?;
+        let title: String = self
+            .one("SELECT title FROM recipe WHERE id = ?1", [recipe])?
+            .unwrap_or_default();
+        let usual = self.usual()?;
+        let groceries = self.groceries()?;
+        let data = self.data()?;
+        let shop: HashMap<(String, i64), Option<String>> = self.shop_sections()?;
+        let by_id: HashMap<&str, &Grocery> = groceries.iter().map(|g| (g.id.as_str(), g)).collect();
+        let lines: HashMap<String, Vec<RecipeLine>> = data
+            .recipes
+            .iter()
+            .map(|(id, r)| {
+                let l = r
+                    .lines
+                    .iter()
+                    .map(|l| {
+                        let g = l.grocery_id.as_deref().and_then(|g| by_id.get(g));
+                        RecipeLine {
+                            ingredient: DishIngredient {
+                                name: g.map_or_else(|| l.name.clone(), |g| g.name.clone()),
+                                quantity_min: l.quantity_min,
+                                quantity_max: l.quantity_max,
+                                unit: l.unit.clone(),
+                                shop_section: shop
+                                    .get(&(id.clone(), l.position))
+                                    .cloned()
+                                    .flatten(),
+                                library_section: g.map(|g| g.shop_section.clone()),
+                                grocery_id: l.grocery_id.clone(),
+                            },
+                            position: l.position,
+                            alternative_of: l.alternative_of,
+                            sub_servings: l
+                                .sub_recipe_id
+                                .as_ref()
+                                .and_then(|s| data.recipes.get(s))
+                                .and_then(|s| s.servings),
+                            sub_recipe_id: l.sub_recipe_id.clone(),
+                        }
+                    })
+                    .collect();
+                (id.clone(), l)
+            })
+            .collect();
+        let expanded = expand_recipe(&lines, &recipe.to_string());
+        let chosen = self.chosen_sections()?;
+        let dish = |ingredients: Vec<DishIngredient>| Dish {
+            recipe_servings: data.recipes.get(recipe).and_then(|r| r.servings),
+            servings: Some(servings).filter(|s| *s > 0.0),
+            ingredients: ingredients
+                .into_iter()
+                .map(|i| as_usual(i, &usual, &groceries, &by_id))
+                .collect(),
+        };
+        let items = merge_dishes(&[dish(expanded.items)], &chosen);
+        self.put(list, &items)?;
+        let rows: Vec<_> = expanded
+            .choices
+            .into_iter()
+            .map(|c| {
+                let options: Vec<Opt> = c
+                    .options
+                    .into_iter()
+                    .map(|o| {
+                        let one = merge_dishes(&[dish(vec![o.line.clone()])], &chosen)
+                            .into_iter()
+                            .next();
+                        Opt {
+                            line: OptLine {
+                                quantity: one.as_ref().and_then(|x| x.quantity),
+                                unit: one.as_ref().and_then(|x| x.unit.clone()).or(o.line.unit),
+                                name: one.map_or(o.line.name, |x| x.name),
+                            },
+                            items: merge_dishes(&[dish(o.items)], &chosen),
+                        }
+                    })
+                    .collect();
+                (
+                    "list_choice",
+                    new_id(),
+                    vec![
+                        ("deleted", json!(0)),
+                        ("list_id", json!(list)),
+                        ("recipe", json!(title)),
+                        ("options", json!(options)),
+                    ],
+                )
+            })
+            .collect();
+        self.store.write_changed(&rows)
+    }
+
+    /// The store section picked for a recipe line, by recipe and place in it.
+    fn shop_sections(&self) -> Result<HashMap<(String, i64), Option<String>>> {
+        let mut st = self.store.conn().prepare_cached("SELECT recipe_id, shop_section FROM ingredient WHERE deleted = 0 AND recipe_id IS NOT NULL ORDER BY recipe_id, position, id")?;
+        let mut at: HashMap<String, i64> = HashMap::new();
+        let mut out = HashMap::new();
+        for r in st.query_map([], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?))
+        })? {
+            let (recipe, section) = r?;
+            let n = at.entry(recipe.clone()).or_insert(0);
+            out.insert((recipe, *n), section);
+            *n += 1;
+        }
+        Ok(out)
+    }
+
+    /// Picks an option of a waiting choice (its items go on the list), or none.
+    pub fn pick_choice(&mut self, choice: &str, option: Option<i64>) -> Result<()> {
+        self.must_exist("list_choice", choice)?;
+        if let Some(n) = option {
+            let list: String = self
+                .one("SELECT list_id FROM list_choice WHERE id = ?1", [choice])?
+                .unwrap_or_default();
+            let options: Vec<Opt> =
+                parse(self.one("SELECT options FROM list_choice WHERE id = ?1", [choice])?)
+                    .unwrap_or_default();
+            let o = usize::try_from(n)
+                .ok()
+                .and_then(|n| options.into_iter().nth(n))
+                .ok_or_else(|| Error::Bad("option".into()))?;
+            self.put(&list, &o.items)?;
+        }
+        self.store.delete("list_choice", choice)
+    }
+}
+
+/// A line's library entry changed to my usual kind of it ("Mjölk" -> "Lättmjölk").
+fn as_usual(
+    i: DishIngredient,
+    usual: &Usual,
+    all: &[Grocery],
+    by_id: &HashMap<&str, &Grocery>,
+) -> DishIngredient {
+    let kind = i
+        .grocery_id
+        .as_ref()
+        .and_then(|g| usual.get(g).filter(|u| is_kind_of(all, u, g)))
+        .and_then(|u| by_id.get(u.as_str()));
+    match kind {
+        Some(k) => DishIngredient {
+            name: k.name.clone(),
+            library_section: Some(k.shop_section.clone()),
+            grocery_id: Some(k.id.clone()),
+            ..i
+        },
+        None => i,
+    }
+}

@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/about.dart';
+import 'api/app.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -12,6 +13,8 @@ import 'dart:ffi' as ffi;
 import 'frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
+
+import 'third_party/frisk_core/app/view.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustLibApiImplPlatform({
@@ -31,13 +34,241 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   About dco_decode_about(dynamic raw);
 
   @protected
+  BalanceBar dco_decode_balance_bar(dynamic raw);
+
+  @protected
+  BalanceSection dco_decode_balance_section(dynamic raw);
+
+  @protected
+  BalanceView dco_decode_balance_view(dynamic raw);
+
+  @protected
+  bool dco_decode_bool(dynamic raw);
+
+  @protected
+  BalanceView dco_decode_box_autoadd_balance_view(dynamic raw);
+
+  @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  GroceryDraft dco_decode_box_autoadd_grocery_draft(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  NewEntry dco_decode_box_autoadd_new_entry(dynamic raw);
+
+  @protected
+  ProfileView dco_decode_box_autoadd_profile_view(dynamic raw);
+
+  @protected
+  RecipeDraft dco_decode_box_autoadd_recipe_draft(dynamic raw);
+
+  @protected
+  WeightView dco_decode_box_autoadd_weight_view(dynamic raw);
+
+  @protected
+  CategoryView dco_decode_category_view(dynamic raw);
+
+  @protected
+  DataCounts dco_decode_data_counts(dynamic raw);
+
+  @protected
+  DayView dco_decode_day_view(dynamic raw);
+
+  @protected
+  EntryPreview dco_decode_entry_preview(dynamic raw);
+
+  @protected
+  EntryView dco_decode_entry_view(dynamic raw);
+
+  @protected
+  double dco_decode_f_64(dynamic raw);
+
+  @protected
+  GroceryDraft dco_decode_grocery_draft(dynamic raw);
+
+  @protected
+  GroceryRow dco_decode_grocery_row(dynamic raw);
+
+  @protected
+  GroceryView dco_decode_grocery_view(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
+
+  @protected
+  IngredientLine dco_decode_ingredient_line(dynamic raw);
+
+  @protected
+  IngredientSection dco_decode_ingredient_section(dynamic raw);
+
+  @protected
+  LinkView dco_decode_link_view(dynamic raw);
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<BalanceBar> dco_decode_list_balance_bar(dynamic raw);
+
+  @protected
+  List<BalanceSection> dco_decode_list_balance_section(dynamic raw);
+
+  @protected
+  List<CategoryView> dco_decode_list_category_view(dynamic raw);
+
+  @protected
+  ListChoiceView dco_decode_list_choice_view(dynamic raw);
+
+  @protected
+  List<EntryView> dco_decode_list_entry_view(dynamic raw);
+
+  @protected
+  List<GroceryRow> dco_decode_list_grocery_row(dynamic raw);
+
+  @protected
+  List<IngredientLine> dco_decode_list_ingredient_line(dynamic raw);
+
+  @protected
+  List<IngredientSection> dco_decode_list_ingredient_section(dynamic raw);
+
+  @protected
+  ListItemView dco_decode_list_item_view(dynamic raw);
+
+  @protected
+  List<LinkView> dco_decode_list_link_view(dynamic raw);
+
+  @protected
+  List<ListChoiceView> dco_decode_list_list_choice_view(dynamic raw);
+
+  @protected
+  List<ListItemView> dco_decode_list_list_item_view(dynamic raw);
+
+  @protected
+  List<ListSection> dco_decode_list_list_section(dynamic raw);
+
+  @protected
+  List<ListSummary> dco_decode_list_list_summary(dynamic raw);
+
+  @protected
+  List<LogHit> dco_decode_list_log_hit(dynamic raw);
+
+  @protected
+  List<MacroView> dco_decode_list_macro_view(dynamic raw);
+
+  @protected
+  List<MealView> dco_decode_list_meal_view(dynamic raw);
+
+  @protected
+  List<MethodPart> dco_decode_list_method_part(dynamic raw);
+
+  @protected
+  List<MethodSection> dco_decode_list_method_section(dynamic raw);
+
+  @protected
+  List<MethodStep> dco_decode_list_method_step(dynamic raw);
+
+  @protected
+  List<NutrientRow> dco_decode_list_nutrient_row(dynamic raw);
+
+  @protected
+  List<PhotoView> dco_decode_list_photo_view(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<RecipeCard> dco_decode_list_recipe_card(dynamic raw);
+
+  @protected
+  ListSection dco_decode_list_section(dynamic raw);
+
+  @protected
+  ListSummary dco_decode_list_summary(dynamic raw);
+
+  @protected
+  List<TagCount> dco_decode_list_tag_count(dynamic raw);
+
+  @protected
+  LogHit dco_decode_log_hit(dynamic raw);
+
+  @protected
+  LogOptions dco_decode_log_options(dynamic raw);
+
+  @protected
+  MacroView dco_decode_macro_view(dynamic raw);
+
+  @protected
+  MealView dco_decode_meal_view(dynamic raw);
+
+  @protected
+  MergeReport dco_decode_merge_report(dynamic raw);
+
+  @protected
+  MethodPart dco_decode_method_part(dynamic raw);
+
+  @protected
+  MethodSection dco_decode_method_section(dynamic raw);
+
+  @protected
+  MethodStep dco_decode_method_step(dynamic raw);
+
+  @protected
+  NewEntry dco_decode_new_entry(dynamic raw);
+
+  @protected
+  NutrientRow dco_decode_nutrient_row(dynamic raw);
+
+  @protected
+  String? dco_decode_opt_String(dynamic raw);
+
+  @protected
+  BalanceView? dco_decode_opt_box_autoadd_balance_view(dynamic raw);
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  WeightView? dco_decode_opt_box_autoadd_weight_view(dynamic raw);
+
+  @protected
+  PhotoView dco_decode_photo_view(dynamic raw);
+
+  @protected
+  ProfileView dco_decode_profile_view(dynamic raw);
+
+  @protected
+  RecipeCard dco_decode_recipe_card(dynamic raw);
+
+  @protected
+  RecipeDraft dco_decode_recipe_draft(dynamic raw);
+
+  @protected
+  RecipeView dco_decode_recipe_view(dynamic raw);
+
+  @protected
+  ShoppingList dco_decode_shopping_list(dynamic raw);
+
+  @protected
+  TagCount dco_decode_tag_count(dynamic raw);
+
+  @protected
+  int dco_decode_u_32(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
 
   @protected
   void dco_decode_unit(dynamic raw);
+
+  @protected
+  WeightView dco_decode_weight_view(dynamic raw);
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
@@ -49,7 +280,252 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   About sse_decode_about(SseDeserializer deserializer);
 
   @protected
+  BalanceBar sse_decode_balance_bar(SseDeserializer deserializer);
+
+  @protected
+  BalanceSection sse_decode_balance_section(SseDeserializer deserializer);
+
+  @protected
+  BalanceView sse_decode_balance_view(SseDeserializer deserializer);
+
+  @protected
+  bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
+  BalanceView sse_decode_box_autoadd_balance_view(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  GroceryDraft sse_decode_box_autoadd_grocery_draft(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  NewEntry sse_decode_box_autoadd_new_entry(SseDeserializer deserializer);
+
+  @protected
+  ProfileView sse_decode_box_autoadd_profile_view(SseDeserializer deserializer);
+
+  @protected
+  RecipeDraft sse_decode_box_autoadd_recipe_draft(SseDeserializer deserializer);
+
+  @protected
+  WeightView sse_decode_box_autoadd_weight_view(SseDeserializer deserializer);
+
+  @protected
+  CategoryView sse_decode_category_view(SseDeserializer deserializer);
+
+  @protected
+  DataCounts sse_decode_data_counts(SseDeserializer deserializer);
+
+  @protected
+  DayView sse_decode_day_view(SseDeserializer deserializer);
+
+  @protected
+  EntryPreview sse_decode_entry_preview(SseDeserializer deserializer);
+
+  @protected
+  EntryView sse_decode_entry_view(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
+  GroceryDraft sse_decode_grocery_draft(SseDeserializer deserializer);
+
+  @protected
+  GroceryRow sse_decode_grocery_row(SseDeserializer deserializer);
+
+  @protected
+  GroceryView sse_decode_grocery_view(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
+  IngredientLine sse_decode_ingredient_line(SseDeserializer deserializer);
+
+  @protected
+  IngredientSection sse_decode_ingredient_section(SseDeserializer deserializer);
+
+  @protected
+  LinkView sse_decode_link_view(SseDeserializer deserializer);
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<BalanceBar> sse_decode_list_balance_bar(SseDeserializer deserializer);
+
+  @protected
+  List<BalanceSection> sse_decode_list_balance_section(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<CategoryView> sse_decode_list_category_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ListChoiceView sse_decode_list_choice_view(SseDeserializer deserializer);
+
+  @protected
+  List<EntryView> sse_decode_list_entry_view(SseDeserializer deserializer);
+
+  @protected
+  List<GroceryRow> sse_decode_list_grocery_row(SseDeserializer deserializer);
+
+  @protected
+  List<IngredientLine> sse_decode_list_ingredient_line(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<IngredientSection> sse_decode_list_ingredient_section(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  ListItemView sse_decode_list_item_view(SseDeserializer deserializer);
+
+  @protected
+  List<LinkView> sse_decode_list_link_view(SseDeserializer deserializer);
+
+  @protected
+  List<ListChoiceView> sse_decode_list_list_choice_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ListItemView> sse_decode_list_list_item_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ListSection> sse_decode_list_list_section(SseDeserializer deserializer);
+
+  @protected
+  List<ListSummary> sse_decode_list_list_summary(SseDeserializer deserializer);
+
+  @protected
+  List<LogHit> sse_decode_list_log_hit(SseDeserializer deserializer);
+
+  @protected
+  List<MacroView> sse_decode_list_macro_view(SseDeserializer deserializer);
+
+  @protected
+  List<MealView> sse_decode_list_meal_view(SseDeserializer deserializer);
+
+  @protected
+  List<MethodPart> sse_decode_list_method_part(SseDeserializer deserializer);
+
+  @protected
+  List<MethodSection> sse_decode_list_method_section(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<MethodStep> sse_decode_list_method_step(SseDeserializer deserializer);
+
+  @protected
+  List<NutrientRow> sse_decode_list_nutrient_row(SseDeserializer deserializer);
+
+  @protected
+  List<PhotoView> sse_decode_list_photo_view(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<RecipeCard> sse_decode_list_recipe_card(SseDeserializer deserializer);
+
+  @protected
+  ListSection sse_decode_list_section(SseDeserializer deserializer);
+
+  @protected
+  ListSummary sse_decode_list_summary(SseDeserializer deserializer);
+
+  @protected
+  List<TagCount> sse_decode_list_tag_count(SseDeserializer deserializer);
+
+  @protected
+  LogHit sse_decode_log_hit(SseDeserializer deserializer);
+
+  @protected
+  LogOptions sse_decode_log_options(SseDeserializer deserializer);
+
+  @protected
+  MacroView sse_decode_macro_view(SseDeserializer deserializer);
+
+  @protected
+  MealView sse_decode_meal_view(SseDeserializer deserializer);
+
+  @protected
+  MergeReport sse_decode_merge_report(SseDeserializer deserializer);
+
+  @protected
+  MethodPart sse_decode_method_part(SseDeserializer deserializer);
+
+  @protected
+  MethodSection sse_decode_method_section(SseDeserializer deserializer);
+
+  @protected
+  MethodStep sse_decode_method_step(SseDeserializer deserializer);
+
+  @protected
+  NewEntry sse_decode_new_entry(SseDeserializer deserializer);
+
+  @protected
+  NutrientRow sse_decode_nutrient_row(SseDeserializer deserializer);
+
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  BalanceView? sse_decode_opt_box_autoadd_balance_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  WeightView? sse_decode_opt_box_autoadd_weight_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  PhotoView sse_decode_photo_view(SseDeserializer deserializer);
+
+  @protected
+  ProfileView sse_decode_profile_view(SseDeserializer deserializer);
+
+  @protected
+  RecipeCard sse_decode_recipe_card(SseDeserializer deserializer);
+
+  @protected
+  RecipeDraft sse_decode_recipe_draft(SseDeserializer deserializer);
+
+  @protected
+  RecipeView sse_decode_recipe_view(SseDeserializer deserializer);
+
+  @protected
+  ShoppingList sse_decode_shopping_list(SseDeserializer deserializer);
+
+  @protected
+  TagCount sse_decode_tag_count(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -58,10 +534,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer);
+  WeightView sse_decode_weight_view(SseDeserializer deserializer);
 
   @protected
-  bool sse_decode_bool(SseDeserializer deserializer);
+  int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
   void sse_encode_AnyhowException(
@@ -76,10 +552,331 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_about(About self, SseSerializer serializer);
 
   @protected
+  void sse_encode_balance_bar(BalanceBar self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_balance_section(
+    BalanceSection self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_balance_view(BalanceView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_balance_view(
+    BalanceView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_grocery_draft(
+    GroceryDraft self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_i_64(
+    PlatformInt64 self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_new_entry(
+    NewEntry self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_profile_view(
+    ProfileView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_recipe_draft(
+    RecipeDraft self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_weight_view(
+    WeightView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_category_view(CategoryView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_data_counts(DataCounts self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_day_view(DayView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_entry_preview(EntryPreview self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_entry_view(EntryView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_grocery_draft(GroceryDraft self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_grocery_row(GroceryRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_grocery_view(GroceryView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ingredient_line(
+    IngredientLine self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_ingredient_section(
+    IngredientSection self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_link_view(LinkView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_balance_bar(
+    List<BalanceBar> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_balance_section(
+    List<BalanceSection> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_category_view(
+    List<CategoryView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_choice_view(
+    ListChoiceView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_entry_view(
+    List<EntryView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_grocery_row(
+    List<GroceryRow> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_ingredient_line(
+    List<IngredientLine> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_ingredient_section(
+    List<IngredientSection> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_item_view(ListItemView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_link_view(List<LinkView> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_list_choice_view(
+    List<ListChoiceView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_list_item_view(
+    List<ListItemView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_list_section(
+    List<ListSection> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_list_summary(
+    List<ListSummary> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_log_hit(List<LogHit> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_macro_view(
+    List<MacroView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_meal_view(List<MealView> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_method_part(
+    List<MethodPart> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_method_section(
+    List<MethodSection> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_method_step(
+    List<MethodStep> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_nutrient_row(
+    List<NutrientRow> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_photo_view(
+    List<PhotoView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_recipe_card(
+    List<RecipeCard> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_section(ListSection self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_summary(ListSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_tag_count(List<TagCount> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_log_hit(LogHit self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_log_options(LogOptions self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_macro_view(MacroView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_meal_view(MealView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_merge_report(MergeReport self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_method_part(MethodPart self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_method_section(MethodSection self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_method_step(MethodStep self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_new_entry(NewEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_nutrient_row(NutrientRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_balance_view(
+    BalanceView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_64(
+    PlatformInt64? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_weight_view(
+    WeightView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_photo_view(PhotoView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_profile_view(ProfileView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_recipe_card(RecipeCard self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_recipe_draft(RecipeDraft self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_recipe_view(RecipeView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_shopping_list(ShoppingList self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tag_count(TagCount self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
@@ -88,10 +885,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_unit(void self, SseSerializer serializer);
 
   @protected
-  void sse_encode_i_32(int self, SseSerializer serializer);
+  void sse_encode_weight_view(WeightView self, SseSerializer serializer);
 
   @protected
-  void sse_encode_bool(bool self, SseSerializer serializer);
+  void sse_encode_i_32(int self, SseSerializer serializer);
 }
 
 // Section: wire_class

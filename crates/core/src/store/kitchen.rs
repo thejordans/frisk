@@ -7,11 +7,38 @@ use serde_json::Value;
 
 use super::{Result, Store};
 use crate::Id;
+use crate::food::groceries::Grocery;
 use crate::food::nutrients::{NutritionEntry, NutritionSource, Units};
 use crate::food::recipe_nutrition::{NData, NGrocery, NLine, NRecipe};
 
 fn json<T: serde::de::DeserializeOwned>(text: Option<String>) -> Option<T> {
     text.and_then(|t| serde_json::from_str(&t).ok())
+}
+
+/// The ingredient library (not deleted).
+pub fn groceries(store: &Store) -> Result<Vec<Grocery>> {
+    let mut st = store.conn().prepare_cached(
+        "SELECT id, name, plural, parent_id, is_kind, food_group, color, category, shop_section, brand FROM grocery WHERE deleted = 0 AND name IS NOT NULL ORDER BY id",
+    )?;
+    let v = st
+        .query_map([], |r| {
+            Ok(Grocery {
+                id: r.get(0)?,
+                name: r.get(1)?,
+                plural: r.get(2)?,
+                parent_id: r.get(3)?,
+                is_kind: r.get::<_, i64>(4)? != 0,
+                food_group: r.get(5)?,
+                color: r.get(6)?,
+                category: r.get(7)?,
+                shop_section: r
+                    .get::<_, Option<String>>(8)?
+                    .unwrap_or_else(|| "Övrigt".into()),
+                brand: r.get(9)?,
+            })
+        })?
+        .collect::<std::result::Result<_, _>>()?;
+    Ok(v)
 }
 
 /// Every recipe and library entry (not deleted), for counting nutrition. A line's

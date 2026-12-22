@@ -31,6 +31,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   material_ui: ^1.1.0
 
   # The following adds the Cupertino Icons font to your application.
@@ -39,6 +41,10 @@ dependencies:
   frisk_bridge:
     path: rust_builder
   flutter_rust_bridge: 2.13.0
+  path_provider: ^2.1.7
+  file_selector: ^1.1.0
+  share_plus: ^13.3.1
+  intl: ^0.20.3
 
 dev_dependencies:
   flutter_test:
@@ -63,6 +69,13 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  generate: true
+  fonts:
+    - family: Figtree # SIL Open Font License, assets/fonts/OFL.txt
+      fonts:
+        - asset: assets/fonts/Figtree.ttf
+  assets:
+    - assets/fonts/OFL.txt
 
   # To add assets to your application, add an assets section, like this:
   # assets:

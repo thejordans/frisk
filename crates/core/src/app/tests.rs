@@ -1,0 +1,624 @@
+use pretty_assertions::assert_eq;
+use serde_json::json;
+
+use super::view::*;
+use super::*;
+
+const DAY: &str = "2026-12-22";
+
+struct Kitchen {
+    app: App,
+    milk: Id,
+    light: Id,
+    salt: Id,
+    pancakes: Id,
+    _dir: Dir,
+}
+
+struct Dir(PathBuf);
+impl Dir {
+    fn new() -> Dir {
+        let p = std::env::temp_dir().join(format!("frisk-app-{}", crate::store::new_id()));
+        std::fs::create_dir_all(&p).unwrap();
+        Dir(p)
+    }
+}
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Mjölk (with Lättmjölk as a kind), Smör, Salt; Pannkakor for 4 with butter or oil.
+fn kitchen() -> Kitchen {
+    let dir = Dir::new();
+    let mut app = App::open(&dir.0).unwrap();
+    let mut g = |f: Vec<(&str, Value)>| app.store.insert("grocery", &f).unwrap();
+    let milk = g(vec![
+        ("name", json!("Mjölk")),
+        (
+            "nutrition",
+            json!({ "kcal": 60, "protein": 3.5, "vitd": 1 }),
+        ),
+        ("nutrition_source", json!("lmv")),
+        ("shop_section", json!("Mejeri & ägg")),
+        ("category", json!("dairy")),
+    ]);
+    let light = g(vec![
+        ("name", json!("Lättmjölk")),
+        ("parent_id", json!(milk)),
+        ("is_kind", json!(1)),
+        ("nutrition", json!({ "kcal": 40 })),
+        ("nutrition_source", json!("lmv")),
+        ("shop_section", json!("Mejeri & ägg")),
+    ]);
+    let salt = g(vec![
+        ("name", json!("Salt")),
+        ("nutrition_source", json!("zero")),
+        ("shop_section", json!("Kryddor")),
+    ]);
+    let butter = g(vec![
+        ("name", json!("Smör")),
+        ("nutrition", json!({ "kcal": 700, "fat": 80 })),
+        ("nutrition_source", json!("lmv")),
+        ("shop_section", json!("Mejeri & ägg")),
+    ]);
+    app.store
+        .write(
+            "grocery_unit",
+            &format!("{milk}/dl"),
+            &[
+                ("grocery_id", json!(milk)),
+                ("unit", json!("dl")),
+                ("grams", json!(100)),
+            ],
+        )
+        .unwrap();
+    let pancakes = app
+        .save_recipe(&RecipeDraft {
+            id: None,
+            title: "Pannkakor".into(),
+            description: String::new(),
+            servings: "4".into(),
+            yield_unit: "portion".into(),
+            minutes: Some(30),
+            tags: vec!["Middag".into()],
+            ingredients: "6 dl mjölk\n50 g smör (till stekning)\neller 2 msk rapsolja\nSalt".into(),
+            method: "Vispa {mjölk} och {salt}.\nStek i {smör}.\n> Tips: servera varma".into(),
+        })
+        .unwrap();
+    let _ = butter;
+    Kitchen {
+        app,
+        milk,
+        light,
+        salt,
+        pancakes,
+        _dir: dir,
+    }
+}
+
+fn eat(kind: &str, id: &str, amount: f64, unit: Option<&str>) -> NewEntry {
+    NewEntry {
+        kind: kind.into(),
+        id: Some(id.into()),
+        amount,
+        unit: unit.map(Into::into),
+        title: String::new(),
+        kcal: None,
+        protein: None,
+        carbs: None,
+        fat: None,
+        tag: None,
+    }
+}
+fn quick(title: &str, kcal: f64) -> NewEntry {
+    NewEntry {
+        kind: "quick".into(),
+        id: None,
+        amount: 0.0,
+        unit: None,
+        title: title.into(),
+        kcal: Some(kcal),
+        protein: None,
+        carbs: None,
+        fat: None,
+        tag: Some("out".into()),
+    }
+}
+fn entry(d: &DayView, meal: &str, i: usize) -> (String, String, Option<f64>, String) {
+    let e = &d.meals.iter().find(|m| m.key == meal).unwrap().entries[i];
+    (e.id.clone(), e.title.clone(), e.kcal, e.amount_text.clone())
+}
+fn lines(r: &RecipeView) -> Vec<String> {
+    r.ingredients
+        .iter()
+        .flat_map(|s| &s.lines)
+        .map(|l| {
+            format!(
+                "{}{} {}",
+                if l.alternative { "eller " } else { "" },
+                l.amount,
+                l.name
+            )
+            .trim()
+            .to_string()
+        })
+        .collect()
+}
+fn step_text(r: &RecipeView) -> Vec<String> {
+    r.method
+        .iter()
+        .flat_map(|s| &s.steps)
+        .map(|s| s.parts.iter().map(|p| p.text.as_str()).collect())
+        .collect()
+}
+
+#[test]
+fn a_recipe_page_scales_its_amounts_everywhere() {
+    let mut k = kitchen();
+    let r = k.app.recipe(&k.pancakes, None).unwrap();
+    assert_eq!(
+        lines(&r),
+        vec!["6 dl mjölk", "50 g smör", "eller 2 msk rapsolja", "Salt"]
+    );
+    assert_eq!(
+        step_text(&r),
+        vec![
+            "Vispa 6 dl mjölk och salt.",
+            "Stek i 50 g smör.",
+            "Tips: servera varma"
+        ]
+    );
+    assert_eq!(
+        r.method[0]
+            .steps
+            .iter()
+            .map(|s| s.number)
+            .collect::<Vec<_>>(),
+        vec![Some(1), Some(2), None]
+    );
+    assert_eq!(
+        (r.yield_text.as_deref(), r.kcal),
+        (Some("4 portioner"), Some(178.0))
+    ); // (360 + 350) / 4
+    let two = k.app.recipe(&k.pancakes, Some(2.0)).unwrap();
+    assert_eq!(lines(&two)[0], "3 dl mjölk");
+    assert_eq!(step_text(&two)[1], "Stek i 25 g smör.");
+    assert_eq!(two.kcal, Some(178.0)); // per portion, the same
+}
+
+#[test]
+fn logging_freezes_what_it_gave() {
+    let mut k = kitchen();
+    let id = k
+        .app
+        .add_entry(DAY, "dinner", &eat("recipe", &k.pancakes, 2.0, None))
+        .unwrap();
+    k.app
+        .add_entry(DAY, "breakfast", &eat("grocery", &k.milk, 2.0, Some("dl")))
+        .unwrap();
+    k.app
+        .add_entry(DAY, "snack", &quick("Bulle", 300.0))
+        .unwrap();
+    let d = k.app.day(DAY).unwrap();
+    assert_eq!(
+        entry(&d, "dinner", 0),
+        (id.clone(), "Pannkakor".into(), Some(355.0), "2".into())
+    );
+    assert_eq!(entry(&d, "breakfast", 0).2, Some(120.0));
+    assert_eq!(entry(&d, "breakfast", 0).3, "2 dl");
+    assert_eq!(d.kcal, 355.0 + 120.0 + 300.0);
+    // the library changes: what was logged doesn't
+    let mut g = k.app.grocery_draft(Some(&k.milk)).unwrap();
+    g.kcal = Some(100.0);
+    k.app.save_grocery(&g).unwrap();
+    assert_eq!(k.app.day(DAY).unwrap().kcal, 775.0);
+    // half as much: its frozen values halve
+    k.app
+        .update_entry(&id, "lunch", &eat("recipe", &k.pancakes, 1.0, None))
+        .unwrap();
+    let d = k.app.day(DAY).unwrap();
+    assert_eq!(entry(&d, "lunch", 0).2, Some(178.0));
+    k.app.delete_entry(&id).unwrap();
+    assert_eq!(k.app.day(DAY).unwrap().kcal, 420.0);
+    k.app.restore_entry(&id).unwrap();
+    assert_eq!(k.app.day(DAY).unwrap().kcal, 598.0);
+}
+
+#[test]
+fn a_new_unit_counts_an_ingredient_again_and_unknown_weights_are_refused() {
+    let mut k = kitchen();
+    let id = k
+        .app
+        .add_entry(DAY, "lunch", &eat("grocery", &k.milk, 200.0, Some("g")))
+        .unwrap();
+    k.app
+        .update_entry(&id, "lunch", &eat("grocery", &k.milk, 1.0, Some("dl")))
+        .unwrap();
+    assert_eq!(entry(&k.app.day(DAY).unwrap(), "lunch", 0).2, Some(60.0));
+    assert!(
+        k.app
+            .add_entry(DAY, "lunch", &eat("grocery", &k.milk, 1.0, Some("burk")))
+            .is_err()
+    );
+    assert!(
+        k.app
+            .add_entry(DAY, "lunch", &eat("grocery", &k.milk, -1.0, Some("g")))
+            .is_err()
+    );
+    assert!(
+        k.app
+            .add_entry("2026-13-01", "lunch", &quick("x", 1.0))
+            .is_err()
+    );
+    assert!(k.app.add_entry(DAY, "brunch", &quick("x", 1.0)).is_err());
+}
+
+#[test]
+fn finds_things_to_log_and_what_was_logged_lately() {
+    let mut k = kitchen();
+    let hits: Vec<(String, String)> = k
+        .app
+        .search_log("m")
+        .unwrap()
+        .into_iter()
+        .map(|h| (h.kind, h.title))
+        .collect();
+    assert!(hits.contains(&("grocery".into(), "Mjölk".into())));
+    assert_eq!(k.app.search_log("pann").unwrap()[0].kcal, Some(178.0));
+    assert!(k.app.search_log("").unwrap().is_empty());
+    k.app
+        .add_entry(DAY, "lunch", &quick("Bulle", 300.0))
+        .unwrap();
+    k.app
+        .add_entry(DAY, "lunch", &quick("bulle", 300.0))
+        .unwrap();
+    assert_eq!(k.app.search_log(" ").unwrap().len(), 1);
+    let o = k.app.log_options("grocery", &k.milk).unwrap();
+    assert_eq!(
+        (o.amount, o.unit.as_deref(), o.units),
+        (
+            100.0,
+            Some("g"),
+            vec!["g".into(), "dl".into(), "msk".into(), "tsk".into()]
+        )
+    );
+}
+
+#[test]
+fn my_usual_kind_is_counted_and_bought() {
+    let mut k = kitchen();
+    k.app
+        .store
+        .write("kind_pref", &k.milk, &[("kind_id", json!(k.light))])
+        .unwrap();
+    assert_eq!(k.app.recipe(&k.pancakes, None).unwrap().kcal, Some(148.0)); // (240 + 350) / 4
+    let list = k.app.save_list(None, "Handla").unwrap();
+    k.app.add_recipe_to_list(&list, &k.pancakes, 4.0).unwrap();
+    let l = k.app.list(&list).unwrap();
+    assert!(
+        l.sections
+            .iter()
+            .flat_map(|s| &s.items)
+            .any(|i| i.name == "Lättmjölk")
+    );
+}
+
+/// Every ingredient row's id and links, for seeing what an edit kept.
+fn stored(app: &App, recipe: &str) -> Vec<(String, String, Option<String>, Option<String>)> {
+    let mut st = app.store.conn().prepare("SELECT name, id, grocery_id, alternative_of FROM ingredient WHERE recipe_id = ?1 AND deleted = 0 ORDER BY position").unwrap();
+    st.query_map([recipe], |r| {
+        Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+    })
+    .unwrap()
+    .map(|r| r.unwrap())
+    .collect()
+}
+
+#[test]
+fn editing_a_recipe_keeps_its_lines_and_their_links() {
+    let mut k = kitchen();
+    let before = stored(&k.app, &k.pancakes);
+    assert_eq!(before[0].2.as_deref(), Some(k.milk.as_str())); // linked by its name when made
+    let d = k.app.recipe_draft(Some(&k.pancakes)).unwrap();
+    assert_eq!(
+        d.ingredients,
+        "6 dl Mjölk\n50 g Smör (till stekning)\neller 2 msk rapsolja\nSalt\n"
+    );
+    assert_eq!(
+        d.method,
+        "Vispa {mjölk} och {salt}.\nStek i {smör}.\n> Tips: servera varma\n"
+    );
+    // saved as it is: not one change
+    let v = k.app.store.version().unwrap();
+    let ops = |app: &App, v: &crate::store::Version| {
+        app.store
+            .ops_since(v)
+            .unwrap()
+            .into_iter()
+            .map(|o| format!("{}.{}", o.tbl, o.col))
+            .collect::<Vec<_>>()
+    };
+    k.app.save_recipe(&d).unwrap();
+    assert!(
+        ops(&k.app, &v).iter().all(|o| o == "recipe.updated_at"
+            || o == "ingredient.name"
+            || o == "ingredient.original"),
+        "{:?}",
+        ops(&k.app, &v)
+    );
+    // another amount, a new line first, the oil gone
+    let d = RecipeDraft {
+        ingredients: "3 dl vetemjöl\n7 dl Mjölk\n50 g Smör (till stekning)\nSalt".into(),
+        ..k.app.recipe_draft(Some(&k.pancakes)).unwrap()
+    };
+    k.app.save_recipe(&d).unwrap();
+    let after = stored(&k.app, &k.pancakes);
+    assert_eq!(
+        after.iter().map(|x| x.0.as_str()).collect::<Vec<_>>(),
+        vec!["vetemjöl", "Mjölk", "Smör", "Salt"]
+    );
+    assert_eq!((&after[1].1, &after[1].2), (&before[0].1, &before[0].2));
+    assert_eq!(after[2].1, before[1].1);
+    assert_eq!(after[3].2.as_deref(), Some(k.salt.as_str()));
+}
+
+#[test]
+fn an_alternative_survives_the_text_and_belongs_to_the_line_above() {
+    let mut k = kitchen();
+    let s = stored(&k.app, &k.pancakes);
+    assert_eq!(s[2].3.as_ref(), Some(&s[1].1));
+    let d = k.app.recipe_draft(Some(&k.pancakes)).unwrap();
+    k.app.save_recipe(&d).unwrap();
+    let t = stored(&k.app, &k.pancakes);
+    assert_eq!(
+        t.iter().map(|x| (&x.1, &x.3)).collect::<Vec<_>>(),
+        s.iter().map(|x| (&x.1, &x.3)).collect::<Vec<_>>()
+    );
+    // with a heading above, "eller" still counts from the right line
+    let d = RecipeDraft {
+        ingredients: "## Smet\n6 dl Mjölk\n## Stekning\n50 g Smör\neller 2 msk rapsolja".into(),
+        ..d
+    };
+    k.app.save_recipe(&d).unwrap();
+    let u = stored(&k.app, &k.pancakes);
+    assert_eq!(u[2].3.as_ref(), Some(&u[1].1));
+}
+
+#[test]
+fn refuses_a_recipe_without_a_title_or_with_odd_servings() {
+    let mut k = kitchen();
+    let d = k.app.recipe_draft(Some(&k.pancakes)).unwrap();
+    assert!(
+        k.app
+            .save_recipe(&RecipeDraft {
+                title: " ".into(),
+                ..k.app.recipe_draft(None).unwrap()
+            })
+            .is_err()
+    );
+    assert!(
+        k.app
+            .save_recipe(&RecipeDraft {
+                servings: "många".into(),
+                ..d
+            })
+            .is_err()
+    );
+    k.app.delete_recipe(&k.pancakes).unwrap();
+    assert!(k.app.recipe(&k.pancakes, None).is_err());
+    assert!(k.app.recipes("", None).unwrap().is_empty());
+}
+
+#[test]
+fn a_shopping_list_merges_sorts_and_waits_for_a_choice() {
+    let mut k = kitchen();
+    let list = k.app.save_list(None, " Veckan ").unwrap();
+    k.app.add_list_item(&list, "2 dl mjölk").unwrap();
+    k.app.add_list_item(&list, "bananer").unwrap();
+    k.app.add_recipe_to_list(&list, &k.pancakes, 8.0).unwrap();
+    let l = k.app.list(&list).unwrap();
+    let show = |l: &ShoppingList| {
+        l.sections
+            .iter()
+            .map(|s| {
+                format!(
+                    "{}: {}",
+                    s.name,
+                    s.items
+                        .iter()
+                        .map(|i| format!("{} {}", i.amount, i.name).trim().to_string())
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        show(&l),
+        vec![
+            "Frukt & grönt: bananer",
+            "Mejeri & ägg: 14 dl mjölk",
+            "Kryddor: Salt"
+        ]
+    );
+    assert_eq!(l.choices[0].options, vec!["100 g Smör", "4 msk rapsolja"]);
+    k.app.pick_choice(&l.choices[0].id, Some(0)).unwrap();
+    let l = k.app.list(&list).unwrap();
+    assert_eq!(show(&l)[1], "Mejeri & ägg: 14 dl mjölk, 100 g Smör");
+    assert!(l.choices.is_empty());
+    let first = l.sections[0].items[0].id.clone();
+    k.app.check_list_item(&first, true).unwrap();
+    let s = &k.app.lists().unwrap()[0];
+    assert_eq!((s.name.as_str(), s.left, s.total), ("Veckan", 3, 4));
+    k.app.clear_done(&list).unwrap();
+    assert!(k.app.list(&list).unwrap().done.is_empty());
+}
+
+#[test]
+fn editing_an_ingredient_keeps_the_values_not_typed() {
+    let mut k = kitchen();
+    let mut d = k.app.grocery_draft(Some(&k.milk)).unwrap();
+    assert_eq!((d.kcal, d.grams_per_dl), (Some(60.0), Some(100.0)));
+    d.kcal = Some(64.0);
+    d.grams_per_dl = None;
+    d.grams_per_piece = Some(1000.0);
+    k.app.save_grocery(&d).unwrap();
+    let g = k.app.grocery(&k.milk).unwrap();
+    assert!(
+        g.nutrition
+            .iter()
+            .any(|n| n.key == "vitd" && n.amount == "1 µg")
+    );
+    assert_eq!(
+        (g.weights, g.source.as_deref()),
+        (vec!["1 st = 1000 g".to_string()], Some("lmv"))
+    );
+    assert_eq!(g.recipes[0].title, "Pannkakor");
+    // out of range, or no energy: refused, not dropped
+    d.fat = Some(500.0);
+    assert!(k.app.save_grocery(&d).is_err());
+    let new = GroceryDraft {
+        name: "havregryn".into(),
+        category: "grains".into(),
+        kcal: Some(370.0),
+        ..k.app.grocery_draft(None).unwrap()
+    };
+    let id = k.app.save_grocery(&new).unwrap();
+    let g = k.app.grocery(&id).unwrap();
+    assert_eq!(
+        (g.name.as_str(), g.path.as_str(), g.source.as_deref()),
+        ("Havregryn", "Skafferi", Some("label"))
+    );
+    // a kind without values of its own shows its parent's
+    k.app
+        .store
+        .write(
+            "grocery",
+            &k.light,
+            &[
+                ("nutrition", Value::Null),
+                ("nutrition_source", Value::Null),
+            ],
+        )
+        .unwrap();
+    k.app.kitchen_changed();
+    assert_eq!(
+        k.app.grocery(&k.light).unwrap().inherited_from.as_deref(),
+        Some("Mjölk")
+    );
+}
+
+#[test]
+fn goals_are_typed_or_worked_out() {
+    let mut k = kitchen();
+    let mut p = k.app.profile(DAY).unwrap();
+    assert_eq!(p.missing, vec!["sex", "height", "birth_date", "weight"]);
+    p.kcal = Some(2100.0);
+    k.app.save_profile(&p).unwrap();
+    assert_eq!(k.app.day(DAY).unwrap().goal_kcal, Some(2100.0));
+    k.app.set_weight("2026-12-20", Some(80.04)).unwrap();
+    p = ProfileView {
+        sex: Some("male".into()),
+        height: Some(180.0),
+        birth_date: Some("1993-04-02".into()),
+        auto: true,
+        pace: 0.0,
+        ..k.app.profile(DAY).unwrap()
+    };
+    k.app.save_profile(&p).unwrap();
+    let p = k.app.profile(DAY).unwrap();
+    assert_eq!(p.weight.as_ref().map(|w| w.kg), Some(80.0));
+    assert!(p.missing.is_empty() && p.burn.is_some());
+    assert_eq!(p.kcal, p.burn.map(|b| (b / 10.0).round() * 10.0));
+    // typed again: the goal from before is still there
+    k.app
+        .save_profile(&ProfileView {
+            auto: false,
+            kcal: Some(1900.0),
+            ..p
+        })
+        .unwrap();
+    assert_eq!(k.app.profile(DAY).unwrap().kcal, Some(1900.0));
+    k.app.set_weight("2026-12-20", None).unwrap();
+    assert!(k.app.profile(DAY).unwrap().weight.is_none());
+}
+
+#[test]
+fn tracking_balance_shows_its_bars() {
+    let mut k = kitchen();
+    let p = ProfileView {
+        tracking: "balance".into(),
+        ..k.app.profile(DAY).unwrap()
+    };
+    k.app.save_profile(&p).unwrap();
+    k.app
+        .add_entry(DAY, "dinner", &eat("recipe", &k.pancakes, 1.0, None))
+        .unwrap();
+    let b = k.app.day(DAY).unwrap().balance.unwrap();
+    assert_eq!(
+        b.sections
+            .iter()
+            .map(|s| s.key.as_str())
+            .collect::<Vec<_>>(),
+        vec!["more", "less", "nutrients"]
+    );
+    assert!(b.sections[2].bars.iter().all(|b| !b.name.is_empty()));
+}
+
+#[test]
+fn a_backup_merges_into_another_device_without_taking_its_identity() {
+    let mut k = kitchen();
+    // a photo, named by its hash
+    let photo = b"not really a jpeg";
+    let hash = blake3::hash(photo).to_hex().to_string();
+    std::fs::write(k.app.blobs.join(&hash), photo).unwrap();
+    k.app
+        .store
+        .insert(
+            "recipe_image",
+            &[
+                ("recipe_id", json!(k.pancakes)),
+                ("blob", json!(hash)),
+                ("position", json!(0)),
+            ],
+        )
+        .unwrap();
+    let file = k._dir.0.join("allt.frisk");
+    k.app.write_backup(&file).unwrap();
+
+    let dir = Dir::new();
+    let mut phone = App::open(&dir.0).unwrap();
+    phone
+        .add_entry(DAY, "lunch", &quick("Bulle", 300.0))
+        .unwrap();
+    let me = phone.store.device().to_string();
+    let r = phone.merge_backup(&file).unwrap();
+    assert!(r.changes > 0);
+    assert_eq!(r.photos, 1);
+    assert_eq!(phone.store.device(), me);
+    assert_ne!(phone.store.device(), k.app.store.device());
+    let page = phone.recipe(&k.pancakes, None).unwrap();
+    assert_eq!((page.kcal, page.photos.len()), (Some(178.0), 1));
+    assert_eq!(phone.day(DAY).unwrap().kcal, 300.0); // what was here stays
+    // the same file again: nothing new; and an edit here is not undone by it
+    let d = RecipeDraft {
+        title: "Plättar".into(),
+        ..phone.recipe_draft(Some(&k.pancakes)).unwrap()
+    };
+    phone.save_recipe(&d).unwrap();
+    let r = phone.merge_backup(&file).unwrap();
+    assert_eq!((r.changes, r.photos), (0, 0));
+    assert_eq!(phone.recipe(&k.pancakes, None).unwrap().title, "Plättar");
+    // nothing left lying about
+    let left: Vec<_> = std::fs::read_dir(&dir.0)
+        .unwrap()
+        .map(|f| f.unwrap().file_name().into_string().unwrap())
+        .filter(|f| f.starts_with("merge"))
+        .collect();
+    assert!(left.is_empty(), "{left:?}");
+    // something else is refused
+    std::fs::write(&file, "hej").unwrap();
+    assert!(phone.merge_backup(&file).is_err());
+}

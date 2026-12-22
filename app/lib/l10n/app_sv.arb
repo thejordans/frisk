@@ -1,0 +1,435 @@
+{
+  "@@locale": "sv",
+  "appName": "Frisk",
+  "navLog": "Logg",
+  "navRecipes": "Recept",
+  "navLists": "Handla",
+  "navLibrary": "Ingredienser",
+  "navProfile": "Profil",
+  "save": "Spara",
+  "cancel": "Avbryt",
+  "remove": "Ta bort",
+  "undo": "Ångra",
+  "add": "Lägg till",
+  "edit": "Redigera",
+  "back": "Tillbaka",
+  "close": "Stäng",
+  "tryAgain": "Försök igen",
+  "errorTitle": "Något gick fel",
+  "errorGeneric": "Det gick inte. Försök igen.",
+  "startFailed": "Databasen gick inte att öppna.",
+  "errAmount": "Skriv en mängd större än 0.",
+  "errTitle": "Skriv ett namn.",
+  "errServings": "Skriv antalet som 4 eller 3-4.",
+  "errNoWeight": "Det går inte att räkna om den enheten till gram. Välj en annan.",
+  "errNoValues": "Näringsvärden saknas. Fyll i dem på ingrediensens sida.",
+  "errKcal": "Energin (kcal) behövs.",
+  "errValues": "Något värde är orimligt för 100 g.",
+  "errProfile": "Något av värdena är orimligt.",
+  "errFile": "Filen gick inte att läsa. Välj en fil som slutar på .frisk.",
+  "today": "Idag",
+  "yesterday": "Igår",
+  "tomorrow": "Imorgon",
+  "previousDay": "Dagen före",
+  "nextDay": "Dagen efter",
+  "pickDay": "Välj dag",
+  "breakfast": "Frukost",
+  "lunch": "Lunch",
+  "dinner": "Middag",
+  "snack": "Mellanmål",
+  "protein": "Protein",
+  "carbs": "Kolhydrater",
+  "fat": "Fett",
+  "satfat": "varav mättat fett",
+  "sugars": "varav sockerarter",
+  "fiber": "Fiber",
+  "salt": "Salt",
+  "kcalLeft": "kcal kvar",
+  "kcalOver": "kcal över",
+  "eaten": "Ätit",
+  "goal": "Mål",
+  "kcalValue": "{n} kcal",
+  "@kcalValue": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsValue": "{n} p",
+  "@pointsValue": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsLeft": "poäng kvar",
+  "pointsOver": "poäng över",
+  "budget": "Budget",
+  "balance": "Balans",
+  "balMore": "Mer av",
+  "balLess": "Mindre av",
+  "balNutrients": "Näring",
+  "ofMax": "{n} av {max}",
+  "@ofMax": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "barGreens": "Grönt",
+  "barWholegrain": "Fullkorn",
+  "barNuts": "Nötter",
+  "barFish": "Fisk (dagar)",
+  "barLegumes": "Baljväxter (dagar)",
+  "barSugar": "Socker",
+  "barSatfat": "Mättat fett",
+  "barSalt": "Salt",
+  "barAlcohol": "Alkohol",
+  "barRedMeat": "Rött kött (vecka)",
+  "partly": "* Allt kunde inte räknas med.",
+  "noGoal": "Sätt ett mål i Profil",
+  "nutrition": "Näring",
+  "nutritionDay": "Dagens näringsvärden",
+  "treat": "Unna dig",
+  "weight": "Vikt",
+  "weightAdd": "Väg in",
+  "weightOn": "Vikt {day}",
+  "@weightOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "weightLast": "Senast: {kg} kg, {day}",
+  "@weightLast": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "kg": "kg",
+  "addTo": "Lägg till {meal}",
+  "@addTo": {
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "logSearch": "Sök recept, ingrediens eller rätt",
+  "recent": "Senast loggat",
+  "quickEntry": "Snabbt: skriv kcal själv",
+  "nothingFound": "Inget hittades för ”{q}”.",
+  "@nothingFound": {
+    "placeholders": {
+      "q": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingLogged": "Det du loggar dyker upp här nästa gång.",
+  "onePortion": "1 portion",
+  "portions": "{n} portioner",
+  "@portions": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "perPortion": "{n} kcal/portion",
+  "@perPortion": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "per100": "{n} kcal/100 g",
+  "@per100": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "amount": "Mängd",
+  "portionsLabel": "Portioner",
+  "unitGram": "g",
+  "meal": "Måltid",
+  "name": "Namn",
+  "kcal": "kcal",
+  "tagHome": "Hemma",
+  "tagOut": "Ute",
+  "tagSweet": "Godis & fika",
+  "log": "Logga",
+  "logged": "Loggat till {meal}",
+  "@logged": {
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "entryRemoved": "Borttaget",
+  "changeEntry": "Ändra",
+  "recipeSearch": "Sök recept, kategori eller ingrediens",
+  "newRecipe": "Nytt recept",
+  "minutes": "{n} min",
+  "@minutes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "noRecipes": "Inga recept än",
+  "noRecipesHelp": "Skriv ditt första, eller hämta in recept från en fil i Profil.",
+  "all": "Alla",
+  "ingredients": "Ingredienser",
+  "method": "Gör så här",
+  "tools": "Redskap",
+  "alternative": "eller",
+  "toList": "Handla",
+  "richIn": "Rik på {what}",
+  "@richIn": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "muchOf": "Mycket {what}",
+  "@muchOf": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "countedLines": "{n} av {of} ingredienser är räknade.",
+  "@countedLines": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "usedIn": "Används i",
+  "yourRating": "Ditt betyg",
+  "starsN": "{n} av 5",
+  "@starsN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "less": "Färre",
+  "more": "Fler",
+  "perServing": "per portion",
+  "addedToList": "Ingredienserna ligger på {list}",
+  "@addedToList": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseList": "Vilken lista?",
+  "newList": "Ny lista",
+  "listName": "Listans namn",
+  "editRecipe": "Redigera recept",
+  "title": "Titel",
+  "description": "Beskrivning",
+  "servings": "Antal",
+  "yieldUnit": "Enhet",
+  "time": "Tid (min)",
+  "categories": "Kategorier",
+  "categoriesHelp": "Skilj med komma: Middag, Snabbt",
+  "ingredientsHelp": "En per rad: 2 dl mjölk. Rubrik: ## Sås. Alternativ: eller 2 msk olja",
+  "methodHelp": "Ett steg per rad. '{'smör'}' blir mängden smör. Tips: > text",
+  "removeRecipe": "Ta bort receptet?",
+  "removeRecipeHelp": "Det du har loggat finns kvar i loggen.",
+  "discard": "Kasta ändringarna?",
+  "discardYes": "Kasta",
+  "lists": "Inköpslistor",
+  "noLists": "Inga listor än",
+  "noListsHelp": "Gör en här, eller tryck på Handla i ett recept.",
+  "left": "{n} kvar",
+  "@left": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "allDone": "Allt är handlat",
+  "addItem": "Lägg till: 2 dl mjölk",
+  "done": "I korgen",
+  "clearDone": "Rensa",
+  "pickAlternative": "Välj alternativ till {recipe}",
+  "@pickAlternative": {
+    "placeholders": {
+      "recipe": {
+        "type": "String"
+      }
+    }
+  },
+  "pickNone": "Inget av dem",
+  "renameList": "Byt namn",
+  "removeList": "Ta bort listan?",
+  "emptyList": "Listan är tom",
+  "librarySearch": "Sök ingrediens eller märke",
+  "newGrocery": "Ny ingrediens",
+  "noGroceries": "Inga ingredienser än",
+  "noGroceriesHelp": "Lägg till egna, eller hämta in dem från en fil i Profil.",
+  "per100g": "per 100 g",
+  "weights": "Vikt",
+  "kinds": "Sorter",
+  "inRecipes": "I recept",
+  "inherited": "Värden från {name}",
+  "@inherited": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "srcLmv": "Från Livsmedelsverket",
+  "srcLabel": "Från förpackningen",
+  "srcZero": "Räknas som noll",
+  "noValues": "Näringsvärden saknas.",
+  "editGrocery": "Redigera ingrediens",
+  "brand": "Märke",
+  "category": "Typ av mat",
+  "valuesPer100": "Näring per 100 g",
+  "gramsPerDl": "1 dl väger (g)",
+  "gramsPerPiece": "1 st väger (g)",
+  "goals": "Mål per dag",
+  "goalsAuto": "Räkna ut målen åt mig",
+  "goalsAutoHelp": "Från kropp, aktivitet och takt.",
+  "adaptive": "Använd min uppmätta förbränning",
+  "adaptiveHelp": "Räknas från loggen och vikten när det finns nog med dagar.",
+  "missing": "Fyll i {what} för att räkna ut målen.",
+  "@missing": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "missSex": "kön",
+  "missHeight": "längd",
+  "missBirth": "födelsedatum",
+  "missWeight": "vikt (i Logg)",
+  "burn": "Du gör av med ungefär {n} kcal per dag.",
+  "@burn": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "burnMeasured": "Uppmätt: {n} kcal per dag.",
+  "@burnMeasured": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "floored": "Takten ger ett mål som är för lågt, så det lägsta rimliga används.",
+  "body": "Kropp",
+  "sex": "Kön",
+  "female": "Kvinna",
+  "male": "Man",
+  "height": "Längd (cm)",
+  "birthDate": "Födelsedatum",
+  "notSet": "Inte satt",
+  "activity": "Aktivitet",
+  "actSedentary": "Stillasittande",
+  "actLight": "Lätt aktiv",
+  "actModerate": "Aktiv",
+  "actActive": "Mycket aktiv",
+  "actVery": "Extremt aktiv",
+  "pace": "Takt",
+  "paceKeep": "Håll vikten",
+  "paceLose": "Ner {kg} kg/vecka",
+  "@paceLose": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "paceGain": "Upp {kg} kg/vecka",
+  "@paceGain": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "goalWeight": "Målvikt (kg)",
+  "tracking": "Följ med",
+  "trackKcal": "Kcal",
+  "trackPoints": "Poäng",
+  "trackBalance": "Balans",
+  "showKcal": "Visa kcal också",
+  "data": "Dina data",
+  "dataHelp": "Allt finns bara på den här enheten. Spara en kopia då och då.",
+  "dataCounts": "{recipes} recept, {groceries} ingredienser, {entries} loggade",
+  "@dataCounts": {
+    "placeholders": {
+      "recipes": {
+        "type": "String"
+      },
+      "groceries": {
+        "type": "String"
+      },
+      "entries": {
+        "type": "String"
+      }
+    }
+  },
+  "exportFile": "Spara en kopia",
+  "importFile": "Hämta in från fil",
+  "importHelp": "Slås ihop med det du har. Inget skrivs över av något äldre.",
+  "exported": "Kopian är sparad",
+  "imported": "Hämtat: {changes} ändringar, {photos} foton",
+  "@imported": {
+    "placeholders": {
+      "changes": {
+        "type": "String"
+      },
+      "photos": {
+        "type": "String"
+      }
+    }
+  },
+  "importedNone": "Allt i filen fanns redan här",
+  "saved": "Sparat",
+  "version": "Frisk {v}",
+  "@version": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  }
+}

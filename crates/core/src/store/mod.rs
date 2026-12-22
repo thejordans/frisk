@@ -31,6 +31,8 @@ pub enum Error {
     Unknown(String),
     #[error("bad data: {0}")]
     Bad(String),
+    #[error("file: {0}")]
+    Io(#[from] std::io::Error),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
@@ -56,6 +58,9 @@ pub struct Row {
     pub fields: Vec<(String, Value)>,
 }
 
+/// The same with borrowed names, as commands write them: table, id, fields.
+pub type Fields<'a> = (&'a str, Id, Vec<(&'a str, Value)>);
+
 /// How much of each device's changes a store has: device -> highest seq.
 pub type Version = BTreeMap<Id, i64>;
 
@@ -74,6 +79,16 @@ fn to_sql(v: &Value) -> SqlValue {
         ),
         Value::String(s) => SqlValue::Text(s.clone()),
         other => SqlValue::Text(other.to_string()),
+    }
+}
+
+/// The same stored value, whether a number came as 4 or 4.0.
+fn same(a: &SqlValue, b: &SqlValue) -> bool {
+    match (a, b) {
+        (SqlValue::Real(x), SqlValue::Integer(y)) | (SqlValue::Integer(y), SqlValue::Real(x)) => {
+            *x == *y as f64
+        }
+        _ => a == b,
     }
 }
 
@@ -101,6 +116,7 @@ impl Store {
 
     fn init(db: Connection) -> Result<Store> {
         db.pragma_update(None, "journal_mode", "WAL")?;
+        db.set_prepared_statement_cache_capacity(256);
         migrate(&db)?;
         let device = match db
             .query_row("SELECT value FROM meta WHERE key = 'device'", [], |r| {
@@ -218,6 +234,39 @@ impl Store {
         Ok(())
     }
 
+    /// Writes rows, but only the fields that differ from what is there: saving a
+    /// form doesn't make changes of what wasn't touched, so it can't undo an edit
+    /// made to another field on another device.
+    pub fn write_changed(&mut self, rows: &[Fields]) -> Result<()> {
+        let mut out = vec![];
+        for (tbl, id, fields) in rows {
+            let mut changed = vec![];
+            for (col, val) in fields {
+                self.check(tbl, col)?;
+                let now: Option<SqlValue> = self
+                    .db
+                    .prepare_cached(&format!("SELECT \"{col}\" FROM \"{tbl}\" WHERE id = ?1"))?
+                    .query_row([id], |r| r.get(0))
+                    .optional()?;
+                if !now.is_some_and(|n| same(&n, &to_sql(val))) {
+                    changed.push((col.to_string(), val.clone()));
+                }
+            }
+            if !changed.is_empty() {
+                out.push(Row {
+                    tbl: tbl.to_string(),
+                    id: id.clone(),
+                    fields: changed,
+                });
+            }
+        }
+        if out.is_empty() {
+            Ok(())
+        } else {
+            self.write_rows(&out)
+        }
+    }
+
     /// A new row with these fields; returns its id.
     pub fn insert(&mut self, tbl: &str, fields: &[(&str, Value)]) -> Result<Id> {
         let id = new_id();
@@ -306,8 +355,7 @@ impl Store {
 
 /// Records a change and, if it is the latest for its field, sets the field.
 fn apply_one(tx: &Connection, op: &Op) -> Result<()> {
-    tx.execute(
-        "INSERT INTO crdt_op (device, seq, hlc, tbl, row, col, val) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+    tx.prepare_cached("INSERT INTO crdt_op (device, seq, hlc, tbl, row, col, val) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)")?.execute(
         params![op.device, op.seq, op.hlc, op.tbl, op.row, op.col, op.val.to_string()],
     )?;
     let current: Option<(String, String)> = tx
@@ -322,22 +370,20 @@ fn apply_one(tx: &Connection, op: &Op) -> Result<()> {
     {
         return Ok(()); // an equal or later change already set this field
     }
-    tx.execute(
-        "INSERT OR REPLACE INTO crdt_clock (tbl, row, col, hlc, device) VALUES (?1, ?2, ?3, ?4, ?5)",
+    tx.prepare_cached("INSERT OR REPLACE INTO crdt_clock (tbl, row, col, hlc, device) VALUES (?1, ?2, ?3, ?4, ?5)")?.execute(
         params![op.tbl, op.row, op.col, op.hlc, op.device],
     )?;
     // tbl and col were checked against the schema
-    tx.execute(
-        &format!("INSERT OR IGNORE INTO \"{}\" (id) VALUES (?1)", op.tbl),
-        [&op.row],
-    )?;
-    tx.execute(
-        &format!(
-            "UPDATE \"{}\" SET \"{}\" = ?1 WHERE id = ?2",
-            op.tbl, op.col
-        ),
-        params![to_sql(&op.val), op.row],
-    )?;
+    tx.prepare_cached(&format!(
+        "INSERT OR IGNORE INTO \"{}\" (id) VALUES (?1)",
+        op.tbl
+    ))?
+    .execute([&op.row])?;
+    tx.prepare_cached(&format!(
+        "UPDATE \"{}\" SET \"{}\" = ?1 WHERE id = ?2",
+        op.tbl, op.col
+    ))?
+    .execute(params![to_sql(&op.val), op.row])?;
     Ok(())
 }
 

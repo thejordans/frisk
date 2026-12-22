@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/about.dart';
+import 'api/app.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -13,6 +14,8 @@ import 'frb_generated.io.dart'
     if (dart.library.js_interop) 'frb_generated.web.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
+
+import 'third_party/frisk_core/app/view.dart';
 
 /// Main entrypoint of the Rust API
 class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
@@ -69,7 +72,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 452140813;
+  int get rustContentHash => 1521377204;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -83,7 +86,117 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 abstract class RustLibApi extends BaseApi {
   Future<About> crateApiAboutAbout();
 
+  Future<String> crateApiAppAddEntry({
+    required String day,
+    required String meal,
+    required NewEntry entry,
+  });
+
+  Future<void> crateApiAppAddListItem({
+    required String list,
+    required String text,
+  });
+
+  Future<void> crateApiAppAddRecipeToList({
+    required String list,
+    required String recipe,
+    required double servings,
+  });
+
+  Future<List<CategoryView>> crateApiAppAllCategories();
+
+  Future<List<CategoryView>> crateApiAppCategories();
+
+  Future<void> crateApiAppCheckListItem({
+    required String id,
+    required bool checked,
+  });
+
+  Future<void> crateApiAppClearDone({required String list});
+
+  Future<DataCounts> crateApiAppCounts();
+
+  Future<DayView> crateApiAppDayView({required String day});
+
+  Future<void> crateApiAppDeleteEntry({required String id});
+
+  Future<void> crateApiAppDeleteList({required String id});
+
+  Future<void> crateApiAppDeleteRecipe({required String id});
+
+  Future<GroceryView> crateApiAppGrocery({required String id});
+
+  Future<GroceryDraft> crateApiAppGroceryDraft({String? id});
+
   Future<void> crateApiAboutInitApp();
+
+  Future<List<GroceryRow>> crateApiAppLibrary({
+    required String q,
+    String? category,
+  });
+
+  Future<ShoppingList> crateApiAppListView({required String id});
+
+  Future<List<ListSummary>> crateApiAppLists();
+
+  Future<LogOptions> crateApiAppLogOptions({
+    required String kind,
+    required String id,
+  });
+
+  String crateApiAppMealAt({required int hour});
+
+  Future<MergeReport> crateApiAppMergeBackup({required String path});
+
+  Future<void> crateApiAppOpenApp({required String dir});
+
+  Future<void> crateApiAppPickChoice({
+    required String choice,
+    PlatformInt64? option,
+  });
+
+  Future<EntryPreview> crateApiAppPreviewEntry({required NewEntry entry});
+
+  Future<ProfileView> crateApiAppProfile({required String day});
+
+  Future<void> crateApiAppRateRecipe({
+    required String id,
+    required PlatformInt64 stars,
+  });
+
+  double? crateApiAppReadNumber({required String text});
+
+  Future<RecipeView> crateApiAppRecipe({required String id, double? servings});
+
+  Future<RecipeDraft> crateApiAppRecipeDraft({String? id});
+
+  Future<List<TagCount>> crateApiAppRecipeTags();
+
+  Future<List<RecipeCard>> crateApiAppRecipes({required String q, String? tag});
+
+  Future<void> crateApiAppRemoveListItem({required String id});
+
+  Future<void> crateApiAppRestoreEntry({required String id});
+
+  Future<String> crateApiAppSaveGrocery({required GroceryDraft draft});
+
+  Future<String> crateApiAppSaveList({String? id, required String name});
+
+  Future<void> crateApiAppSaveProfile({required ProfileView profile});
+
+  Future<String> crateApiAppSaveRecipe({required RecipeDraft draft});
+
+  Future<List<LogHit>> crateApiAppSearchLog({required String q});
+
+  Future<void> crateApiAppSetWeight({required String day, double? kg});
+
+  Future<void> crateApiAppUpdateEntry({
+    required String id,
+    required String meal,
+    required NewEntry entry,
+  });
+
+  Future<void> crateApiAppWriteBackup({required String path});
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -122,6 +235,423 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "about", argNames: []);
 
   @override
+  Future<String> crateApiAppAddEntry({
+    required String day,
+    required String meal,
+    required NewEntry entry,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(day, serializer);
+          sse_encode_String(meal, serializer);
+          sse_encode_box_autoadd_new_entry(entry, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 2,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppAddEntryConstMeta,
+        argValues: [day, meal, entry],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppAddEntryConstMeta => const TaskConstMeta(
+    debugName: "add_entry",
+    argNames: ["day", "meal", "entry"],
+  );
+
+  @override
+  Future<void> crateApiAppAddListItem({
+    required String list,
+    required String text,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(list, serializer);
+          sse_encode_String(text, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 3,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppAddListItemConstMeta,
+        argValues: [list, text],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppAddListItemConstMeta => const TaskConstMeta(
+    debugName: "add_list_item",
+    argNames: ["list", "text"],
+  );
+
+  @override
+  Future<void> crateApiAppAddRecipeToList({
+    required String list,
+    required String recipe,
+    required double servings,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(list, serializer);
+          sse_encode_String(recipe, serializer);
+          sse_encode_f_64(servings, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 4,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppAddRecipeToListConstMeta,
+        argValues: [list, recipe, servings],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppAddRecipeToListConstMeta => const TaskConstMeta(
+    debugName: "add_recipe_to_list",
+    argNames: ["list", "recipe", "servings"],
+  );
+
+  @override
+  Future<List<CategoryView>> crateApiAppAllCategories() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 5,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_category_view,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiAppAllCategoriesConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppAllCategoriesConstMeta =>
+      const TaskConstMeta(debugName: "all_categories", argNames: []);
+
+  @override
+  Future<List<CategoryView>> crateApiAppCategories() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 6,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_category_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppCategoriesConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppCategoriesConstMeta =>
+      const TaskConstMeta(debugName: "categories", argNames: []);
+
+  @override
+  Future<void> crateApiAppCheckListItem({
+    required String id,
+    required bool checked,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_bool(checked, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 7,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppCheckListItemConstMeta,
+        argValues: [id, checked],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppCheckListItemConstMeta => const TaskConstMeta(
+    debugName: "check_list_item",
+    argNames: ["id", "checked"],
+  );
+
+  @override
+  Future<void> crateApiAppClearDone({required String list}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(list, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 8,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppClearDoneConstMeta,
+        argValues: [list],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppClearDoneConstMeta =>
+      const TaskConstMeta(debugName: "clear_done", argNames: ["list"]);
+
+  @override
+  Future<DataCounts> crateApiAppCounts() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 9,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_data_counts,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppCountsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppCountsConstMeta =>
+      const TaskConstMeta(debugName: "counts", argNames: []);
+
+  @override
+  Future<DayView> crateApiAppDayView({required String day}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(day, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 10,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_day_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppDayViewConstMeta,
+        argValues: [day],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppDayViewConstMeta =>
+      const TaskConstMeta(debugName: "day_view", argNames: ["day"]);
+
+  @override
+  Future<void> crateApiAppDeleteEntry({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppDeleteEntryConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppDeleteEntryConstMeta =>
+      const TaskConstMeta(debugName: "delete_entry", argNames: ["id"]);
+
+  @override
+  Future<void> crateApiAppDeleteList({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 12,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppDeleteListConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppDeleteListConstMeta =>
+      const TaskConstMeta(debugName: "delete_list", argNames: ["id"]);
+
+  @override
+  Future<void> crateApiAppDeleteRecipe({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 13,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppDeleteRecipeConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppDeleteRecipeConstMeta =>
+      const TaskConstMeta(debugName: "delete_recipe", argNames: ["id"]);
+
+  @override
+  Future<GroceryView> crateApiAppGrocery({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 14,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_grocery_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppGroceryConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppGroceryConstMeta =>
+      const TaskConstMeta(debugName: "grocery", argNames: ["id"]);
+
+  @override
+  Future<GroceryDraft> crateApiAppGroceryDraft({String? id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_grocery_draft,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppGroceryDraftConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppGroceryDraftConstMeta =>
+      const TaskConstMeta(debugName: "grocery_draft", argNames: ["id"]);
+
+  @override
   Future<void> crateApiAboutInitApp() {
     return handler.executeNormal(
       NormalTask(
@@ -130,7 +660,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 2,
+            funcId: 16,
             port: port_,
           );
         },
@@ -147,6 +677,755 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiAboutInitAppConstMeta =>
       const TaskConstMeta(debugName: "init_app", argNames: []);
+
+  @override
+  Future<List<GroceryRow>> crateApiAppLibrary({
+    required String q,
+    String? category,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(q, serializer);
+          sse_encode_opt_String(category, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 17,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_grocery_row,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppLibraryConstMeta,
+        argValues: [q, category],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppLibraryConstMeta =>
+      const TaskConstMeta(debugName: "library", argNames: ["q", "category"]);
+
+  @override
+  Future<ShoppingList> crateApiAppListView({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_shopping_list,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppListViewConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppListViewConstMeta =>
+      const TaskConstMeta(debugName: "list_view", argNames: ["id"]);
+
+  @override
+  Future<List<ListSummary>> crateApiAppLists() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_list_summary,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppListsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppListsConstMeta =>
+      const TaskConstMeta(debugName: "lists", argNames: []);
+
+  @override
+  Future<LogOptions> crateApiAppLogOptions({
+    required String kind,
+    required String id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(kind, serializer);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_log_options,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppLogOptionsConstMeta,
+        argValues: [kind, id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppLogOptionsConstMeta =>
+      const TaskConstMeta(debugName: "log_options", argNames: ["kind", "id"]);
+
+  @override
+  String crateApiAppMealAt({required int hour}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_u_32(hour, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 21)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiAppMealAtConstMeta,
+        argValues: [hour],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppMealAtConstMeta =>
+      const TaskConstMeta(debugName: "meal_at", argNames: ["hour"]);
+
+  @override
+  Future<MergeReport> crateApiAppMergeBackup({required String path}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(path, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 22,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_merge_report,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppMergeBackupConstMeta,
+        argValues: [path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppMergeBackupConstMeta =>
+      const TaskConstMeta(debugName: "merge_backup", argNames: ["path"]);
+
+  @override
+  Future<void> crateApiAppOpenApp({required String dir}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(dir, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 23,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppOpenAppConstMeta,
+        argValues: [dir],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppOpenAppConstMeta =>
+      const TaskConstMeta(debugName: "open_app", argNames: ["dir"]);
+
+  @override
+  Future<void> crateApiAppPickChoice({
+    required String choice,
+    PlatformInt64? option,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(choice, serializer);
+          sse_encode_opt_box_autoadd_i_64(option, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 24,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppPickChoiceConstMeta,
+        argValues: [choice, option],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppPickChoiceConstMeta => const TaskConstMeta(
+    debugName: "pick_choice",
+    argNames: ["choice", "option"],
+  );
+
+  @override
+  Future<EntryPreview> crateApiAppPreviewEntry({required NewEntry entry}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_new_entry(entry, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 25,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_entry_preview,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppPreviewEntryConstMeta,
+        argValues: [entry],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppPreviewEntryConstMeta =>
+      const TaskConstMeta(debugName: "preview_entry", argNames: ["entry"]);
+
+  @override
+  Future<ProfileView> crateApiAppProfile({required String day}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(day, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 26,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_profile_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppProfileConstMeta,
+        argValues: [day],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppProfileConstMeta =>
+      const TaskConstMeta(debugName: "profile", argNames: ["day"]);
+
+  @override
+  Future<void> crateApiAppRateRecipe({
+    required String id,
+    required PlatformInt64 stars,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_i_64(stars, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 27,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppRateRecipeConstMeta,
+        argValues: [id, stars],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppRateRecipeConstMeta =>
+      const TaskConstMeta(debugName: "rate_recipe", argNames: ["id", "stars"]);
+
+  @override
+  double? crateApiAppReadNumber({required String text}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(text, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_opt_box_autoadd_f_64,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiAppReadNumberConstMeta,
+        argValues: [text],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppReadNumberConstMeta =>
+      const TaskConstMeta(debugName: "read_number", argNames: ["text"]);
+
+  @override
+  Future<RecipeView> crateApiAppRecipe({required String id, double? servings}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_opt_box_autoadd_f_64(servings, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 29,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_recipe_view,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppRecipeConstMeta,
+        argValues: [id, servings],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppRecipeConstMeta =>
+      const TaskConstMeta(debugName: "recipe", argNames: ["id", "servings"]);
+
+  @override
+  Future<RecipeDraft> crateApiAppRecipeDraft({String? id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 30,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_recipe_draft,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppRecipeDraftConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppRecipeDraftConstMeta =>
+      const TaskConstMeta(debugName: "recipe_draft", argNames: ["id"]);
+
+  @override
+  Future<List<TagCount>> crateApiAppRecipeTags() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 31,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_tag_count,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppRecipeTagsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppRecipeTagsConstMeta =>
+      const TaskConstMeta(debugName: "recipe_tags", argNames: []);
+
+  @override
+  Future<List<RecipeCard>> crateApiAppRecipes({
+    required String q,
+    String? tag,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(q, serializer);
+          sse_encode_opt_String(tag, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 32,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_recipe_card,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppRecipesConstMeta,
+        argValues: [q, tag],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppRecipesConstMeta =>
+      const TaskConstMeta(debugName: "recipes", argNames: ["q", "tag"]);
+
+  @override
+  Future<void> crateApiAppRemoveListItem({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 33,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppRemoveListItemConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppRemoveListItemConstMeta =>
+      const TaskConstMeta(debugName: "remove_list_item", argNames: ["id"]);
+
+  @override
+  Future<void> crateApiAppRestoreEntry({required String id}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 34,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppRestoreEntryConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppRestoreEntryConstMeta =>
+      const TaskConstMeta(debugName: "restore_entry", argNames: ["id"]);
+
+  @override
+  Future<String> crateApiAppSaveGrocery({required GroceryDraft draft}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_grocery_draft(draft, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 35,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppSaveGroceryConstMeta,
+        argValues: [draft],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppSaveGroceryConstMeta =>
+      const TaskConstMeta(debugName: "save_grocery", argNames: ["draft"]);
+
+  @override
+  Future<String> crateApiAppSaveList({String? id, required String name}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_opt_String(id, serializer);
+          sse_encode_String(name, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 36,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppSaveListConstMeta,
+        argValues: [id, name],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppSaveListConstMeta =>
+      const TaskConstMeta(debugName: "save_list", argNames: ["id", "name"]);
+
+  @override
+  Future<void> crateApiAppSaveProfile({required ProfileView profile}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_profile_view(profile, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 37,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppSaveProfileConstMeta,
+        argValues: [profile],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppSaveProfileConstMeta =>
+      const TaskConstMeta(debugName: "save_profile", argNames: ["profile"]);
+
+  @override
+  Future<String> crateApiAppSaveRecipe({required RecipeDraft draft}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_recipe_draft(draft, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 38,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppSaveRecipeConstMeta,
+        argValues: [draft],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppSaveRecipeConstMeta =>
+      const TaskConstMeta(debugName: "save_recipe", argNames: ["draft"]);
+
+  @override
+  Future<List<LogHit>> crateApiAppSearchLog({required String q}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(q, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 39,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_log_hit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppSearchLogConstMeta,
+        argValues: [q],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppSearchLogConstMeta =>
+      const TaskConstMeta(debugName: "search_log", argNames: ["q"]);
+
+  @override
+  Future<void> crateApiAppSetWeight({required String day, double? kg}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(day, serializer);
+          sse_encode_opt_box_autoadd_f_64(kg, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 40,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppSetWeightConstMeta,
+        argValues: [day, kg],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppSetWeightConstMeta =>
+      const TaskConstMeta(debugName: "set_weight", argNames: ["day", "kg"]);
+
+  @override
+  Future<void> crateApiAppUpdateEntry({
+    required String id,
+    required String meal,
+    required NewEntry entry,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(id, serializer);
+          sse_encode_String(meal, serializer);
+          sse_encode_box_autoadd_new_entry(entry, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 41,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppUpdateEntryConstMeta,
+        argValues: [id, meal, entry],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppUpdateEntryConstMeta => const TaskConstMeta(
+    debugName: "update_entry",
+    argNames: ["id", "meal", "entry"],
+  );
+
+  @override
+  Future<void> crateApiAppWriteBackup({required String path}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(path, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 42,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppWriteBackupConstMeta,
+        argValues: [path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppWriteBackupConstMeta =>
+      const TaskConstMeta(debugName: "write_backup", argNames: ["path"]);
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
@@ -173,9 +1452,816 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BalanceBar dco_decode_balance_bar(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return BalanceBar(
+      key: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      limit: dco_decode_bool(arr[2]),
+      value: dco_decode_f_64(arr[3]),
+      target: dco_decode_f_64(arr[4]),
+      over: dco_decode_bool(arr[5]),
+    );
+  }
+
+  @protected
+  BalanceSection dco_decode_balance_section(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return BalanceSection(
+      key: dco_decode_String(arr[0]),
+      score: dco_decode_f_64(arr[1]),
+      max: dco_decode_f_64(arr[2]),
+      bars: dco_decode_list_balance_bar(arr[3]),
+    );
+  }
+
+  @protected
+  BalanceView dco_decode_balance_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return BalanceView(
+      score: dco_decode_f_64(arr[0]),
+      sections: dco_decode_list_balance_section(arr[1]),
+    );
+  }
+
+  @protected
+  bool dco_decode_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
+  }
+
+  @protected
+  BalanceView dco_decode_box_autoadd_balance_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_balance_view(raw);
+  }
+
+  @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  GroceryDraft dco_decode_box_autoadd_grocery_draft(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_grocery_draft(raw);
+  }
+
+  @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_i_64(raw);
+  }
+
+  @protected
+  NewEntry dco_decode_box_autoadd_new_entry(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_new_entry(raw);
+  }
+
+  @protected
+  ProfileView dco_decode_box_autoadd_profile_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_profile_view(raw);
+  }
+
+  @protected
+  RecipeDraft dco_decode_box_autoadd_recipe_draft(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_recipe_draft(raw);
+  }
+
+  @protected
+  WeightView dco_decode_box_autoadd_weight_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_weight_view(raw);
+  }
+
+  @protected
+  CategoryView dco_decode_category_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return CategoryView(
+      key: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      count: dco_decode_i_64(arr[2]),
+    );
+  }
+
+  @protected
+  DataCounts dco_decode_data_counts(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return DataCounts(
+      recipes: dco_decode_i_64(arr[0]),
+      groceries: dco_decode_i_64(arr[1]),
+      logEntries: dco_decode_i_64(arr[2]),
+      photos: dco_decode_i_64(arr[3]),
+    );
+  }
+
+  @protected
+  DayView dco_decode_day_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    return DayView(
+      day: dco_decode_String(arr[0]),
+      meals: dco_decode_list_meal_view(arr[1]),
+      kcal: dco_decode_f_64(arr[2]),
+      goalKcal: dco_decode_opt_box_autoadd_f_64(arr[3]),
+      macros: dco_decode_list_macro_view(arr[4]),
+      tracking: dco_decode_String(arr[5]),
+      showKcal: dco_decode_bool(arr[6]),
+      points: dco_decode_f_64(arr[7]),
+      pointsBudget: dco_decode_f_64(arr[8]),
+      balance: dco_decode_opt_box_autoadd_balance_view(arr[9]),
+      weight: dco_decode_opt_box_autoadd_weight_view(arr[10]),
+      partly: dco_decode_bool(arr[11]),
+      nutrition: dco_decode_list_nutrient_row(arr[12]),
+    );
+  }
+
+  @protected
+  EntryPreview dco_decode_entry_preview(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return EntryPreview(
+      kcal: dco_decode_opt_box_autoadd_f_64(arr[0]),
+      protein: dco_decode_f_64(arr[1]),
+      carbs: dco_decode_f_64(arr[2]),
+      fat: dco_decode_f_64(arr[3]),
+      complete: dco_decode_bool(arr[4]),
+    );
+  }
+
+  @protected
+  EntryView dco_decode_entry_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 15)
+      throw Exception('unexpected arr length: expect 15 but see ${arr.length}');
+    return EntryView(
+      id: dco_decode_String(arr[0]),
+      meal: dco_decode_String(arr[1]),
+      kind: dco_decode_String(arr[2]),
+      of: dco_decode_opt_String(arr[3]),
+      title: dco_decode_String(arr[4]),
+      amount: dco_decode_opt_box_autoadd_f_64(arr[5]),
+      unit: dco_decode_opt_String(arr[6]),
+      amountText: dco_decode_String(arr[7]),
+      kcal: dco_decode_opt_box_autoadd_f_64(arr[8]),
+      protein: dco_decode_opt_box_autoadd_f_64(arr[9]),
+      carbs: dco_decode_opt_box_autoadd_f_64(arr[10]),
+      fat: dco_decode_opt_box_autoadd_f_64(arr[11]),
+      points: dco_decode_f_64(arr[12]),
+      complete: dco_decode_bool(arr[13]),
+      treat: dco_decode_bool(arr[14]),
+    );
+  }
+
+  @protected
+  double dco_decode_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  GroceryDraft dco_decode_grocery_draft(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
+    return GroceryDraft(
+      id: dco_decode_opt_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      brand: dco_decode_String(arr[2]),
+      category: dco_decode_String(arr[3]),
+      kcal: dco_decode_opt_box_autoadd_f_64(arr[4]),
+      fat: dco_decode_opt_box_autoadd_f_64(arr[5]),
+      satfat: dco_decode_opt_box_autoadd_f_64(arr[6]),
+      carbs: dco_decode_opt_box_autoadd_f_64(arr[7]),
+      sugars: dco_decode_opt_box_autoadd_f_64(arr[8]),
+      fiber: dco_decode_opt_box_autoadd_f_64(arr[9]),
+      protein: dco_decode_opt_box_autoadd_f_64(arr[10]),
+      salt: dco_decode_opt_box_autoadd_f_64(arr[11]),
+      gramsPerDl: dco_decode_opt_box_autoadd_f_64(arr[12]),
+      gramsPerPiece: dco_decode_opt_box_autoadd_f_64(arr[13]),
+    );
+  }
+
+  @protected
+  GroceryRow dco_decode_grocery_row(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return GroceryRow(
+      id: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      detail: dco_decode_String(arr[2]),
+      kcal: dco_decode_opt_box_autoadd_f_64(arr[3]),
+    );
+  }
+
+  @protected
+  GroceryView dco_decode_grocery_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    return GroceryView(
+      id: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      path: dco_decode_String(arr[2]),
+      category: dco_decode_String(arr[3]),
+      brand: dco_decode_opt_String(arr[4]),
+      nutrition: dco_decode_list_nutrient_row(arr[5]),
+      source: dco_decode_opt_String(arr[6]),
+      inheritedFrom: dco_decode_opt_String(arr[7]),
+      weights: dco_decode_list_String(arr[8]),
+      kinds: dco_decode_list_link_view(arr[9]),
+      recipes: dco_decode_list_link_view(arr[10]),
+    );
+  }
+
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeI64(raw);
+  }
+
+  @protected
+  IngredientLine dco_decode_ingredient_line(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return IngredientLine(
+      id: dco_decode_String(arr[0]),
+      amount: dco_decode_String(arr[1]),
+      name: dco_decode_String(arr[2]),
+      note: dco_decode_opt_String(arr[3]),
+      alternative: dco_decode_bool(arr[4]),
+      recipeId: dco_decode_opt_String(arr[5]),
+      groceryId: dco_decode_opt_String(arr[6]),
+    );
+  }
+
+  @protected
+  IngredientSection dco_decode_ingredient_section(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return IngredientSection(
+      name: dco_decode_opt_String(arr[0]),
+      lines: dco_decode_list_ingredient_line(arr[1]),
+    );
+  }
+
+  @protected
+  LinkView dco_decode_link_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return LinkView(
+      id: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
+  List<BalanceBar> dco_decode_list_balance_bar(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_balance_bar).toList();
+  }
+
+  @protected
+  List<BalanceSection> dco_decode_list_balance_section(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_balance_section).toList();
+  }
+
+  @protected
+  List<CategoryView> dco_decode_list_category_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_category_view).toList();
+  }
+
+  @protected
+  ListChoiceView dco_decode_list_choice_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ListChoiceView(
+      id: dco_decode_String(arr[0]),
+      recipe: dco_decode_String(arr[1]),
+      options: dco_decode_list_String(arr[2]),
+    );
+  }
+
+  @protected
+  List<EntryView> dco_decode_list_entry_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_entry_view).toList();
+  }
+
+  @protected
+  List<GroceryRow> dco_decode_list_grocery_row(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_grocery_row).toList();
+  }
+
+  @protected
+  List<IngredientLine> dco_decode_list_ingredient_line(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ingredient_line).toList();
+  }
+
+  @protected
+  List<IngredientSection> dco_decode_list_ingredient_section(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_ingredient_section).toList();
+  }
+
+  @protected
+  ListItemView dco_decode_list_item_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ListItemView(
+      id: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      amount: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
+  List<LinkView> dco_decode_list_link_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_link_view).toList();
+  }
+
+  @protected
+  List<ListChoiceView> dco_decode_list_list_choice_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_list_choice_view).toList();
+  }
+
+  @protected
+  List<ListItemView> dco_decode_list_list_item_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_list_item_view).toList();
+  }
+
+  @protected
+  List<ListSection> dco_decode_list_list_section(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_list_section).toList();
+  }
+
+  @protected
+  List<ListSummary> dco_decode_list_list_summary(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_list_summary).toList();
+  }
+
+  @protected
+  List<LogHit> dco_decode_list_log_hit(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_log_hit).toList();
+  }
+
+  @protected
+  List<MacroView> dco_decode_list_macro_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_macro_view).toList();
+  }
+
+  @protected
+  List<MealView> dco_decode_list_meal_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_meal_view).toList();
+  }
+
+  @protected
+  List<MethodPart> dco_decode_list_method_part(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_method_part).toList();
+  }
+
+  @protected
+  List<MethodSection> dco_decode_list_method_section(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_method_section).toList();
+  }
+
+  @protected
+  List<MethodStep> dco_decode_list_method_step(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_method_step).toList();
+  }
+
+  @protected
+  List<NutrientRow> dco_decode_list_nutrient_row(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_nutrient_row).toList();
+  }
+
+  @protected
+  List<PhotoView> dco_decode_list_photo_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_photo_view).toList();
+  }
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  List<RecipeCard> dco_decode_list_recipe_card(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_recipe_card).toList();
+  }
+
+  @protected
+  ListSection dco_decode_list_section(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ListSection(
+      name: dco_decode_String(arr[0]),
+      items: dco_decode_list_list_item_view(arr[1]),
+    );
+  }
+
+  @protected
+  ListSummary dco_decode_list_summary(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return ListSummary(
+      id: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      left: dco_decode_i_64(arr[2]),
+      total: dco_decode_i_64(arr[3]),
+    );
+  }
+
+  @protected
+  List<TagCount> dco_decode_list_tag_count(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_tag_count).toList();
+  }
+
+  @protected
+  LogHit dco_decode_log_hit(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
+    return LogHit(
+      kind: dco_decode_String(arr[0]),
+      id: dco_decode_opt_String(arr[1]),
+      title: dco_decode_String(arr[2]),
+      detail: dco_decode_String(arr[3]),
+      kcal: dco_decode_opt_box_autoadd_f_64(arr[4]),
+      per: dco_decode_String(arr[5]),
+      amount: dco_decode_opt_box_autoadd_f_64(arr[6]),
+      unit: dco_decode_opt_String(arr[7]),
+      protein: dco_decode_opt_box_autoadd_f_64(arr[8]),
+      carbs: dco_decode_opt_box_autoadd_f_64(arr[9]),
+      fat: dco_decode_opt_box_autoadd_f_64(arr[10]),
+    );
+  }
+
+  @protected
+  LogOptions dco_decode_log_options(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return LogOptions(
+      title: dco_decode_String(arr[0]),
+      amount: dco_decode_f_64(arr[1]),
+      unit: dco_decode_opt_String(arr[2]),
+      units: dco_decode_list_String(arr[3]),
+      hasValues: dco_decode_bool(arr[4]),
+    );
+  }
+
+  @protected
+  MacroView dco_decode_macro_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return MacroView(
+      key: dco_decode_String(arr[0]),
+      grams: dco_decode_f_64(arr[1]),
+      goal: dco_decode_opt_box_autoadd_f_64(arr[2]),
+    );
+  }
+
+  @protected
+  MealView dco_decode_meal_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return MealView(
+      key: dco_decode_String(arr[0]),
+      kcal: dco_decode_f_64(arr[1]),
+      points: dco_decode_f_64(arr[2]),
+      entries: dco_decode_list_entry_view(arr[3]),
+    );
+  }
+
+  @protected
+  MergeReport dco_decode_merge_report(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return MergeReport(
+      changes: dco_decode_i_64(arr[0]),
+      photos: dco_decode_i_64(arr[1]),
+    );
+  }
+
+  @protected
+  MethodPart dco_decode_method_part(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return MethodPart(
+      text: dco_decode_String(arr[0]),
+      reference: dco_decode_bool(arr[1]),
+    );
+  }
+
+  @protected
+  MethodSection dco_decode_method_section(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return MethodSection(
+      name: dco_decode_opt_String(arr[0]),
+      steps: dco_decode_list_method_step(arr[1]),
+    );
+  }
+
+  @protected
+  MethodStep dco_decode_method_step(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return MethodStep(
+      number: dco_decode_opt_box_autoadd_i_64(arr[0]),
+      parts: dco_decode_list_method_part(arr[1]),
+    );
+  }
+
+  @protected
+  NewEntry dco_decode_new_entry(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    return NewEntry(
+      kind: dco_decode_String(arr[0]),
+      id: dco_decode_opt_String(arr[1]),
+      amount: dco_decode_f_64(arr[2]),
+      unit: dco_decode_opt_String(arr[3]),
+      title: dco_decode_String(arr[4]),
+      kcal: dco_decode_opt_box_autoadd_f_64(arr[5]),
+      protein: dco_decode_opt_box_autoadd_f_64(arr[6]),
+      carbs: dco_decode_opt_box_autoadd_f_64(arr[7]),
+      fat: dco_decode_opt_box_autoadd_f_64(arr[8]),
+      tag: dco_decode_opt_String(arr[9]),
+    );
+  }
+
+  @protected
+  NutrientRow dco_decode_nutrient_row(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return NutrientRow(
+      key: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      amount: dco_decode_String(arr[2]),
+      sub: dco_decode_bool(arr[3]),
+    );
+  }
+
+  @protected
+  String? dco_decode_opt_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_String(raw);
+  }
+
+  @protected
+  BalanceView? dco_decode_opt_box_autoadd_balance_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_balance_view(raw);
+  }
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_f_64(raw);
+  }
+
+  @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
+  }
+
+  @protected
+  WeightView? dco_decode_opt_box_autoadd_weight_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_weight_view(raw);
+  }
+
+  @protected
+  PhotoView dco_decode_photo_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return PhotoView(
+      path: dco_decode_String(arr[0]),
+      quarterTurns: dco_decode_i_64(arr[1]),
+    );
+  }
+
+  @protected
+  ProfileView dco_decode_profile_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 21)
+      throw Exception('unexpected arr length: expect 21 but see ${arr.length}');
+    return ProfileView(
+      sex: dco_decode_opt_String(arr[0]),
+      height: dco_decode_opt_box_autoadd_f_64(arr[1]),
+      birthDate: dco_decode_opt_String(arr[2]),
+      activity: dco_decode_String(arr[3]),
+      pace: dco_decode_f_64(arr[4]),
+      proteinPerKg: dco_decode_f_64(arr[5]),
+      fatPct: dco_decode_f_64(arr[6]),
+      auto: dco_decode_bool(arr[7]),
+      adaptive: dco_decode_bool(arr[8]),
+      tracking: dco_decode_String(arr[9]),
+      showKcal: dco_decode_bool(arr[10]),
+      kcal: dco_decode_opt_box_autoadd_f_64(arr[11]),
+      protein: dco_decode_opt_box_autoadd_f_64(arr[12]),
+      carbs: dco_decode_opt_box_autoadd_f_64(arr[13]),
+      fat: dco_decode_opt_box_autoadd_f_64(arr[14]),
+      goalWeight: dco_decode_opt_box_autoadd_f_64(arr[15]),
+      weight: dco_decode_opt_box_autoadd_weight_view(arr[16]),
+      missing: dco_decode_list_String(arr[17]),
+      burn: dco_decode_opt_box_autoadd_f_64(arr[18]),
+      measuredBurn: dco_decode_opt_box_autoadd_f_64(arr[19]),
+      floored: dco_decode_bool(arr[20]),
+    );
+  }
+
+  @protected
+  RecipeCard dco_decode_recipe_card(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return RecipeCard(
+      id: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      tags: dco_decode_list_String(arr[2]),
+      minutes: dco_decode_opt_box_autoadd_i_64(arr[3]),
+      kcal: dco_decode_opt_box_autoadd_f_64(arr[4]),
+      stars: dco_decode_opt_box_autoadd_i_64(arr[5]),
+      photo: dco_decode_opt_String(arr[6]),
+      quarterTurns: dco_decode_i_64(arr[7]),
+    );
+  }
+
+  @protected
+  RecipeDraft dco_decode_recipe_draft(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return RecipeDraft(
+      id: dco_decode_opt_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      description: dco_decode_String(arr[2]),
+      servings: dco_decode_String(arr[3]),
+      yieldUnit: dco_decode_String(arr[4]),
+      minutes: dco_decode_opt_box_autoadd_i_64(arr[5]),
+      tags: dco_decode_list_String(arr[6]),
+      ingredients: dco_decode_String(arr[7]),
+      method: dco_decode_String(arr[8]),
+    );
+  }
+
+  @protected
+  RecipeView dco_decode_recipe_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 21)
+      throw Exception('unexpected arr length: expect 21 but see ${arr.length}');
+    return RecipeView(
+      id: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      description: dco_decode_String(arr[2]),
+      tags: dco_decode_list_String(arr[3]),
+      minutes: dco_decode_opt_box_autoadd_i_64(arr[4]),
+      yieldText: dco_decode_opt_String(arr[5]),
+      servings: dco_decode_f_64(arr[6]),
+      step: dco_decode_f_64(arr[7]),
+      servingsLabel: dco_decode_String(arr[8]),
+      stars: dco_decode_i_64(arr[9]),
+      photos: dco_decode_list_photo_view(arr[10]),
+      ingredients: dco_decode_list_ingredient_section(arr[11]),
+      method: dco_decode_list_method_section(arr[12]),
+      tools: dco_decode_list_String(arr[13]),
+      kcal: dco_decode_opt_box_autoadd_f_64(arr[14]),
+      nutrition: dco_decode_list_nutrient_row(arr[15]),
+      richIn: dco_decode_list_String(arr[16]),
+      much: dco_decode_list_String(arr[17]),
+      counted: dco_decode_i_64(arr[18]),
+      countable: dco_decode_i_64(arr[19]),
+      usedIn: dco_decode_list_link_view(arr[20]),
+    );
+  }
+
+  @protected
+  ShoppingList dco_decode_shopping_list(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return ShoppingList(
+      id: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      sections: dco_decode_list_list_section(arr[2]),
+      done: dco_decode_list_list_item_view(arr[3]),
+      choices: dco_decode_list_list_choice_view(arr[4]),
+    );
+  }
+
+  @protected
+  TagCount dco_decode_tag_count(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return TagCount(
+      tag: dco_decode_String(arr[0]),
+      count: dco_decode_i_64(arr[1]),
+    );
+  }
+
+  @protected
+  int dco_decode_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
   }
 
   @protected
@@ -188,6 +2274,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void dco_decode_unit(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return;
+  }
+
+  @protected
+  WeightView dco_decode_weight_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return WeightView(
+      day: dco_decode_String(arr[0]),
+      kg: dco_decode_f_64(arr[1]),
+    );
   }
 
   @protected
@@ -216,10 +2314,1074 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BalanceBar sse_decode_balance_bar(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_key = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_limit = sse_decode_bool(deserializer);
+    var var_value = sse_decode_f_64(deserializer);
+    var var_target = sse_decode_f_64(deserializer);
+    var var_over = sse_decode_bool(deserializer);
+    return BalanceBar(
+      key: var_key,
+      name: var_name,
+      limit: var_limit,
+      value: var_value,
+      target: var_target,
+      over: var_over,
+    );
+  }
+
+  @protected
+  BalanceSection sse_decode_balance_section(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_key = sse_decode_String(deserializer);
+    var var_score = sse_decode_f_64(deserializer);
+    var var_max = sse_decode_f_64(deserializer);
+    var var_bars = sse_decode_list_balance_bar(deserializer);
+    return BalanceSection(
+      key: var_key,
+      score: var_score,
+      max: var_max,
+      bars: var_bars,
+    );
+  }
+
+  @protected
+  BalanceView sse_decode_balance_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_score = sse_decode_f_64(deserializer);
+    var var_sections = sse_decode_list_balance_section(deserializer);
+    return BalanceView(score: var_score, sections: var_sections);
+  }
+
+  @protected
+  bool sse_decode_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint8() != 0;
+  }
+
+  @protected
+  BalanceView sse_decode_box_autoadd_balance_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_balance_view(deserializer));
+  }
+
+  @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_f_64(deserializer));
+  }
+
+  @protected
+  GroceryDraft sse_decode_box_autoadd_grocery_draft(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_grocery_draft(deserializer));
+  }
+
+  @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_i_64(deserializer));
+  }
+
+  @protected
+  NewEntry sse_decode_box_autoadd_new_entry(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_new_entry(deserializer));
+  }
+
+  @protected
+  ProfileView sse_decode_box_autoadd_profile_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_profile_view(deserializer));
+  }
+
+  @protected
+  RecipeDraft sse_decode_box_autoadd_recipe_draft(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_recipe_draft(deserializer));
+  }
+
+  @protected
+  WeightView sse_decode_box_autoadd_weight_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_weight_view(deserializer));
+  }
+
+  @protected
+  CategoryView sse_decode_category_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_key = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_count = sse_decode_i_64(deserializer);
+    return CategoryView(key: var_key, name: var_name, count: var_count);
+  }
+
+  @protected
+  DataCounts sse_decode_data_counts(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_recipes = sse_decode_i_64(deserializer);
+    var var_groceries = sse_decode_i_64(deserializer);
+    var var_logEntries = sse_decode_i_64(deserializer);
+    var var_photos = sse_decode_i_64(deserializer);
+    return DataCounts(
+      recipes: var_recipes,
+      groceries: var_groceries,
+      logEntries: var_logEntries,
+      photos: var_photos,
+    );
+  }
+
+  @protected
+  DayView sse_decode_day_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_day = sse_decode_String(deserializer);
+    var var_meals = sse_decode_list_meal_view(deserializer);
+    var var_kcal = sse_decode_f_64(deserializer);
+    var var_goalKcal = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_macros = sse_decode_list_macro_view(deserializer);
+    var var_tracking = sse_decode_String(deserializer);
+    var var_showKcal = sse_decode_bool(deserializer);
+    var var_points = sse_decode_f_64(deserializer);
+    var var_pointsBudget = sse_decode_f_64(deserializer);
+    var var_balance = sse_decode_opt_box_autoadd_balance_view(deserializer);
+    var var_weight = sse_decode_opt_box_autoadd_weight_view(deserializer);
+    var var_partly = sse_decode_bool(deserializer);
+    var var_nutrition = sse_decode_list_nutrient_row(deserializer);
+    return DayView(
+      day: var_day,
+      meals: var_meals,
+      kcal: var_kcal,
+      goalKcal: var_goalKcal,
+      macros: var_macros,
+      tracking: var_tracking,
+      showKcal: var_showKcal,
+      points: var_points,
+      pointsBudget: var_pointsBudget,
+      balance: var_balance,
+      weight: var_weight,
+      partly: var_partly,
+      nutrition: var_nutrition,
+    );
+  }
+
+  @protected
+  EntryPreview sse_decode_entry_preview(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kcal = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_protein = sse_decode_f_64(deserializer);
+    var var_carbs = sse_decode_f_64(deserializer);
+    var var_fat = sse_decode_f_64(deserializer);
+    var var_complete = sse_decode_bool(deserializer);
+    return EntryPreview(
+      kcal: var_kcal,
+      protein: var_protein,
+      carbs: var_carbs,
+      fat: var_fat,
+      complete: var_complete,
+    );
+  }
+
+  @protected
+  EntryView sse_decode_entry_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_meal = sse_decode_String(deserializer);
+    var var_kind = sse_decode_String(deserializer);
+    var var_of = sse_decode_opt_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_amount = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_unit = sse_decode_opt_String(deserializer);
+    var var_amountText = sse_decode_String(deserializer);
+    var var_kcal = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_protein = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_carbs = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_fat = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_points = sse_decode_f_64(deserializer);
+    var var_complete = sse_decode_bool(deserializer);
+    var var_treat = sse_decode_bool(deserializer);
+    return EntryView(
+      id: var_id,
+      meal: var_meal,
+      kind: var_kind,
+      of: var_of,
+      title: var_title,
+      amount: var_amount,
+      unit: var_unit,
+      amountText: var_amountText,
+      kcal: var_kcal,
+      protein: var_protein,
+      carbs: var_carbs,
+      fat: var_fat,
+      points: var_points,
+      complete: var_complete,
+      treat: var_treat,
+    );
+  }
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat64();
+  }
+
+  @protected
+  GroceryDraft sse_decode_grocery_draft(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_opt_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_brand = sse_decode_String(deserializer);
+    var var_category = sse_decode_String(deserializer);
+    var var_kcal = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_fat = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_satfat = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_carbs = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_sugars = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_fiber = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_protein = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_salt = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_gramsPerDl = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_gramsPerPiece = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return GroceryDraft(
+      id: var_id,
+      name: var_name,
+      brand: var_brand,
+      category: var_category,
+      kcal: var_kcal,
+      fat: var_fat,
+      satfat: var_satfat,
+      carbs: var_carbs,
+      sugars: var_sugars,
+      fiber: var_fiber,
+      protein: var_protein,
+      salt: var_salt,
+      gramsPerDl: var_gramsPerDl,
+      gramsPerPiece: var_gramsPerPiece,
+    );
+  }
+
+  @protected
+  GroceryRow sse_decode_grocery_row(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_detail = sse_decode_String(deserializer);
+    var var_kcal = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return GroceryRow(
+      id: var_id,
+      name: var_name,
+      detail: var_detail,
+      kcal: var_kcal,
+    );
+  }
+
+  @protected
+  GroceryView sse_decode_grocery_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_path = sse_decode_String(deserializer);
+    var var_category = sse_decode_String(deserializer);
+    var var_brand = sse_decode_opt_String(deserializer);
+    var var_nutrition = sse_decode_list_nutrient_row(deserializer);
+    var var_source = sse_decode_opt_String(deserializer);
+    var var_inheritedFrom = sse_decode_opt_String(deserializer);
+    var var_weights = sse_decode_list_String(deserializer);
+    var var_kinds = sse_decode_list_link_view(deserializer);
+    var var_recipes = sse_decode_list_link_view(deserializer);
+    return GroceryView(
+      id: var_id,
+      name: var_name,
+      path: var_path,
+      category: var_category,
+      brand: var_brand,
+      nutrition: var_nutrition,
+      source: var_source,
+      inheritedFrom: var_inheritedFrom,
+      weights: var_weights,
+      kinds: var_kinds,
+      recipes: var_recipes,
+    );
+  }
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getPlatformInt64();
+  }
+
+  @protected
+  IngredientLine sse_decode_ingredient_line(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_amount = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_note = sse_decode_opt_String(deserializer);
+    var var_alternative = sse_decode_bool(deserializer);
+    var var_recipeId = sse_decode_opt_String(deserializer);
+    var var_groceryId = sse_decode_opt_String(deserializer);
+    return IngredientLine(
+      id: var_id,
+      amount: var_amount,
+      name: var_name,
+      note: var_note,
+      alternative: var_alternative,
+      recipeId: var_recipeId,
+      groceryId: var_groceryId,
+    );
+  }
+
+  @protected
+  IngredientSection sse_decode_ingredient_section(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_opt_String(deserializer);
+    var var_lines = sse_decode_list_ingredient_line(deserializer);
+    return IngredientSection(name: var_name, lines: var_lines);
+  }
+
+  @protected
+  LinkView sse_decode_link_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    return LinkView(id: var_id, title: var_title);
+  }
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<BalanceBar> sse_decode_list_balance_bar(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <BalanceBar>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_balance_bar(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<BalanceSection> sse_decode_list_balance_section(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <BalanceSection>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_balance_section(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<CategoryView> sse_decode_list_category_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <CategoryView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_category_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  ListChoiceView sse_decode_list_choice_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_recipe = sse_decode_String(deserializer);
+    var var_options = sse_decode_list_String(deserializer);
+    return ListChoiceView(id: var_id, recipe: var_recipe, options: var_options);
+  }
+
+  @protected
+  List<EntryView> sse_decode_list_entry_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <EntryView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_entry_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<GroceryRow> sse_decode_list_grocery_row(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <GroceryRow>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_grocery_row(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<IngredientLine> sse_decode_list_ingredient_line(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <IngredientLine>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ingredient_line(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<IngredientSection> sse_decode_list_ingredient_section(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <IngredientSection>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_ingredient_section(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  ListItemView sse_decode_list_item_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_amount = sse_decode_String(deserializer);
+    return ListItemView(id: var_id, name: var_name, amount: var_amount);
+  }
+
+  @protected
+  List<LinkView> sse_decode_list_link_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <LinkView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_link_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ListChoiceView> sse_decode_list_list_choice_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ListChoiceView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_list_choice_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ListItemView> sse_decode_list_list_item_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ListItemView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_list_item_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ListSection> sse_decode_list_list_section(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ListSection>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_list_section(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ListSummary> sse_decode_list_list_summary(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ListSummary>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_list_summary(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<LogHit> sse_decode_list_log_hit(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <LogHit>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_log_hit(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<MacroView> sse_decode_list_macro_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <MacroView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_macro_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<MealView> sse_decode_list_meal_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <MealView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_meal_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<MethodPart> sse_decode_list_method_part(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <MethodPart>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_method_part(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<MethodSection> sse_decode_list_method_section(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <MethodSection>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_method_section(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<MethodStep> sse_decode_list_method_step(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <MethodStep>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_method_step(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<NutrientRow> sse_decode_list_nutrient_row(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <NutrientRow>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_nutrient_row(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<PhotoView> sse_decode_list_photo_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PhotoView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_photo_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<RecipeCard> sse_decode_list_recipe_card(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <RecipeCard>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_recipe_card(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  ListSection sse_decode_list_section(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_String(deserializer);
+    var var_items = sse_decode_list_list_item_view(deserializer);
+    return ListSection(name: var_name, items: var_items);
+  }
+
+  @protected
+  ListSummary sse_decode_list_summary(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_left = sse_decode_i_64(deserializer);
+    var var_total = sse_decode_i_64(deserializer);
+    return ListSummary(
+      id: var_id,
+      name: var_name,
+      left: var_left,
+      total: var_total,
+    );
+  }
+
+  @protected
+  List<TagCount> sse_decode_list_tag_count(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <TagCount>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_tag_count(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  LogHit sse_decode_log_hit(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_String(deserializer);
+    var var_id = sse_decode_opt_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_detail = sse_decode_String(deserializer);
+    var var_kcal = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_per = sse_decode_String(deserializer);
+    var var_amount = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_unit = sse_decode_opt_String(deserializer);
+    var var_protein = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_carbs = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_fat = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return LogHit(
+      kind: var_kind,
+      id: var_id,
+      title: var_title,
+      detail: var_detail,
+      kcal: var_kcal,
+      per: var_per,
+      amount: var_amount,
+      unit: var_unit,
+      protein: var_protein,
+      carbs: var_carbs,
+      fat: var_fat,
+    );
+  }
+
+  @protected
+  LogOptions sse_decode_log_options(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_title = sse_decode_String(deserializer);
+    var var_amount = sse_decode_f_64(deserializer);
+    var var_unit = sse_decode_opt_String(deserializer);
+    var var_units = sse_decode_list_String(deserializer);
+    var var_hasValues = sse_decode_bool(deserializer);
+    return LogOptions(
+      title: var_title,
+      amount: var_amount,
+      unit: var_unit,
+      units: var_units,
+      hasValues: var_hasValues,
+    );
+  }
+
+  @protected
+  MacroView sse_decode_macro_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_key = sse_decode_String(deserializer);
+    var var_grams = sse_decode_f_64(deserializer);
+    var var_goal = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return MacroView(key: var_key, grams: var_grams, goal: var_goal);
+  }
+
+  @protected
+  MealView sse_decode_meal_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_key = sse_decode_String(deserializer);
+    var var_kcal = sse_decode_f_64(deserializer);
+    var var_points = sse_decode_f_64(deserializer);
+    var var_entries = sse_decode_list_entry_view(deserializer);
+    return MealView(
+      key: var_key,
+      kcal: var_kcal,
+      points: var_points,
+      entries: var_entries,
+    );
+  }
+
+  @protected
+  MergeReport sse_decode_merge_report(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_changes = sse_decode_i_64(deserializer);
+    var var_photos = sse_decode_i_64(deserializer);
+    return MergeReport(changes: var_changes, photos: var_photos);
+  }
+
+  @protected
+  MethodPart sse_decode_method_part(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_text = sse_decode_String(deserializer);
+    var var_reference = sse_decode_bool(deserializer);
+    return MethodPart(text: var_text, reference: var_reference);
+  }
+
+  @protected
+  MethodSection sse_decode_method_section(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_name = sse_decode_opt_String(deserializer);
+    var var_steps = sse_decode_list_method_step(deserializer);
+    return MethodSection(name: var_name, steps: var_steps);
+  }
+
+  @protected
+  MethodStep sse_decode_method_step(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_number = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_parts = sse_decode_list_method_part(deserializer);
+    return MethodStep(number: var_number, parts: var_parts);
+  }
+
+  @protected
+  NewEntry sse_decode_new_entry(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_String(deserializer);
+    var var_id = sse_decode_opt_String(deserializer);
+    var var_amount = sse_decode_f_64(deserializer);
+    var var_unit = sse_decode_opt_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_kcal = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_protein = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_carbs = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_fat = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_tag = sse_decode_opt_String(deserializer);
+    return NewEntry(
+      kind: var_kind,
+      id: var_id,
+      amount: var_amount,
+      unit: var_unit,
+      title: var_title,
+      kcal: var_kcal,
+      protein: var_protein,
+      carbs: var_carbs,
+      fat: var_fat,
+      tag: var_tag,
+    );
+  }
+
+  @protected
+  NutrientRow sse_decode_nutrient_row(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_key = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_amount = sse_decode_String(deserializer);
+    var var_sub = sse_decode_bool(deserializer);
+    return NutrientRow(
+      key: var_key,
+      name: var_name,
+      amount: var_amount,
+      sub: var_sub,
+    );
+  }
+
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  BalanceView? sse_decode_opt_box_autoadd_balance_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_balance_view(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_f_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_i_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  WeightView? sse_decode_opt_box_autoadd_weight_view(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_weight_view(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  PhotoView sse_decode_photo_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_path = sse_decode_String(deserializer);
+    var var_quarterTurns = sse_decode_i_64(deserializer);
+    return PhotoView(path: var_path, quarterTurns: var_quarterTurns);
+  }
+
+  @protected
+  ProfileView sse_decode_profile_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sex = sse_decode_opt_String(deserializer);
+    var var_height = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_birthDate = sse_decode_opt_String(deserializer);
+    var var_activity = sse_decode_String(deserializer);
+    var var_pace = sse_decode_f_64(deserializer);
+    var var_proteinPerKg = sse_decode_f_64(deserializer);
+    var var_fatPct = sse_decode_f_64(deserializer);
+    var var_auto = sse_decode_bool(deserializer);
+    var var_adaptive = sse_decode_bool(deserializer);
+    var var_tracking = sse_decode_String(deserializer);
+    var var_showKcal = sse_decode_bool(deserializer);
+    var var_kcal = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_protein = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_carbs = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_fat = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_goalWeight = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_weight = sse_decode_opt_box_autoadd_weight_view(deserializer);
+    var var_missing = sse_decode_list_String(deserializer);
+    var var_burn = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_measuredBurn = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_floored = sse_decode_bool(deserializer);
+    return ProfileView(
+      sex: var_sex,
+      height: var_height,
+      birthDate: var_birthDate,
+      activity: var_activity,
+      pace: var_pace,
+      proteinPerKg: var_proteinPerKg,
+      fatPct: var_fatPct,
+      auto: var_auto,
+      adaptive: var_adaptive,
+      tracking: var_tracking,
+      showKcal: var_showKcal,
+      kcal: var_kcal,
+      protein: var_protein,
+      carbs: var_carbs,
+      fat: var_fat,
+      goalWeight: var_goalWeight,
+      weight: var_weight,
+      missing: var_missing,
+      burn: var_burn,
+      measuredBurn: var_measuredBurn,
+      floored: var_floored,
+    );
+  }
+
+  @protected
+  RecipeCard sse_decode_recipe_card(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_tags = sse_decode_list_String(deserializer);
+    var var_minutes = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_kcal = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_stars = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_photo = sse_decode_opt_String(deserializer);
+    var var_quarterTurns = sse_decode_i_64(deserializer);
+    return RecipeCard(
+      id: var_id,
+      title: var_title,
+      tags: var_tags,
+      minutes: var_minutes,
+      kcal: var_kcal,
+      stars: var_stars,
+      photo: var_photo,
+      quarterTurns: var_quarterTurns,
+    );
+  }
+
+  @protected
+  RecipeDraft sse_decode_recipe_draft(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_opt_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_description = sse_decode_String(deserializer);
+    var var_servings = sse_decode_String(deserializer);
+    var var_yieldUnit = sse_decode_String(deserializer);
+    var var_minutes = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_tags = sse_decode_list_String(deserializer);
+    var var_ingredients = sse_decode_String(deserializer);
+    var var_method = sse_decode_String(deserializer);
+    return RecipeDraft(
+      id: var_id,
+      title: var_title,
+      description: var_description,
+      servings: var_servings,
+      yieldUnit: var_yieldUnit,
+      minutes: var_minutes,
+      tags: var_tags,
+      ingredients: var_ingredients,
+      method: var_method,
+    );
+  }
+
+  @protected
+  RecipeView sse_decode_recipe_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_description = sse_decode_String(deserializer);
+    var var_tags = sse_decode_list_String(deserializer);
+    var var_minutes = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_yieldText = sse_decode_opt_String(deserializer);
+    var var_servings = sse_decode_f_64(deserializer);
+    var var_step = sse_decode_f_64(deserializer);
+    var var_servingsLabel = sse_decode_String(deserializer);
+    var var_stars = sse_decode_i_64(deserializer);
+    var var_photos = sse_decode_list_photo_view(deserializer);
+    var var_ingredients = sse_decode_list_ingredient_section(deserializer);
+    var var_method = sse_decode_list_method_section(deserializer);
+    var var_tools = sse_decode_list_String(deserializer);
+    var var_kcal = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_nutrition = sse_decode_list_nutrient_row(deserializer);
+    var var_richIn = sse_decode_list_String(deserializer);
+    var var_much = sse_decode_list_String(deserializer);
+    var var_counted = sse_decode_i_64(deserializer);
+    var var_countable = sse_decode_i_64(deserializer);
+    var var_usedIn = sse_decode_list_link_view(deserializer);
+    return RecipeView(
+      id: var_id,
+      title: var_title,
+      description: var_description,
+      tags: var_tags,
+      minutes: var_minutes,
+      yieldText: var_yieldText,
+      servings: var_servings,
+      step: var_step,
+      servingsLabel: var_servingsLabel,
+      stars: var_stars,
+      photos: var_photos,
+      ingredients: var_ingredients,
+      method: var_method,
+      tools: var_tools,
+      kcal: var_kcal,
+      nutrition: var_nutrition,
+      richIn: var_richIn,
+      much: var_much,
+      counted: var_counted,
+      countable: var_countable,
+      usedIn: var_usedIn,
+    );
+  }
+
+  @protected
+  ShoppingList sse_decode_shopping_list(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_sections = sse_decode_list_list_section(deserializer);
+    var var_done = sse_decode_list_list_item_view(deserializer);
+    var var_choices = sse_decode_list_list_choice_view(deserializer);
+    return ShoppingList(
+      id: var_id,
+      name: var_name,
+      sections: var_sections,
+      done: var_done,
+      choices: var_choices,
+    );
+  }
+
+  @protected
+  TagCount sse_decode_tag_count(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_tag = sse_decode_String(deserializer);
+    var var_count = sse_decode_i_64(deserializer);
+    return TagCount(tag: var_tag, count: var_count);
+  }
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint32();
   }
 
   @protected
@@ -234,15 +3396,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer) {
+  WeightView sse_decode_weight_view(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getInt32();
+    var var_day = sse_decode_String(deserializer);
+    var var_kg = sse_decode_f_64(deserializer);
+    return WeightView(day: var_day, kg: var_kg);
   }
 
   @protected
-  bool sse_decode_bool(SseDeserializer deserializer) {
+  int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getUint8() != 0;
+    return deserializer.buffer.getInt32();
   }
 
   @protected
@@ -268,6 +3432,529 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_balance_bar(BalanceBar self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.key, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_bool(self.limit, serializer);
+    sse_encode_f_64(self.value, serializer);
+    sse_encode_f_64(self.target, serializer);
+    sse_encode_bool(self.over, serializer);
+  }
+
+  @protected
+  void sse_encode_balance_section(
+    BalanceSection self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.key, serializer);
+    sse_encode_f_64(self.score, serializer);
+    sse_encode_f_64(self.max, serializer);
+    sse_encode_list_balance_bar(self.bars, serializer);
+  }
+
+  @protected
+  void sse_encode_balance_view(BalanceView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self.score, serializer);
+    sse_encode_list_balance_section(self.sections, serializer);
+  }
+
+  @protected
+  void sse_encode_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint8(self ? 1 : 0);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_balance_view(
+    BalanceView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_balance_view(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_grocery_draft(
+    GroceryDraft self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_grocery_draft(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_i_64(
+    PlatformInt64 self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_new_entry(
+    NewEntry self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_new_entry(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_profile_view(
+    ProfileView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_profile_view(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_recipe_draft(
+    RecipeDraft self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_recipe_draft(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_weight_view(
+    WeightView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_weight_view(self, serializer);
+  }
+
+  @protected
+  void sse_encode_category_view(CategoryView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.key, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_i_64(self.count, serializer);
+  }
+
+  @protected
+  void sse_encode_data_counts(DataCounts self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.recipes, serializer);
+    sse_encode_i_64(self.groceries, serializer);
+    sse_encode_i_64(self.logEntries, serializer);
+    sse_encode_i_64(self.photos, serializer);
+  }
+
+  @protected
+  void sse_encode_day_view(DayView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.day, serializer);
+    sse_encode_list_meal_view(self.meals, serializer);
+    sse_encode_f_64(self.kcal, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.goalKcal, serializer);
+    sse_encode_list_macro_view(self.macros, serializer);
+    sse_encode_String(self.tracking, serializer);
+    sse_encode_bool(self.showKcal, serializer);
+    sse_encode_f_64(self.points, serializer);
+    sse_encode_f_64(self.pointsBudget, serializer);
+    sse_encode_opt_box_autoadd_balance_view(self.balance, serializer);
+    sse_encode_opt_box_autoadd_weight_view(self.weight, serializer);
+    sse_encode_bool(self.partly, serializer);
+    sse_encode_list_nutrient_row(self.nutrition, serializer);
+  }
+
+  @protected
+  void sse_encode_entry_preview(EntryPreview self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_f_64(self.kcal, serializer);
+    sse_encode_f_64(self.protein, serializer);
+    sse_encode_f_64(self.carbs, serializer);
+    sse_encode_f_64(self.fat, serializer);
+    sse_encode_bool(self.complete, serializer);
+  }
+
+  @protected
+  void sse_encode_entry_view(EntryView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.meal, serializer);
+    sse_encode_String(self.kind, serializer);
+    sse_encode_opt_String(self.of, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.amount, serializer);
+    sse_encode_opt_String(self.unit, serializer);
+    sse_encode_String(self.amountText, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.kcal, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.protein, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.carbs, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.fat, serializer);
+    sse_encode_f_64(self.points, serializer);
+    sse_encode_bool(self.complete, serializer);
+    sse_encode_bool(self.treat, serializer);
+  }
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat64(self);
+  }
+
+  @protected
+  void sse_encode_grocery_draft(GroceryDraft self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.brand, serializer);
+    sse_encode_String(self.category, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.kcal, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.fat, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.satfat, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.carbs, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.sugars, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.fiber, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.protein, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.salt, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.gramsPerDl, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.gramsPerPiece, serializer);
+  }
+
+  @protected
+  void sse_encode_grocery_row(GroceryRow self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.detail, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.kcal, serializer);
+  }
+
+  @protected
+  void sse_encode_grocery_view(GroceryView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.path, serializer);
+    sse_encode_String(self.category, serializer);
+    sse_encode_opt_String(self.brand, serializer);
+    sse_encode_list_nutrient_row(self.nutrition, serializer);
+    sse_encode_opt_String(self.source, serializer);
+    sse_encode_opt_String(self.inheritedFrom, serializer);
+    sse_encode_list_String(self.weights, serializer);
+    sse_encode_list_link_view(self.kinds, serializer);
+    sse_encode_list_link_view(self.recipes, serializer);
+  }
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putPlatformInt64(self);
+  }
+
+  @protected
+  void sse_encode_ingredient_line(
+    IngredientLine self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.amount, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_opt_String(self.note, serializer);
+    sse_encode_bool(self.alternative, serializer);
+    sse_encode_opt_String(self.recipeId, serializer);
+    sse_encode_opt_String(self.groceryId, serializer);
+  }
+
+  @protected
+  void sse_encode_ingredient_section(
+    IngredientSection self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.name, serializer);
+    sse_encode_list_ingredient_line(self.lines, serializer);
+  }
+
+  @protected
+  void sse_encode_link_view(LinkView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.title, serializer);
+  }
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_balance_bar(
+    List<BalanceBar> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_balance_bar(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_balance_section(
+    List<BalanceSection> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_balance_section(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_category_view(
+    List<CategoryView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_category_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_choice_view(
+    ListChoiceView self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.recipe, serializer);
+    sse_encode_list_String(self.options, serializer);
+  }
+
+  @protected
+  void sse_encode_list_entry_view(
+    List<EntryView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_entry_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_grocery_row(
+    List<GroceryRow> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_grocery_row(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_ingredient_line(
+    List<IngredientLine> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ingredient_line(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_ingredient_section(
+    List<IngredientSection> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_ingredient_section(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_item_view(ListItemView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.amount, serializer);
+  }
+
+  @protected
+  void sse_encode_list_link_view(
+    List<LinkView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_link_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_list_choice_view(
+    List<ListChoiceView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_list_choice_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_list_item_view(
+    List<ListItemView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_list_item_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_list_section(
+    List<ListSection> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_list_section(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_list_summary(
+    List<ListSummary> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_list_summary(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_log_hit(List<LogHit> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_log_hit(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_macro_view(
+    List<MacroView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_macro_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_meal_view(
+    List<MealView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_meal_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_method_part(
+    List<MethodPart> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_method_part(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_method_section(
+    List<MethodSection> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_method_section(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_method_step(
+    List<MethodStep> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_method_step(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_nutrient_row(
+    List<NutrientRow> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_nutrient_row(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_photo_view(
+    List<PhotoView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_photo_view(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -275,6 +3962,309 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_list_recipe_card(
+    List<RecipeCard> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_recipe_card(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_section(ListSection self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.name, serializer);
+    sse_encode_list_list_item_view(self.items, serializer);
+  }
+
+  @protected
+  void sse_encode_list_summary(ListSummary self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_i_64(self.left, serializer);
+    sse_encode_i_64(self.total, serializer);
+  }
+
+  @protected
+  void sse_encode_list_tag_count(
+    List<TagCount> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_tag_count(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_log_hit(LogHit self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.kind, serializer);
+    sse_encode_opt_String(self.id, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.detail, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.kcal, serializer);
+    sse_encode_String(self.per, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.amount, serializer);
+    sse_encode_opt_String(self.unit, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.protein, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.carbs, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.fat, serializer);
+  }
+
+  @protected
+  void sse_encode_log_options(LogOptions self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.title, serializer);
+    sse_encode_f_64(self.amount, serializer);
+    sse_encode_opt_String(self.unit, serializer);
+    sse_encode_list_String(self.units, serializer);
+    sse_encode_bool(self.hasValues, serializer);
+  }
+
+  @protected
+  void sse_encode_macro_view(MacroView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.key, serializer);
+    sse_encode_f_64(self.grams, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.goal, serializer);
+  }
+
+  @protected
+  void sse_encode_meal_view(MealView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.key, serializer);
+    sse_encode_f_64(self.kcal, serializer);
+    sse_encode_f_64(self.points, serializer);
+    sse_encode_list_entry_view(self.entries, serializer);
+  }
+
+  @protected
+  void sse_encode_merge_report(MergeReport self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.changes, serializer);
+    sse_encode_i_64(self.photos, serializer);
+  }
+
+  @protected
+  void sse_encode_method_part(MethodPart self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.text, serializer);
+    sse_encode_bool(self.reference, serializer);
+  }
+
+  @protected
+  void sse_encode_method_section(MethodSection self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.name, serializer);
+    sse_encode_list_method_step(self.steps, serializer);
+  }
+
+  @protected
+  void sse_encode_method_step(MethodStep self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_i_64(self.number, serializer);
+    sse_encode_list_method_part(self.parts, serializer);
+  }
+
+  @protected
+  void sse_encode_new_entry(NewEntry self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.kind, serializer);
+    sse_encode_opt_String(self.id, serializer);
+    sse_encode_f_64(self.amount, serializer);
+    sse_encode_opt_String(self.unit, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.kcal, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.protein, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.carbs, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.fat, serializer);
+    sse_encode_opt_String(self.tag, serializer);
+  }
+
+  @protected
+  void sse_encode_nutrient_row(NutrientRow self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.key, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.amount, serializer);
+    sse_encode_bool(self.sub, serializer);
+  }
+
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_balance_view(
+    BalanceView? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_balance_view(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_f_64(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_64(
+    PlatformInt64? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_i_64(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_weight_view(
+    WeightView? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_weight_view(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_photo_view(PhotoView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.path, serializer);
+    sse_encode_i_64(self.quarterTurns, serializer);
+  }
+
+  @protected
+  void sse_encode_profile_view(ProfileView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.sex, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.height, serializer);
+    sse_encode_opt_String(self.birthDate, serializer);
+    sse_encode_String(self.activity, serializer);
+    sse_encode_f_64(self.pace, serializer);
+    sse_encode_f_64(self.proteinPerKg, serializer);
+    sse_encode_f_64(self.fatPct, serializer);
+    sse_encode_bool(self.auto, serializer);
+    sse_encode_bool(self.adaptive, serializer);
+    sse_encode_String(self.tracking, serializer);
+    sse_encode_bool(self.showKcal, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.kcal, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.protein, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.carbs, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.fat, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.goalWeight, serializer);
+    sse_encode_opt_box_autoadd_weight_view(self.weight, serializer);
+    sse_encode_list_String(self.missing, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.burn, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.measuredBurn, serializer);
+    sse_encode_bool(self.floored, serializer);
+  }
+
+  @protected
+  void sse_encode_recipe_card(RecipeCard self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_list_String(self.tags, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.minutes, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.kcal, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.stars, serializer);
+    sse_encode_opt_String(self.photo, serializer);
+    sse_encode_i_64(self.quarterTurns, serializer);
+  }
+
+  @protected
+  void sse_encode_recipe_draft(RecipeDraft self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_String(self.id, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.description, serializer);
+    sse_encode_String(self.servings, serializer);
+    sse_encode_String(self.yieldUnit, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.minutes, serializer);
+    sse_encode_list_String(self.tags, serializer);
+    sse_encode_String(self.ingredients, serializer);
+    sse_encode_String(self.method, serializer);
+  }
+
+  @protected
+  void sse_encode_recipe_view(RecipeView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.description, serializer);
+    sse_encode_list_String(self.tags, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.minutes, serializer);
+    sse_encode_opt_String(self.yieldText, serializer);
+    sse_encode_f_64(self.servings, serializer);
+    sse_encode_f_64(self.step, serializer);
+    sse_encode_String(self.servingsLabel, serializer);
+    sse_encode_i_64(self.stars, serializer);
+    sse_encode_list_photo_view(self.photos, serializer);
+    sse_encode_list_ingredient_section(self.ingredients, serializer);
+    sse_encode_list_method_section(self.method, serializer);
+    sse_encode_list_String(self.tools, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.kcal, serializer);
+    sse_encode_list_nutrient_row(self.nutrition, serializer);
+    sse_encode_list_String(self.richIn, serializer);
+    sse_encode_list_String(self.much, serializer);
+    sse_encode_i_64(self.counted, serializer);
+    sse_encode_i_64(self.countable, serializer);
+    sse_encode_list_link_view(self.usedIn, serializer);
+  }
+
+  @protected
+  void sse_encode_shopping_list(ShoppingList self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_list_list_section(self.sections, serializer);
+    sse_encode_list_list_item_view(self.done, serializer);
+    sse_encode_list_list_choice_view(self.choices, serializer);
+  }
+
+  @protected
+  void sse_encode_tag_count(TagCount self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.tag, serializer);
+    sse_encode_i_64(self.count, serializer);
+  }
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint32(self);
   }
 
   @protected
@@ -289,14 +4279,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_i_32(int self, SseSerializer serializer) {
+  void sse_encode_weight_view(WeightView self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putInt32(self);
+    sse_encode_String(self.day, serializer);
+    sse_encode_f_64(self.kg, serializer);
   }
 
   @protected
-  void sse_encode_bool(bool self, SseSerializer serializer) {
+  void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint8(self ? 1 : 0);
+    serializer.buffer.putInt32(self);
   }
 }

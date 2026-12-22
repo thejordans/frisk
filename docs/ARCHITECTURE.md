@@ -34,7 +34,8 @@ What has been built and how, a section per feature, dated. The plan and its deci
   warnings as errors, Rust tests; dart format, flutter analyze, widget tests; the Linux integration
   test and release build; an Android debug APK for arm64 (every phone from the last decade), uploaded as an artifact for a week. **Apple**
   (`apple.yml`, every push, free since the repo is public): the integration test on an iOS
-  Simulator and on macOS, a screenshot of each, and an unsigned .ipa, kept as artifacts.
+  Simulator and on macOS, a screenshot of each, and an unsigned .ipa, kept as artifacts; the newest
+  .ipa that passed is also at the `latest-build` release.
 
 Verified 2026-12-21: the integration test against the real Rust library passes on Linux, on
 macOS and on an iOS Simulator (CI); Android builds (CI). The app showed "Kärnan 0.1.0 · SQLite
@@ -107,3 +108,35 @@ tables (one row each, unused) are left behind.
 
 `frisk verify` counts every recipe again with the ported code and compares it with the kcal Food
 stored: on the backup of 2026-12-21 all 54 recipes agree.
+
+## The app (phase 2, first part, 2026-12-22)
+
+- **`frisk_core::app`** is what the screens show and do. `App` holds the store and the photo folder;
+  queries return view models (`app/view.rs`: plain fields, already counted, rounded and worded), and
+  commands write through the store. Recipes and the library are read once and kept until a command
+  changes them (`kitchen_changed`). Today's date and the hour come from the app.
+- **The bridge** (`crates/bridge/src/api/app.rs`) is one open `App` behind a lock and a function per
+  call, run off the UI thread. `flutter_rust_bridge.yaml` also reads `frisk_core::app::view`, so
+  the view models become Dart classes without being written twice. Avoid names Flutter has
+  (`ShoppingList`, not `ListView`).
+- **Logging** counts an entry when it is logged and freezes its values and facts on it, as Food did.
+  A new amount scales the frozen values; only a new unit counts it again.
+- **Editing a recipe as text** (`app/recipes.rs`): "eller …" is an alternative to the line above. A
+  line that is unchanged, or about the same ingredient, keeps its id and what the text doesn't show
+  (the library entry, a recipe used there, the store section); new lines are linked by name.
+- **`Store::write_changed`** writes only fields that differ, so saving a form can't undo a change to
+  another field made on another device.
+- **One file with everything** (`app/backup.rs`, `.frisk`): a zip with the database and the photos.
+  Opening one *merges its changes*, like a sync. The database file is never copied in as it is: two
+  devices with the same device id would number their changes alike and lose some. Photos are checked
+  against the hash that names them.
+- **The screens** (`app/lib/src/`, a folder per section; `shell.dart` has the bar or the rail):
+  `ui/widgets.dart` has the shared pieces. `Loader` shows what a query gives and reads again when
+  `Changes` says something changed; `change()` runs a command and says what was wrong in Swedish;
+  `say()` replaces the message showing, so "Ångra" never waits. Texts are in `lib/l10n/app_sv.arb`
+  (the Dart is made by `flutter pub get`). Figtree is bundled (Open Font License).
+- **Data** is in the app's support folder (`frisk.db`, `blobs/`), or `FRISK_DIR`.
+- **Tests**: the rules in `crates/core/src/app/tests.rs`; `integration_test/core_test.dart` goes
+  through the real app with the real database (an ingredient, a recipe, logging, a list, undo, a
+  copy) on Linux, macOS and the iOS Simulator.
+- **Known**: a photo's crop from Food isn't applied yet (its turn is).
