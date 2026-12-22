@@ -968,5 +968,104 @@
   "pickFolder": "Välj mapp",
   "remindTitle": "Spara en kopia någon annanstans",
   "remindHelp": "Allt i Frisk finns bara på den här enheten. Skicka en kopia till dig själv eller spara den i molnet, så har du kvar den om enheten går sönder.",
-  "notNow": "Inte nu"
+  "notNow": "Inte nu",
+  "suggestions": "Förslag för dig",
+  "colorsLeft": "Färger du inte ätit än",
+  "whyFish": "fisk, som veckan behöver",
+  "whyLegumes": "baljväxter, som veckan behöver",
+  "whyNewPlants": "{n} växter du inte ätit i veckan",
+  "@whyNewPlants": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "whyColors": "färger du inte ätit idag",
+  "whyGreens": "mycket grönt",
+  "whyNourishing": "mycket näringsrik",
+  "goodAtHome": "Bra att ha hemma den här veckan",
+  "homeFish": "Fisk: veckan behöver mer",
+  "homeLegumes": "Baljväxter: veckan behöver mer",
+  "homeColor": "En färg du inte ätit i veckan",
+  "homePlants": "Något du inte ätit i veckan",
+  "barDays": "{n} av {of} dagar den senaste veckan",
+  "@barDays": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "barOf": "{n} av {of}",
+  "@barOf": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "barLimit": "{n}, högst {of}",
+  "@barLimit": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "barLimitWeek": "{n} den senaste veckan, högst {of}",
+  "@barLimitWeek": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "barProcessed": "varav {n} g chark",
+  "@barProcessed": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "barPlants": "{n} av {of} olika växter den senaste veckan",
+  "@barPlants": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "colorRed": "röd",
+  "colorOrange": "orange och gul",
+  "colorGreen": "grön",
+  "colorPurple": "lila",
+  "colorWhite": "vit",
+  "colorMissing": "saknas",
+  "yes": "ja",
+  "no": "nej",
+  "tryThese": "Prova",
+  "otherTips": "Andra förslag",
+  "why": "Varför",
+  "allAdvice": "Alla kostråd",
+  "readMore": "Läs mer hos Livsmedelsverket",
+  "adviceTitle": "Kostråd",
+  "adviceIntro": "Balans och tipsen bygger på Livsmedelsverkets kostråd för vuxna och de nordiska näringsrekommendationerna.",
+  "nothingToSuggest": "Det finns inga lunch- eller middagsrecept att föreslå än"
 }

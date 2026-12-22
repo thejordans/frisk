@@ -420,6 +420,23 @@ void main() {
     await back(t);
     await back(t);
 
+    // ---- Balans: a bar opened, with its advice; and nothing to suggest without dinners
+    await section(t, Icons.person_outline);
+    await tapText(t, 'Balans');
+    await section(t, Icons.local_fire_department_outlined);
+    await tapText(t, 'Mer av');
+    await tapText(t, 'Fisk (dagar)');
+    await seen(t, find.text('0 av 2 dagar den senaste veckan'));
+    await tapText(t, 'Alla kostråd');
+    await reach(t, find.textContaining('minst 500 gram om dagen'));
+    await back(t);
+    await section(t, Icons.menu_book_outlined);
+    await press(t, find.byTooltip('Föreslå en rätt'));
+    await seen(t, find.textContaining('Det finns inga lunch-'));
+    ScaffoldMessenger.of(t.element(find.byType(Scaffold).last))
+        .clearSnackBars();
+    await t.pumpAndSettle();
+
     // ---- the day's copy, and back to it after something went wrong
     final eaten = (await core.dayView(day: dayNow())).kcal;
     await copies.makeCopy();

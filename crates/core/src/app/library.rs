@@ -17,7 +17,7 @@ use crate::food::products::{
 use crate::food::sv;
 use crate::store::{Error, Result, new_id};
 
-fn category(g: &Grocery) -> &'static str {
+pub(super) fn category(g: &Grocery) -> &'static str {
     category_of(Some(
         g.category
             .as_deref()

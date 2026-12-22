@@ -283,3 +283,18 @@ Rules in `app/copies.rs`, the app's part in `lib/src/profile/copies.dart`.
 
 An F that is a sprout. `app/art/icon.svg` is the only drawing; `app/art/make-icons.py` makes every platform's
 sizes from it.
+
+## Tips and suggestions (phase 2, 2026-12-22)
+
+As Food's ("Suggestions" and "Kostråd"). Gathering is in `app/tips.rs`, the scoring in `food/suggest.rs`,
+screens in `lib/src/tips/`.
+
+- **"Förslag för dig"** while finding something to log (folded): four recipes that would do the day good, each
+  with why, and vegetables and fruit in the colours not eaten that day. No treats.
+- **A bar in Balans opens** to how it stands (colours, plants, which of the 7 days), recipes and foods that
+  would fill it, and Livsmedelsverket's advice behind it with a link. All the advice is a page of its own.
+- **"Bra att ha hemma"** under a shopping list: fish and legumes when the week lacks them, colours it hasn't
+  had, then other plants not eaten in it. Not shown when nothing was logged in the week.
+- **"Föreslå en rätt"** in Recept: a lunch or dinner among the five best, the best most often; its page says why.
+- **By lot, but steady**: what is picked among the good ones follows the day (`luck`, a hash), so a page read
+  again after every change shows the same. Only "Andra förslag" and "Föreslå en rätt" give others.

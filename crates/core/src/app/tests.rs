@@ -1,6 +1,9 @@
+use std::collections::HashMap;
+
 use pretty_assertions::assert_eq;
 use serde_json::json;
 
+use super::tips::all_advice;
 use super::view::*;
 use super::*;
 use crate::food::week::{add_days, days_between};
@@ -1998,4 +2001,190 @@ fn reminds_of_a_copy_elsewhere_but_not_too_often() {
     k.app.exported("2026-12-29").unwrap();
     assert!(!due(&k, "2027-01-27"));
     assert!(due(&k, "2027-01-28"));
+}
+
+// ------------------------------------------------------------ tips
+
+/// Vegetables in every colour, fish and beans, and a dinner of each kind.
+fn larder() -> (Kitchen, HashMap<&'static str, Id>) {
+    let mut k = kitchen();
+    let mut ids = HashMap::new();
+    for (name, group, color, kcal, iron) in [
+        ("Tomat", "veg", Some("red"), 20.0, 0.3),
+        ("Morot", "veg", Some("orange"), 40.0, 0.3),
+        ("Broccoli", "veg", Some("green"), 35.0, 0.7),
+        ("Rödkål", "veg", Some("purple"), 30.0, 0.5),
+        ("Blomkål", "veg", Some("white"), 25.0, 0.4),
+        ("Torsk", "fish", None, 80.0, 0.2),
+        ("Linser", "legumes", None, 340.0, 7.0),
+        ("Köttfärs", "red_meat", None, 200.0, 2.0),
+    ] {
+        let id = k
+            .app
+            .store
+            .insert(
+                "grocery",
+                &[
+                    ("name", json!(name)),
+                    ("nutrition", json!({ "kcal": kcal, "iron": iron })),
+                    ("nutrition_source", json!("lmv")),
+                    ("food_group", json!(group)),
+                    ("color", json!(color)),
+                    ("shop_section", json!("Frukt & grönt")),
+                ],
+            )
+            .unwrap();
+        ids.insert(name, id);
+    }
+    k.app.kitchen_changed();
+    for (title, tag, ingredients) in [
+        (
+            "Fiskgratäng",
+            "Middag",
+            "600 g torsk\n400 g broccoli\n400 g morot",
+        ),
+        ("Linssoppa", "Soppa", "400 g linser\n400 g tomat"),
+        ("Biffar", "Middag", "800 g köttfärs"),
+        ("Linskaka", "Bakning", "400 g linser"),
+    ] {
+        let id = k
+            .app
+            .save_recipe(&RecipeDraft {
+                id: None,
+                title: title.into(),
+                description: String::new(),
+                servings: "4".into(),
+                yield_unit: "portion".into(),
+                minutes: None,
+                tags: vec![tag.into()],
+                ingredients: ingredients.into(),
+                method: String::new(),
+                photos: vec![],
+            })
+            .unwrap();
+        ids.insert(title, id);
+    }
+    (k, ids)
+}
+
+#[test]
+fn suggests_what_the_week_lacks() {
+    let (mut k, ids) = larder();
+    let t = k.app.log_tips(DAY).unwrap();
+    let find = |t: &LogTips, title: &str| t.recipes.iter().position(|r| r.title == title);
+    assert_eq!(t.recipes[find(&t, "Fiskgratäng").unwrap()].why[0], "fish");
+    assert_eq!(t.recipes[find(&t, "Linssoppa").unwrap()].why[0], "legumes");
+    assert_eq!(t.foods.len(), 4); // four of the five colours
+    // the same when read again
+    let again = k.app.log_tips(DAY).unwrap();
+    let names = |t: &LogTips| {
+        let r = t.recipes.iter().map(|r| r.title.clone());
+        r.chain(t.foods.iter().map(|f| f.name.clone()))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(names(&t), names(&again));
+
+    // fish eaten: it is no longer what the soup must compete with
+    k.app
+        .add_entry(DAY, "lunch", &eat("recipe", &ids["Fiskgratäng"], 1.0, None))
+        .unwrap();
+    let t = k.app.log_tips(DAY).unwrap();
+    assert_eq!(t.recipes[0].title, "Linssoppa");
+    let colors: Vec<_> = t
+        .foods
+        .iter()
+        .map(|f| f.color.as_deref().unwrap())
+        .collect();
+    assert_eq!(colors, ["red", "purple", "white"]); // green and orange are eaten
+    assert!(k.app.log_tips("igår").is_err());
+
+    // a dinner, never the cake
+    for _ in 0..20 {
+        let r = k.app.suggest_recipe(DAY).unwrap().unwrap();
+        assert_ne!(r.title, "Linskaka");
+    }
+}
+
+#[test]
+fn each_bar_says_what_would_fill_it() {
+    let (mut k, ids) = larder();
+    k.app
+        .add_entry(
+            DAY,
+            "lunch",
+            &eat("grocery", &ids["Tomat"], 100.0, Some("g")),
+        )
+        .unwrap();
+    let mut p = k.app.profile(DAY).unwrap();
+    p.tracking = "balance".into();
+    k.app.save_profile(&p).unwrap();
+    let bars: Vec<(String, bool)> = k
+        .app
+        .day(DAY)
+        .unwrap()
+        .balance
+        .unwrap()
+        .sections
+        .into_iter()
+        .flat_map(|s| s.bars)
+        .map(|b| (b.key, b.limit))
+        .collect();
+    assert!(bars.len() > 15);
+    for (key, limit) in &bars {
+        let t = k.app.bar_tips(DAY, key, 0).unwrap();
+        assert!(t.advice.is_some(), "{key}");
+        assert!(
+            !limit || (t.recipes.is_empty() && t.foods.is_empty()),
+            "{key}"
+        );
+    }
+    let g = k.app.bar_tips(DAY, "greens", 0).unwrap();
+    let eaten: Vec<_> = g
+        .colors
+        .iter()
+        .filter(|c| c.eaten)
+        .map(|c| &*c.key)
+        .collect();
+    assert_eq!((g.colors.len(), eaten, g.plants), (5, vec!["red"], Some(1)));
+    assert_eq!(g.recipes[0].title, "Fiskgratäng"); // 200 g a serving
+    assert!(!g.foods.is_empty() && g.foods.iter().all(|f| f.title != "Tomat"));
+    let f = k.app.bar_tips(DAY, "fish", 0).unwrap();
+    assert_eq!((f.days.len(), &*f.unit), (7, "days"));
+    assert_eq!((f.recipes.len(), &*f.foods[0].title), (1, "Torsk"));
+    let i = k.app.bar_tips(DAY, "n:iron", 0).unwrap();
+    assert_eq!(&*i.unit, "mg");
+    // by lot among the richest; other turns give others
+    assert!((0..20).any(|turn| {
+        let t = k.app.bar_tips(DAY, "n:iron", turn).unwrap();
+        t.foods.iter().any(|f| f.title == "Linser")
+    }));
+    assert!(i.recipes.iter().all(|r| r.title != "Linskaka")); // rich, but no meal
+    assert!(k.app.bar_tips(DAY, "n:guld", 0).is_err());
+    assert!(
+        all_advice()
+            .iter()
+            .all(|a| a.url.starts_with("https://www.livsmedelsverket.se/"))
+    );
+}
+
+#[test]
+fn a_list_says_what_is_good_to_have_at_home() {
+    let (mut k, ids) = larder();
+    let list = k.app.save_list(None, "Veckan").unwrap();
+    assert!(k.app.list_tips(&list, DAY).unwrap().is_empty()); // no week to go by
+    k.app
+        .add_entry(
+            DAY,
+            "lunch",
+            &eat("grocery", &ids["Tomat"], 100.0, Some("g")),
+        )
+        .unwrap();
+    let t = k.app.list_tips(&list, DAY).unwrap();
+    let why: Vec<_> = t.iter().map(|t| &*t.why).collect();
+    assert_eq!(why, ["fish", "legumes", "color", "color", "color"]);
+    assert!(t.iter().all(|t| t.name != "Tomat"));
+    k.app.add_list_item(&list, "torsk").unwrap();
+    let t = k.app.list_tips(&list, DAY).unwrap();
+    assert!(t.iter().all(|t| t.name != "Torsk"));
+    assert_eq!(t.len(), 5); // the next colour takes its place
 }

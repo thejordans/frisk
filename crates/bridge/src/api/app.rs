@@ -124,6 +124,23 @@ pub fn all_categories() -> Vec<CategoryView> {
         .collect()
 }
 
+// ---- tips
+pub fn log_tips(day: String) -> Result<LogTips> {
+    with(|a| a.log_tips(&day))
+}
+pub fn bar_tips(day: String, bar: String, turn: i64) -> Result<BarTips> {
+    with(|a| a.bar_tips(&day, &bar, turn))
+}
+pub fn list_tips(list: String, today: String) -> Result<Vec<FoodTip>> {
+    with(|a| a.list_tips(&list, &today))
+}
+pub fn suggest_recipe(today: String) -> Result<Option<RecipeTip>> {
+    with(|a| a.suggest_recipe(&today))
+}
+pub fn all_advice() -> Vec<AdviceView> {
+    frisk_core::app::tips::all_advice()
+}
+
 // ---- eating out: places and their dishes
 pub fn out(q: String) -> Result<OutView> {
     with(|a| a.out(&q))

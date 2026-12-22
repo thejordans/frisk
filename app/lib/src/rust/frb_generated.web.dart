@@ -36,6 +36,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   About dco_decode_about(dynamic raw);
 
   @protected
+  AdviceView dco_decode_advice_view(dynamic raw);
+
+  @protected
   BalanceBar dco_decode_balance_bar(dynamic raw);
 
   @protected
@@ -48,10 +51,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BalanceView dco_decode_balance_view(dynamic raw);
 
   @protected
+  BarDay dco_decode_bar_day(dynamic raw);
+
+  @protected
+  BarTips dco_decode_bar_tips(dynamic raw);
+
+  @protected
   BarcodeHit dco_decode_barcode_hit(dynamic raw);
 
   @protected
   bool dco_decode_bool(dynamic raw);
+
+  @protected
+  AdviceView dco_decode_box_autoadd_advice_view(dynamic raw);
 
   @protected
   BalanceView dco_decode_box_autoadd_balance_view(dynamic raw);
@@ -93,6 +105,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecipeDraft dco_decode_box_autoadd_recipe_draft(dynamic raw);
 
   @protected
+  RecipeTip dco_decode_box_autoadd_recipe_tip(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -127,6 +142,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CollectionView dco_decode_collection_view(dynamic raw);
+
+  @protected
+  ColorView dco_decode_color_view(dynamic raw);
 
   @protected
   CopiesView dco_decode_copies_view(dynamic raw);
@@ -174,6 +192,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  FoodTip dco_decode_food_tip(dynamic raw);
+
+  @protected
   GoalWay dco_decode_goal_way(dynamic raw);
 
   @protected
@@ -207,10 +228,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<AdviceView> dco_decode_list_advice_view(dynamic raw);
+
+  @protected
   List<BalanceBar> dco_decode_list_balance_bar(dynamic raw);
 
   @protected
   List<BalanceSection> dco_decode_list_balance_section(dynamic raw);
+
+  @protected
+  List<BarDay> dco_decode_list_bar_day(dynamic raw);
 
   @protected
   List<BurnWeek> dco_decode_list_burn_week(dynamic raw);
@@ -234,6 +261,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CollectionSummary> dco_decode_list_collection_summary(dynamic raw);
 
   @protected
+  List<ColorView> dco_decode_list_color_view(dynamic raw);
+
+  @protected
   List<CopyView> dco_decode_list_copy_view(dynamic raw);
 
   @protected
@@ -247,6 +277,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<EntryView> dco_decode_list_entry_view(dynamic raw);
+
+  @protected
+  List<FoodTip> dco_decode_list_food_tip(dynamic raw);
 
   @protected
   List<GroceryRow> dco_decode_list_grocery_row(dynamic raw);
@@ -330,6 +363,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RecipeCard> dco_decode_list_recipe_card(dynamic raw);
 
   @protected
+  List<RecipeTip> dco_decode_list_recipe_tip(dynamic raw);
+
+  @protected
   ListSection dco_decode_list_section(dynamic raw);
 
   @protected
@@ -352,6 +388,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LogOptions dco_decode_log_options(dynamic raw);
+
+  @protected
+  LogTips dco_decode_log_tips(dynamic raw);
 
   @protected
   MacroView dco_decode_macro_view(dynamic raw);
@@ -381,6 +420,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  AdviceView? dco_decode_opt_box_autoadd_advice_view(dynamic raw);
+
+  @protected
   BalanceView? dco_decode_opt_box_autoadd_balance_view(dynamic raw);
 
   @protected
@@ -406,6 +448,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PhotoView? dco_decode_opt_box_autoadd_photo_view(dynamic raw);
+
+  @protected
+  RecipeTip? dco_decode_opt_box_autoadd_recipe_tip(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
@@ -448,6 +493,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RecipeDraft dco_decode_recipe_draft(dynamic raw);
+
+  @protected
+  RecipeTip dco_decode_recipe_tip(dynamic raw);
 
   @protected
   RecipeView dco_decode_recipe_view(dynamic raw);
@@ -498,6 +546,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   About sse_decode_about(SseDeserializer deserializer);
 
   @protected
+  AdviceView sse_decode_advice_view(SseDeserializer deserializer);
+
+  @protected
   BalanceBar sse_decode_balance_bar(SseDeserializer deserializer);
 
   @protected
@@ -510,10 +561,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BalanceView sse_decode_balance_view(SseDeserializer deserializer);
 
   @protected
+  BarDay sse_decode_bar_day(SseDeserializer deserializer);
+
+  @protected
+  BarTips sse_decode_bar_tips(SseDeserializer deserializer);
+
+  @protected
   BarcodeHit sse_decode_barcode_hit(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
+
+  @protected
+  AdviceView sse_decode_box_autoadd_advice_view(SseDeserializer deserializer);
 
   @protected
   BalanceView sse_decode_box_autoadd_balance_view(SseDeserializer deserializer);
@@ -557,6 +617,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecipeDraft sse_decode_box_autoadd_recipe_draft(SseDeserializer deserializer);
 
   @protected
+  RecipeTip sse_decode_box_autoadd_recipe_tip(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
@@ -593,6 +656,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CollectionView sse_decode_collection_view(SseDeserializer deserializer);
+
+  @protected
+  ColorView sse_decode_color_view(SseDeserializer deserializer);
 
   @protected
   CopiesView sse_decode_copies_view(SseDeserializer deserializer);
@@ -640,6 +706,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  FoodTip sse_decode_food_tip(SseDeserializer deserializer);
+
+  @protected
   GoalWay sse_decode_goal_way(SseDeserializer deserializer);
 
   @protected
@@ -673,12 +742,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<AdviceView> sse_decode_list_advice_view(SseDeserializer deserializer);
+
+  @protected
   List<BalanceBar> sse_decode_list_balance_bar(SseDeserializer deserializer);
 
   @protected
   List<BalanceSection> sse_decode_list_balance_section(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<BarDay> sse_decode_list_bar_day(SseDeserializer deserializer);
 
   @protected
   List<BurnWeek> sse_decode_list_burn_week(SseDeserializer deserializer);
@@ -710,6 +785,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ColorView> sse_decode_list_color_view(SseDeserializer deserializer);
+
+  @protected
   List<CopyView> sse_decode_list_copy_view(SseDeserializer deserializer);
 
   @protected
@@ -723,6 +801,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<EntryView> sse_decode_list_entry_view(SseDeserializer deserializer);
+
+  @protected
+  List<FoodTip> sse_decode_list_food_tip(SseDeserializer deserializer);
 
   @protected
   List<GroceryRow> sse_decode_list_grocery_row(SseDeserializer deserializer);
@@ -818,6 +899,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RecipeCard> sse_decode_list_recipe_card(SseDeserializer deserializer);
 
   @protected
+  List<RecipeTip> sse_decode_list_recipe_tip(SseDeserializer deserializer);
+
+  @protected
   ListSection sse_decode_list_section(SseDeserializer deserializer);
 
   @protected
@@ -840,6 +924,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LogOptions sse_decode_log_options(SseDeserializer deserializer);
+
+  @protected
+  LogTips sse_decode_log_tips(SseDeserializer deserializer);
 
   @protected
   MacroView sse_decode_macro_view(SseDeserializer deserializer);
@@ -867,6 +954,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
+  AdviceView? sse_decode_opt_box_autoadd_advice_view(
+    SseDeserializer deserializer,
+  );
 
   @protected
   BalanceView? sse_decode_opt_box_autoadd_balance_view(
@@ -898,6 +990,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PhotoView? sse_decode_opt_box_autoadd_photo_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RecipeTip? sse_decode_opt_box_autoadd_recipe_tip(
     SseDeserializer deserializer,
   );
 
@@ -946,6 +1043,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RecipeDraft sse_decode_recipe_draft(SseDeserializer deserializer);
+
+  @protected
+  RecipeTip sse_decode_recipe_tip(SseDeserializer deserializer);
 
   @protected
   RecipeView sse_decode_recipe_view(SseDeserializer deserializer);
@@ -1002,6 +1102,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_about(About self, SseSerializer serializer);
 
   @protected
+  void sse_encode_advice_view(AdviceView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_balance_bar(BalanceBar self, SseSerializer serializer);
 
   @protected
@@ -1017,10 +1120,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_balance_view(BalanceView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_bar_day(BarDay self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_bar_tips(BarTips self, SseSerializer serializer);
+
+  @protected
   void sse_encode_barcode_hit(BarcodeHit self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_advice_view(
+    AdviceView self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_balance_view(
@@ -1092,6 +1207,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_recipe_tip(
+    RecipeTip self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
@@ -1143,6 +1264,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_color_view(ColorView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_copies_view(CopiesView self, SseSerializer serializer);
 
   @protected
@@ -1188,6 +1312,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_food_tip(FoodTip self, SseSerializer serializer);
+
+  @protected
   void sse_encode_goal_way(GoalWay self, SseSerializer serializer);
 
   @protected
@@ -1227,6 +1354,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_advice_view(
+    List<AdviceView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_balance_bar(
     List<BalanceBar> self,
     SseSerializer serializer,
@@ -1237,6 +1370,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<BalanceSection> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_bar_day(List<BarDay> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_burn_week(List<BurnWeek> self, SseSerializer serializer);
@@ -1278,6 +1414,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_color_view(
+    List<ColorView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_copy_view(List<CopyView> self, SseSerializer serializer);
 
   @protected
@@ -1300,6 +1442,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<EntryView> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_food_tip(List<FoodTip> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_grocery_row(
@@ -1443,6 +1588,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_recipe_tip(
+    List<RecipeTip> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_section(ListSection self, SseSerializer serializer);
 
   @protected
@@ -1476,6 +1627,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_log_options(LogOptions self, SseSerializer serializer);
 
   @protected
+  void sse_encode_log_tips(LogTips self, SseSerializer serializer);
+
+  @protected
   void sse_encode_macro_view(MacroView self, SseSerializer serializer);
 
   @protected
@@ -1501,6 +1655,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_advice_view(
+    AdviceView? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_balance_view(
@@ -1554,6 +1714,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_recipe_tip(
+    RecipeTip? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
@@ -1600,6 +1766,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_recipe_draft(RecipeDraft self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_recipe_tip(RecipeTip self, SseSerializer serializer);
 
   @protected
   void sse_encode_recipe_view(RecipeView self, SseSerializer serializer);

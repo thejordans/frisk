@@ -6,6 +6,7 @@ import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../out/out_page.dart';
 import '../products/products.dart';
+import '../tips/tips.dart';
 import '../ui/widgets.dart';
 import 'line_sheet.dart';
 
@@ -145,6 +146,10 @@ class _LogSearchPageState extends State<LogSearchPage> {
     );
   }
 
+  void _suggested(String kind, String id) => _done(
+    openAmount(context, day: widget.day, meal: widget.meal, kind: kind, id: id),
+  );
+
   void _pick(LogHit h) => _done(
     h.kind == 'quick' || h.id == null
         ? showAppSheet<String>(
@@ -211,6 +216,12 @@ class _LogSearchPageState extends State<LogSearchPage> {
                 openOut(context, log: (day: widget.day, meal: widget.meal)),
               ),
             ),
+            if (q.trim().isEmpty)
+              LogSuggestions(
+                day: widget.day,
+                onRecipe: (id) => _suggested('recipe', id),
+                onFood: (id) => _suggested('grocery', id),
+              ),
             if (hits.isEmpty)
               Padding(
                 padding: const EdgeInsets.all(20),

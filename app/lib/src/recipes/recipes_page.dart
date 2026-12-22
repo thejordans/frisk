@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../collections/collections_page.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../tips/tips.dart';
 import '../ui/widgets.dart';
 import 'recipe_editor.dart';
 import 'recipe_page.dart';
@@ -28,6 +29,20 @@ class _RecipesPageState extends State<RecipesPage> {
   Future<(List<RecipeCard>, List<TagCount>)> _load() async =>
       (await core.recipes(q: _q.text, tag: _tag), await core.recipeTags());
 
+  Future<void> _suggest() async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final r = await core.suggestRecipe(today: today());
+      if (!mounted) return;
+      if (r == null) return say(messenger, l.nothingToSuggest);
+      final why = whyText(l, r);
+      openRecipe(context, r.id, why: why.isEmpty ? null : why);
+    } catch (e) {
+      say(messenger, problem(l, e));
+    }
+  }
+
   Future<void> _new() async {
     final id = await openRecipeEditor(context, null);
     if (id != null && mounted) openRecipe(context, id);
@@ -40,6 +55,12 @@ class _RecipesPageState extends State<RecipesPage> {
       appBar: AppBar(
         title: Text(l.navRecipes),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.auto_awesome_outlined),
+            color: context.colors.primary,
+            tooltip: l.suggestOne,
+            onPressed: _suggest,
+          ),
           TextButton.icon(
             onPressed: () => openCollections(context),
             icon: const Icon(Icons.bookmarks_outlined),

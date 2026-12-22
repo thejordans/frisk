@@ -824,3 +824,67 @@ pub struct CopyView {
     /// None: made just before going back to another.
     pub day: Option<String>,
 }
+
+// ---------------------------------------------------------------- tips
+
+pub struct RecipeTip {
+    pub id: String,
+    pub title: String,
+    /// Per serving.
+    pub kcal: Option<f64>,
+    /// fish | legumes | new_plants | colors | greens | nourishing, the most important first
+    pub why: Vec<String>,
+    /// Plants in it not eaten this week.
+    pub new_plants: i64,
+}
+
+pub struct FoodTip {
+    pub id: String,
+    pub name: String,
+    /// red | orange | green | purple | white
+    pub color: Option<String>,
+    /// fish | legumes | color | plants
+    pub why: String,
+}
+
+pub struct LogTips {
+    pub recipes: Vec<RecipeTip>,
+    pub foods: Vec<FoodTip>,
+}
+
+/// More about one of Balans' bars.
+pub struct BarTips {
+    /// g, mg, µg … or days
+    pub unit: String,
+    /// Greens: the five colours, and which were eaten today.
+    pub colors: Vec<ColorView>,
+    /// Greens: different plants in the 7 days, and how many are good.
+    pub plants: Option<i64>,
+    pub plants_of: Option<i64>,
+    /// Counted over the week: each of the 7 days, the oldest first.
+    pub days: Vec<BarDay>,
+    /// Red meat: how much of it was processed, g.
+    pub processed: Option<f64>,
+    pub recipes: Vec<LinkView>,
+    pub foods: Vec<LinkView>,
+    pub advice: Option<AdviceView>,
+}
+
+pub struct ColorView {
+    pub key: String,
+    pub eaten: bool,
+}
+
+pub struct BarDay {
+    pub day: String,
+    pub had: bool,
+}
+
+/// A piece of Livsmedelsverket's advice.
+pub struct AdviceView {
+    pub title: String,
+    pub text: String,
+    /// How Balans follows it.
+    pub measure: String,
+    pub url: String,
+}

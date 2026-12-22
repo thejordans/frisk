@@ -146,6 +146,24 @@ Future<String> saveGrocery({required GroceryDraft draft}) =>
 Future<List<CategoryView>> allCategories() =>
     RustLib.instance.api.crateApiAppAllCategories();
 
+Future<LogTips> logTips({required String day}) =>
+    RustLib.instance.api.crateApiAppLogTips(day: day);
+
+Future<BarTips> barTips({
+  required String day,
+  required String bar,
+  required PlatformInt64 turn,
+}) => RustLib.instance.api.crateApiAppBarTips(day: day, bar: bar, turn: turn);
+
+Future<List<FoodTip>> listTips({required String list, required String today}) =>
+    RustLib.instance.api.crateApiAppListTips(list: list, today: today);
+
+Future<RecipeTip?> suggestRecipe({required String today}) =>
+    RustLib.instance.api.crateApiAppSuggestRecipe(today: today);
+
+Future<List<AdviceView>> allAdvice() =>
+    RustLib.instance.api.crateApiAppAllAdvice();
+
 Future<OutView> out({required String q}) =>
     RustLib.instance.api.crateApiAppOut(q: q);
 

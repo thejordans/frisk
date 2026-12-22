@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../profile/copies.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../tips/tips.dart';
 import '../ui/widgets.dart';
 import '../ui/nutrition_table.dart';
 import 'calendar.dart';
@@ -186,7 +187,7 @@ class _Summary extends StatelessWidget {
             ),
           if (d.balance != null) ...[
             const SizedBox(height: 12),
-            for (final s in d.balance!.sections) _BalanceSection(s),
+            for (final s in d.balance!.sections) _BalanceSection(s, d.day),
           ],
           if (showMacros) ...[
             const SizedBox(height: 16),
@@ -319,8 +320,9 @@ class _Macro extends StatelessWidget {
 }
 
 class _BalanceSection extends StatelessWidget {
-  const _BalanceSection(this.s);
+  const _BalanceSection(this.s, this.day);
   final BalanceSection s;
+  final String day;
 
   @override
   Widget build(BuildContext context) {
@@ -336,29 +338,43 @@ class _BalanceSection extends StatelessWidget {
       child: Column(
         children: [
           for (final b in s.bars)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Row(
-                children: [
-                  Expanded(flex: 5, child: Text(_barName(l, b))),
-                  Expanded(
-                    flex: 4,
-                    child: Meter(
-                      b.target == 0
-                          ? (b.value > 0 ? 1 : 0)
-                          : b.value / b.target,
-                      over: b.over,
+            InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => openBar(
+                context,
+                day: day,
+                bar: b,
+                name: _barName(l, b).split(' (').first,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                child: Row(
+                  children: [
+                    Expanded(flex: 5, child: Text(_barName(l, b))),
+                    Expanded(
+                      flex: 4,
+                      child: Meter(
+                        b.target == 0
+                            ? (b.value > 0 ? 1 : 0)
+                            : b.value / b.target,
+                        over: b.over,
+                      ),
                     ),
-                  ),
-                  SizedBox(
-                    width: 84,
-                    child: Text(
-                      '${numText(b.value)}/${numText(b.target)}',
-                      style: context.small,
-                      textAlign: TextAlign.end,
+                    SizedBox(
+                      width: 84,
+                      child: Text(
+                        '${numText(b.value)}/${numText(b.target)}',
+                        style: context.small,
+                        textAlign: TextAlign.end,
+                      ),
                     ),
-                  ),
-                ],
+                    Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: context.frisk.muted,
+                    ),
+                  ],
+                ),
               ),
             ),
         ],

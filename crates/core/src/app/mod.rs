@@ -18,6 +18,7 @@ mod profile;
 mod recipes;
 #[cfg(test)]
 mod tests;
+pub mod tips;
 mod trends;
 pub mod view;
 

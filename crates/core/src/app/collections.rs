@@ -13,17 +13,12 @@ use super::{App, opt};
 use crate::food::balance::{Group, add_facts, recipe_facts};
 use crate::food::format::{Lang, servings_step};
 use crate::food::log::LogPicks;
-use crate::food::quality::{density, is_treat};
-use crate::food::recipe_nutrition::{Picks, recipe_nutrition};
+use crate::food::recipe_nutrition::Picks;
 use crate::food::suggest::{Candidate, plan_days, week_context};
 use crate::food::sv;
-use crate::food::tools::{RecipeKind, kind_of_tags};
 use crate::food::week::{add_days, days_of, is_day, is_week, shift_week, week_number, week_of};
 use crate::food::yields::yield_label;
 use crate::store::{Error, Fields, Result};
-
-/// The categories a menu is suggested from.
-const MEAL_TAGS: &[&str] = &["Lunch", "Middag", "Sallad", "Soppa", "Vegetariskt"];
 
 /// Positions closer than this are spread out again before something goes between them.
 const TIGHT: f64 = 1e-6;
@@ -61,7 +56,7 @@ fn check_servings(n: Option<f64>) -> Result<()> {
 }
 
 /// 0–1, another each time: suggestions shouldn't always be the same.
-fn chance() -> f64 {
+pub(super) fn chance() -> f64 {
     let n = std::collections::hash_map::RandomState::new()
         .build_hasher()
         .finish();
@@ -561,26 +556,10 @@ impl App {
             ctx.legume_days += usize::from(f.grams(Group::Legumes) >= 40.0);
         }
         let candidates: Vec<Candidate> = self
-            .recipe_cards()?
+            .dishes()?
             .into_iter()
-            .filter(|c| {
-                kind_of_tags(&c.tags) == RecipeKind::Food
-                    && c.tags.iter().any(|t| MEAL_TAGS.contains(&t.as_str()))
-                    && !planned.contains(&c.id)
-            })
-            .map(|c| {
-                let n = recipe_nutrition(&data, &c.id, &picks).per_serving;
-                Candidate {
-                    facts: recipe_facts(&data, &c.id, 1.0, &picks),
-                    kcal: n.get("kcal").copied(),
-                    treat: is_treat(&n),
-                    density: density(&n),
-                    slug: String::new(),
-                    title: c.title,
-                    id: c.id,
-                }
-            })
-            .filter(|c| !c.treat)
+            .filter(|d| d.is_meal() && !planned.contains(&d.candidate.id))
+            .map(|d| d.candidate)
             .collect();
         let mut out = vec![];
         for (day, s) in days

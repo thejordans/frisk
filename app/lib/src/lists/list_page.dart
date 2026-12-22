@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart' as v;
+import '../tips/tips.dart';
 import '../ui/widgets.dart';
 
 Future<void> openList(BuildContext context, String id) => Navigator.push(
@@ -180,6 +181,7 @@ class _ListPageState extends State<ListPage> {
               for (final i in list.done)
                 _Item(i, checked: true, key: ValueKey(i.id)),
             ],
+            ListSuggestions(list: list.id),
           ],
         ),
       ),

@@ -11,18 +11,24 @@ import '../ui/nutrition_table.dart';
 import '../ui/widgets.dart';
 import 'recipe_editor.dart';
 
-/// `servings`: how many to show it for; null = as it is written.
-Future<void> openRecipe(BuildContext context, String id, {double? servings}) =>
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => RecipePage(id: id, servings: servings),
-      ),
-    );
+/// `servings`: how many to show it for; null = as it is written. `why`: what made it
+/// a suggestion.
+Future<void> openRecipe(
+  BuildContext context,
+  String id, {
+  double? servings,
+  String? why,
+}) => Navigator.push(
+  context,
+  MaterialPageRoute(
+    builder: (_) => RecipePage(id: id, servings: servings, why: why),
+  ),
+);
 
 class RecipePage extends StatefulWidget {
-  const RecipePage({super.key, required this.id, this.servings});
+  const RecipePage({super.key, required this.id, this.servings, this.why});
   final String id;
+  final String? why;
   final double? servings;
 
   @override
@@ -89,6 +95,23 @@ class _RecipePageState extends State<RecipePage> {
               children: [
                 if (r.photos.isNotEmpty) _Photos(r.photos),
                 const SizedBox(height: 16),
+                if (widget.why != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.auto_awesome_outlined,
+                          size: 18,
+                          color: context.frisk.copper,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(widget.why!, style: context.small),
+                        ),
+                      ],
+                    ),
+                  ),
                 if (r.tags.isNotEmpty)
                   Text(
                     r.tags.join(' · '),

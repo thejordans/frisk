@@ -9,6 +9,37 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `eq`, `fmt`
 
+/// A piece of Livsmedelsverket's advice.
+class AdviceView {
+  final String title;
+  final String text;
+
+  /// How Balans follows it.
+  final String measure;
+  final String url;
+
+  const AdviceView({
+    required this.title,
+    required this.text,
+    required this.measure,
+    required this.url,
+  });
+
+  @override
+  int get hashCode =>
+      title.hashCode ^ text.hashCode ^ measure.hashCode ^ url.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AdviceView &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          text == other.text &&
+          measure == other.measure &&
+          url == other.url;
+}
+
 class BalanceBar {
   /// greens, wholegrain, sugar …, or "n:<nutrient>"
   final String key;
@@ -116,6 +147,85 @@ class BalanceView {
           runtimeType == other.runtimeType &&
           score == other.score &&
           sections == other.sections;
+}
+
+class BarDay {
+  final String day;
+  final bool had;
+
+  const BarDay({required this.day, required this.had});
+
+  @override
+  int get hashCode => day.hashCode ^ had.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BarDay &&
+          runtimeType == other.runtimeType &&
+          day == other.day &&
+          had == other.had;
+}
+
+/// More about one of Balans' bars.
+class BarTips {
+  /// g, mg, µg … or days
+  final String unit;
+
+  /// Greens: the five colours, and which were eaten today.
+  final List<ColorView> colors;
+
+  /// Greens: different plants in the 7 days, and how many are good.
+  final PlatformInt64? plants;
+  final PlatformInt64? plantsOf;
+
+  /// Counted over the week: each of the 7 days, the oldest first.
+  final List<BarDay> days;
+
+  /// Red meat: how much of it was processed, g.
+  final double? processed;
+  final List<LinkView> recipes;
+  final List<LinkView> foods;
+  final AdviceView? advice;
+
+  const BarTips({
+    required this.unit,
+    required this.colors,
+    this.plants,
+    this.plantsOf,
+    required this.days,
+    this.processed,
+    required this.recipes,
+    required this.foods,
+    this.advice,
+  });
+
+  @override
+  int get hashCode =>
+      unit.hashCode ^
+      colors.hashCode ^
+      plants.hashCode ^
+      plantsOf.hashCode ^
+      days.hashCode ^
+      processed.hashCode ^
+      recipes.hashCode ^
+      foods.hashCode ^
+      advice.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BarTips &&
+          runtimeType == other.runtimeType &&
+          unit == other.unit &&
+          colors == other.colors &&
+          plants == other.plants &&
+          plantsOf == other.plantsOf &&
+          days == other.days &&
+          processed == other.processed &&
+          recipes == other.recipes &&
+          foods == other.foods &&
+          advice == other.advice;
 }
 
 /// A barcode read or typed, and the library entry it leads to.
@@ -486,6 +596,24 @@ class CollectionView {
           days == other.days &&
           emptyDays == other.emptyDays &&
           nextDay == other.nextDay;
+}
+
+class ColorView {
+  final String key;
+  final bool eaten;
+
+  const ColorView({required this.key, required this.eaten});
+
+  @override
+  int get hashCode => key.hashCode ^ eaten.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ColorView &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          eaten == other.eaten;
 }
 
 /// The copies made by themselves on this device.
@@ -1116,6 +1244,38 @@ class EntryView {
           treat == other.treat &&
           changed == other.changed &&
           picks == other.picks;
+}
+
+class FoodTip {
+  final String id;
+  final String name;
+
+  /// red | orange | green | purple | white
+  final String? color;
+
+  /// fish | legumes | color | plants
+  final String why;
+
+  const FoodTip({
+    required this.id,
+    required this.name,
+    this.color,
+    required this.why,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ color.hashCode ^ why.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FoodTip &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          color == other.color &&
+          why == other.why;
 }
 
 /// The way to the goal weight since the days picked began.
@@ -1770,6 +1930,24 @@ class LogOptions {
           units == other.units &&
           hasValues == other.hasValues &&
           hasLines == other.hasLines;
+}
+
+class LogTips {
+  final List<RecipeTip> recipes;
+  final List<FoodTip> foods;
+
+  const LogTips({required this.recipes, required this.foods});
+
+  @override
+  int get hashCode => recipes.hashCode ^ foods.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LogTips &&
+          runtimeType == other.runtimeType &&
+          recipes == other.recipes &&
+          foods == other.foods;
 }
 
 class MacroView {
@@ -2450,6 +2628,47 @@ class RecipeDraft {
           ingredients == other.ingredients &&
           method == other.method &&
           photos == other.photos;
+}
+
+class RecipeTip {
+  final String id;
+  final String title;
+
+  /// Per serving.
+  final double? kcal;
+
+  /// fish | legumes | new_plants | colors | greens | nourishing, the most important first
+  final List<String> why;
+
+  /// Plants in it not eaten this week.
+  final PlatformInt64 newPlants;
+
+  const RecipeTip({
+    required this.id,
+    required this.title,
+    this.kcal,
+    required this.why,
+    required this.newPlants,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      title.hashCode ^
+      kcal.hashCode ^
+      why.hashCode ^
+      newPlants.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecipeTip &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title &&
+          kcal == other.kcal &&
+          why == other.why &&
+          newPlants == other.newPlants;
 }
 
 class RecipeView {
