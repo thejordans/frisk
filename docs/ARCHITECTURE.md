@@ -107,7 +107,7 @@ along. The old "fast" tag on quick entries becomes "out". Food's weekly-menu and
 tables (one row each, unused) are left behind.
 
 `frisk verify` counts every recipe again with the ported code and compares it with the kcal Food
-stored: on the backup of 2026-12-21 all 54 recipes agree.
+stored: on the backup of 2026-12-17 all 54 recipes agree.
 
 ## The app (phase 2, first part, 2026-12-22)
 
@@ -138,5 +138,5 @@ stored: on the backup of 2026-12-21 all 54 recipes agree.
 - **Data** is in the app's support folder (`frisk.db`, `blobs/`), or `FRISK_DIR`.
 - **Tests**: the rules in `crates/core/src/app/tests.rs`; `integration_test/core_test.dart` goes
   through the real app with the real database (an ingredient, a recipe, logging, a list, undo, a
-  copy) on Linux, macOS and the iOS Simulator.
+  copy) on Linux and macOS (also in the size of a small phone) and on the iOS Simulator.
 - **Known**: a photo's crop from Food isn't applied yet (its turn is).

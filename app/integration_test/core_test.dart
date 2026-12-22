@@ -13,37 +13,46 @@ import 'package:material_ui/material_ui.dart';
 /// `flutter test integration_test` (on Linux CI under xvfb).
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
-  late Directory dir;
   setUpAll(() async {
     await initializeDateFormatting('sv');
     await RustLib.init();
-    dir = await Directory.systemTemp.createTemp('frisk-test');
-    await core.openApp(dir: dir.path);
   });
-  tearDownAll(() => dir.delete(recursive: true));
+
+  /// Scrolls the page until something is on it: down first, then back up.
+  Future<Finder> reach(WidgetTester t, Finder f) async {
+    for (final step in [-250.0, 250.0]) {
+      for (var i = 0; i < 25 && f.evaluate().isEmpty; i++) {
+        await t.drag(find.byType(ListView).last, Offset(0, step));
+        await t.pumpAndSettle();
+      }
+    }
+    await t.ensureVisible(f.last);
+    await t.pumpAndSettle();
+    return f.last;
+  }
 
   Future<void> tapText(WidgetTester t, String text) async {
-    await t.ensureVisible(find.text(text).last);
-    await t.pumpAndSettle();
-    await t.tap(find.text(text).last);
+    await t.tap(await reach(t, find.text(text)));
     await t.pumpAndSettle();
   }
+
+  Future<void> type(WidgetTester t, String label, String text) async =>
+      t.enterText(await reach(t, find.widgetWithText(TextField, label)), text);
 
   Future<void> back(WidgetTester t) async {
     await t.tap(find.byType(BackButton).last);
     await t.pumpAndSettle();
   }
 
-  Finder field(String label) => find.widgetWithText(TextField, label);
-
   Future<void> section(WidgetTester t, IconData icon) async {
     await t.tap(find.byIcon(icon).first);
     await t.pumpAndSettle();
   }
 
-  testWidgets('a day with the app: an ingredient, a recipe, the log, a list', (
-    t,
-  ) async {
+  Future<void> aDay(WidgetTester t) async {
+    final dir = await Directory.systemTemp.createTemp('frisk-test');
+    addTearDown(() => dir.delete(recursive: true));
+    await core.openApp(dir: dir.path);
     final reported = await about();
     expect(reported.sqliteVersion, startsWith('3.'));
     await t.pumpWidget(FriskApp(about: reported));
@@ -53,9 +62,9 @@ void main() {
     // ---- an ingredient of one's own
     await section(t, Icons.eco_outlined);
     await tapText(t, 'Ny ingrediens');
-    await t.enterText(field('Namn'), 'havregryn');
-    await t.enterText(field('kcal'), '370');
-    await t.enterText(field('1 dl väger (g)'), '35');
+    await type(t, 'Namn', 'havregryn');
+    await type(t, 'kcal', '370');
+    await type(t, '1 dl väger (g)', '35');
     await tapText(t, 'Spara');
     expect(find.text('Havregryn'), findsWidgets);
     await back(t);
@@ -63,18 +72,17 @@ void main() {
     // ---- a recipe with it
     await section(t, Icons.menu_book_outlined);
     await tapText(t, 'Nytt recept');
-    await t.enterText(field('Titel'), 'Gröt');
-    await t.enterText(field('Antal'), '2');
-    await t.enterText(field('Ingredienser'), '2 dl havregryn\n4 dl vatten');
-    await t.enterText(field('Gör så här'), 'Koka {havregryn} i {vatten}.');
+    await type(t, 'Titel', 'Gröt');
+    await type(t, 'Antal', '2');
+    await type(t, 'Ingredienser', '2 dl havregryn\n4 dl vatten');
+    await type(t, 'Gör så här', 'Koka {havregryn} i {vatten}.');
     await tapText(t, 'Spara');
-    expect(find.textContaining('Koka 2 dl havregryn i 4 dl vatten.'), findsOne);
-    await t.tap(find.byIcon(Icons.add_circle_outline).last);
+    await reach(t, find.textContaining('Koka 2 dl havregryn i 4 dl vatten.'));
+    await t.tap(await reach(t, find.byTooltip('Fler')));
     await t.pumpAndSettle();
-    expect(find.textContaining('Koka 3 dl havregryn i 6 dl vatten.'), findsOne);
+    await reach(t, find.textContaining('Koka 3 dl havregryn i 6 dl vatten.'));
 
     // ---- logged from its page: 2 dl × 35 g × 3,7 kcal / 2 = 130 kcal
-    await t.ensureVisible(find.text('Logga'));
     await tapText(t, 'Logga');
     expect(find.text('130 kcal'), findsWidgets);
     await t.tap(find.text('Lunch').last);
@@ -84,7 +92,7 @@ void main() {
 
     // ---- its ingredients on a new list
     await tapText(t, 'Handla');
-    await t.enterText(field('Listans namn'), 'Veckan');
+    await type(t, 'Listans namn', 'Veckan');
     await tapText(t, 'Spara');
     final lists = await core.lists();
     expect(
@@ -107,7 +115,19 @@ void main() {
     await core.writeBackup(path: file);
     final r = await core.mergeBackup(path: file);
     expect(r.changes, 0); // all of it is here already
-  });
+  }
+
+  // an ingredient, a recipe, the log, a list
+  testWidgets('a day with the app', aDay);
+  if (!Platform.isIOS && !Platform.isAndroid) {
+    testWidgets('a day with the app, the size of a phone', (t) async {
+      t.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(375, 667);
+      addTearDown(t.view.reset);
+      await aDay(t);
+    });
+  }
 }
 
 String dayNow() => DateTime.now().toIso8601String().substring(0, 10);
