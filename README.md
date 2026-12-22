@@ -79,7 +79,9 @@ Before committing (and with `cargo fmt` run last, since clippy's fixes can be re
   iPhone connected (sign with your Apple ID in Xcode: open `app/ios/Runner.xcworkspace`, Runner →
   Signing & Capabilities → Team). Bundle id `com.brallex.frisk`. Without a Mac: the Apple workflow
   (every push) runs the integration test on an iOS Simulator and on macOS and keeps a screenshot
-  of each plus an unsigned `Frisk-unsigned.ipa` for two weeks (Actions → the run → Artifacts). The
+  of each plus an unsigned `Frisk-unsigned.ipa` for two weeks (Actions → the run → Artifacts), and
+  puts the newest .ipa that passed at a fixed address, no sign-in needed:
+  [latest-build](https://github.com/thejordans/frisk/releases/tag/latest-build). The
   .ipa can be signed and installed on an iPhone with a free Apple ID by a tool such as Impactor or
   Sideloader on Linux; such installs expire after 7 days. Use a separate Apple ID for that, not the
   one with your iCloud.

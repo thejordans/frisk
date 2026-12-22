@@ -89,3 +89,25 @@ jobs:
           name: macos
           path: macos.png
           retention-days: 14
+
+  # The newest .ipa at a fixed address, downloadable without signing in:
+  # https://github.com/thejordans/frisk/releases/tag/latest-build
+  # Only after the iOS job (its test included) has passed.
+  release:
+    needs: ios
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: ios
+      - run: |
+          gh release view latest-build >/dev/null 2>&1 \
+            || gh release create latest-build --prerelease --target "$GITHUB_SHA" --title "Latest build" --notes ""
+          gh release upload latest-build Frisk-unsigned.ipa --clobber
+          gh release edit latest-build --prerelease --notes "Unsigned iOS app built from $GITHUB_SHA ($GITHUB_REF_NAME), $(date -u +'%Y-%m-%d %H:%M') UTC. Replaced by every build that passes. To install it, sign it with an Apple ID: see the README, \"Per platform\"."
