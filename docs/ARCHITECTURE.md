@@ -246,3 +246,18 @@ Rules in `app/photos.rs`, screens in `lib/src/photos/`.
   the size shown and draws the turned, cropped part. The arithmetic of dragging is `crop.dart`.
 - **Order** is `position`; only what has to change is written. A photo whose file isn't on this device is
   kept when the recipe is edited.
+
+## Eating out (phase 2, 2026-12-22)
+
+As Food's ("Restaurant meals" and "Built from ingredients"). Rules in `app/out.rs`, screens in `lib/src/out/`,
+reached from Ingredienser and from the log's search (there a dish tapped, or just made, is logged).
+
+- **A place** is one per name in any case, however many restaurants it has; a dish's name is its own within its
+  place. A dish typed for a new place makes it. Removing a place takes its dishes with it. What was
+  logged is frozen and never changes.
+- **A dish's numbers** (`source`) are the place's own (`menu`), a guess, or counted from ingredients and our
+  recipes in portions (`built`, `dish_part`), with the restaurant adjustment (120 kcal, 1 g salt) unless
+  switched off. Going over to numbers of one's own drops the ingredients.
+- **Always current**: Food stores what a built dish gives and recounts it in the background when the library
+  changes. Here `App::built` counts them all when first needed and forgets them with the rest of the
+  kitchen (`kitchen_changed`). What is stored on the dish is only for when nothing in it counts any more.

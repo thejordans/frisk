@@ -10,6 +10,7 @@ mod collections;
 pub mod library;
 mod lists;
 mod log;
+mod out;
 pub mod photos;
 mod picks;
 mod profile;
@@ -37,6 +38,8 @@ pub struct App {
     /// The recipes and the library, read once and kept until something in them changes.
     data: Option<Arc<NData>>,
     library: Option<Arc<Vec<Grocery>>>,
+    /// Dishes built from ingredients, counted.
+    built: Option<Arc<out::BuiltDishes>>,
 }
 
 impl App {
@@ -56,6 +59,7 @@ impl App {
             blobs,
             data: None,
             library: None,
+            built: None,
         }
     }
 
@@ -77,6 +81,7 @@ impl App {
     fn kitchen_changed(&mut self) {
         self.data = None;
         self.library = None;
+        self.built = None;
     }
 
     /// The path of a photo, if it is on this device.

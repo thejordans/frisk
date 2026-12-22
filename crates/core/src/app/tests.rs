@@ -1732,3 +1732,169 @@ fn what_is_no_picture_is_refused() {
             .is_err()
     );
 }
+
+// ------------------------------------------------------------ eating out
+
+fn at(place: &str, name: &str, kcal: f64) -> DishDraft {
+    DishDraft {
+        id: None,
+        place: place.into(),
+        name: name.into(),
+        source: "guess".into(),
+        note: String::new(),
+        kcal: Some(kcal),
+        protein: None,
+        fat: None,
+        satfat: None,
+        carbs: None,
+        sugars: None,
+        fiber: None,
+        salt: None,
+        restaurant_extra: true,
+        parts: vec![],
+    }
+}
+
+#[test]
+fn places_and_dishes_are_added_changed_and_removed() {
+    let mut k = kitchen();
+    // the place is made with its first dish, and found again however it is written
+    let pad = k
+        .app
+        .save_dish(&at(" Thai  Garden ", "Pad thai", 750.0))
+        .unwrap();
+    k.app
+        .save_dish(&at("thai garden", "Massaman", 900.0))
+        .unwrap();
+    k.app
+        .save_dish(&at("Årstakrogen", "Pannbiff", 800.0))
+        .unwrap();
+    let v = k.app.out("").unwrap();
+    let names: Vec<_> = v.places.iter().map(|p| (&*p.name, p.dishes)).collect();
+    assert_eq!(names, [("Thai Garden", 2), ("Årstakrogen", 1)]);
+    assert!(v.lately.is_empty());
+    let garden = v.places[0].id.clone();
+    let p = k.app.place(&garden, "").unwrap();
+    let names: Vec<_> = p.dishes.iter().map(|d| &*d.name).collect();
+    assert_eq!(names, ["Massaman", "Pad thai"]);
+    let p = k.app.place(&garden, "THAI").unwrap();
+    assert_eq!((p.count, p.dishes.len()), (2, 1));
+    assert_eq!(k.app.out("garden pad").unwrap().dishes[0].id, pad);
+
+    let error = |r: Result<String>| r.unwrap_err().to_string();
+    assert!(error(k.app.save_dish(&at("Thai Garden", "pad THAI", 1.0))).contains("name_taken"));
+    assert!(error(k.app.save_dish(&at(" ", "Soppa", 1.0))).contains("place"));
+    assert!(error(k.app.save_dish(&at("Max", "", 1.0))).contains("name"));
+    assert!(error(k.app.save_dish(&at("Max", "Burgare", -1.0))).contains("values"));
+    let none = DishDraft {
+        kcal: None,
+        ..at("Max", "Burgare", 1.0)
+    };
+    assert!(error(k.app.save_dish(&none)).contains("kcal"));
+    assert!(error(k.app.save_place(None, "THAI garden", "")).contains("name_taken"));
+    assert_eq!(k.app.out("").unwrap().places.len(), 2); // a refused dish makes no place
+
+    // logged; then moved, renamed and removed: what was logged stays
+    k.app
+        .add_entry(DAY, "lunch", &eat("dish", &pad, 1.0, None))
+        .unwrap();
+    assert_eq!(k.app.out("").unwrap().lately[0].name, "Thai Garden");
+    let d = DishDraft {
+        place: "Årstakrogen".into(),
+        salt: Some(3.0),
+        ..k.app.dish_draft(Some(&pad), None).unwrap()
+    };
+    k.app.save_dish(&d).unwrap();
+    let v = k.app.dish_view(&pad).unwrap();
+    assert_eq!(
+        (&*v.place, v.kcal, v.nutrition.len()),
+        ("Årstakrogen", Some(750.0), 2)
+    );
+    k.app.delete_dish(&pad).unwrap();
+    assert!(k.app.dish_view(&pad).is_err());
+    k.app.restore_dish(&pad).unwrap();
+    k.app
+        .save_place(Some(&garden), "Thai Garden", "Bålsta")
+        .unwrap();
+    assert_eq!(k.app.place(&garden, "").unwrap().note, "Bålsta");
+    k.app.delete_place(&v.place_id).unwrap();
+    assert_eq!(k.app.out("").unwrap().places.len(), 1);
+    assert!(k.app.out("pad").unwrap().dishes.is_empty());
+    assert_eq!(k.app.day(DAY).unwrap().kcal, 750.0);
+}
+
+#[test]
+fn a_dish_from_ingredients_follows_them() {
+    let Stove { mut k, egg, r, .. } = stove();
+    let mut two_eggs = k.app.part_draft(Some(&egg), None).unwrap();
+    assert_eq!(
+        (two_eggs.amount, two_eggs.unit.as_deref()),
+        (1.0, Some("st"))
+    );
+    two_eggs.amount = 2.0;
+    let crepe = k.app.part_draft(None, Some(&r)).unwrap();
+    let d = DishDraft {
+        source: "built".into(),
+        kcal: None,
+        parts: vec![two_eggs, crepe],
+        ..at("Caféet", "Brunch", 0.0)
+    };
+    // 168 and a portion of crêpes 177.5, and what a restaurant adds
+    let c = k.app.count_dish(&d).unwrap();
+    assert_eq!(c.kcal.map(f64::round), Some(466.0));
+    assert_eq!(
+        (&*c.parts[0].amount, &*c.parts[1].amount),
+        ("2 st", "1 portion")
+    );
+    let id = k.app.save_dish(&d).unwrap();
+    let v = k.app.dish_view(&id).unwrap();
+    assert_eq!((v.kcal.map(f64::round), v.parts.len()), (Some(466.0), 2));
+    let logged = |k: &mut Kitchen| {
+        k.app
+            .preview_entry(&eat("dish", &id, 1.0, None))
+            .unwrap()
+            .kcal
+    };
+    assert_eq!(logged(&mut k), v.kcal.map(f64::round).or(None));
+
+    // the egg gets other values: so does the dish, wherever it is seen
+    let g = GroceryDraft {
+        kcal: Some(240.0),
+        ..k.app.grocery_draft(Some(&egg)).unwrap()
+    };
+    k.app.save_grocery(&g).unwrap();
+    assert_eq!(logged(&mut k).map(f64::round), Some(586.0));
+    assert_eq!(
+        k.app.out("brunch").unwrap().dishes[0].kcal.map(f64::round),
+        Some(586.0)
+    );
+
+    // without the adjustment and the crêpes
+    let mut d = k.app.dish_draft(Some(&id), None).unwrap();
+    assert_eq!(d.parts[1].recipe_id.as_ref(), Some(&r));
+    d.parts.truncate(1);
+    d.restaurant_extra = false;
+    k.app.save_dish(&d).unwrap();
+    assert_eq!(logged(&mut k), Some(288.0));
+    // the place's own number instead: the ingredients are dropped
+    let d = DishDraft {
+        source: "menu".into(),
+        kcal: Some(500.0),
+        ..k.app.dish_draft(Some(&id), None).unwrap()
+    };
+    k.app.save_dish(&d).unwrap();
+    assert_eq!(logged(&mut k), Some(500.0));
+    assert!(!k.app.log_options("dish", &id).unwrap().has_lines);
+
+    let empty = DishDraft {
+        source: "built".into(),
+        ..at("Caféet", "Luft", 0.0)
+    };
+    assert!(
+        k.app
+            .save_dish(&empty)
+            .unwrap_err()
+            .to_string()
+            .contains("parts")
+    );
+}

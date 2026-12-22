@@ -61,6 +61,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CropBox dco_decode_box_autoadd_crop_box(dynamic raw);
 
   @protected
+  DishDraft dco_decode_box_autoadd_dish_draft(dynamic raw);
+
+  @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
@@ -131,6 +134,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DayView dco_decode_day_view(dynamic raw);
+
+  @protected
+  DishCount dco_decode_dish_count(dynamic raw);
+
+  @protected
+  DishDraft dco_decode_dish_draft(dynamic raw);
+
+  @protected
+  DishRow dco_decode_dish_row(dynamic raw);
+
+  @protected
+  DishView dco_decode_dish_view(dynamic raw);
 
   @protected
   DraftPhoto dco_decode_draft_photo(dynamic raw);
@@ -211,6 +226,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CollectionSummary> dco_decode_list_collection_summary(dynamic raw);
 
   @protected
+  List<DishRow> dco_decode_list_dish_row(dynamic raw);
+
+  @protected
   List<DraftPhoto> dco_decode_list_draft_photo(dynamic raw);
 
   @protected
@@ -274,7 +292,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<double?> dco_decode_list_opt_box_autoadd_f_64(dynamic raw);
 
   @protected
+  List<PartCount> dco_decode_list_part_count(dynamic raw);
+
+  @protected
+  List<PartDraft> dco_decode_list_part_draft(dynamic raw);
+
+  @protected
+  List<PartLine> dco_decode_list_part_line(dynamic raw);
+
+  @protected
   List<PhotoView> dco_decode_list_photo_view(dynamic raw);
+
+  @protected
+  List<PlaceRow> dco_decode_list_place_row(dynamic raw);
 
   @protected
   List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
@@ -376,7 +406,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WeightView? dco_decode_opt_box_autoadd_weight_view(dynamic raw);
 
   @protected
+  OutView dco_decode_out_view(dynamic raw);
+
+  @protected
+  PartCount dco_decode_part_count(dynamic raw);
+
+  @protected
+  PartDraft dco_decode_part_draft(dynamic raw);
+
+  @protected
+  PartLine dco_decode_part_line(dynamic raw);
+
+  @protected
   PhotoView dco_decode_photo_view(dynamic raw);
+
+  @protected
+  PlaceRow dco_decode_place_row(dynamic raw);
+
+  @protected
+  PlaceView dco_decode_place_view(dynamic raw);
 
   @protected
   ProductHit dco_decode_product_hit(dynamic raw);
@@ -466,6 +514,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CropBox sse_decode_box_autoadd_crop_box(SseDeserializer deserializer);
 
   @protected
+  DishDraft sse_decode_box_autoadd_dish_draft(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
@@ -540,6 +591,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DayView sse_decode_day_view(SseDeserializer deserializer);
+
+  @protected
+  DishCount sse_decode_dish_count(SseDeserializer deserializer);
+
+  @protected
+  DishDraft sse_decode_dish_draft(SseDeserializer deserializer);
+
+  @protected
+  DishRow sse_decode_dish_row(SseDeserializer deserializer);
+
+  @protected
+  DishView sse_decode_dish_view(SseDeserializer deserializer);
 
   @protected
   DraftPhoto sse_decode_draft_photo(SseDeserializer deserializer);
@@ -630,6 +693,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<DishRow> sse_decode_list_dish_row(SseDeserializer deserializer);
+
+  @protected
   List<DraftPhoto> sse_decode_list_draft_photo(SseDeserializer deserializer);
 
   @protected
@@ -705,7 +771,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<PartCount> sse_decode_list_part_count(SseDeserializer deserializer);
+
+  @protected
+  List<PartDraft> sse_decode_list_part_draft(SseDeserializer deserializer);
+
+  @protected
+  List<PartLine> sse_decode_list_part_line(SseDeserializer deserializer);
+
+  @protected
   List<PhotoView> sse_decode_list_photo_view(SseDeserializer deserializer);
+
+  @protected
+  List<PlaceRow> sse_decode_list_place_row(SseDeserializer deserializer);
 
   @protected
   List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
@@ -817,7 +895,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  OutView sse_decode_out_view(SseDeserializer deserializer);
+
+  @protected
+  PartCount sse_decode_part_count(SseDeserializer deserializer);
+
+  @protected
+  PartDraft sse_decode_part_draft(SseDeserializer deserializer);
+
+  @protected
+  PartLine sse_decode_part_line(SseDeserializer deserializer);
+
+  @protected
   PhotoView sse_decode_photo_view(SseDeserializer deserializer);
+
+  @protected
+  PlaceRow sse_decode_place_row(SseDeserializer deserializer);
+
+  @protected
+  PlaceView sse_decode_place_view(SseDeserializer deserializer);
 
   @protected
   ProductHit sse_decode_product_hit(SseDeserializer deserializer);
@@ -920,6 +1016,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_crop_box(CropBox self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_dish_draft(
+    DishDraft self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
@@ -1030,6 +1132,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_day_view(DayView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_dish_count(DishCount self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_dish_draft(DishDraft self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_dish_row(DishRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_dish_view(DishView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_draft_photo(DraftPhoto self, SseSerializer serializer);
 
   @protected
@@ -1136,6 +1250,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<CollectionSummary> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_dish_row(List<DishRow> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_draft_photo(
@@ -1252,10 +1369,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_part_count(
+    List<PartCount> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_part_draft(
+    List<PartDraft> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_part_line(List<PartLine> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_photo_view(
     List<PhotoView> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_place_row(List<PlaceRow> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
@@ -1405,7 +1540,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_out_view(OutView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_part_count(PartCount self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_part_draft(PartDraft self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_part_line(PartLine self, SseSerializer serializer);
+
+  @protected
   void sse_encode_photo_view(PhotoView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_place_row(PlaceRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_place_view(PlaceView self, SseSerializer serializer);
 
   @protected
   void sse_encode_product_hit(ProductHit self, SseSerializer serializer);

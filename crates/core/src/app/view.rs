@@ -434,6 +434,112 @@ pub struct ProductHit {
     pub kcal: Option<f64>,
 }
 
+// ---------------------------------------------------------------- eating out
+
+pub struct OutView {
+    /// Where I ate last; empty while searching.
+    pub lately: Vec<PlaceRow>,
+    pub places: Vec<PlaceRow>,
+    /// Only while searching.
+    pub dishes: Vec<DishRow>,
+}
+
+pub struct PlaceRow {
+    pub id: String,
+    pub name: String,
+    pub dishes: i64,
+}
+
+pub struct DishRow {
+    pub id: String,
+    pub name: String,
+    pub place: String,
+    /// Per portion.
+    pub kcal: Option<f64>,
+}
+
+pub struct PlaceView {
+    pub id: String,
+    pub name: String,
+    pub note: String,
+    /// All its dishes, also those not matching what is searched.
+    pub count: i64,
+    pub dishes: Vec<DishRow>,
+}
+
+pub struct DishView {
+    pub id: String,
+    pub name: String,
+    pub place_id: String,
+    pub place: String,
+    /// menu (the place says so) | built (from ingredients) | guess
+    pub source: String,
+    pub note: String,
+    pub kcal: Option<f64>,
+    /// Per portion.
+    pub nutrition: Vec<NutrientRow>,
+    /// Built: with what a restaurant adds.
+    pub restaurant_extra: bool,
+    pub parts: Vec<PartLine>,
+}
+
+pub struct PartLine {
+    pub name: String,
+    pub amount: String,
+    pub grocery_id: Option<String>,
+    pub recipe_id: Option<String>,
+    pub kcal: Option<f64>,
+}
+
+pub struct DishDraft {
+    pub id: Option<String>,
+    /// The place's name; made if there is none.
+    pub place: String,
+    pub name: String,
+    /// menu | built | guess
+    pub source: String,
+    pub note: String,
+    /// Per portion, for menu and guess.
+    pub kcal: Option<f64>,
+    pub protein: Option<f64>,
+    pub fat: Option<f64>,
+    pub satfat: Option<f64>,
+    pub carbs: Option<f64>,
+    pub sugars: Option<f64>,
+    pub fiber: Option<f64>,
+    pub salt: Option<f64>,
+    /// For built: more fat and salt, as restaurants cook.
+    pub restaurant_extra: bool,
+    pub parts: Vec<PartDraft>,
+}
+
+/// Something on the plate: an ingredient, or one of our recipes in portions.
+pub struct PartDraft {
+    pub grocery_id: Option<String>,
+    pub recipe_id: Option<String>,
+    pub name: String,
+    pub amount: f64,
+    /// None: portions.
+    pub unit: Option<String>,
+    pub units: Vec<String>,
+}
+
+pub struct DishCount {
+    /// None: nothing on the plate counts yet.
+    pub kcal: Option<f64>,
+    pub protein: f64,
+    pub carbs: f64,
+    pub fat: f64,
+    /// As the draft's parts.
+    pub parts: Vec<PartCount>,
+}
+
+pub struct PartCount {
+    pub amount: String,
+    pub kcal: Option<f64>,
+    pub counted: bool,
+}
+
 // ---------------------------------------------------------------- collections
 
 pub struct CollectionSummary {

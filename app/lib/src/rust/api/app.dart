@@ -146,6 +146,42 @@ Future<String> saveGrocery({required GroceryDraft draft}) =>
 Future<List<CategoryView>> allCategories() =>
     RustLib.instance.api.crateApiAppAllCategories();
 
+Future<OutView> out({required String q}) =>
+    RustLib.instance.api.crateApiAppOut(q: q);
+
+Future<PlaceView> place({required String id, required String q}) =>
+    RustLib.instance.api.crateApiAppPlace(id: id, q: q);
+
+Future<String> savePlace({
+  String? id,
+  required String name,
+  required String note,
+}) => RustLib.instance.api.crateApiAppSavePlace(id: id, name: name, note: note);
+
+Future<void> deletePlace({required String id}) =>
+    RustLib.instance.api.crateApiAppDeletePlace(id: id);
+
+Future<DishView> dishView({required String id}) =>
+    RustLib.instance.api.crateApiAppDishView(id: id);
+
+Future<DishDraft> dishDraft({String? id, String? place}) =>
+    RustLib.instance.api.crateApiAppDishDraft(id: id, place: place);
+
+Future<PartDraft> partDraft({String? grocery, String? recipe}) =>
+    RustLib.instance.api.crateApiAppPartDraft(grocery: grocery, recipe: recipe);
+
+Future<DishCount> countDish({required DishDraft draft}) =>
+    RustLib.instance.api.crateApiAppCountDish(draft: draft);
+
+Future<String> saveDish({required DishDraft draft}) =>
+    RustLib.instance.api.crateApiAppSaveDish(draft: draft);
+
+Future<void> deleteDish({required String id}) =>
+    RustLib.instance.api.crateApiAppDeleteDish(id: id);
+
+Future<void> restoreDish({required String id}) =>
+    RustLib.instance.api.crateApiAppRestoreDish(id: id);
+
 Future<EntryLines> entryLines({
   required String kind,
   required String id,

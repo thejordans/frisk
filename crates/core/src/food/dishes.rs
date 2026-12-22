@@ -5,6 +5,8 @@
 //! from Food's `src/lib/dishes.ts` and `parts.ts` (Food's ARCHITECTURE,
 //! "Restaurant meals", "Built from ingredients").
 
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -244,6 +246,43 @@ pub fn dish_portion(total: &Nutrition, extra: bool) -> Nutrition {
     out
 }
 
+/// A dish and what is on the plate.
+pub struct Built {
+    pub id: Id,
+    pub extra: bool,
+    pub parts: Vec<Part>,
+}
+
+/// Many built dishes at once: values and facts per portion, by id. One where nothing
+/// counts is left out.
+pub fn count_built(data: &NData, dishes: &[Built]) -> HashMap<Id, (Nutrition, Facts)> {
+    if dishes.is_empty() {
+        return HashMap::new();
+    }
+    // beside the recipes, under names no recipe has
+    let mut d = data.clone();
+    let name = |id: &str| format!("{PARTS_ID}/{id}");
+    for x in dishes {
+        d.recipes.insert(name(&x.id), parts_recipe(&x.parts));
+    }
+    dishes
+        .iter()
+        .filter_map(|x| {
+            let r = recipe_nutrition(&d, &name(&x.id), &Picks::default());
+            r.total.get("kcal")?;
+            let f = tidy_facts(recipe_facts(&d, &name(&x.id), 1.0, &Picks::default()));
+            Some((x.id.clone(), (dish_portion(&r.total, x.extra), f)))
+        })
+        .collect()
+}
+
+fn tidy_facts(mut f: Facts) -> Facts {
+    for v in f.g.values_mut().chain(f.zero.values_mut()) {
+        *v = tidy(*v);
+    }
+    f
+}
+
 /// A composed ingredient's values per 100 g: the parts' total over what they weigh
 /// (`weight`, the finished weight when given, else their own).
 pub fn per100(total: &Nutrition, grams: Option<f64>, weight: Option<f64>) -> Option<Nutrition> {
@@ -267,20 +306,16 @@ pub fn parts_facts(data: &NData, parts: &[Part]) -> Facts {
     if parts.is_empty() {
         return Facts::default();
     }
-    let mut f = recipe_facts(&with_parts(data, parts), PARTS_ID, 1.0, &Picks::default());
-    for v in f.g.values_mut() {
-        *v = tidy(*v);
-    }
-    for v in f.zero.values_mut() {
-        *v = tidy(*v);
-    }
-    f
+    tidy_facts(recipe_facts(
+        &with_parts(data, parts),
+        PARTS_ID,
+        1.0,
+        &Picks::default(),
+    ))
 }
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-
     use super::super::nutrients::{NutritionEntry, NutritionSource, Units, nutrition};
     use super::super::recipe_nutrition::NGrocery;
     use super::*;

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../ui/num_value.dart';
 import '../ui/widgets.dart';
 
 /// Edits an ingredient (null: a new one), or fills in a new product from `draft`.
@@ -41,35 +42,22 @@ class _GroceryEditor extends StatefulWidget {
   State<_GroceryEditor> createState() => _GroceryEditorState();
 }
 
-/// A number with what it was: a field not touched keeps the exact stored value,
-/// not the rounded one shown.
-class _Num {
-  _Num(this.was) : c = TextEditingController(text: numText(was));
-  final double? was;
-  final TextEditingController c;
-
-  /// Null when something is typed that isn't a number.
-  bool get ok => c.text.trim().isEmpty || core.readNumber(text: c.text) != null;
-  double? get value =>
-      c.text == numText(was) ? was : core.readNumber(text: c.text);
-}
-
 class _GroceryEditorState extends State<_GroceryEditor> {
   late final _name = TextEditingController(text: widget.d.name);
   late final _brand = TextEditingController(text: widget.d.brand);
   late String _category = widget.d.category;
-  late final _kcal = _Num(widget.d.kcal);
-  late final _fat = _Num(widget.d.fat);
-  late final _satfat = _Num(widget.d.satfat);
-  late final _carbs = _Num(widget.d.carbs);
-  late final _sugars = _Num(widget.d.sugars);
-  late final _fiber = _Num(widget.d.fiber);
-  late final _protein = _Num(widget.d.protein);
-  late final _salt = _Num(widget.d.salt);
-  late final _dl = _Num(widget.d.gramsPerDl);
-  late final _piece = _Num(widget.d.gramsPerPiece);
-  late final _pack = _Num(widget.d.gramsPerPack);
-  late final _vol = _Num(widget.d.alcoholVol);
+  late final _kcal = NumValue(widget.d.kcal);
+  late final _fat = NumValue(widget.d.fat);
+  late final _satfat = NumValue(widget.d.satfat);
+  late final _carbs = NumValue(widget.d.carbs);
+  late final _sugars = NumValue(widget.d.sugars);
+  late final _fiber = NumValue(widget.d.fiber);
+  late final _protein = NumValue(widget.d.protein);
+  late final _salt = NumValue(widget.d.salt);
+  late final _dl = NumValue(widget.d.gramsPerDl);
+  late final _piece = NumValue(widget.d.gramsPerPiece);
+  late final _pack = NumValue(widget.d.gramsPerPack);
+  late final _vol = NumValue(widget.d.alcoholVol);
   late bool _kindOf = widget.d.kindOf != null;
   late final _nums = [
     _kcal,
@@ -133,7 +121,7 @@ class _GroceryEditorState extends State<_GroceryEditor> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    NumberField field(_Num n, String label) =>
+    NumberField field(NumValue n, String label) =>
         NumberField(controller: n.c, label: label);
     return Scaffold(
       appBar: AppBar(

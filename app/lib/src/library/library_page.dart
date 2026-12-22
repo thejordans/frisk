@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
+import '../out/out_page.dart';
 import '../products/products.dart';
 import 'grocery_editor.dart';
 import 'grocery_page.dart';
@@ -68,6 +69,11 @@ class _LibraryPageState extends State<LibraryPage> {
                 ),
           title: Text(_category?.name ?? l.navLibrary),
           actions: [
+            TextButton.icon(
+              onPressed: () => openOut(context),
+              icon: const Icon(Icons.storefront_outlined),
+              label: Text(l.eatingOut),
+            ),
             IconButton(
               icon: const Icon(Icons.barcode_reader),
               tooltip: l.scan,

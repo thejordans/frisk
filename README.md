@@ -86,9 +86,11 @@ Before committing (and with `cargo fmt` run last, since clippy's fixes can be re
   of each plus an unsigned `Frisk-unsigned.ipa` for two weeks (Actions → the run → Artifacts), and
   puts the newest .ipa that passed at a fixed address, no sign-in needed:
   [latest-build](https://github.com/thejordans/frisk/releases/tag/latest-build). The
-  .ipa can be signed and installed on an iPhone with a free Apple ID by a tool such as Impactor or
-  Sideloader on Linux; such installs expire after 7 days. Use a separate Apple ID for that, not the
-  one with your iCloud.
+  .ipa can be signed and installed on an iPhone with a free Apple ID by
+  [iloader](https://github.com/nab138/iloader) ("Import any IPA"; Linux, Windows, macOS); such installs
+  expire after 7 days. Use a separate Apple ID for that, not the one with your iCloud. On Linux it needs
+  `usbmuxd`; plug the phone in before starting it. (Impactor was archived 2026-12-04; its sign-in
+  answers HTTP 503.)
 - **Windows**: Visual Studio with "Desktop development with C++"; `flutter run -d windows`.
 
 ## Where everything is

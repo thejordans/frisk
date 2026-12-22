@@ -356,6 +356,50 @@ void main() {
     expect([for (final p in shown) p.quarterTurns], [0]);
     await back(t);
 
+    // ---- eating out: a dish made while logging, from 2 dl of the oats (259 kcal)
+    // and what a restaurant adds (120)
+    await section(t, Icons.local_fire_department_outlined);
+    await t.tap(await reach(t, find.byTooltip('Lägg till lunch')));
+    await t.pumpAndSettle();
+    await tapText(t, 'Äta ute');
+    await tapText(t, 'Ny rätt');
+    await type(t, 'Ställe', 'Caféet');
+    await type(t, 'Rätt', 'Grötfrukost');
+    await tapText(t, 'Räknat på ingredienser');
+    await tapText(t, 'Lägg till ingrediens');
+    await t.enterText(find.byType(TextField).last, 'havregryn');
+    await t.pumpAndSettle();
+    await tapText(t, 'Havregryn');
+    await tapText(t, 'dl');
+    await type(t, 'Mängd', '2');
+    await tapText(t, 'Lägg till');
+    await reach(t, find.text('379 kcal/portion'));
+    await tapText(t, 'Spara');
+    expect(find.text('379 kcal'), findsWidgets);
+    await tapText(t, 'Logga');
+    expect((await core.dayView(day: dayNow())).kcal.round(), 1210 + 126 + 379);
+    // its page: the number from the place instead; away and back
+    await section(t, Icons.eco_outlined);
+    await tapText(t, 'Äta ute');
+    await t.tap(find.text('Caféet').first);
+    await t.pumpAndSettle();
+    await tapText(t, 'Grötfrukost');
+    await reach(t, find.text('2 dl'));
+    await t.tap(find.byTooltip('Redigera'));
+    await t.pumpAndSettle();
+    await tapText(t, 'Från stället');
+    await type(t, 'kcal', '400');
+    await tapText(t, 'Spara');
+    await reach(t, find.text('400 kcal/portion · Från stället'));
+    await t.tap(find.byIcon(Icons.adaptive.more).last);
+    await t.pumpAndSettle();
+    await tapText(t, 'Ta bort');
+    expect(find.text('Inga rätter än'), findsOneWidget);
+    await tapText(t, 'Ångra');
+    expect(find.text('Grötfrukost'), findsOneWidget);
+    await back(t);
+    await back(t);
+
     // ---- everything in one file, and back
     final file = '${dir.path}/kopia.frisk';
     await core.writeBackup(path: file);

@@ -882,5 +882,51 @@
         "type": "String"
       }
     }
-  }
+  },
+  "eatingOut": "Äta ute",
+  "newPlace": "Nytt ställe",
+  "editPlace": "Ändra ställe",
+  "newDish": "Ny rätt",
+  "editDish": "Ändra rätt",
+  "outSearch": "Sök rätt eller ställe",
+  "placeSearch": "Sök rätt",
+  "noPlaces": "Inga ställen än",
+  "noPlacesHelp": "Lägg till en rätt du äter ute, så hittar du den nästa gång.",
+  "allPlaces": "Alla ställen",
+  "dishes": "Rätter",
+  "dish": "Rätt",
+  "place": "Ställe",
+  "noDishes": "Inga rätter än",
+  "noteLabel": "Anteckning",
+  "removePlace": "Ta bort {name}?",
+  "@removePlace": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removePlaceHelp": "Dess rätter ({n}) tas också bort. Det du har loggat ändras inte.",
+  "@removePlaceHelp": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "dishRemoved": "Rätten är borttagen",
+  "fromMenu": "Från stället",
+  "fromIngredients": "Räknat på ingredienser",
+  "estimated": "Uppskattat",
+  "numbersFrom": "Siffrorna är",
+  "onThePlate": "På tallriken",
+  "onThePlateHelp": "Lägg till det som ingår i en portion.",
+  "restaurantExtra": "Restaurangtillägg",
+  "restaurantExtraWhat": "1 msk olja och 1 g salt",
+  "restaurantExtraHelp": "1 msk olja och 1 g salt till: restauranger lagar oftast fetare och saltare än vi.",
+  "onlyKcalNeeded": "Bara kcal behövs. Fyll i resten om du vet.",
+  "addRecipe": "Lägg till recept",
+  "errNameTaken": "Det finns redan en med det namnet.",
+  "errPlace": "Skriv var du åt det.",
+  "errParts": "Lägg till minst en ingrediens som har näringsvärden."
 }

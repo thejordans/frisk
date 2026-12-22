@@ -124,6 +124,41 @@ pub fn all_categories() -> Vec<CategoryView> {
         .collect()
 }
 
+// ---- eating out: places and their dishes
+pub fn out(q: String) -> Result<OutView> {
+    with(|a| a.out(&q))
+}
+pub fn place(id: String, q: String) -> Result<PlaceView> {
+    with(|a| a.place(&id, &q))
+}
+pub fn save_place(id: Option<String>, name: String, note: String) -> Result<String> {
+    with(|a| a.save_place(id.as_deref(), &name, &note))
+}
+pub fn delete_place(id: String) -> Result<()> {
+    with(|a| a.delete_place(&id))
+}
+pub fn dish_view(id: String) -> Result<DishView> {
+    with(|a| a.dish_view(&id))
+}
+pub fn dish_draft(id: Option<String>, place: Option<String>) -> Result<DishDraft> {
+    with(|a| a.dish_draft(id.as_deref(), place.as_deref()))
+}
+pub fn part_draft(grocery: Option<String>, recipe: Option<String>) -> Result<PartDraft> {
+    with(|a| a.part_draft(grocery.as_deref(), recipe.as_deref()))
+}
+pub fn count_dish(draft: DishDraft) -> Result<DishCount> {
+    with(|a| a.count_dish(&draft))
+}
+pub fn save_dish(draft: DishDraft) -> Result<String> {
+    with(|a| a.save_dish(&draft))
+}
+pub fn delete_dish(id: String) -> Result<()> {
+    with(|a| a.delete_dish(&id))
+}
+pub fn restore_dish(id: String) -> Result<()> {
+    with(|a| a.restore_dish(&id))
+}
+
 // ---- what a recipe is made with (picks: text the app only passes on)
 pub fn entry_lines(
     kind: String,

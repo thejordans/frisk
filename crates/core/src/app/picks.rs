@@ -190,7 +190,7 @@ struct State {
 }
 
 /// "2 dl", "1 st".
-fn amount_text(q: f64, unit: Option<&str>) -> String {
+pub(super) fn amount_text(q: f64, unit: Option<&str>) -> String {
     let n = quantity(q, None, unit, Lang::Sv);
     match unit {
         Some(u) => format!("{n} {}", unit_label(u, Lang::Sv, q > 1.0)),
@@ -212,7 +212,7 @@ fn check_eaten(eaten: f64) -> Result<()> {
 
 impl App {
     /// The parts of a dish built from ingredients.
-    fn dish_parts(&self, dish: &str) -> Result<Vec<Part>> {
+    pub(super) fn dish_parts(&self, dish: &str) -> Result<Vec<Part>> {
         let mut st = self.store.conn().prepare_cached(
             "SELECT p.grocery_id, p.sub_recipe_id, p.quantity, p.unit, p.name FROM dish_part p WHERE p.dish_id = ?1 AND p.deleted = 0 ORDER BY p.position, p.id",
         )?;

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../out/out_page.dart';
 import '../products/products.dart';
 import '../ui/widgets.dart';
 import 'line_sheet.dart';
@@ -201,6 +202,13 @@ class _LogSearchPageState extends State<LogSearchPage> {
                     title: q.trim(),
                   ),
                 ),
+              ),
+            ),
+            _Row(
+              icon: Icons.storefront_outlined,
+              title: l.eatingOut,
+              onTap: () => _done(
+                openOut(context, log: (day: widget.day, meal: widget.meal)),
               ),
             ),
             if (hits.isEmpty)

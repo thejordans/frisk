@@ -13,7 +13,7 @@ use crate::food::balance::{
     BalanceEntry, BalanceFor, Facts, add_facts, day_balance, grocery_facts, points, points_budget,
     recipe_facts,
 };
-use crate::food::dishes::{Dish, DishSource, Place, dish_portion, search_out};
+use crate::food::dishes::{dish_portion, search_out};
 use crate::food::format::{Lang, quantity, unit_label};
 use crate::food::groceries::{Suggestion, suggest};
 use crate::food::log::{
@@ -197,7 +197,7 @@ impl App {
     }
 
     /// Values and facts of a restaurant dish's portion, and what it is called when logged.
-    fn dish(&self, id: &str) -> Result<(String, Nutrition, Option<Facts>)> {
+    pub(super) fn dish(&mut self, id: &str) -> Result<(String, Nutrition, Option<Facts>)> {
         let row = self.store.conn().query_row(
             "SELECT d.name, p.name, d.nutrition, d.facts FROM dish d LEFT JOIN place p ON p.id = d.place_id WHERE d.id = ?1",
             [id],
@@ -208,6 +208,9 @@ impl App {
             row.0.unwrap_or_default(),
             row.1.unwrap_or_default()
         );
+        if let Some((n, f)) = self.built()?.get(id) {
+            return Ok((title, n.clone(), Some(f.clone())));
+        }
         Ok((title, parse(row.2).unwrap_or_default(), parse(row.3)))
     }
 
@@ -642,44 +645,6 @@ impl App {
             if out.len() >= limit {
                 break;
             }
-        }
-        Ok(out)
-    }
-
-    fn places(&self) -> Result<Vec<Place>> {
-        let mut st = self.store.conn().prepare_cached(
-            "SELECT p.id, p.name, d.id, d.name, d.nutrition FROM place p JOIN dish d ON d.place_id = p.id WHERE p.deleted = 0 AND d.deleted = 0 ORDER BY p.id",
-        )?;
-        let rows = st.query_map([], |r| {
-            Ok((
-                r.get::<_, String>(0)?,
-                r.get::<_, Option<String>>(1)?,
-                r.get::<_, String>(2)?,
-                r.get::<_, Option<String>>(3)?,
-                r.get::<_, Option<String>>(4)?,
-            ))
-        })?;
-        let mut out: Vec<Place> = vec![];
-        for row in rows {
-            let (pid, pname, id, name, n) = row?;
-            if out.last().is_none_or(|p| p.id != pid) {
-                out.push(Place {
-                    id: pid.clone(),
-                    name: pname.unwrap_or_default(),
-                    note: None,
-                    dishes: vec![],
-                });
-            }
-            out.last_mut().unwrap().dishes.push(Dish {
-                id,
-                place_id: pid,
-                name: name.unwrap_or_default(),
-                nutrition: parse(n).unwrap_or_default(),
-                source: DishSource::Guess,
-                note: None,
-                restaurant_extra: false,
-                parts: vec![],
-            });
         }
         Ok(out)
     }

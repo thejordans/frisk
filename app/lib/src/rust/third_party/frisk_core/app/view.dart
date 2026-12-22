@@ -626,6 +626,218 @@ class DayView {
           nutrition == other.nutrition;
 }
 
+class DishCount {
+  /// None: nothing on the plate counts yet.
+  final double? kcal;
+  final double protein;
+  final double carbs;
+  final double fat;
+
+  /// As the draft's parts.
+  final List<PartCount> parts;
+
+  const DishCount({
+    this.kcal,
+    required this.protein,
+    required this.carbs,
+    required this.fat,
+    required this.parts,
+  });
+
+  @override
+  int get hashCode =>
+      kcal.hashCode ^
+      protein.hashCode ^
+      carbs.hashCode ^
+      fat.hashCode ^
+      parts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DishCount &&
+          runtimeType == other.runtimeType &&
+          kcal == other.kcal &&
+          protein == other.protein &&
+          carbs == other.carbs &&
+          fat == other.fat &&
+          parts == other.parts;
+}
+
+class DishDraft {
+  final String? id;
+
+  /// The place's name; made if there is none.
+  final String place;
+  final String name;
+
+  /// menu | built | guess
+  final String source;
+  final String note;
+
+  /// Per portion, for menu and guess.
+  final double? kcal;
+  final double? protein;
+  final double? fat;
+  final double? satfat;
+  final double? carbs;
+  final double? sugars;
+  final double? fiber;
+  final double? salt;
+
+  /// For built: more fat and salt, as restaurants cook.
+  final bool restaurantExtra;
+  final List<PartDraft> parts;
+
+  const DishDraft({
+    this.id,
+    required this.place,
+    required this.name,
+    required this.source,
+    required this.note,
+    this.kcal,
+    this.protein,
+    this.fat,
+    this.satfat,
+    this.carbs,
+    this.sugars,
+    this.fiber,
+    this.salt,
+    required this.restaurantExtra,
+    required this.parts,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      place.hashCode ^
+      name.hashCode ^
+      source.hashCode ^
+      note.hashCode ^
+      kcal.hashCode ^
+      protein.hashCode ^
+      fat.hashCode ^
+      satfat.hashCode ^
+      carbs.hashCode ^
+      sugars.hashCode ^
+      fiber.hashCode ^
+      salt.hashCode ^
+      restaurantExtra.hashCode ^
+      parts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DishDraft &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          place == other.place &&
+          name == other.name &&
+          source == other.source &&
+          note == other.note &&
+          kcal == other.kcal &&
+          protein == other.protein &&
+          fat == other.fat &&
+          satfat == other.satfat &&
+          carbs == other.carbs &&
+          sugars == other.sugars &&
+          fiber == other.fiber &&
+          salt == other.salt &&
+          restaurantExtra == other.restaurantExtra &&
+          parts == other.parts;
+}
+
+class DishRow {
+  final String id;
+  final String name;
+  final String place;
+
+  /// Per portion.
+  final double? kcal;
+
+  const DishRow({
+    required this.id,
+    required this.name,
+    required this.place,
+    this.kcal,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ place.hashCode ^ kcal.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DishRow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          place == other.place &&
+          kcal == other.kcal;
+}
+
+class DishView {
+  final String id;
+  final String name;
+  final String placeId;
+  final String place;
+
+  /// menu (the place says so) | built (from ingredients) | guess
+  final String source;
+  final String note;
+  final double? kcal;
+
+  /// Per portion.
+  final List<NutrientRow> nutrition;
+
+  /// Built: with what a restaurant adds.
+  final bool restaurantExtra;
+  final List<PartLine> parts;
+
+  const DishView({
+    required this.id,
+    required this.name,
+    required this.placeId,
+    required this.place,
+    required this.source,
+    required this.note,
+    this.kcal,
+    required this.nutrition,
+    required this.restaurantExtra,
+    required this.parts,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      placeId.hashCode ^
+      place.hashCode ^
+      source.hashCode ^
+      note.hashCode ^
+      kcal.hashCode ^
+      nutrition.hashCode ^
+      restaurantExtra.hashCode ^
+      parts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DishView &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          placeId == other.placeId &&
+          place == other.place &&
+          source == other.source &&
+          note == other.note &&
+          kcal == other.kcal &&
+          nutrition == other.nutrition &&
+          restaurantExtra == other.restaurantExtra &&
+          parts == other.parts;
+}
+
 /// A photo in the recipe editor. `id` None: picked now (`draft_photo`), kept only if
 /// the recipe is saved.
 class DraftPhoto {
@@ -1735,6 +1947,130 @@ class NutrientRow {
           sub == other.sub;
 }
 
+class OutView {
+  /// Where I ate last; empty while searching.
+  final List<PlaceRow> lately;
+  final List<PlaceRow> places;
+
+  /// Only while searching.
+  final List<DishRow> dishes;
+
+  const OutView({
+    required this.lately,
+    required this.places,
+    required this.dishes,
+  });
+
+  @override
+  int get hashCode => lately.hashCode ^ places.hashCode ^ dishes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OutView &&
+          runtimeType == other.runtimeType &&
+          lately == other.lately &&
+          places == other.places &&
+          dishes == other.dishes;
+}
+
+class PartCount {
+  final String amount;
+  final double? kcal;
+  final bool counted;
+
+  const PartCount({required this.amount, this.kcal, required this.counted});
+
+  @override
+  int get hashCode => amount.hashCode ^ kcal.hashCode ^ counted.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PartCount &&
+          runtimeType == other.runtimeType &&
+          amount == other.amount &&
+          kcal == other.kcal &&
+          counted == other.counted;
+}
+
+/// Something on the plate: an ingredient, or one of our recipes in portions.
+class PartDraft {
+  final String? groceryId;
+  final String? recipeId;
+  final String name;
+  final double amount;
+
+  /// None: portions.
+  final String? unit;
+  final List<String> units;
+
+  const PartDraft({
+    this.groceryId,
+    this.recipeId,
+    required this.name,
+    required this.amount,
+    this.unit,
+    required this.units,
+  });
+
+  @override
+  int get hashCode =>
+      groceryId.hashCode ^
+      recipeId.hashCode ^
+      name.hashCode ^
+      amount.hashCode ^
+      unit.hashCode ^
+      units.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PartDraft &&
+          runtimeType == other.runtimeType &&
+          groceryId == other.groceryId &&
+          recipeId == other.recipeId &&
+          name == other.name &&
+          amount == other.amount &&
+          unit == other.unit &&
+          units == other.units;
+}
+
+class PartLine {
+  final String name;
+  final String amount;
+  final String? groceryId;
+  final String? recipeId;
+  final double? kcal;
+
+  const PartLine({
+    required this.name,
+    required this.amount,
+    this.groceryId,
+    this.recipeId,
+    this.kcal,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      amount.hashCode ^
+      groceryId.hashCode ^
+      recipeId.hashCode ^
+      kcal.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PartLine &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          amount == other.amount &&
+          groceryId == other.groceryId &&
+          recipeId == other.recipeId &&
+          kcal == other.kcal;
+}
+
 class PhotoView {
   final String path;
 
@@ -1755,6 +2091,63 @@ class PhotoView {
           path == other.path &&
           quarterTurns == other.quarterTurns &&
           crop == other.crop;
+}
+
+class PlaceRow {
+  final String id;
+  final String name;
+  final PlatformInt64 dishes;
+
+  const PlaceRow({required this.id, required this.name, required this.dishes});
+
+  @override
+  int get hashCode => id.hashCode ^ name.hashCode ^ dishes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlaceRow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          dishes == other.dishes;
+}
+
+class PlaceView {
+  final String id;
+  final String name;
+  final String note;
+
+  /// All its dishes, also those not matching what is searched.
+  final PlatformInt64 count;
+  final List<DishRow> dishes;
+
+  const PlaceView({
+    required this.id,
+    required this.name,
+    required this.note,
+    required this.count,
+    required this.dishes,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      note.hashCode ^
+      count.hashCode ^
+      dishes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlaceView &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          note == other.note &&
+          count == other.count &&
+          dishes == other.dishes;
 }
 
 /// A product found by name in Open Food Facts.

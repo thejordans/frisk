@@ -1,25 +1,54 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/app.dart' as core;
-import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
+
+typedef _Found = ({String id, String name, String detail});
 
 /// Finds one of the library's ingredients: its id, or null.
 Future<String?> pickGrocery(BuildContext context, {required String title}) =>
-    Navigator.push<String>(
+    _pick(
       context,
-      MaterialPageRoute(builder: (_) => _PickGrocery(title)),
+      title: title,
+      hint: context.l10n.librarySearch,
+      find: (q) async => [
+        for (final g in q.isEmpty ? const [] : await core.library_(q: q))
+          (id: g.id, name: g.name, detail: g.detail),
+      ],
     );
 
-class _PickGrocery extends StatefulWidget {
-  const _PickGrocery(this.title);
-  final String title;
+/// Finds one of our recipes: its id, or null.
+Future<String?> pickRecipe(BuildContext context, {required String title}) =>
+    _pick(
+      context,
+      title: title,
+      hint: context.l10n.recipeSearch,
+      find: (q) async => [
+        for (final r in await core.recipes(q: q))
+          (id: r.id, name: r.title, detail: r.tags.join(' · ')),
+      ],
+    );
+
+Future<String?> _pick(
+  BuildContext context, {
+  required String title,
+  required String hint,
+  required Future<List<_Found>> Function(String q) find,
+}) => Navigator.push<String>(
+  context,
+  MaterialPageRoute(builder: (_) => _PickPage(title, hint, find)),
+);
+
+class _PickPage extends StatefulWidget {
+  const _PickPage(this.title, this.hint, this.find);
+  final String title, hint;
+  final Future<List<_Found>> Function(String q) find;
 
   @override
-  State<_PickGrocery> createState() => _PickGroceryState();
+  State<_PickPage> createState() => _PickPageState();
 }
 
-class _PickGroceryState extends State<_PickGrocery> {
+class _PickPageState extends State<_PickPage> {
   final _q = TextEditingController();
 
   @override
@@ -29,33 +58,31 @@ class _PickGroceryState extends State<_PickGrocery> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
-      body: Loader<List<GroceryRow>>(
-        watch: _q.text,
-        load: () async =>
-            _q.text.trim().isEmpty ? const [] : await core.library_(q: _q.text),
-        builder: (context, rows) => PageList(
-          maxWidth: 560,
-          children: [
-            SearchField(
-              controller: _q,
-              hint: l.librarySearch,
-              autofocus: true,
-              onChanged: (_) => setState(() {}),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.title)),
+    body: Loader<List<_Found>>(
+      watch: _q.text,
+      load: () => widget.find(_q.text.trim()),
+      builder: (context, rows) => PageList(
+        maxWidth: 560,
+        children: [
+          SearchField(
+            controller: _q,
+            hint: widget.hint,
+            autofocus: true,
+            onChanged: (_) => setState(() {}),
+          ),
+          for (final r in rows.take(30))
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              title: Text(r.name),
+              subtitle: r.detail.isEmpty
+                  ? null
+                  : Text(r.detail, style: context.small),
+              onTap: () => Navigator.pop(context, r.id),
             ),
-            for (final g in rows.take(30))
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                title: Text(g.name),
-                subtitle: Text(g.detail, style: context.small),
-                onTap: () => Navigator.pop(context, g.id),
-              ),
-          ],
-        ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }
