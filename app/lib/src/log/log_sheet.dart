@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../products/products.dart';
 import '../ui/widgets.dart';
 
 const _meals = ['breakfast', 'lunch', 'dinner', 'snack'];
@@ -121,6 +122,21 @@ class _LogSearchPageState extends State<LogSearchPage> {
     say(messenger, l.logged(mealName(l, meal).toLowerCase()));
   }
 
+  /// A product scanned or found in the shops goes straight to its amount.
+  Future<void> _product(Future<String?> found) async {
+    final id = await found;
+    if (id == null || !mounted) return;
+    await _done(
+      openAmount(
+        context,
+        day: widget.day,
+        meal: widget.meal,
+        kind: 'grocery',
+        id: id,
+      ),
+    );
+  }
+
   void _pick(LogHit h) => _done(
     h.kind == 'quick' || h.id == null
         ? showAppSheet<String>(
@@ -145,6 +161,13 @@ class _LogSearchPageState extends State<LogSearchPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(l.addTo(mealName(l, widget.meal).toLowerCase())),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.barcode_reader),
+            tooltip: l.scan,
+            onPressed: () => _product(scanProduct(context)),
+          ),
+        ],
       ),
       body: Loader<List<LogHit>>(
         watch: q,
@@ -202,6 +225,11 @@ class _LogSearchPageState extends State<LogSearchPage> {
                         _ => l.kcalValue(n0(h.kcal!)),
                       },
                 onTap: () => _pick(h),
+              ),
+            if (q.trim().isNotEmpty)
+              ShopSearchTile(
+                q: q.trim(),
+                onTap: () => _product(searchProducts(context, q.trim())),
               ),
           ],
         ),

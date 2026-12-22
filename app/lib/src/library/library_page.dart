@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
+import '../products/products.dart';
 import 'grocery_editor.dart';
 import 'grocery_page.dart';
 
@@ -33,6 +34,16 @@ class _LibraryPageState extends State<LibraryPage> {
           await core.library_(q: _q.text, category: _category?.key),
         );
 
+  Future<void> _scan() async {
+    final id = await scanProduct(context);
+    if (id != null && mounted) openGrocery(context, id);
+  }
+
+  Future<void> _shops() async {
+    final id = await searchProducts(context, _q.text.trim());
+    if (id != null && mounted) openGrocery(context, id);
+  }
+
   Future<void> _new() async {
     final id = await openGroceryEditor(context, null);
     if (id != null && mounted) openGrocery(context, id);
@@ -56,6 +67,13 @@ class _LibraryPageState extends State<LibraryPage> {
                   onPressed: () => setState(() => _category = null),
                 ),
           title: Text(_category?.name ?? l.navLibrary),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.barcode_reader),
+              tooltip: l.scan,
+              onPressed: _scan,
+            ),
+          ],
         ),
         floatingActionButton: FloatingActionButton.extended(
           heroTag: null,
@@ -77,7 +95,8 @@ class _LibraryPageState extends State<LibraryPage> {
                 );
                 return ListView.builder(
                   padding: EdgeInsets.fromLTRB(side, 8, side, 96),
-                  itemCount: 1 + (count == 0 ? 1 : count),
+                  // the search box, what was found, and looking further
+                  itemCount: (_choosing ? 1 : 2) + (count == 0 ? 1 : count),
                   itemBuilder: (context, i) {
                     if (i == 0) {
                       return Padding(
@@ -88,6 +107,11 @@ class _LibraryPageState extends State<LibraryPage> {
                           onChanged: (_) => setState(() {}),
                         ),
                       );
+                    }
+                    if (!_choosing && i == (count == 0 ? 2 : count + 1)) {
+                      return _q.text.trim().isEmpty
+                          ? const SizedBox.shrink()
+                          : ShopSearchTile(q: _q.text.trim(), onTap: _shops);
                     }
                     if (count == 0) {
                       return _choosing

@@ -622,3 +622,141 @@ fn a_backup_merges_into_another_device_without_taking_its_identity() {
     std::fs::write(&file, "hej").unwrap();
     assert!(phone.merge_backup(&file).is_err());
 }
+
+/// Open Food Facts' answer about a carton of milk.
+fn carton() -> String {
+    json!({ "status": 1, "product": {
+        "code": "7310865004703", "product_name_sv": "Ko Ekologisk mjölk 1,5 %", "brands": "Arla Ko,Arla",
+        "quantity": "1 l", "product_quantity": "1000", "product_quantity_unit": "ml",
+        "nutriments": { "energy-kcal_100g": 46, "proteins_100g": 3.5, "salt_100g": 0.1, "vitamin-d_100g": 0.000001 }
+    }})
+    .to_string()
+}
+
+#[test]
+fn a_scanned_product_becomes_a_kind_of_what_it_is() {
+    let mut k = kitchen();
+    let code = " 7310865004703 ";
+    let hit = k.app.find_barcode(code).unwrap();
+    assert_eq!((hit.code.as_str(), hit.grocery_id), ("7310865004703", None));
+    assert!(k.app.find_barcode("7310865004704").is_err()); // a digit wrong
+    let d = k.app.product_draft(code, &carton()).unwrap().unwrap();
+    assert_eq!(
+        (d.name.as_str(), d.brand.as_str(), d.kcal),
+        ("Arla Ko Ekologisk mjölk 1,5 %", "Arla Ko", Some(46.0))
+    );
+    assert_eq!(d.kind_of.as_ref().map(|p| p.title.as_str()), Some("Mjölk"));
+    assert_eq!(
+        (d.grams_per_pack, d.grams_per_dl, d.category.as_str()),
+        (Some(1000.0), Some(100.0), "dairy")
+    );
+    let id = k.app.save_grocery(&d).unwrap();
+    let g = k.app.grocery(&id).unwrap();
+    assert_eq!(g.barcodes, vec!["7310865004703"]);
+    assert_eq!(
+        (g.path.as_str(), g.source.as_deref()),
+        ("Mejeri & ägg › Mjölk", Some("label"))
+    );
+    assert!(g.nutrition.iter().any(|n| n.key == "vitd")); // not on the form, but kept
+    assert!(
+        k.app
+            .grocery(&k.milk)
+            .unwrap()
+            .kinds
+            .iter()
+            .any(|x| x.id == id)
+    );
+    // the next scan finds it, and the pack isn't the first amount offered
+    assert_eq!(
+        k.app.find_barcode(code).unwrap().grocery_id.as_deref(),
+        Some(id.as_str())
+    );
+    assert_eq!(k.app.log_options("grocery", &id).unwrap().amount, 2.0);
+    // the same code twice is refused, and moving it is a choice
+    assert!(k.app.save_grocery(&d).is_err());
+    k.app.link_barcode(code, &k.milk).unwrap();
+    assert_eq!(
+        k.app.find_barcode(code).unwrap().grocery_id.as_deref(),
+        Some(k.milk.as_str())
+    );
+    k.app.unlink_barcode("7310865004703").unwrap();
+    // as Food stored some: with a 0 in front
+    k.app
+        .store
+        .write(
+            "grocery_barcode",
+            "07310865004703",
+            &[("grocery_id", json!(k.salt))],
+        )
+        .unwrap();
+    assert_eq!(
+        k.app.find_barcode(code).unwrap().grocery_id.as_deref(),
+        Some(k.salt.as_str())
+    );
+    k.app.unlink_barcode("07310865004703").unwrap();
+    assert_eq!(k.app.find_barcode(code).unwrap().grocery_id, None);
+}
+
+#[test]
+fn a_product_changed_by_hand_or_not_known_at_all() {
+    let mut k = kitchen();
+    let mut d = k
+        .app
+        .product_draft("7310865004703", &carton())
+        .unwrap()
+        .unwrap();
+    d.kcal = Some(50.0);
+    d.kind_of = None;
+    let id = k.app.save_grocery(&d).unwrap();
+    let g = k.app.grocery(&id).unwrap();
+    assert_eq!(g.path, "Mejeri & ägg");
+    assert!(
+        g.nutrition
+            .iter()
+            .any(|n| n.key == "kcal" && n.amount == "50 kcal")
+            && g.nutrition.iter().any(|n| n.key == "vitd")
+    );
+    for nothing in [
+        r#"{"status":0}"#,
+        r#"{"status":1,"product":{}}"#,
+        "<html>",
+        "",
+    ] {
+        assert!(
+            k.app.product_draft("96385074", nothing).unwrap().is_none(),
+            "{nothing}"
+        );
+    }
+    // typed from the package: a liqueur says % vol and sugar, not its energy
+    let own = GroceryDraft {
+        name: "melonlikör".into(),
+        category: "drink".into(),
+        sugars: Some(22.9),
+        alcohol_vol: Some(20.0),
+        ..k.app.own_product_draft("96385074").unwrap()
+    };
+    let id = k.app.save_grocery(&own).unwrap();
+    let d = k.app.grocery_draft(Some(&id)).unwrap();
+    assert_eq!((d.kcal, d.alcohol_vol), (Some(202.0), Some(20.0)));
+    // without energy, or anything to work it out from
+    let none = GroceryDraft {
+        name: "x".into(),
+        fat: Some(2.0),
+        ..k.app.own_product_draft("4006381333931").unwrap()
+    };
+    assert!(k.app.save_grocery(&none).is_err());
+}
+
+#[test]
+fn reads_a_search_by_name() {
+    let hits = library::product_hits(&json!({ "hits": [
+        { "code": "7310865004703", "product_name": "Mellanmjölk", "brands": ["xx:arla-ko"], "quantity": "1 l", "nutriments": { "energy-kcal_100g": 46 } },
+        { "code": "7310865004703" }, { "product_name": "utan kod" }
+    ]}).to_string());
+    assert_eq!(hits.len(), 1);
+    assert_eq!(
+        (hits[0].name.as_str(), hits[0].size.as_str(), hits[0].kcal),
+        ("Arla Ko Mellanmjölk", "1 l", Some(46.0))
+    );
+    assert!(library::product_hits("nej").is_empty());
+}

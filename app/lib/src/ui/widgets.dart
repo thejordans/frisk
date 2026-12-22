@@ -61,6 +61,8 @@ String problem(L10n l, Object e) {
     'amount' => l.errAmount,
     'title' || 'name' => l.errTitle,
     'servings' => l.errServings,
+    'barcode' => l.errBarcode,
+    'barcode_taken' => l.errBarcodeTaken,
     'no_weight' => l.errNoWeight,
     'no_values' => l.errNoValues,
     'kcal' => l.errKcal,

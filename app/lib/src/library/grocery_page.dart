@@ -6,6 +6,7 @@ import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/nutrition_table.dart';
 import '../ui/widgets.dart';
+import '../products/products.dart';
 import 'grocery_editor.dart';
 
 Future<void> openGrocery(BuildContext context, String id) => Navigator.push(
@@ -84,6 +85,32 @@ class GroceryPage extends StatelessWidget {
               Heading(l.weights),
               Text(g.weights.join('\n')),
             ],
+            Heading(l.barcodes),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final code in g.barcodes)
+                  InputChip(
+                    label: Text(code),
+                    deleteButtonTooltipMessage: l.remove,
+                    onDeleted: () async {
+                      if (await confirm(context, l.removeBarcode(code)) &&
+                          context.mounted) {
+                        await change(
+                          context,
+                          () => core.unlinkBarcode(code: code),
+                        );
+                      }
+                    },
+                  ),
+                ActionChip(
+                  avatar: const Icon(Icons.barcode_reader, size: 18),
+                  label: Text(l.addBarcode),
+                  onPressed: () => addBarcode(context, g.id),
+                ),
+              ],
+            ),
             if (g.kinds.isNotEmpty) ...[
               Heading(l.kinds),
               Links(g.kinds, onTap: (id) => openGrocery(context, id)),

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frisk/main.dart';
+import 'package:frisk/src/products/products.dart' as products;
 import 'package:frisk/src/rust/api/about.dart';
 import 'package:frisk/src/rust/api/app.dart' as core;
 import 'package:frisk/src/rust/frb_generated.dart';
@@ -38,6 +39,13 @@ void main() {
 
   Future<void> type(WidgetTester t, String label, String text) async =>
       t.enterText(await reach(t, find.widgetWithText(TextField, label)), text);
+
+  /// Waits without needing the screen to stand still (a live camera doesn't).
+  Future<void> settle(WidgetTester t) async {
+    for (var i = 0; i < 15; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
 
   Future<void> back(WidgetTester t) async {
     await t.tap(find.byType(BackButton).last);
@@ -109,6 +117,40 @@ void main() {
     expect((await core.dayView(day: dayNow())).kcal, 0);
     await tapText(t, 'Ångra');
     expect((await core.dayView(day: dayNow())).kcal, 130);
+
+    // ---- a barcode: asked for, added, logged; the next time it is known
+    final asked = <String>[];
+    products.fetchText = (url) async {
+      asked.add(url);
+      return '{"status":1,"product":{"code":"7310865004703",'
+          '"product_name_sv":"Havregryn extra","brands":"Axa","quantity":"150 g",'
+          '"nutriments":{"energy-kcal_100g":360,"proteins_100g":13}}}';
+    };
+    Future<void> scan() async {
+      await t.tap(await reach(t, find.byTooltip('Lägg till mellanmål')));
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('Skanna streckkod'));
+      await settle(t);
+      await t.enterText(
+        find.widgetWithText(TextField, 'Skriv siffrorna'),
+        '7310865004703',
+      );
+      await t.tap(find.byTooltip('Sök'));
+      await settle(t);
+    }
+
+    await scan();
+    expect(asked.single, contains('openfoodfacts.org'));
+    expect(find.text('Axa Havregryn extra'), findsWidgets);
+    expect(find.text('Är en sorts havregryn'), findsOneWidget);
+    await tapText(t, 'Spara');
+    expect(find.text('540 kcal'), findsWidgets); // a 150 g pack
+    await tapText(t, 'Logga');
+    expect((await core.dayView(day: dayNow())).kcal, 130 + 540);
+    await scan();
+    expect(asked.length, 1);
+    expect(find.text('540 kcal'), findsWidgets);
+    await tapText(t, 'Logga');
 
     // ---- everything in one file, and back
     final file = '${dir.path}/kopia.frisk';

@@ -4,12 +4,17 @@ import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
 
-/// Edits an ingredient (null: a new one). Returns its id when saved.
-Future<String?> openGroceryEditor(BuildContext context, String? id) async {
+/// Edits an ingredient (null: a new one), or fills in a new product from `draft`.
+/// Returns its id when saved.
+Future<String?> openGroceryEditor(
+  BuildContext context,
+  String? id, {
+  GroceryDraft? draft,
+}) async {
   final GroceryDraft d;
   final List<CategoryView> categories;
   try {
-    d = await core.groceryDraft(id: id);
+    d = draft ?? await core.groceryDraft(id: id);
     categories = await core.allCategories();
   } catch (e) {
     if (context.mounted) {
@@ -63,6 +68,9 @@ class _GroceryEditorState extends State<_GroceryEditor> {
   late final _salt = _Num(widget.d.salt);
   late final _dl = _Num(widget.d.gramsPerDl);
   late final _piece = _Num(widget.d.gramsPerPiece);
+  late final _pack = _Num(widget.d.gramsPerPack);
+  late final _vol = _Num(widget.d.alcoholVol);
+  late bool _kindOf = widget.d.kindOf != null;
   late final _nums = [
     _kcal,
     _fat,
@@ -74,6 +82,8 @@ class _GroceryEditorState extends State<_GroceryEditor> {
     _salt,
     _dl,
     _piece,
+    _pack,
+    _vol,
   ];
 
   @override
@@ -109,6 +119,11 @@ class _GroceryEditorState extends State<_GroceryEditor> {
           salt: _salt.value,
           gramsPerDl: _dl.value,
           gramsPerPiece: _piece.value,
+          gramsPerPack: _pack.value,
+          alcoholVol: _vol.value,
+          barcode: widget.d.barcode,
+          kindOf: _kindOf ? widget.d.kindOf : null,
+          offValues: widget.d.offValues,
         ),
       );
     });
@@ -122,7 +137,13 @@ class _GroceryEditorState extends State<_GroceryEditor> {
         NumberField(controller: n.c, label: label);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.d.id == null ? l.newGrocery : l.editGrocery),
+        title: Text(
+          widget.d.barcode != null
+              ? l.prodNew
+              : widget.d.id == null
+              ? l.newGrocery
+              : l.editGrocery,
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -133,9 +154,21 @@ class _GroceryEditorState extends State<_GroceryEditor> {
       body: PageList(
         maxWidth: 560,
         children: [
+          if (widget.d.barcode != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                [
+                  widget.d.barcode!,
+                  ?widget.d.printedSize,
+                  if (widget.d.offValues != null) l.prodCredit,
+                ].join(' · '),
+                style: context.small,
+              ),
+            ),
           TextField(
             controller: _name,
-            autofocus: widget.d.id == null,
+            autofocus: widget.d.id == null && widget.d.name.isEmpty,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(labelText: l.name),
           ),
@@ -154,8 +187,19 @@ class _GroceryEditorState extends State<_GroceryEditor> {
               for (final c in widget.categories)
                 DropdownMenuItem(value: c.key, child: Text(c.name)),
             ],
-            onChanged: (v) => _category = v!,
+            onChanged: (v) => setState(() => _category = v!),
           ),
+          if (widget.d.kindOf != null)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l.prodKindOf(widget.d.kindOf!.title.toLowerCase())),
+              subtitle: Text(
+                l.prodKindOfHelp(widget.d.kindOf!.title.toLowerCase()),
+                style: context.small,
+              ),
+              value: _kindOf,
+              onChanged: (on) => setState(() => _kindOf = on),
+            ),
           Heading(l.valuesPer100),
           FieldGrid(
             children: [
@@ -167,6 +211,8 @@ class _GroceryEditorState extends State<_GroceryEditor> {
               field(_fiber, '${l.fiber} (g)'),
               field(_protein, '${l.protein} (g)'),
               field(_salt, '${l.salt} (g)'),
+              if (_category == 'drink' || widget.d.alcoholVol != null)
+                field(_vol, l.alcoholVol),
             ],
           ),
           Heading(l.weights),
@@ -174,6 +220,7 @@ class _GroceryEditorState extends State<_GroceryEditor> {
             children: [
               field(_dl, l.gramsPerDl),
               field(_piece, l.gramsPerPiece),
+              field(_pack, l.gramsPerPack),
             ],
           ),
         ],

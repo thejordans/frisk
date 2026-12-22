@@ -140,3 +140,26 @@ stored: on the backup of 2026-12-17 all 54 recipes agree.
   through the real app with the real database (an ingredient, a recipe, logging, a list, undo, a
   copy) on Linux and macOS (also in the size of a small phone) and on the iOS Simulator.
 - **Known**: a photo's crop from Food isn't applied yet (its turn is).
+
+## Barcodes and products (phase 2, 2026-12-22)
+
+As in Food, a product is a library entry with a brand, usually a kind of a plain entry, and a barcode
+leads to one entry (`grocery_barcode`; a new link moves it).
+
+- **Scanning** (`app/lib/src/products/scanner_page.dart`): the camera through `mobile_scanner` on
+  iPhone, Android and Mac; digits can always be typed, which is the way on Linux and Windows (and
+  what a USB scanner does). The core checks the check digit, so a half-read code is ignored. Codes are
+  stored as EAN-13 where they can be: UPC-A gets its 0, a GTIN-14 loses one in front.
+- **What it is**: our library first; else Open Food Facts, asked by the phone itself as they want apps
+  to (`products.dart`: the app's name in the User-Agent, no login, a search by name only on submit).
+  The core makes the address and reads the answer; Dart only fetches, so tests put in their own answer.
+- **The form is the ingredient editor**, filled in (`App::product_draft`): the name with the brand once,
+  the plain entry it seems to be a kind of, the label's values, pack weight. Everything they know
+  (vitamins too) is saved, except what is changed by hand. With % vol, a drink's energy may be left
+  out. Nobody knows the code, or there is no network: type it in from the package, or link the code
+  to an ingredient there is.
+- **Where**: the log's search and the library (scan, and a search among the shops' products), and an
+  ingredient's page (its codes, add one).
+- Needs: the camera text in both `Info.plist`, camera and network entitlements on macOS, INTERNET
+  in Android's main manifest (Flutter's template only has it for debug builds).
+- Not yet: scanning onto a shopping list, and refreshing a product's values.

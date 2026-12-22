@@ -152,3 +152,30 @@ double? readNumber({required String text}) =>
 /// The meal it probably is at this hour.
 String mealAt({required int hour}) =>
     RustLib.instance.api.crateApiAppMealAt(hour: hour);
+
+Future<BarcodeHit> findBarcode({required String typed}) =>
+    RustLib.instance.api.crateApiAppFindBarcode(typed: typed);
+
+Future<void> linkBarcode({required String code, required String grocery}) =>
+    RustLib.instance.api.crateApiAppLinkBarcode(code: code, grocery: grocery);
+
+Future<void> unlinkBarcode({required String code}) =>
+    RustLib.instance.api.crateApiAppUnlinkBarcode(code: code);
+
+/// Where to ask about a code, and where to search by name.
+String productUrl({required String code}) =>
+    RustLib.instance.api.crateApiAppProductUrl(code: code);
+
+String productSearchUrl({required String q}) =>
+    RustLib.instance.api.crateApiAppProductSearchUrl(q: q);
+
+Future<GroceryDraft?> productDraft({
+  required String code,
+  required String answer,
+}) => RustLib.instance.api.crateApiAppProductDraft(code: code, answer: answer);
+
+Future<GroceryDraft> ownProductDraft({required String code}) =>
+    RustLib.instance.api.crateApiAppOwnProductDraft(code: code);
+
+Future<List<ProductHit>> productHits({required String answer}) =>
+    RustLib.instance.api.crateApiAppProductHits(answer: answer);

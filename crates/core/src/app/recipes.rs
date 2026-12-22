@@ -7,7 +7,7 @@ use serde_json::json;
 
 use super::log::nutrient_rows;
 use super::view::*;
-use super::{App, text};
+use super::{App, now, text};
 use crate::food::alternatives::{AltRow, order_alternatives};
 use crate::food::editor::{
     IngredientRow, StepRow, ingredient_line, parse_ingredients, parse_steps, to_text,
@@ -62,12 +62,6 @@ fn line_text(r: &IngredientRow) -> String {
     } else {
         l
     }
-}
-
-fn now() -> String {
-    jiff::Timestamp::now()
-        .strftime("%Y-%m-%d %H:%M:%S")
-        .to_string()
 }
 
 impl App {

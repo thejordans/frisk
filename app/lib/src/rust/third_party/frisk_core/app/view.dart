@@ -98,6 +98,25 @@ class BalanceView {
           sections == other.sections;
 }
 
+/// A barcode read or typed, and the library entry it leads to.
+class BarcodeHit {
+  final String code;
+  final String? groceryId;
+
+  const BarcodeHit({required this.code, this.groceryId});
+
+  @override
+  int get hashCode => code.hashCode ^ groceryId.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BarcodeHit &&
+          runtimeType == other.runtimeType &&
+          code == other.code &&
+          groceryId == other.groceryId;
+}
+
 class CategoryView {
   final String key;
   final String name;
@@ -366,8 +385,26 @@ class GroceryDraft {
   final double? fiber;
   final double? protein;
   final double? salt;
+
+  /// Alcohol in % vol; with it the energy may be left out and is worked out.
+  final double? alcoholVol;
   final double? gramsPerDl;
   final double? gramsPerPiece;
+
+  /// What a whole pack weighs.
+  final double? gramsPerPack;
+
+  /// The barcode that leads to it.
+  final String? barcode;
+
+  /// The library entry it seems to be a kind of ("Mellanmjölk"); take it away if it isn't.
+  final LinkView? kindOf;
+
+  /// "1 l", as printed on it.
+  final String? printedSize;
+
+  /// Everything Open Food Facts knows of it (JSON), vitamins too: kept for what isn't changed by hand.
+  final String? offValues;
 
   const GroceryDraft({
     this.id,
@@ -382,8 +419,14 @@ class GroceryDraft {
     this.fiber,
     this.protein,
     this.salt,
+    this.alcoholVol,
     this.gramsPerDl,
     this.gramsPerPiece,
+    this.gramsPerPack,
+    this.barcode,
+    this.kindOf,
+    this.printedSize,
+    this.offValues,
   });
 
   @override
@@ -400,8 +443,14 @@ class GroceryDraft {
       fiber.hashCode ^
       protein.hashCode ^
       salt.hashCode ^
+      alcoholVol.hashCode ^
       gramsPerDl.hashCode ^
-      gramsPerPiece.hashCode;
+      gramsPerPiece.hashCode ^
+      gramsPerPack.hashCode ^
+      barcode.hashCode ^
+      kindOf.hashCode ^
+      printedSize.hashCode ^
+      offValues.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -420,8 +469,14 @@ class GroceryDraft {
           fiber == other.fiber &&
           protein == other.protein &&
           salt == other.salt &&
+          alcoholVol == other.alcoholVol &&
           gramsPerDl == other.gramsPerDl &&
-          gramsPerPiece == other.gramsPerPiece;
+          gramsPerPiece == other.gramsPerPiece &&
+          gramsPerPack == other.gramsPerPack &&
+          barcode == other.barcode &&
+          kindOf == other.kindOf &&
+          printedSize == other.printedSize &&
+          offValues == other.offValues;
 }
 
 class GroceryRow {
@@ -470,6 +525,7 @@ class GroceryView {
 
   /// "1 dl = 100 g"
   final List<String> weights;
+  final List<String> barcodes;
   final List<LinkView> kinds;
   final List<LinkView> recipes;
 
@@ -483,6 +539,7 @@ class GroceryView {
     this.source,
     this.inheritedFrom,
     required this.weights,
+    required this.barcodes,
     required this.kinds,
     required this.recipes,
   });
@@ -498,6 +555,7 @@ class GroceryView {
       source.hashCode ^
       inheritedFrom.hashCode ^
       weights.hashCode ^
+      barcodes.hashCode ^
       kinds.hashCode ^
       recipes.hashCode;
 
@@ -515,6 +573,7 @@ class GroceryView {
           source == other.source &&
           inheritedFrom == other.inheritedFrom &&
           weights == other.weights &&
+          barcodes == other.barcodes &&
           kinds == other.kinds &&
           recipes == other.recipes;
 }
@@ -1037,6 +1096,37 @@ class PhotoView {
           runtimeType == other.runtimeType &&
           path == other.path &&
           quarterTurns == other.quarterTurns;
+}
+
+/// A product found by name in Open Food Facts.
+class ProductHit {
+  final String code;
+  final String name;
+  final String size;
+
+  /// Per 100 g.
+  final double? kcal;
+
+  const ProductHit({
+    required this.code,
+    required this.name,
+    required this.size,
+    this.kcal,
+  });
+
+  @override
+  int get hashCode =>
+      code.hashCode ^ name.hashCode ^ size.hashCode ^ kcal.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProductHit &&
+          runtimeType == other.runtimeType &&
+          code == other.code &&
+          name == other.name &&
+          size == other.size &&
+          kcal == other.kcal;
 }
 
 class ProfileView {

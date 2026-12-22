@@ -431,5 +431,70 @@
         "type": "String"
       }
     }
-  }
+  },
+  "scan": "Skanna streckkod",
+  "scanHelp": "Håll koden framför kameran.",
+  "scanType": "Skriv siffrorna",
+  "scanNoCamera": "Kameran går inte att använda. Skriv siffrorna i stället.",
+  "scanCameraDenied": "Frisk får inte använda kameran. Tillåt det i telefonens inställningar, eller skriv siffrorna.",
+  "lookUp": "Sök",
+  "torch": "Lampa",
+  "errBarcode": "Siffrorna stämmer inte med en streckkod. Kontrollera dem.",
+  "errBarcodeTaken": "Streckkoden hör redan till en annan ingrediens.",
+  "prodLooking": "Letar efter varan …",
+  "prodUnknown": "Varan är inte känd",
+  "prodUnknownHelp": "{code} finns inte i Open Food Facts. Skriv in den från förpackningen, eller koppla koden till något du redan har.",
+  "@prodUnknownHelp": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "prodOffline": "Ingen kontakt",
+  "prodOfflineHelp": "Open Food Facts gick inte att nå. Skriv in varan från förpackningen, eller försök igen senare.",
+  "prodOwn": "Skriv in själv",
+  "prodLink": "Koppla till en ingrediens",
+  "prodNew": "Ny vara",
+  "prodCredit": "Värdena kommer från Open Food Facts. Jämför med förpackningen.",
+  "prodKindOf": "Är en sorts {name}",
+  "@prodKindOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "prodKindOfHelp": "Kan då användas där recept säger {name}.",
+  "@prodKindOfHelp": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "prodSearch": "Sök bland butikernas varor",
+  "prodSearchFor": "Sök ”{q}” bland butikernas varor",
+  "@prodSearchFor": {
+    "placeholders": {
+      "q": {
+        "type": "String"
+      }
+    }
+  },
+  "prodBusy": "Open Food Facts svarar inte just nu. Försök igen om en stund.",
+  "barcodes": "Streckkoder",
+  "addBarcode": "Lägg till streckkod",
+  "removeBarcode": "Ta bort streckkoden {code}?",
+  "@removeBarcode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "moveBarcode": "Koden hör till en annan ingrediens. Flytta den hit?",
+  "move": "Flytta",
+  "gramsPerPack": "Förpackningen väger (g)",
+  "alcoholVol": "Alkohol (% vol)"
 }

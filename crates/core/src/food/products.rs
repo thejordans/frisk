@@ -41,6 +41,8 @@ pub fn normalise_barcode(v: &str) -> Option<String> {
     }
     match code.len() {
         12 => check_digit_ok(&code).then(|| format!("0{code}")),
+        // a GTIN-14 starting with 0 is an EAN-13 written longer; a camera reads the 13
+        14 if code.starts_with('0') => check_digit_ok(&code).then(|| code[1..].to_string()),
         8 | 13 | 14 => check_digit_ok(&code).then_some(code),
         _ => None,
     }
@@ -394,6 +396,10 @@ mod tests {
         assert_eq!(
             normalise_barcode("10012345678902").as_deref(),
             Some("10012345678902")
+        );
+        assert_eq!(
+            normalise_barcode("07310865004703").as_deref(),
+            Some("7310865004703")
         );
         assert_eq!(normalise_barcode("7310865004704"), None);
         assert_eq!(normalise_barcode("73108650047x3"), None);

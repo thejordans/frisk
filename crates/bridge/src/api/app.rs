@@ -169,3 +169,32 @@ pub fn meal_at(hour: u32) -> String {
     }
     .into()
 }
+
+// ---- barcodes and products (the app does the asking: Open Food Facts wants each phone to)
+pub fn find_barcode(typed: String) -> Result<BarcodeHit> {
+    with(|a| a.find_barcode(&typed))
+}
+pub fn link_barcode(code: String, grocery: String) -> Result<()> {
+    with(|a| a.link_barcode(&code, &grocery))
+}
+pub fn unlink_barcode(code: String) -> Result<()> {
+    with(|a| a.unlink_barcode(&code))
+}
+/// Where to ask about a code, and where to search by name.
+#[flutter_rust_bridge::frb(sync)]
+pub fn product_url(code: String) -> String {
+    frisk_core::food::products::off_product_url(&code)
+}
+#[flutter_rust_bridge::frb(sync)]
+pub fn product_search_url(q: String) -> String {
+    frisk_core::food::products::off_search_url(&q)
+}
+pub fn product_draft(code: String, answer: String) -> Result<Option<GroceryDraft>> {
+    with(|a| a.product_draft(&code, &answer))
+}
+pub fn own_product_draft(code: String) -> Result<GroceryDraft> {
+    with(|a| a.own_product_draft(&code))
+}
+pub fn product_hits(answer: String) -> Vec<ProductHit> {
+    frisk_core::app::library::product_hits(&answer)
+}

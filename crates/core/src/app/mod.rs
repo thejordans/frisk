@@ -6,7 +6,7 @@
 //! tests can say what day it is.
 
 mod backup;
-mod library;
+pub mod library;
 mod lists;
 mod log;
 mod profile;
@@ -126,6 +126,13 @@ fn text(v: &str) -> Value {
         "" => Value::Null,
         t => Value::from(t),
     }
+}
+
+/// The time as text, UTC.
+fn now() -> String {
+    jiff::Timestamp::now()
+        .strftime("%Y-%m-%d %H:%M:%S")
+        .to_string()
 }
 
 type Usual = std::collections::HashMap<Id, Id>;

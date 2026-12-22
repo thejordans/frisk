@@ -11,5 +11,11 @@
 	<true/>
 	<key>com.apple.security.network.server</key>
 	<true/>
+	<!-- asking Open Food Facts about a product -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- reading barcodes -->
+	<key>com.apple.security.device.camera</key>
+	<true/>
 </dict>
 </plist>

@@ -43,6 +43,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BalanceView dco_decode_balance_view(dynamic raw);
 
   @protected
+  BarcodeHit dco_decode_barcode_hit(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
@@ -56,6 +59,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  LinkView dco_decode_box_autoadd_link_view(dynamic raw);
 
   @protected
   NewEntry dco_decode_box_autoadd_new_entry(dynamic raw);
@@ -181,6 +187,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<ProductHit> dco_decode_list_product_hit(dynamic raw);
+
+  @protected
   List<RecipeCard> dco_decode_list_recipe_card(dynamic raw);
 
   @protected
@@ -232,13 +241,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
 
   @protected
+  GroceryDraft? dco_decode_opt_box_autoadd_grocery_draft(dynamic raw);
+
+  @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
+  LinkView? dco_decode_opt_box_autoadd_link_view(dynamic raw);
 
   @protected
   WeightView? dco_decode_opt_box_autoadd_weight_view(dynamic raw);
 
   @protected
   PhotoView dco_decode_photo_view(dynamic raw);
+
+  @protected
+  ProductHit dco_decode_product_hit(dynamic raw);
 
   @protected
   ProfileView dco_decode_profile_view(dynamic raw);
@@ -289,6 +307,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BalanceView sse_decode_balance_view(SseDeserializer deserializer);
 
   @protected
+  BarcodeHit sse_decode_barcode_hit(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
@@ -304,6 +325,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  LinkView sse_decode_box_autoadd_link_view(SseDeserializer deserializer);
 
   @protected
   NewEntry sse_decode_box_autoadd_new_entry(SseDeserializer deserializer);
@@ -443,6 +467,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<ProductHit> sse_decode_list_product_hit(SseDeserializer deserializer);
+
+  @protected
   List<RecipeCard> sse_decode_list_recipe_card(SseDeserializer deserializer);
 
   @protected
@@ -496,7 +523,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
+  GroceryDraft? sse_decode_opt_box_autoadd_grocery_draft(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
+  LinkView? sse_decode_opt_box_autoadd_link_view(SseDeserializer deserializer);
 
   @protected
   WeightView? sse_decode_opt_box_autoadd_weight_view(
@@ -505,6 +540,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PhotoView sse_decode_photo_view(SseDeserializer deserializer);
+
+  @protected
+  ProductHit sse_decode_product_hit(SseDeserializer deserializer);
 
   @protected
   ProfileView sse_decode_profile_view(SseDeserializer deserializer);
@@ -564,6 +602,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_balance_view(BalanceView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_barcode_hit(BarcodeHit self, SseSerializer serializer);
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
@@ -584,6 +625,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_i_64(
     PlatformInt64 self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_link_view(
+    LinkView self,
     SseSerializer serializer,
   );
 
@@ -786,6 +833,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_product_hit(
+    List<ProductHit> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_recipe_card(
     List<RecipeCard> self,
     SseSerializer serializer,
@@ -843,8 +896,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_grocery_draft(
+    GroceryDraft? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_i_64(
     PlatformInt64? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_link_view(
+    LinkView? self,
     SseSerializer serializer,
   );
 
@@ -856,6 +921,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_photo_view(PhotoView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_product_hit(ProductHit self, SseSerializer serializer);
 
   @protected
   void sse_encode_profile_view(ProfileView self, SseSerializer serializer);

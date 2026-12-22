@@ -291,6 +291,7 @@ pub struct GroceryView {
     pub inherited_from: Option<String>,
     /// "1 dl = 100 g"
     pub weights: Vec<String>,
+    pub barcodes: Vec<String>,
     pub kinds: Vec<LinkView>,
     pub recipes: Vec<LinkView>,
 }
@@ -311,8 +312,36 @@ pub struct GroceryDraft {
     pub fiber: Option<f64>,
     pub protein: Option<f64>,
     pub salt: Option<f64>,
+    /// Alcohol in % vol; with it the energy may be left out and is worked out.
+    pub alcohol_vol: Option<f64>,
     pub grams_per_dl: Option<f64>,
     pub grams_per_piece: Option<f64>,
+    /// What a whole pack weighs.
+    pub grams_per_pack: Option<f64>,
+    // ---- a new product only:
+    /// The barcode that leads to it.
+    pub barcode: Option<String>,
+    /// The library entry it seems to be a kind of ("Mellanmjölk"); take it away if it isn't.
+    pub kind_of: Option<LinkView>,
+    /// "1 l", as printed on it.
+    pub printed_size: Option<String>,
+    /// Everything Open Food Facts knows of it (JSON), vitamins too: kept for what isn't changed by hand.
+    pub off_values: Option<String>,
+}
+
+/// A barcode read or typed, and the library entry it leads to.
+pub struct BarcodeHit {
+    pub code: String,
+    pub grocery_id: Option<String>,
+}
+
+/// A product found by name in Open Food Facts.
+pub struct ProductHit {
+    pub code: String,
+    pub name: String,
+    pub size: String,
+    /// Per 100 g.
+    pub kcal: Option<f64>,
 }
 
 // ---------------------------------------------------------------- shopping lists
