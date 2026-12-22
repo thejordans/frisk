@@ -92,8 +92,15 @@ Future<List<RecipeCard>> recipes({required String q, String? tag}) =>
 Future<List<TagCount>> recipeTags() =>
     RustLib.instance.api.crateApiAppRecipeTags();
 
-Future<RecipeView> recipe({required String id, double? servings}) =>
-    RustLib.instance.api.crateApiAppRecipe(id: id, servings: servings);
+Future<RecipeView> recipe({
+  required String id,
+  double? servings,
+  String? picks,
+}) => RustLib.instance.api.crateApiAppRecipe(
+  id: id,
+  servings: servings,
+  picks: picks,
+);
 
 Future<void> rateRecipe({required String id, required PlatformInt64 stars}) =>
     RustLib.instance.api.crateApiAppRateRecipe(id: id, stars: stars);
@@ -125,6 +132,86 @@ Future<String> saveGrocery({required GroceryDraft draft}) =>
 /// Every kind of food an ingredient can be: (key, name) pairs for the editor.
 Future<List<CategoryView>> allCategories() =>
     RustLib.instance.api.crateApiAppAllCategories();
+
+Future<EntryLines> entryLines({
+  required String kind,
+  required String id,
+  required double eaten,
+  String? picks,
+}) => RustLib.instance.api.crateApiAppEntryLines(
+  kind: kind,
+  id: id,
+  eaten: eaten,
+  picks: picks,
+);
+
+Future<LineDraft> lineDraft({
+  required String kind,
+  required String id,
+  required double eaten,
+  String? picks,
+  PlatformInt64? at,
+  String? grocery,
+}) => RustLib.instance.api.crateApiAppLineDraft(
+  kind: kind,
+  id: id,
+  eaten: eaten,
+  picks: picks,
+  at: at,
+  grocery: grocery,
+);
+
+Future<String?> pickLine({
+  required String kind,
+  required String id,
+  String? picks,
+  required PlatformInt64 at,
+  required String key,
+}) => RustLib.instance.api.crateApiAppPickLine(
+  kind: kind,
+  id: id,
+  picks: picks,
+  at: at,
+  key: key,
+);
+
+Future<String?> setLine({
+  required String kind,
+  required String id,
+  required double eaten,
+  String? picks,
+  PlatformInt64? at,
+  required String grocery,
+  required double amount,
+  required String unit,
+}) => RustLib.instance.api.crateApiAppSetLine(
+  kind: kind,
+  id: id,
+  eaten: eaten,
+  picks: picks,
+  at: at,
+  grocery: grocery,
+  amount: amount,
+  unit: unit,
+);
+
+Future<String?> dropLine({
+  required String kind,
+  required String id,
+  String? picks,
+  required PlatformInt64 at,
+}) => RustLib.instance.api.crateApiAppDropLine(
+  kind: kind,
+  id: id,
+  picks: picks,
+  at: at,
+);
+
+Future<String?> resetLine({String? picks, PlatformInt64? at}) =>
+    RustLib.instance.api.crateApiAppResetLine(picks: picks, at: at);
+
+Future<void> setUsualKind({required String grocery, String? kind}) =>
+    RustLib.instance.api.crateApiAppSetUsualKind(grocery: grocery, kind: kind);
 
 Future<List<CollectionSummary>> collections({
   required String today,
@@ -240,10 +327,12 @@ Future<void> addRecipeToList({
   required String list,
   required String recipe,
   required double servings,
+  String? picks,
 }) => RustLib.instance.api.crateApiAppAddRecipeToList(
   list: list,
   recipe: recipe,
   servings: servings,
+  picks: picks,
 );
 
 Future<void> pickChoice({required String choice, PlatformInt64? option}) =>

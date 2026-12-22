@@ -179,7 +179,8 @@ pub fn parts_recipe(parts: &[Part]) -> NRecipe {
     }
 }
 
-fn with_parts(data: &NData, parts: &[Part]) -> NData {
+/// The library and recipes with the parts among them, as the recipe `PARTS_ID`.
+pub fn with_parts(data: &NData, parts: &[Part]) -> NData {
     let mut d = data.clone();
     d.recipes.insert(PARTS_ID.into(), parts_recipe(parts));
     d

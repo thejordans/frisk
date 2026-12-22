@@ -111,6 +111,7 @@ fn eat(kind: &str, id: &str, amount: f64, unit: Option<&str>) -> NewEntry {
         carbs: None,
         fat: None,
         tag: None,
+        picks: None,
     }
 }
 fn quick(title: &str, kcal: f64) -> NewEntry {
@@ -125,6 +126,7 @@ fn quick(title: &str, kcal: f64) -> NewEntry {
         carbs: None,
         fat: None,
         tag: Some("out".into()),
+        picks: None,
     }
 }
 fn entry(d: &DayView, meal: &str, i: usize) -> (String, String, Option<f64>, String) {
@@ -158,7 +160,7 @@ fn step_text(r: &RecipeView) -> Vec<String> {
 #[test]
 fn a_recipe_page_scales_its_amounts_everywhere() {
     let mut k = kitchen();
-    let r = k.app.recipe(&k.pancakes, None).unwrap();
+    let r = k.app.recipe(&k.pancakes, None, None).unwrap();
     assert_eq!(
         lines(&r),
         vec!["6 dl mjölk", "50 g smör", "eller 2 msk rapsolja", "Salt"]
@@ -183,7 +185,7 @@ fn a_recipe_page_scales_its_amounts_everywhere() {
         (r.yield_text.as_deref(), r.kcal),
         (Some("4 portioner"), Some(178.0))
     ); // (360 + 350) / 4
-    let two = k.app.recipe(&k.pancakes, Some(2.0)).unwrap();
+    let two = k.app.recipe(&k.pancakes, Some(2.0), None).unwrap();
     assert_eq!(lines(&two)[0], "3 dl mjölk");
     assert_eq!(step_text(&two)[1], "Stek i 25 g smör.");
     assert_eq!(two.kcal, Some(178.0)); // per portion, the same
@@ -294,9 +296,14 @@ fn my_usual_kind_is_counted_and_bought() {
         .store
         .write("kind_pref", &k.milk, &[("kind_id", json!(k.light))])
         .unwrap();
-    assert_eq!(k.app.recipe(&k.pancakes, None).unwrap().kcal, Some(148.0)); // (240 + 350) / 4
+    assert_eq!(
+        k.app.recipe(&k.pancakes, None, None).unwrap().kcal,
+        Some(148.0)
+    ); // (240 + 350) / 4
     let list = k.app.save_list(None, "Handla").unwrap();
-    k.app.add_recipe_to_list(&list, &k.pancakes, 4.0).unwrap();
+    k.app
+        .add_recipe_to_list(&list, &k.pancakes, 4.0, None)
+        .unwrap();
     let l = k.app.list(&list).unwrap();
     assert!(
         l.sections
@@ -408,7 +415,7 @@ fn refuses_a_recipe_without_a_title_or_with_odd_servings() {
             .is_err()
     );
     k.app.delete_recipe(&k.pancakes).unwrap();
-    assert!(k.app.recipe(&k.pancakes, None).is_err());
+    assert!(k.app.recipe(&k.pancakes, None, None).is_err());
     assert!(k.app.recipes("", None).unwrap().is_empty());
 }
 
@@ -418,7 +425,9 @@ fn a_shopping_list_merges_sorts_and_waits_for_a_choice() {
     let list = k.app.save_list(None, " Veckan ").unwrap();
     k.app.add_list_item(&list, "2 dl mjölk").unwrap();
     k.app.add_list_item(&list, "bananer").unwrap();
-    k.app.add_recipe_to_list(&list, &k.pancakes, 8.0).unwrap();
+    k.app
+        .add_recipe_to_list(&list, &k.pancakes, 8.0, None)
+        .unwrap();
     let l = k.app.list(&list).unwrap();
     let show = |l: &ShoppingList| {
         l.sections
@@ -600,7 +609,7 @@ fn a_backup_merges_into_another_device_without_taking_its_identity() {
     assert_eq!(r.photos, 1);
     assert_eq!(phone.store.device(), me);
     assert_ne!(phone.store.device(), k.app.store.device());
-    let page = phone.recipe(&k.pancakes, None).unwrap();
+    let page = phone.recipe(&k.pancakes, None, None).unwrap();
     assert_eq!((page.kcal, page.photos.len()), (Some(178.0), 1));
     assert_eq!(phone.day(DAY).unwrap().kcal, 300.0); // what was here stays
     // the same file again: nothing new; and an edit here is not undone by it
@@ -611,7 +620,10 @@ fn a_backup_merges_into_another_device_without_taking_its_identity() {
     phone.save_recipe(&d).unwrap();
     let r = phone.merge_backup(&file).unwrap();
     assert_eq!((r.changes, r.photos), (0, 0));
-    assert_eq!(phone.recipe(&k.pancakes, None).unwrap().title, "Plättar");
+    assert_eq!(
+        phone.recipe(&k.pancakes, None, None).unwrap().title,
+        "Plättar"
+    );
     // nothing left lying about
     let left: Vec<_> = std::fs::read_dir(&dir.0)
         .unwrap()
@@ -774,6 +786,7 @@ fn log_quick(app: &mut App, day: &str, title: &str, kcal: f64) -> Id {
         carbs: None,
         fat: None,
         tag: None,
+        picks: None,
     };
     app.add_entry(day, "lunch", &e).unwrap()
 }
@@ -913,6 +926,7 @@ fn where_it_came_from() {
         carbs: None,
         fat: None,
         tag: None,
+        picks: None,
     };
     k.app.add_entry(DAY, "dinner", &e).unwrap();
     let s = k.app.trend_sources("kcal", "2026-12-20", DAY).unwrap();
@@ -975,7 +989,7 @@ fn a_collection_keeps_its_order_and_takes_the_newest_first() {
         .app
         .save_collection(None, " Helg ", false, Some("2026-W52"))
         .unwrap();
-    assert!(!k.app.recipe(&soup, None).unwrap().saved);
+    assert!(!k.app.recipe(&soup, None, None).unwrap().saved);
     let mut add = |r: &str| {
         k.app
             .add_to_collection(&c, Some(r), "", Some(3), None)
@@ -988,7 +1002,7 @@ fn a_collection_keeps_its_order_and_takes_the_newest_first() {
         ("Helg", false, None, 1)
     );
     assert_eq!(planned(&mut k.app, &c), ["0: Paj, Soppa, Pannkakor"]);
-    assert!(k.app.recipe(&soup, None).unwrap().saved);
+    assert!(k.app.recipe(&soup, None, None).unwrap().saved);
     // between, first, last
     k.app.move_collection_item(&p, None, Some(&s)).unwrap();
     assert_eq!(planned(&mut k.app, &c), ["0: Paj, Pannkakor, Soppa"]);
@@ -1020,7 +1034,7 @@ fn a_collection_keeps_its_order_and_takes_the_newest_first() {
         ("Pannkakor", &None)
     );
     k.app.delete_collection(&c).unwrap();
-    assert!(!k.app.recipe(&soup, None).unwrap().saved);
+    assert!(!k.app.recipe(&soup, None, None).unwrap().saved);
     assert!(k.app.collection(&c, DAY).is_err());
 }
 
@@ -1196,4 +1210,375 @@ fn suggests_for_the_days_left_without_repeating() {
     assert!(k.app.suggest_dishes(&m, Some(7), DAY).unwrap().is_empty());
     let plain = k.app.save_collection(None, "Helg", false, None).unwrap();
     assert!(k.app.suggest_dishes(&plain, None, DAY).is_err());
+}
+
+// ------------------------------------------------------------ what a recipe is made with
+
+struct Stove {
+    k: Kitchen,
+    oil: Id,
+    egg: Id,
+    /// For 4: 6 dl mjölk, 50 g smör eller 2 msk rapsolja, salt.
+    r: Id,
+}
+
+/// The kitchen with oil (that has values) as the alternative to butter, and eggs.
+fn stove() -> Stove {
+    let mut k = kitchen();
+    let mut food = |name: &str, kcal: f64, unit: &str, grams: f64| {
+        let s = &mut k.app.store;
+        let id = s
+            .insert(
+                "grocery",
+                &[
+                    ("name", json!(name)),
+                    ("nutrition", json!({ "kcal": kcal })),
+                    ("nutrition_source", json!("lmv")),
+                    ("shop_section", json!("Skafferi")),
+                ],
+            )
+            .unwrap();
+        s.write(
+            "grocery_unit",
+            &format!("{id}/{unit}"),
+            &[
+                ("grocery_id", json!(id)),
+                ("unit", json!(unit)),
+                ("grams", json!(grams)),
+            ],
+        )
+        .unwrap();
+        id
+    };
+    let oil = food("Rapsolja", 900.0, "dl", 90.0);
+    let egg = food("Ägg", 140.0, "st", 60.0);
+    let r = k
+        .app
+        .save_recipe(&RecipeDraft {
+            id: None,
+            title: "Crêpes".into(),
+            description: String::new(),
+            servings: "4".into(),
+            yield_unit: "portion".into(),
+            minutes: None,
+            tags: vec![],
+            ingredients: "6 dl mjölk\n50 g smör\neller 2 msk rapsolja\nSalt".into(),
+            method: String::new(),
+        })
+        .unwrap();
+    Stove { k, oil, egg, r }
+}
+
+fn picks(p: &Option<String>) -> Option<&str> {
+    p.as_deref()
+}
+
+#[test]
+fn picking_an_alternative_and_a_kind_changes_the_recipes_page() {
+    let Stove { mut k, r, .. } = stove();
+    let v = k.app.recipe(&r, None, None).unwrap();
+    assert_eq!(v.kcal, Some(178.0)); // (360 + 350) / 4 = 177.5
+    let l = &v.ingredients[0].lines;
+    assert_eq!(
+        l.iter()
+            .map(|l| (l.at, l.choices, l.used))
+            .collect::<Vec<_>>(),
+        [
+            (0, true, true),
+            (1, true, true),
+            (1, false, false),
+            (3, false, true)
+        ]
+    );
+    let d = k
+        .app
+        .line_draft("recipe", &r, 4.0, None, Some(1), None)
+        .unwrap();
+    let names: Vec<_> = d
+        .alternatives
+        .iter()
+        .map(|c| (&*c.name, c.selected))
+        .collect();
+    assert_eq!(names, [("Smör", true), ("Rapsolja", false)]);
+    let p = k
+        .app
+        .pick_line("recipe", &r, None, 1, &d.alternatives[1].key)
+        .unwrap();
+    let v = k.app.recipe(&r, None, picks(&p)).unwrap();
+    assert_eq!(v.kcal, Some(151.0)); // 27 g oil = 243; (360 + 243) / 4 = 150.75
+    assert!(!v.ingredients[0].lines[1].used && v.ingredients[0].lines[2].used);
+
+    let light = format!("kind:{}", k.light);
+    let p = k.app.pick_line("recipe", &r, picks(&p), 0, &light).unwrap();
+    let v = k.app.recipe(&r, None, picks(&p)).unwrap();
+    assert_eq!(v.kcal, Some(121.0)); // (240 + 243) / 4
+    assert_eq!(v.ingredients[0].lines[0].kind.as_deref(), Some("Lättmjölk"));
+
+    // not a kind of milk, not an alternative to it
+    assert!(
+        k.app
+            .pick_line("recipe", &r, None, 0, &format!("kind:{}", k.salt))
+            .is_err()
+    );
+    assert!(k.app.pick_line("recipe", &r, None, 0, "alt:2").is_err());
+    assert!(k.app.recipe(&r, None, Some("{")).is_err());
+}
+
+#[test]
+fn a_usual_kind_can_be_set_and_picked_away_from() {
+    let Stove { mut k, r, .. } = stove();
+    let (milk, light) = (k.milk.clone(), k.light.clone());
+    assert!(k.app.set_usual_kind(&milk, Some(&k.salt.clone())).is_err());
+    assert!(k.app.set_usual_kind(&milk, Some(&milk)).is_err());
+    k.app.set_usual_kind(&milk, Some(&light)).unwrap();
+    assert_eq!(k.app.grocery(&milk).unwrap().usual, Some(light));
+    assert_eq!(k.app.recipe(&r, None, None).unwrap().kcal, Some(148.0));
+    // this time the ordinary one
+    let p = k
+        .app
+        .pick_line("recipe", &r, None, 0, &format!("kind:{milk}"))
+        .unwrap();
+    assert_eq!(k.app.recipe(&r, None, picks(&p)).unwrap().kcal, Some(178.0));
+    k.app.set_usual_kind(&milk, None).unwrap();
+    assert_eq!(k.app.grocery(&milk).unwrap().usual, None);
+    assert_eq!(k.app.recipe(&r, None, None).unwrap().kcal, Some(178.0));
+}
+
+#[test]
+fn changes_ingredients_for_one_entry_only() {
+    let Stove { mut k, oil, egg, r } = stove();
+    // two of four portions: half of everything
+    let l = k.app.entry_lines("recipe", &r, 2.0, None).unwrap();
+    assert!(!l.changed);
+    let rows: Vec<_> = l
+        .lines
+        .iter()
+        .map(|l| (l.at, &*l.name, &*l.amount, l.kcal.map(f64::round)))
+        .collect();
+    assert_eq!(
+        rows[..2],
+        [
+            (0, "Mjölk", "3 dl · 300 g", Some(180.0)),
+            (1, "Smör", "25 g", Some(175.0)),
+        ]
+    );
+
+    // more milk, no butter, an egg
+    let p = k
+        .app
+        .set_line("recipe", &r, 2.0, None, Some(0), &k.milk.clone(), 4.0, "dl")
+        .unwrap();
+    let p = k.app.drop_line("recipe", &r, picks(&p), 1).unwrap();
+    let p = k
+        .app
+        .set_line("recipe", &r, 2.0, picks(&p), None, &egg, 1.0, "st")
+        .unwrap();
+    let l = k.app.entry_lines("recipe", &r, 2.0, picks(&p)).unwrap();
+    assert!(l.changed);
+    let rows: Vec<_> = l
+        .lines
+        .iter()
+        .map(|l| (&*l.name, &*l.amount, l.kcal.map(f64::round), &*l.status))
+        .collect();
+    assert_eq!(rows[0], ("Mjölk", "4 dl · 400 g", Some(240.0), ""));
+    assert_eq!(rows[1], ("Smör", "", None, "removed"));
+    assert_eq!(rows[3], ("Ägg", "1 st · 60 g", Some(84.0), ""));
+    let added = l.lines[3].at;
+
+    let e = NewEntry {
+        picks: p.clone(),
+        ..eat("recipe", &r, 2.0, None)
+    };
+    assert_eq!(k.app.preview_entry(&e).unwrap().kcal, Some(324.0));
+    let id = k.app.add_entry(DAY, "dinner", &e).unwrap();
+    let logged = |k: &mut Kitchen| {
+        let d = k.app.day(DAY).unwrap();
+        let e = d
+            .meals
+            .into_iter()
+            .flat_map(|m| m.entries)
+            .find(|e| e.id == id)
+            .unwrap();
+        (e.kcal, e.changed, e.picks)
+    };
+    assert_eq!(logged(&mut k), (Some(324.0), true, p.clone()));
+    // the recipe itself is as before
+    assert_eq!(k.app.recipe(&r, None, None).unwrap().kcal, Some(178.0));
+
+    // only the amount: the frozen values are scaled, the changes stay
+    k.app
+        .update_entry(&id, "dinner", &NewEntry { amount: 1.0, ..e })
+        .unwrap();
+    assert_eq!(logged(&mut k), (Some(162.0), true, p.clone()));
+
+    // the added egg away, everything back: counted as the recipe is
+    let one = k.app.drop_line("recipe", &r, picks(&p), added).unwrap();
+    assert_eq!(
+        k.app
+            .entry_lines("recipe", &r, 1.0, picks(&one))
+            .unwrap()
+            .lines
+            .len(),
+        3
+    );
+    let none = k.app.reset_line(picks(&p), None).unwrap();
+    assert_eq!(none, None);
+    k.app
+        .update_entry(&id, "dinner", &eat("recipe", &r, 1.0, None))
+        .unwrap();
+    assert_eq!(logged(&mut k), (Some(178.0), false, None));
+
+    assert!(
+        k.app
+            .set_line("recipe", &r, 0.0, None, Some(0), &oil, 1.0, "g")
+            .is_err()
+    );
+    assert!(
+        k.app
+            .set_line("recipe", &r, 1.0, None, Some(0), &oil, -1.0, "g")
+            .is_err()
+    );
+    assert!(
+        k.app
+            .set_line("recipe", &r, 1.0, None, Some(0), &oil, 1.0, "st")
+            .is_err()
+    );
+    assert!(
+        k.app
+            .set_line("recipe", &r, 1.0, None, Some(77), &oil, 1.0, "g")
+            .is_err()
+    );
+    assert!(k.app.drop_line("recipe", &r, None, added).is_err());
+}
+
+#[test]
+fn a_line_is_changed_in_its_own_unit_and_swapped_by_weight() {
+    let Stove { mut k, oil, egg, r } = stove();
+    let milk = k.milk.clone();
+    let d = k
+        .app
+        .line_draft("recipe", &r, 2.0, None, Some(0), None)
+        .unwrap();
+    assert_eq!((d.amount, &*d.unit), (Some(3.0), "dl"));
+    assert!(!d.changed && d.kinds.len() == 2 && d.kinds[0].selected);
+    // the same amount again is no change
+    let same = k
+        .app
+        .set_line("recipe", &r, 2.0, None, Some(0), &milk, 300.0, "g")
+        .unwrap();
+    assert_eq!(same, None);
+    // 0 leaves it out; the amount again brings it back
+    let out = k
+        .app
+        .set_line("recipe", &r, 2.0, None, Some(0), &milk, 0.0, "dl")
+        .unwrap();
+    let d = k
+        .app
+        .line_draft("recipe", &r, 2.0, picks(&out), Some(0), None)
+        .unwrap();
+    assert!(d.removed && d.amount == Some(3.0));
+    assert_eq!(k.app.reset_line(picks(&out), Some(0)).unwrap(), None);
+    // oil for butter: the same 25 g; an egg for butter: 25 g too, not 25 eggs
+    for other in [&oil, &egg] {
+        let d = k
+            .app
+            .line_draft("recipe", &r, 2.0, None, Some(1), Some(other))
+            .unwrap();
+        assert_eq!((d.amount, &*d.unit), (Some(25.0), "g"));
+        assert_eq!(d.grocery_id.as_ref(), Some(other));
+    }
+    // something new: one piece
+    let d = k
+        .app
+        .line_draft("recipe", &r, 2.0, None, None, Some(&egg))
+        .unwrap();
+    assert_eq!((d.at, d.amount, &*d.unit), (None, Some(1.0), "st"));
+    // a changed amount follows the kind picked afterwards
+    let p = k
+        .app
+        .set_line("recipe", &r, 2.0, None, Some(0), &milk, 4.0, "dl")
+        .unwrap();
+    let light = format!("kind:{}", k.light);
+    let p = k.app.pick_line("recipe", &r, picks(&p), 0, &light).unwrap();
+    let l = k.app.entry_lines("recipe", &r, 2.0, picks(&p)).unwrap();
+    assert_eq!(
+        (&*l.lines[0].name, l.lines[0].kcal.map(f64::round)),
+        ("Lättmjölk", Some(160.0))
+    );
+}
+
+#[test]
+fn a_dish_built_from_ingredients_can_be_changed_too() {
+    let Stove { mut k, egg, .. } = stove();
+    let s = &mut k.app.store;
+    let place = s.insert("place", &[("name", json!("Caféet"))]).unwrap();
+    let dish = s
+        .insert(
+            "dish",
+            &[
+                ("place_id", json!(place)),
+                ("name", json!("Omelett")),
+                ("nutrition", json!({ "kcal": 288 })),
+                ("source", json!("built")),
+                ("restaurant_extra", json!(1)),
+            ],
+        )
+        .unwrap();
+    s.insert(
+        "dish_part",
+        &[
+            ("dish_id", json!(dish)),
+            ("position", json!(0)),
+            ("grocery_id", json!(egg)),
+            ("quantity", json!(2)),
+            ("unit", json!("st")),
+            ("name", json!("ägg")),
+        ],
+    )
+    .unwrap();
+    assert!(k.app.log_options("dish", &dish).unwrap().has_lines);
+    let l = k.app.entry_lines("dish", &dish, 1.0, None).unwrap();
+    assert_eq!(l.lines[0].amount, "2 st · 120 g");
+    let p = k
+        .app
+        .set_line("dish", &dish, 1.0, None, Some(0), &egg, 3.0, "st")
+        .unwrap();
+    let e = NewEntry {
+        picks: p,
+        ..eat("dish", &dish, 1.0, None)
+    };
+    // 3 × 84 and what a restaurant adds
+    assert_eq!(k.app.preview_entry(&e).unwrap().kcal, Some(372.0));
+    assert_eq!(
+        k.app
+            .preview_entry(&eat("dish", &dish, 1.0, None))
+            .unwrap()
+            .kcal,
+        Some(288.0)
+    );
+    assert!(!k.app.log_options("grocery", &egg).unwrap().has_lines);
+}
+
+#[test]
+fn what_was_picked_is_what_is_bought() {
+    let Stove { mut k, r, .. } = stove();
+    let names = |k: &mut Kitchen, p: Option<&str>| {
+        let list = k.app.save_list(None, "Veckan").unwrap();
+        k.app.add_recipe_to_list(&list, &r, 4.0, p).unwrap();
+        let v = k.app.list(&list).unwrap();
+        let items: Vec<String> = v
+            .sections
+            .iter()
+            .flat_map(|s| s.items.iter().map(|i| i.name.clone()))
+            .collect();
+        (v.choices.len(), items)
+    };
+    assert_eq!(names(&mut k, None).0, 1);
+    let p = k.app.pick_line("recipe", &r, None, 1, "alt:2").unwrap();
+    let light = format!("kind:{}", k.light);
+    let p = k.app.pick_line("recipe", &r, picks(&p), 0, &light).unwrap();
+    let (asks, items) = names(&mut k, picks(&p));
+    assert_eq!(asks, 0);
+    assert!(items.contains(&"Rapsolja".to_string()) && items.contains(&"Lättmjölk".to_string()));
+    assert!(!items.contains(&"Smör".to_string()) && !items.contains(&"Mjölk".to_string()));
 }

@@ -205,3 +205,27 @@ As Food's ("Collections, shopping lists…" in its ARCHITECTURE), reached from R
 - **"Föreslå"** fills a day, or every empty day that hasn't been, with `food::suggest::plan_days`: what is
   planned counts as eaten on top of the last 7 days. Meals only (by category), no treats.
 - Not carried over: making a recipe from a line of text.
+
+## What a recipe is made with (phase 2, 2026-12-22)
+
+As Food's ("Alternatives", "Kinds are explicit" and "Changing a recipe's ingredients for one entry" in its
+ARCHITECTURE). Rules in `app/picks.rs`, screens in `lib/src/log/line_sheet.dart`.
+
+- **Picks** say how something was made: which of a line's alternatives (`altAt`) and kinds (`kindAt`), and
+  for one log entry the lines changed (`lineAt`, 0 g = left out) and added (`extra`). Grams are for the
+  whole recipe; the unit typed in is kept beside them only to show it again. They go by the line's place
+  in the recipe and are stored as JSON on the entry, in Food's shape.
+- **The app holds picks as text it never looks into.** Each change (`pick_line`, `set_line`, `drop_line`,
+  `reset_line`) takes the text and gives a new one; nothing is saved until the entry is.
+- **On a recipe's page** ⇄ on a line picks an alternative or a kind, for this visit: the values follow, what
+  isn't used is dimmed, and the pick goes along to the log and to a shopping list (which then has nothing
+  to ask about that line). Editing the recipe clears the picks, as its lines may have moved.
+- **"Ändra ingredienser"** in the log sheet lists the lines for the portions eaten, to change the amount,
+  swap, leave out or add. Swapping keeps the weight, not the number of pieces, unless there is no weight
+  to keep. The day marks such an entry "ändrad".
+- **A logged entry stays frozen**: a new amount scales it. Only new picks count it again, from the recipe as
+  it is now.
+- **Dishes built from ingredients** work the same (their parts as a recipe for one, with the restaurant
+  adjustment on top), but without my usual kinds: they were made elsewhere.
+- **My usual kind** ("Min vanliga sort" on an ingredient with kinds) is `kind_pref`: counted and bought
+  wherever a recipe doesn't say which.

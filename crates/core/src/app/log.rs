@@ -6,18 +6,19 @@ use std::collections::HashSet;
 use rusqlite::params;
 use serde_json::{Value, json};
 
+use super::picks::{picks_text, picks_value, read_picks};
 use super::view::*;
 use super::{App, Usual, json as parse};
 use crate::food::balance::{
     BalanceEntry, BalanceFor, Facts, add_facts, day_balance, grocery_facts, points, points_budget,
     recipe_facts,
 };
-use crate::food::dishes::{Dish, DishSource, Place, search_out};
+use crate::food::dishes::{Dish, DishSource, Place, dish_portion, search_out};
 use crate::food::format::{Lang, quantity, unit_label};
 use crate::food::groceries::{Suggestion, suggest};
 use crate::food::log::{
-    EntryKind, LogEntry, LogPicks, Meal, QuickTag, default_amount, grocery_nutrition, kind_of,
-    log_units, rescale, totals,
+    EntryKind, LogEntry, LogPicks, Meal, QuickTag, changed_lines, default_amount,
+    grocery_nutrition, kind_of, log_units, rescale, totals,
 };
 use crate::food::nutrients::{
     NUTRIENTS, Nutrition, NutritionSource, clean, fmt_amount, grams_of, nutrient, resolve, val,
@@ -35,6 +36,7 @@ struct Counted {
     facts: Option<Facts>,
     complete: bool,
     tag: Option<String>,
+    picks: LogPicks,
 }
 
 /// 3 significant digits are plenty, and keep the stored JSON small.
@@ -242,6 +244,7 @@ impl App {
                     facts: None,
                     complete: true,
                     tag,
+                    picks: LogPicks::default(),
                 })
             }
             "recipe" => {
@@ -252,7 +255,8 @@ impl App {
                         [&id],
                     )?
                     .ok_or_else(|| Error::Bad("no such recipe".into()))?;
-                let picks = picks_of(&self.usual()?, None);
+                let own = read_picks(e.picks.as_deref())?;
+                let picks = picks_of(&self.usual()?, Some(&own));
                 let data = self.data()?;
                 let r = recipe_nutrition(&data, &id, &picks);
                 Ok(Counted {
@@ -261,6 +265,7 @@ impl App {
                     facts: Some(round_facts(recipe_facts(&data, &id, e.amount, &picks))),
                     complete: r.counted == r.of,
                     tag: None,
+                    picks: own,
                 })
             }
             "grocery" => {
@@ -281,10 +286,33 @@ impl App {
                     facts: Some(round_facts(grocery_facts(g, grams, Some(&per100)))),
                     complete: true,
                     tag: None,
+                    picks: LogPicks::default(),
                 })
             }
             "dish" => {
-                let (title, n, facts) = self.dish(&id()?)?;
+                let id = id()?;
+                let (title, n, facts) = self.dish(&id)?;
+                let own = read_picks(e.picks.as_deref())?;
+                if changed_lines(Some(&own)) {
+                    // its parts with the changes; the dish itself stays as it is
+                    let made = self.made("dish", &id)?;
+                    let r = made.count(&own);
+                    let picks = picks_of(&made.usual, Some(&own));
+                    return Ok(Counted {
+                        title,
+                        nutrition: round_n(&rescale(
+                            &dish_portion(&r.total, made.extra),
+                            1.0,
+                            e.amount,
+                        )),
+                        facts: Some(round_facts(recipe_facts(
+                            &made.data, &made.id, e.amount, &picks,
+                        ))),
+                        complete: r.counted == r.of,
+                        tag: Some("out".into()),
+                        picks: own,
+                    });
+                }
                 let facts = facts.map(|f| {
                     let mut all = Facts::default();
                     add_facts(&mut all, &f, e.amount);
@@ -296,6 +324,7 @@ impl App {
                     facts,
                     complete: true,
                     tag: Some("out".into()),
+                    picks: LogPicks::default(),
                 })
             }
             k => Err(Error::Bad(format!("kind {k}"))),
@@ -355,13 +384,15 @@ impl App {
                 ("complete", json!(i64::from(c.complete))),
                 ("facts", c.facts.map_or(Value::Null, |f| json!(f))),
                 ("tag", json!(c.tag)),
+                ("picks", picks_value(&c.picks)),
             ],
         )?;
         Ok(id)
     }
 
     /// Changes an entry's amount, unit or meal. A new amount scales its frozen values;
-    /// a new unit for an ingredient counts it again. Quick entries take new values.
+    /// a new unit for an ingredient, or other picks for a recipe, counts it again (from
+    /// the recipe as it is now). Quick entries take new values.
     pub fn update_entry(&mut self, id: &str, meal: &str, e: &NewEntry) -> Result<()> {
         self.must_exist("log_entry", id)?;
         meal_of(meal)?;
@@ -385,6 +416,17 @@ impl App {
                 };
             }
             fields.extend([("title", json!(c.title)), ("nutrition", json!(n))]);
+        } else if matches!(e.kind.as_str(), "recipe" | "dish")
+            && read_picks(e.picks.as_deref())? != old.picks.clone().unwrap_or_default()
+        {
+            let c = self.count(e)?;
+            fields.extend([
+                ("amount", json!(e.amount)),
+                ("nutrition", json!(c.nutrition)),
+                ("facts", c.facts.map_or(Value::Null, |f| json!(f))),
+                ("complete", json!(i64::from(c.complete))),
+                ("picks", picks_value(&c.picks)),
+            ]);
         } else if old.amount != Some(e.amount) || old.unit != e.unit {
             if !(e.amount.is_finite() && e.amount > 0.0) {
                 return Err(Error::Bad("amount".into()));
@@ -512,6 +554,8 @@ impl App {
                         points: entry_points(e),
                         complete: e.complete,
                         treat: is_treat(&e.nutrition),
+                        changed: changed_lines(e.picks.as_ref()),
+                        picks: e.picks.as_ref().and_then(picks_text),
                     })
                     .collect();
                 MealView {
@@ -709,7 +753,9 @@ impl App {
 
     /// What the amount sheet starts with for something found.
     pub fn log_options(&mut self, kind: &str, id: &str) -> Result<LogOptions> {
+        let has_lines = self.has_lines(kind, id)?;
         let portions = |title: String, has_values: bool| LogOptions {
+            has_lines,
             title,
             amount: 1.0,
             unit: None,
@@ -735,6 +781,7 @@ impl App {
                 let r = resolve(id, |i| data.entry(i));
                 let (amount, unit) = default_amount(&r.units);
                 Ok(LogOptions {
+                    has_lines,
                     title: g.name.clone(),
                     amount,
                     unit: Some(unit),
@@ -798,7 +845,7 @@ impl App {
 }
 
 /// The picks an entry was counted with, on top of my usual kinds.
-fn picks_of(usual: &Usual, p: Option<&LogPicks>) -> Picks {
+pub(super) fn picks_of(usual: &Usual, p: Option<&LogPicks>) -> Picks {
     let p = p.cloned().unwrap_or_default();
     Picks {
         usual: usual.clone(),

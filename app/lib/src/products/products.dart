@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../library/grocery_editor.dart';
+import '../library/pick_grocery.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
@@ -137,10 +138,7 @@ Future<String?> _add(BuildContext context, String code) async {
     if (!context.mounted) return null;
     return openGroceryEditor(context, null, draft: own);
   }
-  final id = await Navigator.push<String>(
-    context,
-    MaterialPageRoute(builder: (_) => const _PickGrocery()),
-  );
+  final id = await pickGrocery(context, title: context.l10n.prodLink);
   if (id == null || !context.mounted) return null;
   final ok = await change(
     context,
@@ -260,55 +258,6 @@ class _ShopSearchState extends State<_ShopSearch> {
                       : Text(l.per100(n0(h.kcal!)), style: context.small),
                   onTap: () => Navigator.pop(context, h.code),
                 ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Picks one of our own ingredients (for a code nobody knows: loose goods).
-class _PickGrocery extends StatefulWidget {
-  const _PickGrocery();
-
-  @override
-  State<_PickGrocery> createState() => _PickGroceryState();
-}
-
-class _PickGroceryState extends State<_PickGrocery> {
-  final _q = TextEditingController();
-
-  @override
-  void dispose() {
-    _q.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(l.prodLink)),
-      body: Loader<List<GroceryRow>>(
-        watch: _q.text,
-        load: () async =>
-            _q.text.trim().isEmpty ? const [] : await core.library_(q: _q.text),
-        builder: (context, rows) => PageList(
-          maxWidth: 560,
-          children: [
-            SearchField(
-              controller: _q,
-              hint: l.librarySearch,
-              autofocus: true,
-              onChanged: (_) => setState(() {}),
-            ),
-            for (final g in rows.take(30))
-              ListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                title: Text(g.name),
-                subtitle: Text(g.detail, style: context.small),
-                onTap: () => Navigator.pop(context, g.id),
-              ),
           ],
         ),
       ),

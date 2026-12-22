@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../collections/collection_sheets.dart';
 import '../library/grocery_page.dart';
 import '../lists/list_page.dart';
+import '../log/line_sheet.dart';
 import '../log/log_sheet.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
@@ -32,6 +33,9 @@ class _RecipePageState extends State<RecipePage> {
   /// Null: as the recipe is written.
   late double? _servings = widget.servings;
 
+  /// Alternatives and kinds picked, for this visit.
+  String? _picks;
+
   /// Ingredients ticked off while cooking.
   final _ticked = <String>{};
 
@@ -44,6 +48,7 @@ class _RecipePageState extends State<RecipePage> {
       meal: core.mealAt(hour: DateTime.now().hour),
       kind: 'recipe',
       id: widget.id,
+      picks: _picks,
     );
     if (meal != null) {
       say(messenger, l.logged(mealName(l, meal).toLowerCase()));
@@ -53,7 +58,10 @@ class _RecipePageState extends State<RecipePage> {
   Future<void> _edit() async {
     final id = await openRecipeEditor(context, widget.id);
     // deleted in the editor: nothing left to show
-    if (id == '' && mounted) Navigator.pop(context);
+    if (!mounted) return;
+    if (id == '') return Navigator.pop(context);
+    // its lines may be others now
+    if (id != null) setState(() => _picks = null);
   }
 
   @override
@@ -70,8 +78,9 @@ class _RecipePageState extends State<RecipePage> {
         ],
       ),
       body: Loader<RecipeView>(
-        watch: _servings,
-        load: () => core.recipe(id: widget.id, servings: _servings),
+        watch: (_servings, _picks),
+        load: () =>
+            core.recipe(id: widget.id, servings: _servings, picks: _picks),
         builder: (context, r) => LayoutBuilder(
           builder: (context, box) {
             final wide = box.maxWidth > 860;
@@ -125,6 +134,7 @@ class _RecipePageState extends State<RecipePage> {
                           list: list,
                           recipe: r.id,
                           servings: r.servings,
+                          picks: _picks,
                         ),
                       ),
                       icon: const Icon(Icons.shopping_cart_outlined),
@@ -211,7 +221,7 @@ class _RecipePageState extends State<RecipePage> {
   Widget _line(IngredientLine x) {
     final l = context.l10n;
     final on = _ticked.contains(x.id);
-    final faded = on ? context.frisk.muted : null;
+    final faded = on || !x.used ? context.frisk.muted : null;
     return Row(
       children: [
         Expanded(
@@ -257,6 +267,11 @@ class _RecipePageState extends State<RecipePage> {
                               ),
                             ),
                           TextSpan(text: x.name),
+                          if (x.kind != null)
+                            TextSpan(
+                              text: ' → ${x.kind}',
+                              style: TextStyle(color: context.colors.primary),
+                            ),
                           if (x.note != null)
                             TextSpan(
                               text: ' (${x.note})',
@@ -271,6 +286,21 @@ class _RecipePageState extends State<RecipePage> {
             ),
           ),
         ),
+        if (x.choices)
+          IconButton(
+            icon: const Icon(Icons.swap_horiz),
+            color: context.colors.primary,
+            tooltip: l.chooseFor(x.name),
+            onPressed: () => openLine(
+              context,
+              made: (kind: 'recipe', id: widget.id),
+              eaten: 1,
+              picks: _picks,
+              at: x.at,
+              choosing: true,
+              onPicks: (p) => setState(() => _picks = p),
+            ),
+          ),
         if (x.recipeId != null || x.groceryId != null)
           IconButton(
             icon: const Icon(Icons.chevron_right),

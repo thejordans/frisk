@@ -135,6 +135,7 @@ fn follows_lines_changed_for_one_log_entry() {
                 LineOverride {
                     grocery_id: Some("3".into()),
                     grams: 200.0,
+                    unit: None,
                 },
             ),
             (
@@ -142,12 +143,14 @@ fn follows_lines_changed_for_one_log_entry() {
                 LineOverride {
                     grocery_id: Some("2".into()),
                     grams: 0.0,
+                    unit: None,
                 },
             ),
         ]),
         extra: vec![LineOverride {
             grocery_id: Some("1".into()),
             grams: 400.0,
+            unit: None,
         }],
         ..Default::default()
     };

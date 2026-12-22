@@ -602,6 +602,71 @@ class DayView {
           nutrition == other.nutrition;
 }
 
+class EntryLine {
+  /// Which line it is (`line_draft`, `drop_line` …).
+  final PlatformInt64 at;
+  final String name;
+
+  /// "1 st · 83 g"
+  final String amount;
+  final double? kcal;
+  final bool changed;
+
+  /// removed | not_counted | no_amount, or empty
+  final String status;
+
+  const EntryLine({
+    required this.at,
+    required this.name,
+    required this.amount,
+    this.kcal,
+    required this.changed,
+    required this.status,
+  });
+
+  @override
+  int get hashCode =>
+      at.hashCode ^
+      name.hashCode ^
+      amount.hashCode ^
+      kcal.hashCode ^
+      changed.hashCode ^
+      status.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EntryLine &&
+          runtimeType == other.runtimeType &&
+          at == other.at &&
+          name == other.name &&
+          amount == other.amount &&
+          kcal == other.kcal &&
+          changed == other.changed &&
+          status == other.status;
+}
+
+/// What a recipe or a dish was made of, for the servings eaten.
+class EntryLines {
+  final List<EntryLine> lines;
+
+  /// Something differs from the recipe.
+  final bool changed;
+
+  const EntryLines({required this.lines, required this.changed});
+
+  @override
+  int get hashCode => lines.hashCode ^ changed.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EntryLines &&
+          runtimeType == other.runtimeType &&
+          lines == other.lines &&
+          changed == other.changed;
+}
+
 class EntryPreview {
   final double? kcal;
   final double protein;
@@ -660,6 +725,12 @@ class EntryView {
   final bool complete;
   final bool treat;
 
+  /// Ingredients were changed for this entry.
+  final bool changed;
+
+  /// What it was made with, as `NewEntry::picks`.
+  final String? picks;
+
   const EntryView({
     required this.id,
     required this.meal,
@@ -676,6 +747,8 @@ class EntryView {
     required this.points,
     required this.complete,
     required this.treat,
+    required this.changed,
+    this.picks,
   });
 
   @override
@@ -694,7 +767,9 @@ class EntryView {
       fat.hashCode ^
       points.hashCode ^
       complete.hashCode ^
-      treat.hashCode;
+      treat.hashCode ^
+      changed.hashCode ^
+      picks.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -715,7 +790,9 @@ class EntryView {
           fat == other.fat &&
           points == other.points &&
           complete == other.complete &&
-          treat == other.treat;
+          treat == other.treat &&
+          changed == other.changed &&
+          picks == other.picks;
 }
 
 /// The way to the goal weight since the days picked began.
@@ -909,6 +986,9 @@ class GroceryView {
   final List<String> weights;
   final List<String> barcodes;
   final List<LinkView> kinds;
+
+  /// The kind I usually use, of `kinds`.
+  final String? usual;
   final List<LinkView> recipes;
 
   const GroceryView({
@@ -923,6 +1003,7 @@ class GroceryView {
     required this.weights,
     required this.barcodes,
     required this.kinds,
+    this.usual,
     required this.recipes,
   });
 
@@ -939,6 +1020,7 @@ class GroceryView {
       weights.hashCode ^
       barcodes.hashCode ^
       kinds.hashCode ^
+      usual.hashCode ^
       recipes.hashCode;
 
   @override
@@ -957,6 +1039,7 @@ class GroceryView {
           weights == other.weights &&
           barcodes == other.barcodes &&
           kinds == other.kinds &&
+          usual == other.usual &&
           recipes == other.recipes;
 }
 
@@ -973,6 +1056,18 @@ class IngredientLine {
   final String? recipeId;
   final String? groceryId;
 
+  /// The main line's place, for picking (`line_draft`).
+  final PlatformInt64 at;
+
+  /// There are alternatives or kinds to pick between (said on the main line).
+  final bool choices;
+
+  /// Counted: false for the alternatives not picked.
+  final bool used;
+
+  /// The kind it is counted as, when that isn't what the recipe says ("Lättmjölk").
+  final String? kind;
+
   const IngredientLine({
     required this.id,
     required this.amount,
@@ -981,6 +1076,10 @@ class IngredientLine {
     required this.alternative,
     this.recipeId,
     this.groceryId,
+    required this.at,
+    required this.choices,
+    required this.used,
+    this.kind,
   });
 
   @override
@@ -991,7 +1090,11 @@ class IngredientLine {
       note.hashCode ^
       alternative.hashCode ^
       recipeId.hashCode ^
-      groceryId.hashCode;
+      groceryId.hashCode ^
+      at.hashCode ^
+      choices.hashCode ^
+      used.hashCode ^
+      kind.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1004,7 +1107,11 @@ class IngredientLine {
           note == other.note &&
           alternative == other.alternative &&
           recipeId == other.recipeId &&
-          groceryId == other.groceryId;
+          groceryId == other.groceryId &&
+          at == other.at &&
+          choices == other.choices &&
+          used == other.used &&
+          kind == other.kind;
 }
 
 class IngredientSection {
@@ -1023,6 +1130,95 @@ class IngredientSection {
           runtimeType == other.runtimeType &&
           name == other.name &&
           lines == other.lines;
+}
+
+class LineChoice {
+  /// For `pick_line`.
+  final String key;
+  final String name;
+  final bool selected;
+
+  const LineChoice({
+    required this.key,
+    required this.name,
+    required this.selected,
+  });
+
+  @override
+  int get hashCode => key.hashCode ^ name.hashCode ^ selected.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LineChoice &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          name == other.name &&
+          selected == other.selected;
+}
+
+/// A line being changed, or an ingredient being added (`at` None).
+class LineDraft {
+  final PlatformInt64? at;
+
+  /// None: only words, or another recipe.
+  final String? groceryId;
+  final String name;
+
+  /// For the servings eaten; None when it can't be said in the units.
+  final double? amount;
+  final String unit;
+  final List<String> units;
+  final bool changed;
+  final bool removed;
+
+  /// The recipe's "eller"; empty when there are none.
+  final List<LineChoice> alternatives;
+
+  /// Mjölk, Lättmjölk …; empty when there is only one.
+  final List<LineChoice> kinds;
+
+  const LineDraft({
+    this.at,
+    this.groceryId,
+    required this.name,
+    this.amount,
+    required this.unit,
+    required this.units,
+    required this.changed,
+    required this.removed,
+    required this.alternatives,
+    required this.kinds,
+  });
+
+  @override
+  int get hashCode =>
+      at.hashCode ^
+      groceryId.hashCode ^
+      name.hashCode ^
+      amount.hashCode ^
+      unit.hashCode ^
+      units.hashCode ^
+      changed.hashCode ^
+      removed.hashCode ^
+      alternatives.hashCode ^
+      kinds.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LineDraft &&
+          runtimeType == other.runtimeType &&
+          at == other.at &&
+          groceryId == other.groceryId &&
+          name == other.name &&
+          amount == other.amount &&
+          unit == other.unit &&
+          units == other.units &&
+          changed == other.changed &&
+          removed == other.removed &&
+          alternatives == other.alternatives &&
+          kinds == other.kinds;
 }
 
 class LinkView {
@@ -1219,12 +1415,16 @@ class LogOptions {
   /// False: its values aren't known, so it can't be logged by amount.
   final bool hasValues;
 
+  /// Its ingredients can be changed for one entry (`entry_lines`).
+  final bool hasLines;
+
   const LogOptions({
     required this.title,
     required this.amount,
     this.unit,
     required this.units,
     required this.hasValues,
+    required this.hasLines,
   });
 
   @override
@@ -1233,7 +1433,8 @@ class LogOptions {
       amount.hashCode ^
       unit.hashCode ^
       units.hashCode ^
-      hasValues.hashCode;
+      hasValues.hashCode ^
+      hasLines.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1244,7 +1445,8 @@ class LogOptions {
           amount == other.amount &&
           unit == other.unit &&
           units == other.units &&
-          hasValues == other.hasValues;
+          hasValues == other.hasValues &&
+          hasLines == other.hasLines;
 }
 
 class MacroView {
@@ -1389,6 +1591,9 @@ class NewEntry {
   /// home | out | sweet
   final String? tag;
 
+  /// Recipes and built dishes: what it was made with (`pick_line`, `set_line` …).
+  final String? picks;
+
   const NewEntry({
     required this.kind,
     this.id,
@@ -1400,6 +1605,7 @@ class NewEntry {
     this.carbs,
     this.fat,
     this.tag,
+    this.picks,
   });
 
   @override
@@ -1413,7 +1619,8 @@ class NewEntry {
       protein.hashCode ^
       carbs.hashCode ^
       fat.hashCode ^
-      tag.hashCode;
+      tag.hashCode ^
+      picks.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1429,7 +1636,8 @@ class NewEntry {
           protein == other.protein &&
           carbs == other.carbs &&
           fat == other.fat &&
-          tag == other.tag;
+          tag == other.tag &&
+          picks == other.picks;
 }
 
 class NutrientRow {

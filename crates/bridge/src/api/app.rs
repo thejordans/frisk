@@ -72,8 +72,8 @@ pub fn recipes(q: String, tag: Option<String>) -> Result<Vec<RecipeCard>> {
 pub fn recipe_tags() -> Result<Vec<TagCount>> {
     with(|a| a.recipe_tags())
 }
-pub fn recipe(id: String, servings: Option<f64>) -> Result<RecipeView> {
-    with(|a| a.recipe(&id, servings))
+pub fn recipe(id: String, servings: Option<f64>, picks: Option<String>) -> Result<RecipeView> {
+    with(|a| a.recipe(&id, servings, picks.as_deref()))
 }
 pub fn rate_recipe(id: String, stars: i64) -> Result<()> {
     with(|a| a.rate(&id, stars))
@@ -114,6 +114,73 @@ pub fn all_categories() -> Vec<CategoryView> {
             count: 0,
         })
         .collect()
+}
+
+// ---- what a recipe is made with (picks: text the app only passes on)
+pub fn entry_lines(
+    kind: String,
+    id: String,
+    eaten: f64,
+    picks: Option<String>,
+) -> Result<EntryLines> {
+    with(|a| a.entry_lines(&kind, &id, eaten, picks.as_deref()))
+}
+pub fn line_draft(
+    kind: String,
+    id: String,
+    eaten: f64,
+    picks: Option<String>,
+    at: Option<i64>,
+    grocery: Option<String>,
+) -> Result<LineDraft> {
+    with(|a| a.line_draft(&kind, &id, eaten, picks.as_deref(), at, grocery.as_deref()))
+}
+pub fn pick_line(
+    kind: String,
+    id: String,
+    picks: Option<String>,
+    at: i64,
+    key: String,
+) -> Result<Option<String>> {
+    with(|a| a.pick_line(&kind, &id, picks.as_deref(), at, &key))
+}
+#[allow(clippy::too_many_arguments)]
+pub fn set_line(
+    kind: String,
+    id: String,
+    eaten: f64,
+    picks: Option<String>,
+    at: Option<i64>,
+    grocery: String,
+    amount: f64,
+    unit: String,
+) -> Result<Option<String>> {
+    with(|a| {
+        a.set_line(
+            &kind,
+            &id,
+            eaten,
+            picks.as_deref(),
+            at,
+            &grocery,
+            amount,
+            &unit,
+        )
+    })
+}
+pub fn drop_line(
+    kind: String,
+    id: String,
+    picks: Option<String>,
+    at: i64,
+) -> Result<Option<String>> {
+    with(|a| a.drop_line(&kind, &id, picks.as_deref(), at))
+}
+pub fn reset_line(picks: Option<String>, at: Option<i64>) -> Result<Option<String>> {
+    with(|a| a.reset_line(picks.as_deref(), at))
+}
+pub fn set_usual_kind(grocery: String, kind: Option<String>) -> Result<()> {
+    with(|a| a.set_usual_kind(&grocery, kind.as_deref()))
 }
 
 // ---- collections and weekly menus
@@ -201,8 +268,13 @@ pub fn remove_list_item(id: String) -> Result<()> {
 pub fn clear_done(list: String) -> Result<()> {
     with(|a| a.clear_done(&list))
 }
-pub fn add_recipe_to_list(list: String, recipe: String, servings: f64) -> Result<()> {
-    with(|a| a.add_recipe_to_list(&list, &recipe, servings))
+pub fn add_recipe_to_list(
+    list: String,
+    recipe: String,
+    servings: f64,
+    picks: Option<String>,
+) -> Result<()> {
+    with(|a| a.add_recipe_to_list(&list, &recipe, servings, picks.as_deref()))
 }
 pub fn pick_choice(choice: String, option: Option<i64>) -> Result<()> {
     with(|a| a.pick_choice(&choice, option))

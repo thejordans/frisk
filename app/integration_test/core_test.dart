@@ -184,6 +184,25 @@ void main() {
     await tapText(t, 'Ångra');
     expect((await core.dayView(day: dayNow())).kcal, 130);
 
+    // ---- more of an ingredient this time only: 2 dl eaten, not 1; and back again
+    await tapText(t, 'Gröt');
+    await tapText(t, 'Ändra ingredienser');
+    expect(find.text('1 dl · 35 g'), findsOneWidget);
+    await tapText(t, 'Havregryn');
+    await type(t, 'Mängd', '2');
+    await tapText(t, 'Klar');
+    expect(find.text('2 dl · 70 g · ändrad'), findsOneWidget);
+    expect(find.text('259 kcal'), findsWidgets);
+    await tapText(t, 'Spara');
+    expect((await core.dayView(day: dayNow())).kcal, 259);
+    await reach(t, find.textContaining('ändrad'));
+    await tapText(t, 'Gröt');
+    await tapText(t, 'Ändra ingredienser');
+    await tapText(t, 'Som i receptet');
+    await tapText(t, 'Spara');
+    expect((await core.dayView(day: dayNow())).kcal, 130);
+    expect(find.textContaining('ändrad'), findsNothing);
+
     // ---- a barcode: asked for, added, logged; the next time it is known
     final asked = <String>[];
     products.fetchText = (url) async {
@@ -252,6 +271,19 @@ void main() {
     await tapText(t, 'Protein');
     await tapText(t, 'Ett år');
     await reach(t, find.text('Varje stapel är en vecka.'));
+    await back(t);
+
+    // ---- the recipe with the product just added, a kind of its oats: 252 / 2
+    await section(t, Icons.menu_book_outlined);
+    await tapText(t, 'Gröt');
+    await t.tap(await reach(t, find.byTooltip('Välj i stället för havregryn')));
+    await t.pumpAndSettle();
+    await tapText(t, 'Axa Havregryn extra');
+    await reach(t, find.textContaining('→'));
+    await tapText(t, 'Logga');
+    expect(find.text('126 kcal'), findsWidgets);
+    await tapText(t, 'Logga');
+    expect((await core.dayView(day: dayNow())).kcal, 1210 + 126);
     await back(t);
 
     // ---- everything in one file, and back

@@ -830,5 +830,37 @@
         "type": "String"
       }
     }
-  }
+  },
+  "changeIngredients": "Ändra ingredienser",
+  "changeHelp": "Gäller bara den här gången. Receptet ändras inte.",
+  "addIngredient": "Lägg till ingrediens",
+  "swapIngredient": "Byt ingrediens",
+  "leaveOut": "Uteslut",
+  "leftOut": "Utesluten",
+  "asRecipe": "Som i receptet",
+  "changed": "ändrad",
+  "notCounted": "räknas inte",
+  "recipeOffers": "Receptet föreslår",
+  "lineIsText": "Den här raden har ingen mängd att ändra, men du kan byta ut den mot en ingrediens.",
+  "ready": "Klar",
+  "chooseFor": "Välj i stället för {name}",
+  "@chooseFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "usualKind": "Min vanliga sort: {name}",
+  "@usualKind": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "usualNone": "som receptet säger",
+  "usualTitle": "Vilken sort brukar du använda?",
+  "usualHelp": "Den räknas och handlas när ett recept inte säger vilken sort.",
+  "noAmount": "ingen mängd"
 }

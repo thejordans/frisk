@@ -12,6 +12,7 @@ use super::view::*;
 use super::{App, opt};
 use crate::food::balance::{Group, add_facts, recipe_facts};
 use crate::food::format::{Lang, servings_step};
+use crate::food::log::LogPicks;
 use crate::food::quality::{density, is_treat};
 use crate::food::recipe_nutrition::{Picks, recipe_nutrition};
 use crate::food::suggest::{Candidate, plan_days, week_context};
@@ -512,10 +513,10 @@ impl App {
     /// servings. Returns how many recipes that was.
     pub fn add_collection_to_list(&mut self, list: &str, collection: &str) -> Result<i64> {
         self.must_exist("collection", collection)?;
-        let dishes: Vec<(String, f64)> = self
+        let dishes: Vec<(String, f64, LogPicks)> = self
             .items(collection)?
             .into_iter()
-            .filter_map(|i| Some((i.recipe?, i.servings.unwrap_or(0.0))))
+            .filter_map(|i| Some((i.recipe?, i.servings.unwrap_or(0.0), LogPicks::default())))
             .collect();
         self.add_dishes_to_list(list, &dishes)?;
         Ok(dishes.len() as i64)

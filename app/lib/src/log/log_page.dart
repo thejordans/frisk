@@ -424,11 +424,12 @@ class _Meal extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(e.complete ? e.title : '${e.title} *'),
-                        if (e.kind != 'quick' || e.treat)
+                        if (e.kind != 'quick' || e.treat || e.changed)
                           Text(
                             [
                               if (e.kind != 'quick') entryAmount(l, e),
                               if (e.treat) l.treat,
+                              if (e.changed) l.changed,
                             ].join(' · '),
                             style: context.small,
                           ),

@@ -79,6 +79,9 @@ pub struct LineOverride {
     /// None only with 0 g: a line that isn't a library entry left out.
     pub grocery_id: Option<Id>,
     pub grams: f64,
+    /// The unit it was typed in, to show it in again; the grams are what counts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
 }
 
 /// Position given to added ingredients (extra[i]) in the results, after every real line.
@@ -688,6 +691,7 @@ mod tests {
                     LineOverride {
                         grocery_id: Some("2".into()),
                         grams: 500.0,
+                        unit: None,
                     },
                 ),
                 (
@@ -695,6 +699,7 @@ mod tests {
                     LineOverride {
                         grocery_id: Some("5".into()),
                         grams: 100.0,
+                        unit: None,
                     },
                 ),
                 (
@@ -702,12 +707,14 @@ mod tests {
                     LineOverride {
                         grocery_id: Some("6".into()),
                         grams: 0.0,
+                        unit: None,
                     },
                 ),
             ]),
             extra: vec![LineOverride {
                 grocery_id: Some("9".into()),
                 grams: 10.0,
+                unit: None,
             }],
             ..Default::default()
         };

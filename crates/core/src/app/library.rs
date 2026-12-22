@@ -142,7 +142,9 @@ impl App {
             v.sort_by(|a, b| sv::cmp(&a.title, &b.title));
             v
         };
+        let usual = self.usual()?.remove(id);
         Ok(GroceryView {
+            usual,
             id: id.into(),
             name: g.name.clone(),
             path: grocery_path(&all, g),

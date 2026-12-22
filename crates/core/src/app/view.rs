@@ -53,6 +53,10 @@ pub struct EntryView {
     pub points: f64,
     pub complete: bool,
     pub treat: bool,
+    /// Ingredients were changed for this entry.
+    pub changed: bool,
+    /// What it was made with, as `NewEntry::picks`.
+    pub picks: Option<String>,
 }
 
 pub struct MacroView {
@@ -128,6 +132,52 @@ pub struct LogOptions {
     pub units: Vec<String>,
     /// False: its values aren't known, so it can't be logged by amount.
     pub has_values: bool,
+    /// Its ingredients can be changed for one entry (`entry_lines`).
+    pub has_lines: bool,
+}
+
+/// What a recipe or a dish was made of, for the servings eaten.
+pub struct EntryLines {
+    pub lines: Vec<EntryLine>,
+    /// Something differs from the recipe.
+    pub changed: bool,
+}
+
+pub struct EntryLine {
+    /// Which line it is (`line_draft`, `drop_line` …).
+    pub at: i64,
+    pub name: String,
+    /// "1 st · 83 g"
+    pub amount: String,
+    pub kcal: Option<f64>,
+    pub changed: bool,
+    /// removed | not_counted | no_amount, or empty
+    pub status: String,
+}
+
+/// A line being changed, or an ingredient being added (`at` None).
+pub struct LineDraft {
+    pub at: Option<i64>,
+    /// None: only words, or another recipe.
+    pub grocery_id: Option<String>,
+    pub name: String,
+    /// For the servings eaten; None when it can't be said in the units.
+    pub amount: Option<f64>,
+    pub unit: String,
+    pub units: Vec<String>,
+    pub changed: bool,
+    pub removed: bool,
+    /// The recipe's "eller"; empty when there are none.
+    pub alternatives: Vec<LineChoice>,
+    /// Mjölk, Lättmjölk …; empty when there is only one.
+    pub kinds: Vec<LineChoice>,
+}
+
+pub struct LineChoice {
+    /// For `pick_line`.
+    pub key: String,
+    pub name: String,
+    pub selected: bool,
 }
 
 /// Something to log: a recipe, an ingredient or a dish by amount, or a quick entry.
@@ -145,6 +195,8 @@ pub struct NewEntry {
     pub fat: Option<f64>,
     /// home | out | sweet
     pub tag: Option<String>,
+    /// Recipes and built dishes: what it was made with (`pick_line`, `set_line` …).
+    pub picks: Option<String>,
 }
 
 pub struct EntryPreview {
@@ -226,6 +278,14 @@ pub struct IngredientLine {
     /// Another recipe used here.
     pub recipe_id: Option<String>,
     pub grocery_id: Option<String>,
+    /// The main line's place, for picking (`line_draft`).
+    pub at: i64,
+    /// There are alternatives or kinds to pick between (said on the main line).
+    pub choices: bool,
+    /// Counted: false for the alternatives not picked.
+    pub used: bool,
+    /// The kind it is counted as, when that isn't what the recipe says ("Lättmjölk").
+    pub kind: Option<String>,
 }
 
 pub struct MethodSection {
@@ -296,6 +356,8 @@ pub struct GroceryView {
     pub weights: Vec<String>,
     pub barcodes: Vec<String>,
     pub kinds: Vec<LinkView>,
+    /// The kind I usually use, of `kinds`.
+    pub usual: Option<String>,
     pub recipes: Vec<LinkView>,
 }
 

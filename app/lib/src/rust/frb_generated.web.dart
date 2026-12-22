@@ -126,6 +126,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DayView dco_decode_day_view(dynamic raw);
 
   @protected
+  EntryLine dco_decode_entry_line(dynamic raw);
+
+  @protected
+  EntryLines dco_decode_entry_lines(dynamic raw);
+
+  @protected
   EntryPreview dco_decode_entry_preview(dynamic raw);
 
   @protected
@@ -154,6 +160,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   IngredientSection dco_decode_ingredient_section(dynamic raw);
+
+  @protected
+  LineChoice dco_decode_line_choice(dynamic raw);
+
+  @protected
+  LineDraft dco_decode_line_draft(dynamic raw);
 
   @protected
   LinkView dco_decode_link_view(dynamic raw);
@@ -189,6 +201,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CollectionSummary> dco_decode_list_collection_summary(dynamic raw);
 
   @protected
+  List<EntryLine> dco_decode_list_entry_line(dynamic raw);
+
+  @protected
   List<EntryView> dco_decode_list_entry_view(dynamic raw);
 
   @protected
@@ -202,6 +217,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ListItemView dco_decode_list_item_view(dynamic raw);
+
+  @protected
+  List<LineChoice> dco_decode_list_line_choice(dynamic raw);
 
   @protected
   List<LinkView> dco_decode_list_link_view(dynamic raw);
@@ -493,6 +511,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DayView sse_decode_day_view(SseDeserializer deserializer);
 
   @protected
+  EntryLine sse_decode_entry_line(SseDeserializer deserializer);
+
+  @protected
+  EntryLines sse_decode_entry_lines(SseDeserializer deserializer);
+
+  @protected
   EntryPreview sse_decode_entry_preview(SseDeserializer deserializer);
 
   @protected
@@ -521,6 +545,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   IngredientSection sse_decode_ingredient_section(SseDeserializer deserializer);
+
+  @protected
+  LineChoice sse_decode_line_choice(SseDeserializer deserializer);
+
+  @protected
+  LineDraft sse_decode_line_draft(SseDeserializer deserializer);
 
   @protected
   LinkView sse_decode_link_view(SseDeserializer deserializer);
@@ -566,6 +596,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<EntryLine> sse_decode_list_entry_line(SseDeserializer deserializer);
+
+  @protected
   List<EntryView> sse_decode_list_entry_view(SseDeserializer deserializer);
 
   @protected
@@ -583,6 +616,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ListItemView sse_decode_list_item_view(SseDeserializer deserializer);
+
+  @protected
+  List<LineChoice> sse_decode_list_line_choice(SseDeserializer deserializer);
 
   @protected
   List<LinkView> sse_decode_list_link_view(SseDeserializer deserializer);
@@ -934,6 +970,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_day_view(DayView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_entry_line(EntryLine self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_entry_lines(EntryLines self, SseSerializer serializer);
+
+  @protected
   void sse_encode_entry_preview(EntryPreview self, SseSerializer serializer);
 
   @protected
@@ -968,6 +1010,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     IngredientSection self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_line_choice(LineChoice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_line_draft(LineDraft self, SseSerializer serializer);
 
   @protected
   void sse_encode_link_view(LinkView self, SseSerializer serializer);
@@ -1027,6 +1075,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_entry_line(
+    List<EntryLine> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_entry_view(
     List<EntryView> self,
     SseSerializer serializer,
@@ -1052,6 +1106,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_item_view(ListItemView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_line_choice(
+    List<LineChoice> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_link_view(List<LinkView> self, SseSerializer serializer);

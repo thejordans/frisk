@@ -6,10 +6,12 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use super::picks::read_picks;
 use super::view::*;
 use super::{App, Usual, json as parse};
 use crate::food::format::{Lang, quantity, unit_label};
 use crate::food::groceries::{Grocery, find_grocery, is_kind_of};
+use crate::food::log::LogPicks;
 use crate::food::parse::parse_ingredient;
 use crate::food::shopping::{
     Dish, DishIngredient, ListItem, ListRow, RecipeLine, expand_recipe, is_section, merge_dishes,
@@ -276,16 +278,24 @@ impl App {
 
     /// Adds a recipe's ingredients for `servings` (0 = as written), with my usual
     /// kinds; a line with alternatives waits on the list for one to be picked.
-    pub fn add_recipe_to_list(&mut self, list: &str, recipe: &str, servings: f64) -> Result<()> {
+    /// `picks`: alternatives and kinds already picked on its page.
+    pub fn add_recipe_to_list(
+        &mut self,
+        list: &str,
+        recipe: &str,
+        servings: f64,
+        picks: Option<&str>,
+    ) -> Result<()> {
         self.must_exist("recipe", recipe)?;
-        self.add_dishes_to_list(list, &[(recipe.into(), servings)])
+        let picks = read_picks(picks)?;
+        self.add_dishes_to_list(list, &[(recipe.into(), servings, picks)])
     }
 
-    /// Several recipes at once, each for its servings (0 = as written).
+    /// Several recipes at once, each for its servings (0 = as written) with its picks.
     pub(super) fn add_dishes_to_list(
         &mut self,
         list: &str,
-        dishes: &[(String, f64)],
+        dishes: &[(String, f64, LogPicks)],
     ) -> Result<()> {
         self.must_exist("list", list)?;
         let usual = self.usual()?;
@@ -340,8 +350,16 @@ impl App {
         };
         let mut all = vec![];
         let mut rows: Vec<Fields> = vec![];
-        for (recipe, servings) in dishes {
-            let expanded = expand_recipe(&lines, recipe);
+        for (recipe, servings, picks) in dishes {
+            let expanded = if picks.alt_at.is_empty() && picks.kind_at.is_empty() {
+                expand_recipe(&lines, recipe)
+            } else {
+                let mut lines = lines.clone();
+                if let Some(l) = lines.get_mut(recipe) {
+                    apply_picks(l, picks, &by_id);
+                }
+                expand_recipe(&lines, recipe)
+            };
             all.push(dish(recipe, *servings, expanded.items));
             if expanded.choices.is_empty() {
                 continue;
@@ -416,6 +434,36 @@ impl App {
             self.put(&list, &o.items)?;
         }
         self.store.delete("list_choice", choice)
+    }
+}
+
+/// A recipe's lines with the alternatives and kinds picked in place: nothing is left
+/// to ask about where one was picked.
+fn apply_picks(lines: &mut Vec<RecipeLine>, p: &LogPicks, by_id: &HashMap<&str, &Grocery>) {
+    for (main, used) in &p.alt_at {
+        if !lines
+            .iter()
+            .any(|l| l.position == *used && (used == main || l.alternative_of == Some(*main)))
+        {
+            continue;
+        }
+        lines.retain(|l| {
+            l.position == *used || (l.position != *main && l.alternative_of != Some(*main))
+        });
+        for l in lines.iter_mut().filter(|l| l.position == *used) {
+            l.alternative_of = None;
+        }
+    }
+    for (main, kind) in &p.kind_at {
+        let used = p.alt_at.get(main).unwrap_or(main);
+        if let (Some(l), Some(k)) = (
+            lines.iter_mut().find(|l| l.position == *used),
+            by_id.get(kind.as_str()),
+        ) {
+            l.ingredient.name = k.name.clone();
+            l.ingredient.library_section = Some(k.shop_section.clone());
+            l.ingredient.grocery_id = Some(k.id.clone());
+        }
     }
 }
 

@@ -6,6 +6,7 @@ import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../products/products.dart';
 import '../ui/widgets.dart';
+import 'line_sheet.dart';
 
 const _meals = ['breakfast', 'lunch', 'dinner', 'snack'];
 
@@ -26,7 +27,7 @@ Future<void> openLogSearch(BuildContext context, String day, String meal) =>
     );
 
 /// The amount sheet for something found (or a recipe from its page).
-/// Returns the meal it was logged to.
+/// `picks`: alternatives and kinds picked there. Returns the meal it was logged to.
 Future<String?> openAmount(
   BuildContext context, {
   required String day,
@@ -35,6 +36,7 @@ Future<String?> openAmount(
   required String id,
   double? amount,
   String? unit,
+  String? picks,
 }) async {
   final LogOptions o;
   try {
@@ -58,6 +60,8 @@ Future<String?> openAmount(
       unit: amount == null ? o.unit : unit,
       units: o.units,
       hasValues: o.hasValues,
+      hasLines: o.hasLines,
+      picks: picks,
     ),
   );
 }
@@ -72,12 +76,13 @@ Future<void> openEntry(BuildContext context, String day, EntryView e) async {
     return;
   }
   var units = const <String>[];
-  if (e.kind == 'grocery') {
-    // the ingredient may be gone from the library: then only its amount can change
-    try {
-      units = (await core.logOptions(kind: e.kind, id: e.of!)).units;
-    } catch (_) {}
-  }
+  var hasLines = false;
+  // what it is may be gone since: then only its amount can change
+  try {
+    final o = await core.logOptions(kind: e.kind, id: e.of!);
+    units = o.units;
+    hasLines = o.hasLines;
+  } catch (_) {}
   if (!context.mounted) return;
   await showAppSheet<String>(
     context,
@@ -91,6 +96,8 @@ Future<void> openEntry(BuildContext context, String day, EntryView e) async {
       unit: e.unit,
       units: units,
       hasValues: true,
+      hasLines: hasLines,
+      picks: e.picks,
       entry: e,
     ),
   );
@@ -312,6 +319,8 @@ class _AmountSheet extends StatefulWidget {
     required this.unit,
     required this.units,
     required this.hasValues,
+    required this.hasLines,
+    this.picks,
     this.entry,
   });
 
@@ -319,7 +328,8 @@ class _AmountSheet extends StatefulWidget {
   final double amount;
   final String? unit;
   final List<String> units;
-  final bool hasValues;
+  final bool hasValues, hasLines;
+  final String? picks;
 
   /// Set when changing something already logged.
   final EntryView? entry;
@@ -332,6 +342,7 @@ class _AmountSheetState extends State<_AmountSheet> {
   late final _amount = TextEditingController(text: numText(widget.amount));
   late String? _unit = widget.unit;
   late String _meal = widget.meal;
+  late String? _picks = widget.picks;
   EntryPreview? _preview;
   int _turn = 0;
 
@@ -358,6 +369,7 @@ class _AmountSheetState extends State<_AmountSheet> {
     amount: amount,
     unit: _unit,
     title: '',
+    picks: _picks,
   );
 
   /// What it gives now. Something already logged keeps its own (frozen) values:
@@ -368,7 +380,10 @@ class _AmountSheetState extends State<_AmountSheet> {
     final e = widget.entry;
     EntryPreview? p;
     if (n != null && widget.hasValues) {
-      if (e != null && e.unit == _unit && (e.amount ?? 0) > 0) {
+      if (e != null &&
+          e.unit == _unit &&
+          e.picks == _picks &&
+          (e.amount ?? 0) > 0) {
         final f = n / e.amount!;
         p = EntryPreview(
           kcal: e.kcal == null ? null : e.kcal! * f,
@@ -455,7 +470,21 @@ class _AmountSheetState extends State<_AmountSheet> {
                   : '${l.protein} ${n0(p.protein)} g · ${l.carbs} ${n0(p.carbs)} g · ${l.fat} ${n0(p.fat)} g',
               style: context.small,
             ),
-            const SizedBox(height: 14),
+            if (widget.hasLines)
+              Fold(
+                title: l.changeIngredients,
+                child: EntryLinesList(
+                  made: (kind: widget.kind, id: widget.id),
+                  eaten: _n ?? widget.amount,
+                  picks: _picks,
+                  onPicks: (p) {
+                    setState(() => _picks = p);
+                    _count();
+                  },
+                ),
+              )
+            else
+              const SizedBox(height: 14),
             _MealPicker(
               meal: _meal,
               onChanged: (m) => setState(() => _meal = m),

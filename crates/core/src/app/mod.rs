@@ -10,6 +10,7 @@ mod collections;
 pub mod library;
 mod lists;
 mod log;
+mod picks;
 mod profile;
 mod recipes;
 #[cfg(test)]

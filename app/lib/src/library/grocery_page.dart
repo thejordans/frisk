@@ -34,6 +34,39 @@ class GroceryPage extends StatelessWidget {
     }
   }
 
+  Future<void> _usual(BuildContext context, GroceryView g) =>
+      showAppSheet<void>(
+        context,
+        (sheet) => SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(sheet.l10n.usualTitle, style: sheet.text.titleLarge),
+              Text(sheet.l10n.usualHelp, style: sheet.small),
+              for (final (kind, name) in [
+                (null, sheet.l10n.usualNone),
+                for (final k in g.kinds) (k.id, k.title),
+              ])
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(name),
+                  selected: kind == g.usual,
+                  trailing: kind == g.usual ? const Icon(Icons.check) : null,
+                  onTap: () async {
+                    if (await change(
+                          sheet,
+                          () => core.setUsualKind(grocery: g.id, kind: kind),
+                        ) &&
+                        sheet.mounted) {
+                      Navigator.pop(sheet);
+                    }
+                  },
+                ),
+            ],
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -114,6 +147,22 @@ class GroceryPage extends StatelessWidget {
             if (g.kinds.isNotEmpty) ...[
               Heading(l.kinds),
               Links(g.kinds, onTap: (id) => openGrocery(context, id)),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.tune),
+                  label: Text(
+                    l.usualKind(
+                      g.kinds
+                              .where((k) => k.id == g.usual)
+                              .firstOrNull
+                              ?.title ??
+                          l.usualNone,
+                    ),
+                  ),
+                  onPressed: () => _usual(context, g),
+                ),
+              ),
             ],
             if (g.recipes.isNotEmpty) ...[
               Heading(l.inRecipes),

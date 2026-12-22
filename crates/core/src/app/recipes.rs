@@ -6,6 +6,7 @@ use std::collections::{HashMap, HashSet};
 use serde_json::json;
 
 use super::log::nutrient_rows;
+use super::picks::read_picks;
 use super::view::*;
 use super::{App, now, text};
 use crate::food::alternatives::{AltRow, order_alternatives};
@@ -225,8 +226,14 @@ impl App {
         Ok(v)
     }
 
-    /// A recipe's page, its amounts for `servings` (None = as written).
-    pub fn recipe(&mut self, id: &str, servings: Option<f64>) -> Result<RecipeView> {
+    /// A recipe's page, its amounts for `servings` (None = as written), counted with
+    /// the alternatives and kinds in `picks`.
+    pub fn recipe(
+        &mut self,
+        id: &str,
+        servings: Option<f64>,
+        picks: Option<&str>,
+    ) -> Result<RecipeView> {
         self.must_exist("recipe", id)?;
         let (title, description, base, max, unit, minutes) = self.store.conn().query_row("SELECT title, description, servings, servings_max, yield_unit, minutes FROM recipe WHERE id = ?1", [id], |r| {
             Ok((r.get::<_, Option<String>>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, Option<f64>>(2)?, r.get::<_, Option<f64>>(3)?, r.get::<_, Option<String>>(4)?, r.get::<_, Option<i64>>(5)?))
@@ -249,8 +256,11 @@ impl App {
             })
             .collect();
 
+        let made = self.made("recipe", id)?;
+        let n = made.count(&read_picks(picks)?);
+
         let mut ingredients: Vec<IngredientSection> = vec![];
-        for l in &lines {
+        for (i, l) in lines.iter().enumerate() {
             let g = &l.row;
             if ingredients.last().is_none_or(|s| s.name != g.section) {
                 ingredients.push(IngredientSection {
@@ -268,6 +278,9 @@ impl App {
                 }
             });
             let alternative = g.alternative_of.is_some();
+            let at = g.alternative_of.unwrap_or(i) as i64;
+            let counted = n.lines.iter().find(|c| c.position == at);
+            let used = counted.is_none_or(|c| c.used == i as i64);
             let name = if g.sub_recipe.is_some() {
                 g.name.clone()
             } else {
@@ -285,6 +298,15 @@ impl App {
                 alternative,
                 recipe_id: g.sub_recipe.clone(),
                 grocery_id: g.grocery_id.clone(),
+                at,
+                choices: !alternative
+                    && (lines.iter().any(|x| x.row.alternative_of == Some(i))
+                        || !made.kinds(g.grocery_id.as_deref()).is_empty()),
+                used,
+                kind: counted
+                    .filter(|c| used && c.grocery_id != g.grocery_id)
+                    .and_then(|c| made.data.groceries.get(c.grocery_id.as_ref()?))
+                    .map(|k| k.name.clone()),
             });
         }
 
@@ -345,12 +367,6 @@ impl App {
             sec.steps.push(MethodStep { number, parts });
         }
 
-        let picks = Picks {
-            usual: self.usual()?,
-            ..Default::default()
-        };
-        let data = self.data()?;
-        let n = recipe_nutrition(&data, id, &picks);
         let high = highlights(&n.per_serving, 4);
         let words = |v: &[crate::food::quality::Share]| {
             v.iter().map(|s| short_name(&s.key).to_string()).collect()
