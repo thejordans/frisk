@@ -86,11 +86,23 @@ Future<void> restoreEntry({required String id}) =>
 Future<void> setWeight({required String day, double? kg}) =>
     RustLib.instance.api.crateApiAppSetWeight(day: day, kg: kg);
 
-Future<List<RecipeCard>> recipes({required String q, String? tag}) =>
-    RustLib.instance.api.crateApiAppRecipes(q: q, tag: tag);
+Future<List<RecipeCard>> recipes({required String q}) =>
+    RustLib.instance.api.crateApiAppRecipes(q: q);
 
-Future<List<TagCount>> recipeTags() =>
-    RustLib.instance.api.crateApiAppRecipeTags();
+Future<Browse> browse({required RecipeFilters filters}) =>
+    RustLib.instance.api.crateApiAppBrowse(filters: filters);
+
+Future<FilterChoices> filterChoices({
+  required RecipeFilters filters,
+  required String q,
+  required String today,
+}) => RustLib.instance.api.crateApiAppFilterChoices(
+  filters: filters,
+  q: q,
+  today: today,
+);
+
+SortChoices sortChoices() => RustLib.instance.api.crateApiAppSortChoices();
 
 Future<RecipeView> recipe({
   required String id,

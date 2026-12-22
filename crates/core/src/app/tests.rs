@@ -420,7 +420,7 @@ fn refuses_a_recipe_without_a_title_or_with_odd_servings() {
     );
     k.app.delete_recipe(&k.pancakes).unwrap();
     assert!(k.app.recipe(&k.pancakes, None, None).is_err());
-    assert!(k.app.recipes("", None).unwrap().is_empty());
+    assert!(k.app.recipes("").unwrap().is_empty());
 }
 
 #[test]
@@ -1652,13 +1652,7 @@ fn photos_are_saved_with_the_recipe_and_only_then() {
         (page.photos[0].quarter_turns, page.photos[0].crop),
         (1, Some(crop))
     );
-    let card = k
-        .app
-        .recipes("pannkakor", None)
-        .unwrap()
-        .remove(0)
-        .photo
-        .unwrap();
+    let card = k.app.recipes("pannkakor").unwrap().remove(0).photo.unwrap();
     assert_eq!(
         (card.path, card.crop),
         (page.photos[0].path.clone(), Some(crop))
@@ -2187,4 +2181,204 @@ fn a_list_says_what_is_good_to_have_at_home() {
     let t = k.app.list_tips(&list, DAY).unwrap();
     assert!(t.iter().all(|t| t.name != "Torsk"));
     assert_eq!(t.len(), 5); // the next colour takes its place
+}
+
+// ------------------------------------------------------------ browsing the recipes
+
+#[test]
+fn recipes_are_filtered_and_sorted() {
+    let mut k = kitchen();
+    let make = |app: &mut App, title: &str, tags: &[&str], minutes, ingredients: &str| {
+        app.save_recipe(&RecipeDraft {
+            id: None,
+            title: title.into(),
+            description: String::new(),
+            servings: "2".into(),
+            yield_unit: "portion".into(),
+            minutes,
+            tags: tags.iter().map(|t| t.to_string()).collect(),
+            ingredients: ingredients.into(),
+            method: String::new(),
+            photos: vec![],
+        })
+        .unwrap()
+    };
+    let shake = make(
+        &mut k.app,
+        "Milkshake",
+        &["Drinkar"],
+        Some(5),
+        "4 dl lättmjölk",
+    );
+    let soup = make(&mut k.app, "Ärtsoppa", &["Middag"], None, "1 kg ärtor");
+    k.app.rate(&soup, 5).unwrap();
+    let names = |app: &mut App, f: &RecipeFilters| -> Vec<String> {
+        app.browse(f)
+            .unwrap()
+            .cards
+            .into_iter()
+            .map(|c| c.title)
+            .collect()
+    };
+    let sorted = |app: &mut App, s: &str| {
+        names(
+            app,
+            &RecipeFilters {
+                sort: s.into(),
+                ..Default::default()
+            },
+        )
+    };
+    let all = RecipeFilters::default();
+    assert_eq!(
+        names(&mut k.app, &all),
+        ["Milkshake", "Pannkakor", "Ärtsoppa"]
+    );
+    assert_eq!(sorted(&mut k.app, "rating")[0], "Ärtsoppa");
+    assert_eq!(
+        sorted(&mut k.app, "quick"),
+        ["Milkshake", "Pannkakor", "Ärtsoppa"]
+    );
+    // soup without a single value is last whichever way
+    assert_eq!(
+        sorted(&mut k.app, "most:kcal"),
+        ["Pannkakor", "Milkshake", "Ärtsoppa"]
+    );
+    assert_eq!(
+        sorted(&mut k.app, "least:kcal"),
+        ["Milkshake", "Pannkakor", "Ärtsoppa"]
+    );
+    let b = k
+        .app
+        .browse(&RecipeFilters {
+            sort: "most:protein".into(),
+            ..all.clone()
+        })
+        .unwrap();
+    assert_eq!(b.sort_name.as_deref(), Some("protein"));
+    // 600 g of milk for four
+    let pancakes = b.cards.iter().find(|c| c.title == "Pannkakor").unwrap();
+    assert_eq!(pancakes.value.as_deref(), Some("5,3 g protein"));
+
+    // milk also finds what is under it
+    let milk = RecipeFilters {
+        ingredients: vec![k.milk.clone()],
+        ..all.clone()
+    };
+    assert_eq!(names(&mut k.app, &milk), ["Milkshake", "Pannkakor"]);
+    let light = RecipeFilters {
+        ingredients: vec![k.light.clone()],
+        ..all.clone()
+    };
+    assert_eq!(names(&mut k.app, &light), ["Milkshake"]);
+    // and through a recipe it is used in
+    let breakfast = k
+        .app
+        .store
+        .insert("recipe", &[("title", json!("Brunch"))])
+        .unwrap();
+    k.app
+        .store
+        .insert(
+            "ingredient",
+            &[
+                ("recipe_id", json!(breakfast)),
+                ("sub_recipe_id", json!(shake)),
+                ("name", json!("Milkshake")),
+            ],
+        )
+        .unwrap();
+    k.app.kitchen_changed();
+    assert_eq!(names(&mut k.app, &light), ["Brunch", "Milkshake"]);
+    // it doesn't say how many it is for: not the least of anything per serving
+    let least = sorted(&mut k.app, "least:kcal");
+    assert_eq!(least, ["Milkshake", "Pannkakor", "Brunch", "Ärtsoppa"]);
+
+    // all of them must hold; what would leave nothing isn't offered
+    let quick = RecipeFilters {
+        minutes: Some(30),
+        ..milk.clone()
+    };
+    let b = k.app.browse(&quick).unwrap();
+    assert_eq!(b.cards.len(), 2);
+    assert_eq!(b.ingredients[0].name, "Mjölk");
+    let b = k
+        .app
+        .browse(&RecipeFilters {
+            tags: vec!["Middag".into()],
+            ..quick.clone()
+        })
+        .unwrap();
+    assert_eq!(b.cards.len(), 1);
+    assert_eq!(
+        b.tags
+            .iter()
+            .map(|t| (t.tag.as_str(), t.count))
+            .collect::<Vec<_>>(),
+        [("Middag", 1)]
+    );
+
+    // typing offers the ingredient itself
+    let b = k
+        .app
+        .browse(&RecipeFilters {
+            q: "mjö".into(),
+            ..all.clone()
+        })
+        .unwrap();
+    assert_eq!((b.hints[0].name.as_str(), b.hints[0].count), ("Mjölk", 3));
+
+    // the choices, counted with the filters there are
+    let helgen = k.app.save_collection(None, "Helgen", false, None).unwrap();
+    k.app
+        .add_to_collection(&helgen, Some(&shake), "", None, None)
+        .unwrap();
+    let mut choices = |f: &RecipeFilters, q: &str| k.app.filter_choices(f, q, DAY).unwrap();
+    let (any, quick_ones, found) = (
+        choices(&all, ""),
+        choices(&quick, ""),
+        choices(&all, "lätt"),
+    );
+    assert_eq!((any.shown, any.saved), (4, 1));
+    assert_eq!(any.collections[0].name, "Helgen");
+    assert_eq!(
+        any.minutes
+            .iter()
+            .map(|m| (m.minutes, m.count))
+            .collect::<Vec<_>>(),
+        [(15, 1), (30, 2), (45, 2), (60, 2)]
+    );
+    let dairy = any
+        .ingredients
+        .iter()
+        .find(|s| s.name == "Mejeri & ägg")
+        .unwrap();
+    assert_eq!(
+        dairy
+            .choices
+            .iter()
+            .map(|c| (c.name.as_str(), c.depth, c.count))
+            .collect::<Vec<_>>(),
+        [("Mjölk", 0, 3), ("Lättmjölk", 1, 2), ("Smör", 0, 1)]
+    );
+    assert_eq!(quick_ones.shown, 2);
+    // no peas in those
+    assert_eq!(
+        quick_ones
+            .ingredients
+            .iter()
+            .map(|s| s.choices.len())
+            .sum::<usize>(),
+        4
+    );
+    let dinner = quick_ones.tags.iter().find(|t| t.id == "Middag").unwrap();
+    assert_eq!(dinner.count, 1);
+    assert_eq!(found.ingredients[0].choices[0].name, "Lättmjölk");
+    for c in ["fav", helgen.as_str()] {
+        let f = RecipeFilters {
+            collection: Some(c.into()),
+            ..all.clone()
+        };
+        assert_eq!(names(&mut k.app, &f), ["Milkshake"]);
+    }
 }

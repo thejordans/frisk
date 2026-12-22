@@ -216,8 +216,87 @@ pub struct RecipeCard {
     pub minutes: Option<i64>,
     pub kcal: Option<f64>,
     pub stars: Option<i64>,
+    /// What the recipes are sorted by, per serving ("12,4 mg järn").
+    pub value: Option<String>,
     /// The cover.
     pub photo: Option<PhotoView>,
+}
+
+/// What Recept shows: all of it must hold.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RecipeFilters {
+    pub q: String,
+    pub tags: Vec<String>,
+    /// Library ids; each also finds what is under it (Bönor: Kidneybönor).
+    pub ingredients: Vec<String>,
+    /// At most.
+    pub minutes: Option<i64>,
+    /// A collection's id, or "fav" for any of them.
+    pub collection: Option<String>,
+    /// az | rating | new | quick | most:iron | least:salt; "" is az.
+    pub sort: String,
+}
+
+pub struct Browse {
+    pub cards: Vec<RecipeCard>,
+    /// Those picked, and those that still leave some recipe.
+    pub tags: Vec<TagCount>,
+    /// Ingredients called what is typed, to filter on instead.
+    pub hints: Vec<FilterChoice>,
+    /// The ingredients picked.
+    pub ingredients: Vec<FilterChoice>,
+    /// The name of the collection picked; None for "fav".
+    pub collection: Option<String>,
+    /// The nutrient sorted by ("järn").
+    pub sort_name: Option<String>,
+}
+
+pub struct FilterChoice {
+    pub id: String,
+    pub name: String,
+    /// How many recipes it would show.
+    pub count: i64,
+}
+
+pub struct TimeChoice {
+    pub minutes: i64,
+    pub count: i64,
+}
+
+pub struct IngredientChoice {
+    pub id: String,
+    pub name: String,
+    pub count: i64,
+    /// How far down in the library's tree.
+    pub depth: i64,
+}
+
+/// A store section; without a name when searched.
+pub struct ChoiceSection {
+    pub name: String,
+    pub choices: Vec<IngredientChoice>,
+}
+
+pub struct FilterChoices {
+    /// With the filters as they are.
+    pub shown: i64,
+    pub tags: Vec<FilterChoice>,
+    pub minutes: Vec<TimeChoice>,
+    /// Recipes in any collection.
+    pub saved: i64,
+    pub collections: Vec<FilterChoice>,
+    pub ingredients: Vec<ChoiceSection>,
+}
+
+pub struct SortChoice {
+    /// A nutrient: "most:" or "least:" goes before it.
+    pub key: String,
+    pub name: String,
+}
+
+pub struct SortChoices {
+    pub most: Vec<SortChoice>,
+    pub least: Vec<SortChoice>,
 }
 
 #[derive(Clone)]

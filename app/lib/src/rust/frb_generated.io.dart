@@ -103,6 +103,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecipeDraft dco_decode_box_autoadd_recipe_draft(dynamic raw);
 
   @protected
+  RecipeFilters dco_decode_box_autoadd_recipe_filters(dynamic raw);
+
+  @protected
   RecipeTip dco_decode_box_autoadd_recipe_tip(dynamic raw);
 
   @protected
@@ -113,6 +116,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WeightView dco_decode_box_autoadd_weight_view(dynamic raw);
+
+  @protected
+  Browse dco_decode_browse(dynamic raw);
 
   @protected
   BurnView dco_decode_burn_view(dynamic raw);
@@ -128,6 +134,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CategoryView dco_decode_category_view(dynamic raw);
+
+  @protected
+  ChoiceSection dco_decode_choice_section(dynamic raw);
 
   @protected
   CollectionDay dco_decode_collection_day(dynamic raw);
@@ -190,6 +199,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_64(dynamic raw);
 
   @protected
+  FilterChoice dco_decode_filter_choice(dynamic raw);
+
+  @protected
+  FilterChoices dco_decode_filter_choices(dynamic raw);
+
+  @protected
   FoodTip dco_decode_food_tip(dynamic raw);
 
   @protected
@@ -206,6 +221,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64 dco_decode_i_64(dynamic raw);
+
+  @protected
+  IngredientChoice dco_decode_ingredient_choice(dynamic raw);
 
   @protected
   IngredientLine dco_decode_ingredient_line(dynamic raw);
@@ -247,6 +265,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CategoryView> dco_decode_list_category_view(dynamic raw);
 
   @protected
+  List<ChoiceSection> dco_decode_list_choice_section(dynamic raw);
+
+  @protected
   ListChoiceView dco_decode_list_choice_view(dynamic raw);
 
   @protected
@@ -277,10 +298,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<EntryView> dco_decode_list_entry_view(dynamic raw);
 
   @protected
+  List<FilterChoice> dco_decode_list_filter_choice(dynamic raw);
+
+  @protected
   List<FoodTip> dco_decode_list_food_tip(dynamic raw);
 
   @protected
   List<GroceryRow> dco_decode_list_grocery_row(dynamic raw);
+
+  @protected
+  List<IngredientChoice> dco_decode_list_ingredient_choice(dynamic raw);
 
   @protected
   List<IngredientLine> dco_decode_list_ingredient_line(dynamic raw);
@@ -367,6 +394,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ListSection dco_decode_list_section(dynamic raw);
 
   @protected
+  List<SortChoice> dco_decode_list_sort_choice(dynamic raw);
+
+  @protected
   List<SourceRow> dco_decode_list_source_row(dynamic raw);
 
   @protected
@@ -374,6 +404,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<TagCount> dco_decode_list_tag_count(dynamic raw);
+
+  @protected
+  List<TimeChoice> dco_decode_list_time_choice(dynamic raw);
 
   @protected
   List<TrendColumn> dco_decode_list_trend_column(dynamic raw);
@@ -493,6 +526,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecipeDraft dco_decode_recipe_draft(dynamic raw);
 
   @protected
+  RecipeFilters dco_decode_recipe_filters(dynamic raw);
+
+  @protected
   RecipeTip dco_decode_recipe_tip(dynamic raw);
 
   @protected
@@ -502,6 +538,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ShoppingList dco_decode_shopping_list(dynamic raw);
 
   @protected
+  SortChoice dco_decode_sort_choice(dynamic raw);
+
+  @protected
+  SortChoices dco_decode_sort_choices(dynamic raw);
+
+  @protected
   SourceRow dco_decode_source_row(dynamic raw);
 
   @protected
@@ -509,6 +551,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TagCount dco_decode_tag_count(dynamic raw);
+
+  @protected
+  TimeChoice dco_decode_time_choice(dynamic raw);
 
   @protected
   TrendColumn dco_decode_trend_column(dynamic raw);
@@ -615,6 +660,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecipeDraft sse_decode_box_autoadd_recipe_draft(SseDeserializer deserializer);
 
   @protected
+  RecipeFilters sse_decode_box_autoadd_recipe_filters(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RecipeTip sse_decode_box_autoadd_recipe_tip(SseDeserializer deserializer);
 
   @protected
@@ -625,6 +675,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WeightView sse_decode_box_autoadd_weight_view(SseDeserializer deserializer);
+
+  @protected
+  Browse sse_decode_browse(SseDeserializer deserializer);
 
   @protected
   BurnView sse_decode_burn_view(SseDeserializer deserializer);
@@ -640,6 +693,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CategoryView sse_decode_category_view(SseDeserializer deserializer);
+
+  @protected
+  ChoiceSection sse_decode_choice_section(SseDeserializer deserializer);
 
   @protected
   CollectionDay sse_decode_collection_day(SseDeserializer deserializer);
@@ -704,6 +760,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
+  FilterChoice sse_decode_filter_choice(SseDeserializer deserializer);
+
+  @protected
+  FilterChoices sse_decode_filter_choices(SseDeserializer deserializer);
+
+  @protected
   FoodTip sse_decode_food_tip(SseDeserializer deserializer);
 
   @protected
@@ -720,6 +782,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
+  IngredientChoice sse_decode_ingredient_choice(SseDeserializer deserializer);
 
   @protected
   IngredientLine sse_decode_ingredient_line(SseDeserializer deserializer);
@@ -765,6 +830,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ChoiceSection> sse_decode_list_choice_section(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   ListChoiceView sse_decode_list_choice_view(SseDeserializer deserializer);
 
   @protected
@@ -801,10 +871,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<EntryView> sse_decode_list_entry_view(SseDeserializer deserializer);
 
   @protected
+  List<FilterChoice> sse_decode_list_filter_choice(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<FoodTip> sse_decode_list_food_tip(SseDeserializer deserializer);
 
   @protected
   List<GroceryRow> sse_decode_list_grocery_row(SseDeserializer deserializer);
+
+  @protected
+  List<IngredientChoice> sse_decode_list_ingredient_choice(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<IngredientLine> sse_decode_list_ingredient_line(
@@ -903,6 +983,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ListSection sse_decode_list_section(SseDeserializer deserializer);
 
   @protected
+  List<SortChoice> sse_decode_list_sort_choice(SseDeserializer deserializer);
+
+  @protected
   List<SourceRow> sse_decode_list_source_row(SseDeserializer deserializer);
 
   @protected
@@ -910,6 +993,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<TagCount> sse_decode_list_tag_count(SseDeserializer deserializer);
+
+  @protected
+  List<TimeChoice> sse_decode_list_time_choice(SseDeserializer deserializer);
 
   @protected
   List<TrendColumn> sse_decode_list_trend_column(SseDeserializer deserializer);
@@ -1043,6 +1129,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecipeDraft sse_decode_recipe_draft(SseDeserializer deserializer);
 
   @protected
+  RecipeFilters sse_decode_recipe_filters(SseDeserializer deserializer);
+
+  @protected
   RecipeTip sse_decode_recipe_tip(SseDeserializer deserializer);
 
   @protected
@@ -1052,6 +1141,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ShoppingList sse_decode_shopping_list(SseDeserializer deserializer);
 
   @protected
+  SortChoice sse_decode_sort_choice(SseDeserializer deserializer);
+
+  @protected
+  SortChoices sse_decode_sort_choices(SseDeserializer deserializer);
+
+  @protected
   SourceRow sse_decode_source_row(SseDeserializer deserializer);
 
   @protected
@@ -1059,6 +1154,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TagCount sse_decode_tag_count(SseDeserializer deserializer);
+
+  @protected
+  TimeChoice sse_decode_time_choice(SseDeserializer deserializer);
 
   @protected
   TrendColumn sse_decode_trend_column(SseDeserializer deserializer);
@@ -1205,6 +1303,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_recipe_filters(
+    RecipeFilters self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_recipe_tip(
     RecipeTip self,
     SseSerializer serializer,
@@ -1226,6 +1330,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_browse(Browse self, SseSerializer serializer);
+
+  @protected
   void sse_encode_burn_view(BurnView self, SseSerializer serializer);
 
   @protected
@@ -1239,6 +1346,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_category_view(CategoryView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_choice_section(ChoiceSection self, SseSerializer serializer);
 
   @protected
   void sse_encode_collection_day(CollectionDay self, SseSerializer serializer);
@@ -1310,6 +1420,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_filter_choice(FilterChoice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_filter_choices(FilterChoices self, SseSerializer serializer);
+
+  @protected
   void sse_encode_food_tip(FoodTip self, SseSerializer serializer);
 
   @protected
@@ -1326,6 +1442,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_ingredient_choice(
+    IngredientChoice self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_ingredient_line(
@@ -1388,6 +1510,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_choice_section(
+    List<ChoiceSection> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_choice_view(
     ListChoiceView self,
     SseSerializer serializer,
@@ -1442,11 +1570,23 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_filter_choice(
+    List<FilterChoice> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_food_tip(List<FoodTip> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_grocery_row(
     List<GroceryRow> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_ingredient_choice(
+    List<IngredientChoice> self,
     SseSerializer serializer,
   );
 
@@ -1595,6 +1735,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_section(ListSection self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_sort_choice(
+    List<SortChoice> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_source_row(
     List<SourceRow> self,
     SseSerializer serializer,
@@ -1605,6 +1751,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_tag_count(List<TagCount> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_time_choice(
+    List<TimeChoice> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_trend_column(
@@ -1766,6 +1918,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_recipe_draft(RecipeDraft self, SseSerializer serializer);
 
   @protected
+  void sse_encode_recipe_filters(RecipeFilters self, SseSerializer serializer);
+
+  @protected
   void sse_encode_recipe_tip(RecipeTip self, SseSerializer serializer);
 
   @protected
@@ -1775,6 +1930,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_shopping_list(ShoppingList self, SseSerializer serializer);
 
   @protected
+  void sse_encode_sort_choice(SortChoice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sort_choices(SortChoices self, SseSerializer serializer);
+
+  @protected
   void sse_encode_source_row(SourceRow self, SseSerializer serializer);
 
   @protected
@@ -1782,6 +1943,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tag_count(TagCount self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_time_choice(TimeChoice self, SseSerializer serializer);
 
   @protected
   void sse_encode_trend_column(TrendColumn self, SseSerializer serializer);

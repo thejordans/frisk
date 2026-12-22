@@ -412,6 +412,24 @@ class FieldGrid extends StatelessWidget {
   );
 }
 
+/// Chips on as many rows as they need.
+class Chips extends StatelessWidget {
+  const Chips({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    // for a finger each has room around it already, for a mouse it doesn't
+    runSpacing:
+        Theme.of(context).materialTapTargetSize == MaterialTapTargetSize.padded
+        ? 0
+        : 8,
+    children: children,
+  );
+}
+
 /// A sheet from the bottom that makes room for the keyboard.
 Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) =>
     showModalBottomSheet<T>(

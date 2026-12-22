@@ -66,11 +66,18 @@ pub fn set_weight(day: String, kg: Option<f64>) -> Result<()> {
 }
 
 // ---- recipes
-pub fn recipes(q: String, tag: Option<String>) -> Result<Vec<RecipeCard>> {
-    with(|a| a.recipes(&q, tag.as_deref()))
+pub fn recipes(q: String) -> Result<Vec<RecipeCard>> {
+    with(|a| a.recipes(&q))
 }
-pub fn recipe_tags() -> Result<Vec<TagCount>> {
-    with(|a| a.recipe_tags())
+pub fn browse(filters: RecipeFilters) -> Result<Browse> {
+    with(|a| a.browse(&filters))
+}
+pub fn filter_choices(filters: RecipeFilters, q: String, today: String) -> Result<FilterChoices> {
+    with(|a| a.filter_choices(&filters, &q, &today))
+}
+#[flutter_rust_bridge::frb(sync)]
+pub fn sort_choices() -> SortChoices {
+    frisk_core::app::browse::sort_choices()
 }
 pub fn recipe(id: String, servings: Option<f64>, picks: Option<String>) -> Result<RecipeView> {
     with(|a| a.recipe(&id, servings, picks.as_deref()))

@@ -191,7 +191,7 @@ impl App {
         let name: Option<String> = self.one("SELECT name FROM collection WHERE id = ?1", [id])?;
         let items = self.items(id)?;
         let mut cards: HashMap<String, RecipeCard> = self
-            .recipes("", None)?
+            .recipes("")?
             .into_iter()
             .map(|c| (c.id.clone(), c))
             .collect();

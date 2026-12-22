@@ -1067,5 +1067,53 @@
   "readMore": "Läs mer hos Livsmedelsverket",
   "adviceTitle": "Kostråd",
   "adviceIntro": "Balans och tipsen bygger på Livsmedelsverkets kostråd för vuxna och de nordiska näringsrekommendationerna.",
-  "nothingToSuggest": "Det finns inga lunch- eller middagsrecept att föreslå än"
+  "nothingToSuggest": "Det finns inga lunch- eller middagsrecept att föreslå än",
+  "filter": "Filtrera",
+  "clearFilters": "Rensa filter",
+  "timeTitle": "Tid",
+  "categoryTitle": "Kategori",
+  "collectionTitle": "Samling",
+  "savedRecipes": "Sparade",
+  "noMatches": "Inga recept passar allt du valt",
+  "noIngredientFound": "Inget recept har den ingrediensen",
+  "filterIngredients": "Sök ingrediens",
+  "sortBy": "Sortera",
+  "sortAz": "A–Ö",
+  "sortRating": "Högst betyg",
+  "sortNew": "Nyast",
+  "sortQuick": "Snabbast",
+  "mostPerServing": "Mest per portion",
+  "leastPerServing": "Minst per portion",
+  "maxMinutes": "Högst {n} min",
+  "@maxMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "sortMost": "Mest {what}",
+  "@sortMost": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "sortLeast": "Minst {what}",
+  "@sortLeast": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "showRecipes": "{n, plural, other{Visa {n} recept}}",
+  "@showRecipes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

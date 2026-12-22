@@ -298,3 +298,19 @@ screens in `lib/src/tips/`.
 - **"Föreslå en rätt"** in Recept: a lunch or dinner among the five best, the best most often; its page says why.
 - **By lot, but steady**: what is picked among the good ones follows the day (`luck`, a hash), so a page read
   again after every change shows the same. Only "Andra förslag" and "Föreslå en rätt" give others.
+
+## Filtering and sorting recipes (phase 2, 2026-12-22)
+
+As Food's ("Browsing the recipes", "Sorting by nutrition"). The rules are in `food/browse.rs`, `app/browse.rs`
+gives them the recipes, the sheets are in `lib/src/recipes/filters.dart`.
+
+- **Filters**: categories, ingredients, at most 15/30/45/60 minutes, one collection (or any of them, "Sparade")
+  and the words typed. All must hold. An ingredient also finds what is under it in the library (Bönor:
+  Kidneybönor), and recipes that use a recipe it is in.
+- **Only what leads somewhere**: each choice says how many recipes it would show together with the filters
+  there are; the page leaves out categories, and "Filtrera" ingredients, that would leave none. Menus of weeks
+  gone by aren't offered.
+- **Typing "bön" offers the ingredient Bönor**, which finds more than the word does.
+- **Order**: A–Ö, rating, newest, quickest, or most or least of a nutrient per serving, which the cards then
+  show. A recipe that doesn't say how many it is for comes last there (Food took all of it as one serving).
+- Food's "Nya recept" and "Högst betyg" as filters are gone: the order does the same.

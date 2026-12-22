@@ -16,7 +16,7 @@ use crate::food::editor::{
 use crate::food::format::{Lang, quantity, servings_step, unit_label};
 use crate::food::groceries::{find_grocery, shown_name};
 use crate::food::quality::{highlights, short_name};
-use crate::food::recipe_nutrition::{Picks, recipe_nutrition, summary};
+use crate::food::recipe_nutrition::summary;
 use crate::food::refs::{RefIngredient, Segment, in_sentence, ref_shown, split_refs};
 use crate::food::shopping::name_key;
 use crate::food::slug::{free_slug, slugify};
@@ -76,7 +76,7 @@ impl App {
         Ok(out)
     }
 
-    /// Every recipe as a card, by title, without kcal (`recipes` adds it).
+    /// Every recipe as a card, by title, without kcal (`browse_cards` adds it).
     pub(super) fn recipe_cards(&self) -> Result<Vec<RecipeCard>> {
         let mut tags = self.tags_by_recipe()?;
         let mut st = self.store.conn().prepare_cached(
@@ -107,6 +107,7 @@ impl App {
                 minutes,
                 kcal: None,
                 stars,
+                value: None,
                 photo: self.photo_view(blob, rotation, crop),
             });
         }
@@ -114,46 +115,8 @@ impl App {
         Ok(out)
     }
 
-    /// The recipes matching every word typed (title, category or ingredient) and
-    /// the category picked, by title.
-    pub fn recipes(&mut self, q: &str, tag: Option<&str>) -> Result<Vec<RecipeCard>> {
-        let words: Vec<String> = name_key(q)
-            .split(' ')
-            .filter(|w| !w.is_empty())
-            .map(str::to_string)
-            .collect();
-        let picks = Picks {
-            usual: self.usual()?,
-            ..Default::default()
-        };
-        let data = self.data()?;
-        let mut out = self.recipe_cards()?;
-        out.retain(|c| tag.is_none_or(|t| c.tags.iter().any(|x| x == t)));
-        if !words.is_empty() {
-            out.retain(|c| {
-                let lines = data
-                    .recipes
-                    .get(&c.id)
-                    .map(|r| {
-                        r.lines
-                            .iter()
-                            .map(|l| l.name.as_str())
-                            .collect::<Vec<_>>()
-                            .join(" ")
-                    })
-                    .unwrap_or_default();
-                let all = format!("{} {} {lines}", c.title, c.tags.join(" ")).to_lowercase();
-                words.iter().all(|w| all.contains(w))
-            });
-        }
-        for c in &mut out {
-            c.kcal = summary(&recipe_nutrition(&data, &c.id, &picks)).map(|s| s.kcal);
-        }
-        Ok(out)
-    }
-
     /// The categories in use, most recipes first.
-    pub fn recipe_tags(&self) -> Result<Vec<TagCount>> {
+    pub(super) fn recipe_tags(&self) -> Result<Vec<TagCount>> {
         let mut st = self.store.conn().prepare_cached(
             "SELECT t.tag, count(*) AS n FROM recipe_tag t JOIN recipe r ON r.id = t.recipe_id
              WHERE t.deleted = 0 AND r.deleted = 0 AND t.tag IS NOT NULL GROUP BY t.tag ORDER BY n DESC, t.tag",

@@ -7,7 +7,7 @@ import '../../../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `eq`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`
 
 /// A piece of Livsmedelsverket's advice.
 class AdviceView {
@@ -247,6 +247,55 @@ class BarcodeHit {
           groceryId == other.groceryId;
 }
 
+class Browse {
+  final List<RecipeCard> cards;
+
+  /// Those picked, and those that still leave some recipe.
+  final List<TagCount> tags;
+
+  /// Ingredients called what is typed, to filter on instead.
+  final List<FilterChoice> hints;
+
+  /// The ingredients picked.
+  final List<FilterChoice> ingredients;
+
+  /// The name of the collection picked; None for "fav".
+  final String? collection;
+
+  /// The nutrient sorted by ("järn").
+  final String? sortName;
+
+  const Browse({
+    required this.cards,
+    required this.tags,
+    required this.hints,
+    required this.ingredients,
+    this.collection,
+    this.sortName,
+  });
+
+  @override
+  int get hashCode =>
+      cards.hashCode ^
+      tags.hashCode ^
+      hints.hashCode ^
+      ingredients.hashCode ^
+      collection.hashCode ^
+      sortName.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Browse &&
+          runtimeType == other.runtimeType &&
+          cards == other.cards &&
+          tags == other.tags &&
+          hints == other.hints &&
+          ingredients == other.ingredients &&
+          collection == other.collection &&
+          sortName == other.sortName;
+}
+
 /// What was eaten a day against what the scale says was burned.
 class BurnView {
   final double eaten;
@@ -377,6 +426,25 @@ class CategoryView {
           key == other.key &&
           name == other.name &&
           count == other.count;
+}
+
+/// A store section; without a name when searched.
+class ChoiceSection {
+  final String name;
+  final List<IngredientChoice> choices;
+
+  const ChoiceSection({required this.name, required this.choices});
+
+  @override
+  int get hashCode => name.hashCode ^ choices.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ChoiceSection &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          choices == other.choices;
 }
 
 class CollectionDay {
@@ -1246,6 +1314,74 @@ class EntryView {
           picks == other.picks;
 }
 
+class FilterChoice {
+  final String id;
+  final String name;
+
+  /// How many recipes it would show.
+  final PlatformInt64 count;
+
+  const FilterChoice({
+    required this.id,
+    required this.name,
+    required this.count,
+  });
+
+  @override
+  int get hashCode => id.hashCode ^ name.hashCode ^ count.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FilterChoice &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          count == other.count;
+}
+
+class FilterChoices {
+  /// With the filters as they are.
+  final PlatformInt64 shown;
+  final List<FilterChoice> tags;
+  final List<TimeChoice> minutes;
+
+  /// Recipes in any collection.
+  final PlatformInt64 saved;
+  final List<FilterChoice> collections;
+  final List<ChoiceSection> ingredients;
+
+  const FilterChoices({
+    required this.shown,
+    required this.tags,
+    required this.minutes,
+    required this.saved,
+    required this.collections,
+    required this.ingredients,
+  });
+
+  @override
+  int get hashCode =>
+      shown.hashCode ^
+      tags.hashCode ^
+      minutes.hashCode ^
+      saved.hashCode ^
+      collections.hashCode ^
+      ingredients.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FilterChoices &&
+          runtimeType == other.runtimeType &&
+          shown == other.shown &&
+          tags == other.tags &&
+          minutes == other.minutes &&
+          saved == other.saved &&
+          collections == other.collections &&
+          ingredients == other.ingredients;
+}
+
 class FoodTip {
   final String id;
   final String name;
@@ -1524,6 +1660,36 @@ class GroceryView {
           kinds == other.kinds &&
           usual == other.usual &&
           recipes == other.recipes;
+}
+
+class IngredientChoice {
+  final String id;
+  final String name;
+  final PlatformInt64 count;
+
+  /// How far down in the library's tree.
+  final PlatformInt64 depth;
+
+  const IngredientChoice({
+    required this.id,
+    required this.name,
+    required this.count,
+    required this.depth,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ count.hashCode ^ depth.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is IngredientChoice &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          count == other.count &&
+          depth == other.depth;
 }
 
 class IngredientLine {
@@ -2531,6 +2697,9 @@ class RecipeCard {
   final double? kcal;
   final PlatformInt64? stars;
 
+  /// What the recipes are sorted by, per serving ("12,4 mg järn").
+  final String? value;
+
   /// The cover.
   final PhotoView? photo;
 
@@ -2541,6 +2710,7 @@ class RecipeCard {
     this.minutes,
     this.kcal,
     this.stars,
+    this.value,
     this.photo,
   });
 
@@ -2552,6 +2722,7 @@ class RecipeCard {
       minutes.hashCode ^
       kcal.hashCode ^
       stars.hashCode ^
+      value.hashCode ^
       photo.hashCode;
 
   @override
@@ -2565,6 +2736,7 @@ class RecipeCard {
           minutes == other.minutes &&
           kcal == other.kcal &&
           stars == other.stars &&
+          value == other.value &&
           photo == other.photo;
 }
 
@@ -2628,6 +2800,57 @@ class RecipeDraft {
           ingredients == other.ingredients &&
           method == other.method &&
           photos == other.photos;
+}
+
+/// What Recept shows: all of it must hold.
+class RecipeFilters {
+  final String q;
+  final List<String> tags;
+
+  /// Library ids; each also finds what is under it (Bönor: Kidneybönor).
+  final List<String> ingredients;
+
+  /// At most.
+  final PlatformInt64? minutes;
+
+  /// A collection's id, or "fav" for any of them.
+  final String? collection;
+
+  /// az | rating | new | quick | most:iron | least:salt; "" is az.
+  final String sort;
+
+  const RecipeFilters({
+    required this.q,
+    required this.tags,
+    required this.ingredients,
+    this.minutes,
+    this.collection,
+    required this.sort,
+  });
+
+  static Future<RecipeFilters> default_() =>
+      RustLib.instance.api.friskCoreAppViewRecipeFiltersDefault();
+
+  @override
+  int get hashCode =>
+      q.hashCode ^
+      tags.hashCode ^
+      ingredients.hashCode ^
+      minutes.hashCode ^
+      collection.hashCode ^
+      sort.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RecipeFilters &&
+          runtimeType == other.runtimeType &&
+          q == other.q &&
+          tags == other.tags &&
+          ingredients == other.ingredients &&
+          minutes == other.minutes &&
+          collection == other.collection &&
+          sort == other.sort;
 }
 
 class RecipeTip {
@@ -2823,6 +3046,43 @@ class ShoppingList {
           choices == other.choices;
 }
 
+class SortChoice {
+  /// A nutrient: "most:" or "least:" goes before it.
+  final String key;
+  final String name;
+
+  const SortChoice({required this.key, required this.name});
+
+  @override
+  int get hashCode => key.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SortChoice &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          name == other.name;
+}
+
+class SortChoices {
+  final List<SortChoice> most;
+  final List<SortChoice> least;
+
+  const SortChoices({required this.most, required this.least});
+
+  @override
+  int get hashCode => most.hashCode ^ least.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SortChoices &&
+          runtimeType == other.runtimeType &&
+          most == other.most &&
+          least == other.least;
+}
+
 class SourceRow {
   final String kind;
   final String? id;
@@ -2896,6 +3156,24 @@ class TagCount {
       other is TagCount &&
           runtimeType == other.runtimeType &&
           tag == other.tag &&
+          count == other.count;
+}
+
+class TimeChoice {
+  final PlatformInt64 minutes;
+  final PlatformInt64 count;
+
+  const TimeChoice({required this.minutes, required this.count});
+
+  @override
+  int get hashCode => minutes.hashCode ^ count.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TimeChoice &&
+          runtimeType == other.runtimeType &&
+          minutes == other.minutes &&
           count == other.count;
 }
 

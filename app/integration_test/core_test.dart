@@ -437,6 +437,23 @@ void main() {
         .clearSnackBars();
     await t.pumpAndSettle();
 
+    // ---- by ingredient, collection and what is in it
+    await t.enterText(find.byType(TextField).last, 'havre');
+    await t.pumpAndSettle();
+    await press(t, find.widgetWithText(ActionChip, 'Havregryn  1'));
+    await seen(t, find.widgetWithText(InputChip, 'Havregryn'));
+    await press(t, find.byTooltip('Filtrera'));
+    await tapText(t, 'Sparade  1');
+    await press(t, find.text('Visa 1 recept').last);
+    await seen(t, find.widgetWithText(InputChip, 'Sparade'));
+    await press(t, find.text('A–Ö').last);
+    await press(t, find.widgetWithText(ChoiceChip, 'kcal'));
+    await seen(t, find.text('Minst kcal'));
+    await press(t, find.text('Rensa').last);
+    await until(t, () => find.byType(InputChip).evaluate().isEmpty);
+    await press(t, find.text('Minst kcal').last);
+    await press(t, find.widgetWithText(ChoiceChip, 'A–Ö'));
+
     // ---- the day's copy, and back to it after something went wrong
     final eaten = (await core.dayView(day: dayNow())).kcal;
     await copies.makeCopy();
