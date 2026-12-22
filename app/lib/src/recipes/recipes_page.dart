@@ -162,7 +162,7 @@ class _Card extends StatelessWidget {
               width: double.infinity,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(14),
-                child: Photo(path: c.photo, turns: c.quarterTurns),
+                child: Photo(c.photo),
               ),
             ),
             const SizedBox(height: 8),

@@ -229,8 +229,9 @@ the catalog use it (docs/ARCHITECTURE.md, "Food's logic in Rust", "Store and syn
 weight; recipes (search, categories, scaling, stars, editing as text); shopping lists; the library;
 profile and goals; everything in one file. Barcode scanning with Open Food Facts came the same day.
 The log's calendar and trends came after it, then collections and weekly menus with suggestions,
-then picking alternatives and kinds on a recipe and changing its ingredients for one entry.
-Left: photos in the editor, managing places and dishes, tips and suggestions in the log, sharing one recipe, automatic backups.*
+then picking alternatives and kinds on a recipe and changing its ingredients for one entry,
+then photos in the recipe editor, turned and cropped.
+Left: managing places and dishes, tips and suggestions in the log, sharing one recipe, automatic backups.*
 - Food log (day view, add sheet, calendar), recipes (browse, read, scale, edit), ingredient library,
   barcode scanning + Open Food Facts, shopping lists, collections and weekly menus, profile and
   goals, trends. Backups to a folder; export/import of single items.

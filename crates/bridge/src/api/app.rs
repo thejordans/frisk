@@ -78,6 +78,14 @@ pub fn recipe(id: String, servings: Option<f64>, picks: Option<String>) -> Resul
 pub fn rate_recipe(id: String, stars: i64) -> Result<()> {
     with(|a| a.rate(&id, stars))
 }
+/// `rgba`: a picked photo's pixels, upright and at most `photo_max()` on its longest side.
+pub fn draft_photo(rgba: Vec<u8>, width: u32, height: u32) -> Result<DraftPhoto> {
+    with(|a| a.draft_photo(&rgba, width, height))
+}
+#[flutter_rust_bridge::frb(sync)]
+pub fn photo_max() -> u32 {
+    frisk_core::app::photos::MAX_PX
+}
 pub fn recipe_draft(id: Option<String>) -> Result<RecipeDraft> {
     with(|a| a.recipe_draft(id.as_deref()))
 }

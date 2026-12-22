@@ -156,10 +156,7 @@ class _Mosaic extends StatelessWidget {
       child: Row(
         spacing: 2,
         children: [
-          for (final p in photos)
-            Expanded(
-              child: Photo(path: p.path, turns: p.quarterTurns, pixels: 400),
-            ),
+          for (final p in photos) Expanded(child: Photo(p, pixels: 400)),
         ],
       ),
     );

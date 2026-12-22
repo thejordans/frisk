@@ -7,7 +7,7 @@ import '../../../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `eq`, `fmt`
 
 class BalanceBar {
   /// greens, wholegrain, sugar …, or "n:<nutrient>"
@@ -315,8 +315,7 @@ class CollectionItemView {
 
   /// Per serving.
   final double? kcal;
-  final String? photo;
-  final PlatformInt64 quarterTurns;
+  final PhotoView? photo;
   final PlatformInt64? weekday;
 
   /// How many it is for; 0 = it doesn't scale.
@@ -334,7 +333,6 @@ class CollectionItemView {
     this.minutes,
     this.kcal,
     this.photo,
-    required this.quarterTurns,
     this.weekday,
     required this.servings,
     this.ownServings,
@@ -350,7 +348,6 @@ class CollectionItemView {
       minutes.hashCode ^
       kcal.hashCode ^
       photo.hashCode ^
-      quarterTurns.hashCode ^
       weekday.hashCode ^
       servings.hashCode ^
       ownServings.hashCode ^
@@ -368,7 +365,6 @@ class CollectionItemView {
           minutes == other.minutes &&
           kcal == other.kcal &&
           photo == other.photo &&
-          quarterTurns == other.quarterTurns &&
           weekday == other.weekday &&
           servings == other.servings &&
           ownServings == other.ownServings &&
@@ -492,6 +488,34 @@ class CollectionView {
           nextDay == other.nextDay;
 }
 
+/// The part shown of a photo, as fractions of it once turned.
+class CropBox {
+  final double x;
+  final double y;
+  final double w;
+  final double h;
+
+  const CropBox({
+    required this.x,
+    required this.y,
+    required this.w,
+    required this.h,
+  });
+
+  @override
+  int get hashCode => x.hashCode ^ y.hashCode ^ w.hashCode ^ h.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CropBox &&
+          runtimeType == other.runtimeType &&
+          x == other.x &&
+          y == other.y &&
+          w == other.w &&
+          h == other.h;
+}
+
 class DataCounts {
   final PlatformInt64 recipes;
   final PlatformInt64 groceries;
@@ -600,6 +624,47 @@ class DayView {
           weight == other.weight &&
           partly == other.partly &&
           nutrition == other.nutrition;
+}
+
+/// A photo in the recipe editor. `id` None: picked now (`draft_photo`), kept only if
+/// the recipe is saved.
+class DraftPhoto {
+  final String? id;
+
+  /// The file's hash.
+  final String blob;
+
+  /// None: the file isn't on this device.
+  final String? path;
+  final PlatformInt64 quarterTurns;
+  final CropBox? crop;
+
+  const DraftPhoto({
+    this.id,
+    required this.blob,
+    this.path,
+    required this.quarterTurns,
+    this.crop,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      blob.hashCode ^
+      path.hashCode ^
+      quarterTurns.hashCode ^
+      crop.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DraftPhoto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          blob == other.blob &&
+          path == other.path &&
+          quarterTurns == other.quarterTurns &&
+          crop == other.crop;
 }
 
 class EntryLine {
@@ -1672,12 +1737,15 @@ class NutrientRow {
 
 class PhotoView {
   final String path;
-  final PlatformInt64 quarterTurns;
 
-  const PhotoView({required this.path, required this.quarterTurns});
+  /// Clockwise.
+  final PlatformInt64 quarterTurns;
+  final CropBox? crop;
+
+  const PhotoView({required this.path, required this.quarterTurns, this.crop});
 
   @override
-  int get hashCode => path.hashCode ^ quarterTurns.hashCode;
+  int get hashCode => path.hashCode ^ quarterTurns.hashCode ^ crop.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1685,7 +1753,8 @@ class PhotoView {
       other is PhotoView &&
           runtimeType == other.runtimeType &&
           path == other.path &&
-          quarterTurns == other.quarterTurns;
+          quarterTurns == other.quarterTurns &&
+          crop == other.crop;
 }
 
 /// A product found by name in Open Food Facts.
@@ -1845,9 +1914,8 @@ class RecipeCard {
   final double? kcal;
   final PlatformInt64? stars;
 
-  /// The cover photo's file.
-  final String? photo;
-  final PlatformInt64 quarterTurns;
+  /// The cover.
+  final PhotoView? photo;
 
   const RecipeCard({
     required this.id,
@@ -1857,7 +1925,6 @@ class RecipeCard {
     this.kcal,
     this.stars,
     this.photo,
-    required this.quarterTurns,
   });
 
   @override
@@ -1868,8 +1935,7 @@ class RecipeCard {
       minutes.hashCode ^
       kcal.hashCode ^
       stars.hashCode ^
-      photo.hashCode ^
-      quarterTurns.hashCode;
+      photo.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1882,8 +1948,7 @@ class RecipeCard {
           minutes == other.minutes &&
           kcal == other.kcal &&
           stars == other.stars &&
-          photo == other.photo &&
-          quarterTurns == other.quarterTurns;
+          photo == other.photo;
 }
 
 /// A recipe as text, for the editor. `id` None = a new one.
@@ -1902,6 +1967,9 @@ class RecipeDraft {
   final String ingredients;
   final String method;
 
+  /// All of them, the cover first: one left out is taken away when saved.
+  final List<DraftPhoto> photos;
+
   const RecipeDraft({
     this.id,
     required this.title,
@@ -1912,6 +1980,7 @@ class RecipeDraft {
     required this.tags,
     required this.ingredients,
     required this.method,
+    required this.photos,
   });
 
   @override
@@ -1924,7 +1993,8 @@ class RecipeDraft {
       minutes.hashCode ^
       tags.hashCode ^
       ingredients.hashCode ^
-      method.hashCode;
+      method.hashCode ^
+      photos.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1939,7 +2009,8 @@ class RecipeDraft {
           minutes == other.minutes &&
           tags == other.tags &&
           ingredients == other.ingredients &&
-          method == other.method;
+          method == other.method &&
+          photos == other.photos;
 }
 
 class RecipeView {

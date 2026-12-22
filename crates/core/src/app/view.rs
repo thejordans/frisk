@@ -216,15 +216,38 @@ pub struct RecipeCard {
     pub minutes: Option<i64>,
     pub kcal: Option<f64>,
     pub stars: Option<i64>,
-    /// The cover photo's file.
-    pub photo: Option<String>,
-    pub quarter_turns: i64,
+    /// The cover.
+    pub photo: Option<PhotoView>,
 }
 
 #[derive(Clone)]
 pub struct PhotoView {
     pub path: String,
+    /// Clockwise.
     pub quarter_turns: i64,
+    pub crop: Option<CropBox>,
+}
+
+/// The part shown of a photo, as fractions of it once turned.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CropBox {
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+}
+
+/// A photo in the recipe editor. `id` None: picked now (`draft_photo`), kept only if
+/// the recipe is saved.
+#[derive(Clone)]
+pub struct DraftPhoto {
+    pub id: Option<String>,
+    /// The file's hash.
+    pub blob: String,
+    /// None: the file isn't on this device.
+    pub path: Option<String>,
+    pub quarter_turns: i64,
+    pub crop: Option<CropBox>,
 }
 
 pub struct RecipeView {
@@ -323,6 +346,8 @@ pub struct RecipeDraft {
     pub tags: Vec<String>,
     pub ingredients: String,
     pub method: String,
+    /// All of them, the cover first: one left out is taken away when saved.
+    pub photos: Vec<DraftPhoto>,
 }
 
 // ---------------------------------------------------------------- the library
@@ -459,8 +484,7 @@ pub struct CollectionItemView {
     pub minutes: Option<i64>,
     /// Per serving.
     pub kcal: Option<f64>,
-    pub photo: Option<String>,
-    pub quarter_turns: i64,
+    pub photo: Option<PhotoView>,
     pub weekday: Option<i64>,
     /// How many it is for; 0 = it doesn't scale.
     pub servings: f64,

@@ -81,9 +81,10 @@ impl App {
         let mut tags = self.tags_by_recipe()?;
         let mut st = self.store.conn().prepare_cached(
             "SELECT r.id, r.title, r.minutes, s.stars,
-               (SELECT blob FROM recipe_image i WHERE i.recipe_id = r.id AND i.deleted = 0 ORDER BY position LIMIT 1),
-               (SELECT rotation FROM recipe_image i WHERE i.recipe_id = r.id AND i.deleted = 0 ORDER BY position LIMIT 1)
-             FROM recipe r LEFT JOIN rating s ON s.id = r.id AND s.deleted = 0 WHERE r.deleted = 0",
+               p.blob, p.rotation, p.crop
+             FROM recipe r LEFT JOIN rating s ON s.id = r.id AND s.deleted = 0
+             LEFT JOIN recipe_image p ON p.id = (SELECT id FROM recipe_image i WHERE i.recipe_id = r.id AND i.deleted = 0 ORDER BY position, id LIMIT 1)
+             WHERE r.deleted = 0",
         )?;
         let rows = st.query_map([], |r| {
             Ok((
@@ -93,11 +94,12 @@ impl App {
                 r.get::<_, Option<i64>>(3)?,
                 r.get::<_, Option<String>>(4)?,
                 r.get::<_, Option<i64>>(5)?,
+                r.get::<_, Option<String>>(6)?,
             ))
         })?;
         let mut out = vec![];
         for r in rows {
-            let (id, title, minutes, stars, blob, rotation) = r?;
+            let (id, title, minutes, stars, blob, rotation, crop) = r?;
             out.push(RecipeCard {
                 tags: tags.remove(&id).unwrap_or_default(),
                 id,
@@ -105,8 +107,7 @@ impl App {
                 minutes,
                 kcal: None,
                 stars,
-                photo: self.photo(blob),
-                quarter_turns: rotation.unwrap_or(0) / 90,
+                photo: self.photo_view(blob, rotation, crop),
             });
         }
         out.sort_by(|a, b| sv::cmp(&a.title, &b.title));
@@ -372,17 +373,12 @@ impl App {
             v.iter().map(|s| short_name(&s.key).to_string()).collect()
         };
         let photos = {
-            let mut st = self.store.conn().prepare_cached("SELECT blob, rotation FROM recipe_image WHERE recipe_id = ?1 AND deleted = 0 ORDER BY position, id")?;
-            let v: Vec<(Option<String>, i64)> = st
-                .query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?
+            let mut st = self.store.conn().prepare_cached("SELECT blob, rotation, crop FROM recipe_image WHERE recipe_id = ?1 AND deleted = 0 ORDER BY position, id")?;
+            let v: Vec<(Option<String>, Option<i64>, Option<String>)> = st
+                .query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
                 .collect::<std::result::Result<_, _>>()?;
             v.into_iter()
-                .filter_map(|(b, turn)| {
-                    self.photo(b).map(|path| PhotoView {
-                        path,
-                        quarter_turns: turn / 90,
-                    })
-                })
+                .filter_map(|(blob, turn, crop)| self.photo_view(blob, turn, crop))
                 .collect()
         };
         let mut used_in: Vec<LinkView> = {
@@ -458,6 +454,7 @@ impl App {
                 tags: vec![],
                 ingredients: String::new(),
                 method: String::new(),
+                photos: vec![],
             });
         };
         self.must_exist("recipe", id)?;
@@ -484,10 +481,12 @@ impl App {
                 tags: vec![],
                 ingredients: t.ingredients.clone(),
                 method: t.steps.clone(),
+                photos: vec![],
             })
         })?)
         .and_then(|mut d| {
             d.tags = self.tags_by_recipe()?.remove(id).unwrap_or_default();
+            d.photos = self.draft_photos(id)?;
             Ok(d)
         })
     }
@@ -711,7 +710,10 @@ impl App {
             out.push(("step", o.0.clone(), vec![("deleted", json!(1))]));
         }
 
+        let photos_before = self.draft_photos(&id)?;
+        out.extend(self.photo_changes(&id, &d.photos)?);
         self.store.write_changed(&out)?;
+        self.drop_unused_photos(&photos_before)?;
         self.kitchen_changed();
         Ok(id)
     }

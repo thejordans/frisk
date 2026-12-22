@@ -86,6 +86,7 @@ fn kitchen() -> Kitchen {
             tags: vec!["Middag".into()],
             ingredients: "6 dl mjölk\n50 g smör (till stekning)\neller 2 msk rapsolja\nSalt".into(),
             method: "Vispa {mjölk} och {salt}.\nStek i {smör}.\n> Tips: servera varma".into(),
+            photos: vec![],
         })
         .unwrap();
     let _ = butter;
@@ -962,6 +963,7 @@ fn dish(app: &mut App, title: &str, tag: &str) -> Id {
         tags: vec![tag.into()],
         ingredients: "4 dl mjölk".into(),
         method: String::new(),
+        photos: vec![],
     })
     .unwrap()
 }
@@ -1264,6 +1266,7 @@ fn stove() -> Stove {
             tags: vec![],
             ingredients: "6 dl mjölk\n50 g smör\neller 2 msk rapsolja\nSalt".into(),
             method: String::new(),
+            photos: vec![],
         })
         .unwrap();
     Stove { k, oil, egg, r }
@@ -1581,4 +1584,151 @@ fn what_was_picked_is_what_is_bought() {
     assert_eq!(asks, 0);
     assert!(items.contains(&"Rapsolja".to_string()) && items.contains(&"Lättmjölk".to_string()));
     assert!(!items.contains(&"Smör".to_string()) && !items.contains(&"Mjölk".to_string()));
+}
+
+// ------------------------------------------------------------ a recipe's photos
+
+/// A picture of one colour, as the app hands it over.
+fn pixels(rgba: [u8; 4], w: u32, h: u32) -> Vec<u8> {
+    rgba.repeat((w * h) as usize)
+}
+
+fn files(dir: &Path) -> usize {
+    std::fs::read_dir(dir).map_or(0, |d| d.count())
+}
+
+#[test]
+fn photos_are_saved_with_the_recipe_and_only_then() {
+    let mut k = kitchen();
+    let blobs = k.app.blobs.clone();
+    let drafts = blobs.with_file_name("drafts");
+    let save = |k: &mut Kitchen, photos: Vec<DraftPhoto>| {
+        let d = RecipeDraft {
+            photos,
+            ..k.app.recipe_draft(Some(&k.pancakes)).unwrap()
+        };
+        k.app.save_recipe(&d).unwrap();
+        k.app.recipe_draft(Some(&k.pancakes)).unwrap().photos
+    };
+    let a = k
+        .app
+        .draft_photo(&pixels([200, 0, 0, 255], 40, 30), 40, 30)
+        .unwrap();
+    let b = k
+        .app
+        .draft_photo(&pixels([0, 200, 0, 255], 30, 40), 30, 40)
+        .unwrap();
+    assert_eq!((files(&drafts), files(&blobs)), (2, 0));
+    let bytes = std::fs::read(a.path.as_ref().unwrap()).unwrap();
+    assert!(bytes.starts_with(&[0xff, 0xd8, 0xff]));
+
+    let v = save(&mut k, vec![a.clone(), b.clone()]);
+    assert_eq!((v.len(), files(&blobs)), (2, 2));
+    assert!(v[0].blob == a.blob && v[0].id.is_some() && v[0].path.is_some());
+
+    // the other one as the cover, turned and cropped
+    let crop = CropBox {
+        x: 0.1,
+        y: 0.2,
+        w: 0.5,
+        h: 0.6,
+    };
+    let v = save(
+        &mut k,
+        vec![
+            DraftPhoto {
+                quarter_turns: 5,
+                crop: Some(crop),
+                ..v[1].clone()
+            },
+            v[0].clone(),
+        ],
+    );
+    let page = k.app.recipe(&k.pancakes, None, None).unwrap();
+    assert_eq!(
+        (page.photos[0].quarter_turns, page.photos[0].crop),
+        (1, Some(crop))
+    );
+    let card = k
+        .app
+        .recipes("pannkakor", None)
+        .unwrap()
+        .remove(0)
+        .photo
+        .unwrap();
+    assert_eq!(
+        (card.path, card.crop),
+        (page.photos[0].path.clone(), Some(crop))
+    );
+    // saved again as it is: nothing to write
+    let ops = |k: &Kitchen| k.app.store.ops_since(&Default::default()).unwrap().len();
+    let n = ops(&k);
+    let d = k.app.recipe_draft(Some(&k.pancakes)).unwrap();
+    k.app.save_recipe(&d).unwrap();
+    assert!(ops(&k) - n <= 1); // when it was changed
+
+    // taken away: its file too, the other's stays
+    let v = save(&mut k, vec![v[1].clone()]);
+    assert_eq!((v.len(), files(&blobs)), (1, 1));
+    assert_eq!(v[0].blob, a.blob);
+
+    // the same photo in two recipes is one file, there until neither has it
+    let other = k
+        .app
+        .save_recipe(&RecipeDraft {
+            title: "Plättar".into(),
+            photos: vec![a.clone()],
+            ..k.app.recipe_draft(None).unwrap()
+        })
+        .unwrap();
+    assert_eq!(files(&blobs), 1);
+    save(&mut k, vec![]);
+    assert_eq!(files(&blobs), 1);
+    assert_eq!(k.app.recipe(&other, None, None).unwrap().photos.len(), 1);
+
+    // what was picked but never saved is gone the next time
+    k.app = App::open(&k._dir.0).unwrap();
+    assert_eq!((files(&drafts), files(&blobs)), (0, 1));
+    let d = RecipeDraft {
+        photos: vec![b],
+        ..k.app.recipe_draft(Some(&k.pancakes)).unwrap()
+    };
+    assert!(k.app.save_recipe(&d).is_err());
+}
+
+#[test]
+fn a_photo_whose_file_is_elsewhere_survives_editing() {
+    let mut k = kitchen();
+    let hash = blake3::hash(b"on the phone").to_hex().to_string();
+    k.app
+        .store
+        .insert(
+            "recipe_image",
+            &[
+                ("recipe_id", json!(k.pancakes)),
+                ("blob", json!(hash)),
+                ("position", json!(0)),
+                ("crop", json!("0,0,0.5,nonsense")),
+            ],
+        )
+        .unwrap();
+    let d = k.app.recipe_draft(Some(&k.pancakes)).unwrap();
+    assert!(d.photos[0].path.is_none() && d.photos[0].crop.is_none());
+    k.app.save_recipe(&d).unwrap();
+    assert_eq!(
+        k.app.recipe_draft(Some(&k.pancakes)).unwrap().photos.len(),
+        1
+    );
+}
+
+#[test]
+fn what_is_no_picture_is_refused() {
+    let k = kitchen();
+    assert!(k.app.draft_photo(&[0; 10], 2, 2).is_err());
+    assert!(k.app.draft_photo(&[], 0, 0).is_err());
+    assert!(
+        k.app
+            .draft_photo(&pixels([0; 4], 3000, 1), 3000, 1)
+            .is_err()
+    );
 }

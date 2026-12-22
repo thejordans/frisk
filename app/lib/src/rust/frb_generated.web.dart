@@ -60,6 +60,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BurnView dco_decode_box_autoadd_burn_view(dynamic raw);
 
   @protected
+  CropBox dco_decode_box_autoadd_crop_box(dynamic raw);
+
+  @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
@@ -76,6 +79,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NewEntry dco_decode_box_autoadd_new_entry(dynamic raw);
+
+  @protected
+  PhotoView dco_decode_box_autoadd_photo_view(dynamic raw);
 
   @protected
   ProfileView dco_decode_box_autoadd_profile_view(dynamic raw);
@@ -120,10 +126,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CollectionView dco_decode_collection_view(dynamic raw);
 
   @protected
+  CropBox dco_decode_crop_box(dynamic raw);
+
+  @protected
   DataCounts dco_decode_data_counts(dynamic raw);
 
   @protected
   DayView dco_decode_day_view(dynamic raw);
+
+  @protected
+  DraftPhoto dco_decode_draft_photo(dynamic raw);
 
   @protected
   EntryLine dco_decode_entry_line(dynamic raw);
@@ -201,6 +213,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CollectionSummary> dco_decode_list_collection_summary(dynamic raw);
 
   @protected
+  List<DraftPhoto> dco_decode_list_draft_photo(dynamic raw);
+
+  @protected
   List<EntryLine> dco_decode_list_entry_line(dynamic raw);
 
   @protected
@@ -262,6 +277,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<PhotoView> dco_decode_list_photo_view(dynamic raw);
+
+  @protected
+  List<int> dco_decode_list_prim_u_8_loose(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -330,6 +348,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BurnView? dco_decode_opt_box_autoadd_burn_view(dynamic raw);
 
   @protected
+  CropBox? dco_decode_opt_box_autoadd_crop_box(dynamic raw);
+
+  @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
 
   @protected
@@ -343,6 +364,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LinkView? dco_decode_opt_box_autoadd_link_view(dynamic raw);
+
+  @protected
+  PhotoView? dco_decode_opt_box_autoadd_photo_view(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
@@ -441,6 +465,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BurnView sse_decode_box_autoadd_burn_view(SseDeserializer deserializer);
 
   @protected
+  CropBox sse_decode_box_autoadd_crop_box(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
@@ -459,6 +486,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   NewEntry sse_decode_box_autoadd_new_entry(SseDeserializer deserializer);
+
+  @protected
+  PhotoView sse_decode_box_autoadd_photo_view(SseDeserializer deserializer);
 
   @protected
   ProfileView sse_decode_box_autoadd_profile_view(SseDeserializer deserializer);
@@ -505,10 +535,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CollectionView sse_decode_collection_view(SseDeserializer deserializer);
 
   @protected
+  CropBox sse_decode_crop_box(SseDeserializer deserializer);
+
+  @protected
   DataCounts sse_decode_data_counts(SseDeserializer deserializer);
 
   @protected
   DayView sse_decode_day_view(SseDeserializer deserializer);
+
+  @protected
+  DraftPhoto sse_decode_draft_photo(SseDeserializer deserializer);
 
   @protected
   EntryLine sse_decode_entry_line(SseDeserializer deserializer);
@@ -596,6 +632,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<DraftPhoto> sse_decode_list_draft_photo(SseDeserializer deserializer);
+
+  @protected
   List<EntryLine> sse_decode_list_entry_line(SseDeserializer deserializer);
 
   @protected
@@ -671,6 +710,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<PhotoView> sse_decode_list_photo_view(SseDeserializer deserializer);
 
   @protected
+  List<int> sse_decode_list_prim_u_8_loose(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
@@ -739,6 +781,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BurnView? sse_decode_opt_box_autoadd_burn_view(SseDeserializer deserializer);
 
   @protected
+  CropBox? sse_decode_opt_box_autoadd_crop_box(SseDeserializer deserializer);
+
+  @protected
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
@@ -754,6 +799,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LinkView? sse_decode_opt_box_autoadd_link_view(SseDeserializer deserializer);
+
+  @protected
+  PhotoView? sse_decode_opt_box_autoadd_photo_view(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
@@ -871,6 +921,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_crop_box(CropBox self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
 
   @protected
@@ -897,6 +950,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_new_entry(
     NewEntry self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_photo_view(
+    PhotoView self,
     SseSerializer serializer,
   );
 
@@ -964,10 +1023,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_crop_box(CropBox self, SseSerializer serializer);
+
+  @protected
   void sse_encode_data_counts(DataCounts self, SseSerializer serializer);
 
   @protected
   void sse_encode_day_view(DayView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_draft_photo(DraftPhoto self, SseSerializer serializer);
 
   @protected
   void sse_encode_entry_line(EntryLine self, SseSerializer serializer);
@@ -1071,6 +1136,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_collection_summary(
     List<CollectionSummary> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_draft_photo(
+    List<DraftPhoto> self,
     SseSerializer serializer,
   );
 
@@ -1189,6 +1260,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_prim_u_8_loose(List<int> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -1279,6 +1353,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_crop_box(
+    CropBox? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
 
   @protected
@@ -1302,6 +1382,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_link_view(
     LinkView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_photo_view(
+    PhotoView? self,
     SseSerializer serializer,
   );
 

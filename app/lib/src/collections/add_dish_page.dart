@@ -107,11 +107,7 @@ class _AddDishPageState extends State<AddDishPage> {
                     dimension: 48,
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      child: Photo(
-                        path: r.photo,
-                        turns: r.quarterTurns,
-                        pixels: 200,
-                      ),
+                      child: Photo(r.photo, pixels: 200),
                     ),
                   ),
                   title: Text(r.title),

@@ -862,5 +862,25 @@
   "usualNone": "som receptet säger",
   "usualTitle": "Vilken sort brukar du använda?",
   "usualHelp": "Den räknas och handlas när ett recept inte säger vilken sort.",
-  "noAmount": "ingen mängd"
+  "noAmount": "ingen mängd",
+  "cropPhoto": "Beskär och vrid",
+  "turnLeft": "Vrid åt vänster",
+  "turnRight": "Vrid åt höger",
+  "shapeFree": "Fritt",
+  "originalPhoto": "Original",
+  "errPhoto": "Bilden går inte att läsa.",
+  "takePhoto": "Ta en bild",
+  "choosePhotos": "Välj bilder",
+  "addPhoto": "Lägg till bild",
+  "makeCover": "Gör till omslag",
+  "coverPhoto": "Omslag",
+  "removePhoto": "Ta bort bilden",
+  "photoN": "Bild {n}",
+  "@photoN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  }
 }

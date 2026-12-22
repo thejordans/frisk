@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +5,7 @@ import '../../l10n/l10n.dart';
 import 'theme.dart';
 
 export '../../l10n/l10n.dart';
+export 'photo.dart';
 export 'theme.dart';
 
 extension Texts on BuildContext {
@@ -59,6 +58,7 @@ String problem(L10n l, Object e) {
       .first;
   return switch (what.trim()) {
     'amount' => l.errAmount,
+    'photo' => l.errPhoto,
     'title' || 'name' => l.errTitle,
     'servings' => l.errServings,
     'barcode' => l.errBarcode,
@@ -500,48 +500,6 @@ class _AskTextState extends State<_AskText> {
       FilledButton(onPressed: _done, child: Text(context.l10n.save)),
     ],
   );
-}
-
-/// A photo from the blob folder, turned as it was in the editor.
-class Photo extends StatelessWidget {
-  const Photo({
-    super.key,
-    required this.path,
-    required this.turns,
-    this.pixels = 640,
-  });
-
-  final String? path;
-  final int turns;
-
-  /// How wide it is decoded: no more than it is shown, to save memory.
-  final int pixels;
-
-  @override
-  Widget build(BuildContext context) {
-    final none = ColoredBox(
-      color: context.colors.primaryContainer,
-      child: Center(
-        child: Icon(
-          Icons.restaurant,
-          color: context.colors.primary.withValues(alpha: 0.5),
-        ),
-      ),
-    );
-    if (path == null) return none;
-    return RotatedBox(
-      quarterTurns: turns,
-      child: Image.file(
-        File(path!),
-        fit: BoxFit.cover,
-        width: double.infinity,
-        height: double.infinity,
-        cacheWidth: pixels,
-        excludeFromSemantics: true,
-        errorBuilder: (_, _, _) => none,
-      ),
-    );
-  }
 }
 
 /// Something that folds out, with an optional value and bar on its row.

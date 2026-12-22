@@ -10,6 +10,7 @@ mod collections;
 pub mod library;
 mod lists;
 mod log;
+pub mod photos;
 mod picks;
 mod profile;
 mod recipes;
@@ -44,7 +45,9 @@ impl App {
         let dir = dir.as_ref();
         let blobs = dir.join("blobs");
         std::fs::create_dir_all(&blobs)?;
-        Ok(App::with(Store::open(dir.join("frisk.db"))?, blobs))
+        let app = App::with(Store::open(dir.join("frisk.db"))?, blobs);
+        app.clear_drafts();
+        Ok(app)
     }
 
     fn with(store: Store, blobs: PathBuf) -> App {

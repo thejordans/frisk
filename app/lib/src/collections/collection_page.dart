@@ -383,7 +383,7 @@ class _ItemState extends State<_Item> with AutomaticKeepAliveClientMixin {
                     color: context.colors.primary.withValues(alpha: 0.6),
                   ),
                 )
-              : Photo(path: i.photo, turns: i.quarterTurns, pixels: 200),
+              : Photo(i.photo, pixels: 200),
         ),
       ),
       title: Text(i.title),

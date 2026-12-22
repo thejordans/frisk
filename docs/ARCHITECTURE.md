@@ -229,3 +229,20 @@ ARCHITECTURE). Rules in `app/picks.rs`, screens in `lib/src/log/line_sheet.dart`
   adjustment on top), but without my usual kinds: they were made elsewhere.
 - **My usual kind** ("Min vanliga sort" on an ingredient with kinds) is `kind_pref`: counted and bought
   wherever a recipe doesn't say which.
+
+## Photos in the editor (phase 2, 2026-12-22)
+
+Rules in `app/photos.rs`, screens in `lib/src/photos/`.
+
+- **Picking** is `image_picker`: the phone's camera or photo library, a file dialog on a computer. Without
+  full metadata, so the library needs no permission. The platform decodes the file (`dart:ui`: HEIC on
+  Apple's, EXIF turned upright, at most 2048 px), the core makes a JPEG of quality 85 on white and names it
+  by its hash. Only the pixels are kept: where and when it was taken is not.
+- **Saved with the recipe**: a picked photo waits in `drafts/` beside `blobs/`, emptied when the app opens.
+  The editor's photos are the draft's `photos`, all of them, cover first; one left out is taken away, and
+  its file too unless another recipe has the same photo.
+- **Turn and crop** are kept beside the file, which never changes, as in Food ("x,y,w,h" of the turned
+  photo), so "Original" always works. There are no smaller copies: `Photo` (`ui/photo.dart`) decodes to
+  the size shown and draws the turned, cropped part. The arithmetic of dragging is `crop.dart`.
+- **Order** is `position`; only what has to change is written. A photo whose file isn't on this device is
+  kept when the recipe is edited.

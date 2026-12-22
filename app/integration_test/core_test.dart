@@ -1,11 +1,16 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frisk/main.dart';
+import 'package:frisk/src/photos/crop.dart';
+import 'package:frisk/src/photos/pick.dart' as photos;
 import 'package:frisk/src/products/products.dart' as products;
 import 'package:frisk/src/rust/api/about.dart';
 import 'package:frisk/src/rust/api/app.dart' as core;
 import 'package:frisk/src/rust/frb_generated.dart';
+import 'package:frisk/src/rust/third_party/frisk_core/app/view.dart';
 import 'package:frisk/src/ui/widgets.dart' show dayText, n0;
 import 'package:integration_test/integration_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -286,6 +291,71 @@ void main() {
     expect((await core.dayView(day: dayNow())).kcal, 1210 + 126);
     await back(t);
 
+    // ---- two photos of it: read upright, turned, cropped, the second one first
+    photos.pickPhotos = ({required camera}) async => [
+      base64Decode(_photo),
+      Uint8List.fromList([1, 2, 3]), // not a photo: said, and the rest kept
+    ];
+    Future<void> edit() async {
+      await t.tap(find.byTooltip('Redigera'));
+      await t.pumpAndSettle();
+    }
+
+    Future<void> addPhoto() async {
+      await t.tap(find.bySemanticsLabel('Lägg till bild'));
+      await t.pumpAndSettle();
+      if (Platform.isIOS || Platform.isAndroid) await tapText(t, 'Välj bilder');
+      await settle(t);
+    }
+
+    Future<List<PhotoView>> saved() async {
+      await t.tap(find.text('Spara').last);
+      await t.pumpAndSettle();
+      final id = (await core.recipes(q: 'gröt')).single.id;
+      return (await core.recipe(id: id)).photos;
+    }
+
+    await tapText(t, 'Gröt');
+    await edit();
+    await addPhoto();
+    expect(find.text('Bilden går inte att läsa.'), findsOneWidget);
+    await addPhoto();
+    ScaffoldMessenger.of(t.element(find.byType(Scaffold).last))
+        .clearSnackBars();
+    await t.pumpAndSettle();
+    await t.tap(find.bySemanticsLabel('Bild 2'));
+    await t.pumpAndSettle();
+    await tapText(t, 'Beskär och vrid');
+    await settle(t);
+    await t.tap(find.byTooltip('Vrid åt höger'));
+    await t.pumpAndSettle();
+    await tapText(t, '1:1');
+    await tapText(t, 'Fritt');
+    await t.drag(
+      find.byKey(const ValueKey(Grip.topLeft)),
+      const Offset(60, 40),
+    );
+    await t.pumpAndSettle();
+    await tapText(t, 'Klar');
+    await t.tap(find.bySemanticsLabel('Bild 2'));
+    await t.pumpAndSettle();
+    await tapText(t, 'Gör till omslag');
+    var shown = await saved();
+    expect([for (final p in shown) p.quarterTurns], [1, 0]);
+    expect(shown.first.crop!.w, lessThan(0.5));
+    expect(shown.last.crop, null);
+    final file0 = await decodeImageFromList(
+      File(shown.last.path).readAsBytesSync(),
+    );
+    expect((file0.width, file0.height), (32, 64)); // it lay down in the file
+    await edit();
+    await t.tap(find.bySemanticsLabel('Omslag'));
+    await t.pumpAndSettle();
+    await tapText(t, 'Ta bort bilden');
+    shown = await saved();
+    expect([for (final p in shown) p.quarterTurns], [0]);
+    await back(t);
+
     // ---- everything in one file, and back
     final file = '${dir.path}/kopia.frisk';
     await core.writeBackup(path: file);
@@ -307,3 +377,13 @@ void main() {
 }
 
 String dayNow() => DateTime.now().toIso8601String().substring(0, 10);
+
+/// 64 × 32, red beside blue, marked by the camera as turned (EXIF 6).
+const _photo =
+    '/9j/4AAQSkZJRgABAQAAAQABAAD/4QAiRXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAYAAA'
+    'AAAAD/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywt'
+    'QFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT0'
+    '9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAAgAEADASIAAhEB'
+    'AxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFw'
+    'EBAQEBAAAAAAAAAAAAAAAAAAYHBf/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhED'
+    'EQA/AIQDnLEABLAaEhgAFQBnq5AASwGhIYAB/9k=';

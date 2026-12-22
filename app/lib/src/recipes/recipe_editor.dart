@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../photos/photos_field.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
@@ -55,6 +56,7 @@ class _RecipeEditorState extends State<_RecipeEditor> {
   late final _ingredients = TextEditingController(text: widget.d.ingredients);
   late final _method = TextEditingController(text: widget.d.method);
   late String _unit = widget.d.yieldUnit;
+  late List<DraftPhoto> _photos = widget.d.photos;
   bool _busy = false;
 
   late final _all = [
@@ -67,7 +69,12 @@ class _RecipeEditorState extends State<_RecipeEditor> {
     _method,
   ];
   late final _before = _state();
-  String _state() => [..._all.map((c) => c.text), _unit].join('\u0000');
+  String _state() => [
+    ..._all.map((c) => c.text),
+    _unit,
+    for (final p in _photos)
+      '${p.id} ${p.blob} ${p.quarterTurns} ${p.crop?.x} ${p.crop?.y} ${p.crop?.w} ${p.crop?.h}',
+  ].join('\u0000');
 
   @override
   void initState() {
@@ -98,6 +105,7 @@ class _RecipeEditorState extends State<_RecipeEditor> {
           tags: _tags.text.split(','),
           ingredients: _ingredients.text,
           method: _method.text,
+          photos: _photos,
         ),
       );
     });
@@ -167,7 +175,12 @@ class _RecipeEditorState extends State<_RecipeEditor> {
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(labelText: l.description),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            PhotosField(
+              photos: _photos,
+              onChanged: (p) => setState(() => _photos = p),
+            ),
+            const SizedBox(height: 16),
             FieldGrid(
               children: [
                 TextField(

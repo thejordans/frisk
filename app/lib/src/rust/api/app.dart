@@ -105,6 +105,19 @@ Future<RecipeView> recipe({
 Future<void> rateRecipe({required String id, required PlatformInt64 stars}) =>
     RustLib.instance.api.crateApiAppRateRecipe(id: id, stars: stars);
 
+/// `rgba`: a picked photo's pixels, upright and at most `photo_max()` on its longest side.
+Future<DraftPhoto> draftPhoto({
+  required List<int> rgba,
+  required int width,
+  required int height,
+}) => RustLib.instance.api.crateApiAppDraftPhoto(
+  rgba: rgba,
+  width: width,
+  height: height,
+);
+
+int photoMax() => RustLib.instance.api.crateApiAppPhotoMax();
+
 Future<RecipeDraft> recipeDraft({String? id}) =>
     RustLib.instance.api.crateApiAppRecipeDraft(id: id);
 

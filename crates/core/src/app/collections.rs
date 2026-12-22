@@ -147,16 +147,7 @@ impl App {
         Ok(self
             .recipe_cards()?
             .into_iter()
-            .filter_map(|c| {
-                let path = c.photo?;
-                Some((
-                    c.id,
-                    PhotoView {
-                        path,
-                        quarter_turns: c.quarter_turns,
-                    },
-                ))
-            })
+            .filter_map(|c| Some((c.id, c.photo?)))
             .collect())
     }
 
@@ -244,7 +235,6 @@ impl App {
                 minutes: card.and_then(|c| c.minutes),
                 kcal: card.and_then(|c| c.kcal),
                 photo: card.and_then(|c| c.photo.clone()),
-                quarter_turns: card.map_or(0, |c| c.quarter_turns),
                 weekday: i.weekday.filter(|_| by_day),
                 servings,
                 own_servings: i.servings.filter(|_| base > 0.0),

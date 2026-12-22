@@ -423,11 +423,7 @@ class _Photos extends StatelessWidget {
             width: w,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: Photo(
-                path: photos[i].path,
-                turns: photos[i].quarterTurns,
-                pixels: 1400,
-              ),
+              child: Photo(photos[i], pixels: 1400),
             ),
           ),
         );
