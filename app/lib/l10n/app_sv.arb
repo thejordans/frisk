@@ -496,5 +496,228 @@
   "moveBarcode": "Koden hör till en annan ingrediens. Flytta den hit?",
   "move": "Flytta",
   "gramsPerPack": "Förpackningen väger (g)",
-  "alcoholVol": "Alkohol (% vol)"
+  "alcoholVol": "Alkohol (% vol)",
+  "previousMonth": "Föregående månad",
+  "nextMonth": "Nästa månad",
+  "pickEnd": "Välj sista dagen",
+  "calWithin": "Inom målet",
+  "calOver": "Över målet ({n})",
+  "@calOver": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "calLogged": "Loggat",
+  "calGood": "Bra (70+)",
+  "calMid": "Halvvägs",
+  "calLow": "Lågt (< 40)",
+  "calPoints": "{n} poäng",
+  "@calPoints": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "trends": "Trender",
+  "period7": "7 dagar",
+  "period30": "30 dagar",
+  "period90": "90 dagar",
+  "periodYear": "Ett år",
+  "pickDays": "Välj dagar",
+  "trLogged": "{n} av {of} dagar loggade",
+  "@trLogged": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "trLongest": "längst {n} i rad",
+  "@trLongest": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "trBest": "bästa {n}",
+  "@trBest": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "trWeight": "Vikt",
+  "trTrend": "Trend",
+  "trWeighing": "Vägning",
+  "trPace": "{n} kg i veckan",
+  "@trPace": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "trNeedWeighings": "Väg dig ett par gånger i veckan så syns takten.",
+  "trWeeksLeft": "ungefär {n} veckor kvar till målet, runt {when}",
+  "@trWeeksLeft": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "trAtGoal": "på målet",
+  "trNoWeight": "Inga vägningar under perioden. Väg in från loggen.",
+  "trWay": "Mot målet: {from} → {to} kg",
+  "@trWay": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "trWayDone": "{n} av {of} kg",
+  "@trWayDone": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "trWayAway": "{n} kg längre bort",
+  "@trWayAway": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "trWeightRange": "Snitt {avg} kg, mellan {low} och {high} kg",
+  "@trWeightRange": {
+    "placeholders": {
+      "avg": {
+        "type": "String"
+      },
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "trEnergy": "Energi",
+  "trPerDay": "Snitt per loggad dag",
+  "trWithin": "{n} av {of} dagar inom målet",
+  "@trWithin": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "trPerWeek": "Varje stapel är en vecka.",
+  "trKcalDay": "Kcal per dag",
+  "trKcalWeek": "Kcal per dag, vecka för vecka",
+  "trSmoothDays": "Snitt 7 dagar",
+  "trSmoothWeeks": "Snitt 4 veckor",
+  "trGoalAt": "Mål {n}",
+  "@trGoalAt": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "trBurn": "Intag mot förbrukning",
+  "trBurnLine": "Du har ätit {eaten} kcal och förbrukat ungefär {burned} kcal per dag.",
+  "@trBurnLine": {
+    "placeholders": {
+      "eaten": {
+        "type": "String"
+      },
+      "burned": {
+        "type": "String"
+      }
+    }
+  },
+  "trBurnValue": "{n} kcal/dag",
+  "@trBurnValue": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "trBurnHelp": "Räknas ut från det du ätit och hur vikttrenden rört sig. Ju fler loggade dagar och vägningar, desto säkrare.",
+  "trBurnNeed": "Logga minst 5 dagar under en vecka och väg dig ett par gånger, så syns det.",
+  "trWeekCol": "Vecka från",
+  "trEatenCol": "Ätit",
+  "trBurnedCol": "Förbrukat",
+  "trDiffCol": "Skillnad",
+  "trWeekday": "Per veckodag",
+  "trWeekend": "Helger {n} kcal mot vardagar",
+  "@trWeekend": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "trMacros": "Protein, kolhydrater och fett",
+  "trSources": "Var kommer det ifrån?",
+  "trSourcesTotal": "Totalt {n}. Det här gav mest:",
+  "@trSourcesTotal": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "trTimes": "{n} ggr",
+  "@trTimes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "trSugars": "Socker",
+  "trSalt": "Salt",
+  "trSatfat": "Mättat fett",
+  "trFiber": "Fiber",
+  "trBalanceHelp": "Poäng per loggad dag, 0–100.",
+  "trNothing": "Inget loggat under perioden.",
+  "asTable": "Visa som tabell",
+  "asChart": "Visa som diagram",
+  "trDayCol": "Dag",
+  "trChartHelp": "Tryck eller dra i diagrammet för att se en dag.",
+  "trStreak": "{n, plural, =1{dag i rad} other{dagar i rad}}",
+  "@trStreak": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

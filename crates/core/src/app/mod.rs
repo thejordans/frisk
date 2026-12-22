@@ -13,6 +13,7 @@ mod profile;
 mod recipes;
 #[cfg(test)]
 mod tests;
+mod trends;
 pub mod view;
 
 use std::path::{Path, PathBuf};

@@ -6,6 +6,7 @@ import 'package:frisk/src/products/products.dart' as products;
 import 'package:frisk/src/rust/api/about.dart';
 import 'package:frisk/src/rust/api/app.dart' as core;
 import 'package:frisk/src/rust/frb_generated.dart';
+import 'package:frisk/src/ui/widgets.dart' show dayText, n0;
 import 'package:integration_test/integration_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
@@ -156,6 +157,39 @@ void main() {
     expect(asked.length, 1);
     expect(find.text('540 kcal'), findsWidgets);
     await tapText(t, 'Logga');
+
+    // ---- the calendar: another day and back
+    final title = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byIcon(Icons.expand_more),
+    );
+    await t.tap(title);
+    await t.pumpAndSettle();
+    expect(find.text('Loggat'), findsOneWidget); // no goal to judge by
+    await t.tap(find.byTooltip('Föregående månad'));
+    await t.pumpAndSettle();
+    final other = dayText(
+      DateTime(DateTime.now().year, DateTime.now().month, 0),
+    );
+    await t.tap(find.byKey(ValueKey(other)));
+    await t.pumpAndSettle();
+    expect(find.text('Idag'), findsNothing);
+    await t.tap(title);
+    await t.pumpAndSettle();
+    await tapText(t, 'Idag');
+
+    // ---- the trends, from the same entries
+    await tapText(t, 'Trender');
+    await reach(t, find.text('1 av 7 dagar loggade'));
+    await reach(t, find.text('${n0(1210)} kcal'));
+    await t.tap(await reach(t, find.byTooltip('Visa som tabell')));
+    await t.pumpAndSettle();
+    await reach(t, find.text(n0(1210)));
+    await reach(t, find.textContaining('Axa Havregryn extra'));
+    await tapText(t, 'Protein');
+    await tapText(t, 'Ett år');
+    await reach(t, find.text('Varje stapel är en vecka.'));
+    await back(t);
 
     // ---- everything in one file, and back
     final file = '${dir.path}/kopia.frisk';

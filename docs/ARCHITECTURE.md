@@ -165,3 +165,21 @@ leads to one entry (`grocery_barcode`; a new link moves it).
 - Found by this feature's test: on Linux every refused call crashed the app, as the bridge library got
   half its unwinder from Flutter's engine. It now carries its own (`crates/bridge/build.rs`).
 - Not yet: scanning onto a shopping list, and refreshing a product's values.
+
+## Calendar and trends (phase 2, 2026-12-22)
+
+As Food's ("Trends" in its ARCHITECTURE), worked out from the entries' frozen values and the weighings;
+nothing is stored. The rules are in `food::trends`, what the screens get in `app/trends.rs`.
+
+- **Calendar** (`log/calendar.dart`): under the day's name in Logg, with a dot for each day logged, judged
+  the way the profile counts (kcal, points, Balans); over the goal is a ring, so colour isn't all that
+  tells. The same sheet picks a span of days (two taps, a year at most) for the trends.
+- **Trender** (from Logg): 7, 30 or 90 days, a year, or the days picked. Streak, weight (pace, weeks left,
+  the way to the goal), energy, intake against burn, weekdays, macros, "Var kommer det ifrån?", and Balans
+  for those who count that way. One call gives it all; Food's "Räkna ut" buttons are gone, as a year takes
+  some tens of milliseconds here. Over 91 days a column is a week.
+- **Averages are only drawn on days with something logged** (Food draws them through empty days, where they
+  drift: an unlogged week looked like eating more).
+- **`ui/trend_chart.dart`** is the one chart: columns or dots, a line that smooths them, the goal dashed,
+  a day read by tap, drag or hover, and the same numbers as a table.
+- Not carried over: switching a card between lines, columns and averages, and the macros day by day.

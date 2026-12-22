@@ -56,7 +56,7 @@ fn round_facts(mut f: Facts) -> Facts {
     f
 }
 
-fn key<T: serde::Serialize>(v: T) -> String {
+pub(super) fn key<T: serde::Serialize>(v: T) -> String {
     serde_json::to_value(v)
         .ok()
         .and_then(|v| v.as_str().map(str::to_string))
@@ -92,12 +92,44 @@ fn of_kind(kind: EntryKind, dish: bool) -> &'static str {
     }
 }
 
+pub(super) fn entry_points(e: &LogEntry) -> f64 {
+    let zero = e.facts.as_ref().map(|f| f.zero.clone());
+    points(&e.nutrition, &zero.unwrap_or_default())
+}
+
+pub(super) fn balance_entry(e: &LogEntry) -> BalanceEntry {
+    BalanceEntry {
+        day: e.day.clone(),
+        nutrition: e.nutrition.clone(),
+        facts: e.facts.clone(),
+        tag: e.tag.map(key),
+    }
+}
+
+/// Whom a day's Balans is for: the needs follow sex and age.
+pub(super) fn balance_for(p: &ProfileView, day: &str) -> BalanceFor {
+    BalanceFor {
+        person: Person {
+            sex: p
+                .sex
+                .clone()
+                .and_then(|s| serde_json::from_value(Value::from(s)).ok()),
+            age: p
+                .birth_date
+                .as_deref()
+                .filter(|b| is_day(b))
+                .map(|b| f64::from(crate::food::goals::age_on(b, day))),
+        },
+        kcal: p.kcal,
+    }
+}
+
 const COLS: &str = "id, day, meal, position, recipe_id, grocery_id, dish_id, amount, unit, title, picks, nutrition, complete, note, facts, tag";
 
 impl App {
     /// Entries from `from` to `to`, in order. Those logged before facts were kept
     /// get them worked out from their recipe or ingredient as it is now.
-    fn entries(&mut self, from: &str, to: &str) -> Result<Vec<LogEntry>> {
+    pub(super) fn entries(&mut self, from: &str, to: &str) -> Result<Vec<LogEntry>> {
         let mut st = self.store.conn().prepare_cached(&format!(
             "SELECT {COLS} FROM log_entry WHERE deleted = 0 AND day BETWEEN ?1 AND ?2 ORDER BY day, position, id"
         ))?;
@@ -404,36 +436,11 @@ impl App {
         let entries: Vec<&LogEntry> = week.iter().filter(|e| e.day == day).collect();
         let profile = self.profile(day)?;
         let sum = totals(entries.iter().map(|e| &e.nutrition));
-        let pts = |e: &LogEntry| {
-            points(
-                &e.nutrition,
-                &e.facts.as_ref().map(|f| f.zero.clone()).unwrap_or_default(),
-            )
-        };
         let targets = self.targets()?;
         let balance = (profile.tracking == "balance").then(|| {
-            let of = |e: &LogEntry| BalanceEntry {
-                day: e.day.clone(),
-                nutrition: e.nutrition.clone(),
-                facts: e.facts.clone(),
-                tag: e.tag.map(key),
-            };
-            let today: Vec<_> = entries.iter().map(|e| of(e)).collect();
-            let all: Vec<_> = week.iter().map(of).collect();
-            let who = BalanceFor {
-                person: Person {
-                    sex: profile
-                        .sex
-                        .clone()
-                        .and_then(|s| serde_json::from_value(Value::from(s)).ok()),
-                    age: profile
-                        .birth_date
-                        .as_deref()
-                        .filter(|b| is_day(b))
-                        .map(|b| f64::from(crate::food::goals::age_on(b, day))),
-                },
-                kcal: profile.kcal,
-            };
+            let today: Vec<_> = entries.iter().map(|e| balance_entry(e)).collect();
+            let all: Vec<_> = week.iter().map(balance_entry).collect();
+            let who = balance_for(&profile, day);
             let b = day_balance(&today, &all, day, &who, &targets);
             BalanceView {
                 score: b.score,
@@ -502,7 +509,7 @@ impl App {
                         protein: e.nutrition.get("protein").copied(),
                         carbs: e.nutrition.get("carbs").copied(),
                         fat: e.nutrition.get("fat").copied(),
-                        points: pts(e),
+                        points: entry_points(e),
                         complete: e.complete,
                         treat: is_treat(&e.nutrition),
                     })
@@ -533,7 +540,7 @@ impl App {
             kcal: val(&sum, "kcal"),
             goal_kcal: profile.kcal,
             macros,
-            points: entries.iter().map(|e| pts(e)).sum(),
+            points: entries.iter().map(|e| entry_points(e)).sum(),
             points_budget: points_budget(profile.kcal, Some(targets.points)),
             balance,
             weight: self.weight_on(day)?,

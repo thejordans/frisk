@@ -429,3 +429,116 @@ pub struct MergeReport {
     pub changes: i64,
     pub photos: i64,
 }
+
+// ---------------------------------------------------------------- calendar and trends
+
+/// A month's whole weeks, Monday first.
+pub struct CalendarView {
+    pub tracking: String,
+    /// What a day is judged by: the kcal goal, or the points budget.
+    pub goal: Option<f64>,
+    pub days: Vec<CalendarDay>,
+}
+
+pub struct CalendarDay {
+    pub day: String,
+    /// Not a day of the weeks before or after.
+    pub in_month: bool,
+    /// None: nothing logged.
+    pub kcal: Option<f64>,
+    /// "within", "mid", "over" or "logged".
+    pub dot: Option<String>,
+}
+
+pub struct TrendsView {
+    /// Days in a row with something logged, up to today, and the best ever.
+    pub streak: u32,
+    pub best_streak: u32,
+    /// Of the days picked.
+    pub days: u32,
+    pub logged: u32,
+    pub longest: u32,
+    /// A column is a week (its Monday), averaged over its logged days: over three months.
+    pub weekly: bool,
+    pub energy: Vec<TrendColumn>,
+    /// Per logged day.
+    pub kcal: Option<f64>,
+    pub goal_kcal: Option<f64>,
+    pub within_goal: Option<u32>,
+    pub macros: Vec<MacroView>,
+    pub weight: Option<WeightTrend>,
+    pub burn: Option<BurnView>,
+    /// Average kcal Monday to Sunday; empty for less than two weeks.
+    pub weekdays: Vec<Option<f64>>,
+    /// How much more a weekend day has than a weekday.
+    pub weekend: Option<f64>,
+}
+
+/// One slot of a chart: what was measured, and what smooths it.
+pub struct TrendColumn {
+    pub day: String,
+    pub value: Option<f64>,
+    pub smooth: Option<f64>,
+}
+
+pub struct WeightTrend {
+    /// Every day picked.
+    pub days: Vec<TrendColumn>,
+    /// The latest weighing, as the scale said, and the trend, which pace and goal follow.
+    pub kg: f64,
+    pub trend: f64,
+    /// kg a week.
+    pub rate: Option<f64>,
+    pub goal: Option<f64>,
+    pub at_goal: bool,
+    /// At this pace, when that is within two years, and a day in the month it falls in.
+    pub weeks_left: Option<u32>,
+    pub goal_day: Option<String>,
+    pub average: f64,
+    pub lowest: f64,
+    pub highest: f64,
+    pub way: Option<GoalWay>,
+}
+
+/// The way to the goal weight since the days picked began.
+pub struct GoalWay {
+    pub from: f64,
+    pub total: f64,
+    /// Negative: further away.
+    pub done: f64,
+    pub share: f64,
+}
+
+/// What was eaten a day against what the scale says was burned.
+pub struct BurnView {
+    pub eaten: f64,
+    pub burned: f64,
+    /// Week by week, when there is more than one.
+    pub weeks: Vec<BurnWeek>,
+}
+
+pub struct BurnWeek {
+    pub day: String,
+    pub eaten: f64,
+    pub burned: f64,
+}
+
+/// What gave the most of something.
+pub struct SourcesView {
+    pub total: String,
+    pub top: Vec<SourceRow>,
+}
+
+pub struct SourceRow {
+    pub kind: String,
+    pub id: Option<String>,
+    pub title: String,
+    pub amount: String,
+    pub times: u32,
+    pub share: f64,
+}
+
+pub struct BalanceTrend {
+    pub average: Option<f64>,
+    pub days: Vec<TrendColumn>,
+}

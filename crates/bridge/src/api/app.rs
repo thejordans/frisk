@@ -26,6 +26,20 @@ pub fn open_app(dir: String) -> Result<()> {
 pub fn day_view(day: String) -> Result<DayView> {
     with(|a| a.day(&day))
 }
+/// A month's days ("2026-12"), whole weeks, with a dot for each one logged.
+pub fn calendar(month: String, today: String) -> Result<CalendarView> {
+    with(|a| a.calendar(&month, &today))
+}
+pub fn trends(from: String, to: String, today: String) -> Result<TrendsView> {
+    with(|a| a.trends(&from, &to, &today))
+}
+/// What gave the most of a nutrient ("kcal", "sugars" …).
+pub fn trend_sources(nutrient: String, from: String, to: String) -> Result<SourcesView> {
+    with(|a| a.trend_sources(&nutrient, &from, &to))
+}
+pub fn balance_trend(from: String, to: String, today: String) -> Result<BalanceTrend> {
+    with(|a| a.balance_trend(&from, &to, &today))
+}
 pub fn search_log(q: String) -> Result<Vec<LogHit>> {
     with(|a| a.search_log(&q))
 }

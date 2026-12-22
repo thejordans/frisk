@@ -228,7 +228,8 @@ the catalog use it (docs/ARCHITECTURE.md, "Food's logic in Rust", "Store and syn
 "The app"): the log's day view with kcal, points and Balans, adding by search, amount or quick entry,
 weight; recipes (search, categories, scaling, stars, editing as text); shopping lists; the library;
 profile and goals; everything in one file. Barcode scanning with Open Food Facts came the same day.
-Left: the log's calendar and trends, picking kinds and alternatives on a recipe and changing its ingredients for one
+The log's calendar and trends came after it.
+Left: picking kinds and alternatives on a recipe and changing its ingredients for one
 entry, photos in the editor, collections and weekly menus, managing places and dishes, tips and
 suggestions, sharing one recipe, automatic backups.*
 - Food log (day view, add sheet, calendar), recipes (browse, read, scale, edit), ingredient library,

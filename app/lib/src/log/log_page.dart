@@ -6,7 +6,9 @@ import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
 import '../ui/nutrition_table.dart';
+import 'calendar.dart';
 import 'log_sheet.dart';
+import 'trends_page.dart';
 
 /// Logg: a day's meals and how it stands against the goals.
 class LogPage extends StatefulWidget {
@@ -51,13 +53,8 @@ class _LogPageState extends State<LogPage> with WidgetsBindingObserver {
   void _move(int days) => _go(dayText(dayOf(_day).add(Duration(days: days))));
 
   Future<void> _pick() async {
-    final d = await showDatePicker(
-      context: context,
-      initialDate: dayOf(_day),
-      firstDate: DateTime(2020),
-      lastDate: DateTime.now().add(const Duration(days: 366)),
-    );
-    if (d != null) _go(dayText(d));
+    final d = await pickDay(context, _day);
+    if (d != null && mounted) _go(d);
   }
 
   @override
@@ -151,15 +148,26 @@ class _Summary extends StatelessWidget {
     return Panel(
       child: Column(
         children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: ActionChip(
-              avatar: const Icon(Icons.monitor_weight_outlined, size: 18),
-              label: Text(
-                d.weight == null ? l.weightAdd : '${numText(d.weight!.kg)} kg',
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            children: [
+              ActionChip(
+                avatar: const Icon(Icons.insights, size: 18),
+                label: Text(l.trends),
+                onPressed: () => openTrends(context),
               ),
-              onPressed: () => showAppSheet(context, (_) => _WeightSheet(d)),
-            ),
+              ActionChip(
+                avatar: const Icon(Icons.monitor_weight_outlined, size: 18),
+                label: Text(
+                  d.weight == null
+                      ? l.weightAdd
+                      : '${numText(d.weight!.kg)} kg',
+                ),
+                onPressed: () => showAppSheet(context, (_) => _WeightSheet(d)),
+              ),
+              const SizedBox(width: double.infinity),
+            ],
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,

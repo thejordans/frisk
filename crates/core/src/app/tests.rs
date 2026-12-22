@@ -3,6 +3,7 @@ use serde_json::json;
 
 use super::view::*;
 use super::*;
+use crate::food::week::{add_days, days_between};
 
 const DAY: &str = "2026-12-22";
 
@@ -759,4 +760,177 @@ fn reads_a_search_by_name() {
         ("Arla Ko Mellanmjölk", "1 l", Some(46.0))
     );
     assert!(library::product_hits("nej").is_empty());
+}
+
+fn log_quick(app: &mut App, day: &str, title: &str, kcal: f64) -> Id {
+    let e = NewEntry {
+        kind: "quick".into(),
+        id: None,
+        amount: 0.0,
+        unit: None,
+        title: title.into(),
+        kcal: Some(kcal),
+        protein: Some(20.0),
+        carbs: None,
+        fat: None,
+        tag: None,
+    };
+    app.add_entry(day, "lunch", &e).unwrap()
+}
+
+fn goal(app: &mut App, kcal: f64, tracking: &str) {
+    let mut p = app.profile(DAY).unwrap();
+    (p.kcal, p.tracking, p.goal_weight) = (Some(kcal), tracking.into(), Some(78.0));
+    app.save_profile(&p).unwrap();
+}
+
+#[test]
+fn a_months_dots() {
+    let mut k = kitchen();
+    log_quick(&mut k.app, "2026-12-01", "a", 1500.0);
+    log_quick(&mut k.app, "2026-12-01", "b", 600.0);
+    log_quick(&mut k.app, "2026-12-02", "a", 1500.0);
+    let gone = log_quick(&mut k.app, "2026-12-03", "a", 1500.0);
+    k.app.delete_entry(&gone).unwrap();
+    let dots = |app: &mut App| {
+        let c = app.calendar("2026-12", DAY).unwrap();
+        // whole weeks: 30 November to 3 January
+        assert_eq!(
+            (c.days.len(), c.days[0].day.as_str(), c.days[0].in_month),
+            (35, "2026-11-30", false)
+        );
+        assert!(c.days[1].in_month);
+        let dots: Vec<_> = c.days[1..4]
+            .iter()
+            .map(|d| d.dot.clone().unwrap_or_default())
+            .collect();
+        (dots.join(" "), c.goal)
+    };
+    assert_eq!(dots(&mut k.app), ("logged logged ".into(), None));
+    goal(&mut k.app, 2000.0, "kcal");
+    assert_eq!(dots(&mut k.app), ("over within ".into(), Some(2000.0)));
+    goal(&mut k.app, 2000.0, "points");
+    assert!(dots(&mut k.app).1.is_some_and(|b| b > 0.0 && b < 200.0));
+    // by Balans the calendar says what each day's page says
+    goal(&mut k.app, 2000.0, "balance");
+    let score = k.app.day("2026-12-02").unwrap().balance.unwrap().score;
+    let trend = k
+        .app
+        .balance_trend("2026-12-01", "2026-12-03", DAY)
+        .unwrap();
+    assert_eq!(trend.days[1].value, Some(score));
+    assert_eq!((trend.days[2].value, trend.days[2].smooth), (None, None));
+    let want = if score >= 70.0 {
+        "within"
+    } else if score >= 40.0 {
+        "mid"
+    } else {
+        "over"
+    };
+    assert_eq!(dots(&mut k.app).0.split(' ').nth(1), Some(want));
+    assert!(k.app.calendar("december", DAY).is_err());
+}
+
+#[test]
+fn four_weeks_of_trends() {
+    let mut k = kitchen();
+    goal(&mut k.app, 2000.0, "kcal");
+    // 28 days to today: 1 900 on weekdays, 2 300 on weekends, 0,1 kg down each day
+    let from = add_days(DAY, -27);
+    for i in 0..28 {
+        let d = add_days(&from, i);
+        let weekend = days_between("2026-11-28", &d).rem_euclid(7) < 2; // a Saturday
+        log_quick(
+            &mut k.app,
+            &d,
+            "Dagens",
+            if weekend { 2300.0 } else { 1900.0 },
+        );
+        k.app.set_weight(&d, Some(82.7 - 0.1 * i as f64)).unwrap();
+    }
+    let t = k.app.trends(&from, DAY, DAY).unwrap();
+    assert_eq!(
+        (t.streak, t.best_streak, t.days, t.logged, t.longest),
+        (28, 28, 28, 28, 28)
+    );
+    assert_eq!(
+        (t.weekly, t.energy.len(), t.within_goal),
+        (false, 28, Some(20))
+    );
+    assert_eq!(t.kcal.map(f64::round), Some(2014.0));
+    assert_eq!(t.weekend.map(f64::round), Some(400.0));
+    assert_eq!((t.weekdays[0], t.weekdays[6]), (Some(1900.0), Some(2300.0)));
+    let w = t.weight.unwrap();
+    assert_eq!((w.kg, w.highest, w.lowest), (80.0, 82.7, 80.0));
+    assert!(
+        w.trend > w.kg && w.rate.unwrap() < -0.3,
+        "{} {:?}",
+        w.trend,
+        w.rate
+    );
+    assert!(w.weeks_left.is_some() && w.goal_day.is_some_and(|d| d.as_str() > DAY));
+    assert!(w.way.is_some_and(|w| w.done > 0.0 && w.share < 1.0));
+    let b = t.burn.unwrap();
+    assert!(b.burned > b.eaten + 300.0 && b.weeks.len() == 3);
+
+    // a week: no weekdays; a year: a column a week; nonsense is refused
+    assert!(
+        k.app
+            .trends(&add_days(DAY, -6), DAY, DAY)
+            .unwrap()
+            .weekdays
+            .is_empty()
+    );
+    let year = k.app.trends(&add_days(DAY, -364), DAY, DAY).unwrap();
+    assert!(year.weekly && (52..=54).contains(&year.energy.len()));
+    assert!(k.app.trends(DAY, &from, DAY).is_err());
+    assert!(k.app.trends("2020-01-01", DAY, DAY).is_err());
+    // nothing at all
+    let mut empty = kitchen();
+    let t = empty.app.trends(&from, DAY, DAY).unwrap();
+    assert!(t.kcal.is_none() && t.weight.is_none() && t.burn.is_none() && t.macros.is_empty());
+}
+
+#[test]
+fn where_it_came_from() {
+    let mut k = kitchen();
+    for (day, title) in [
+        (DAY, "Bulle"),
+        ("2026-12-21", "bulle"),
+        ("2026-12-01", "Bulle"),
+    ] {
+        log_quick(&mut k.app, day, title, 300.0);
+    }
+    let pancakes = k.pancakes.clone();
+    let e = NewEntry {
+        kind: "recipe".into(),
+        id: Some(pancakes.clone()),
+        amount: 1.0,
+        unit: None,
+        title: String::new(),
+        kcal: None,
+        protein: None,
+        carbs: None,
+        fat: None,
+        tag: None,
+    };
+    k.app.add_entry(DAY, "dinner", &e).unwrap();
+    let s = k.app.trend_sources("kcal", "2026-12-20", DAY).unwrap();
+    let bun = s.top.iter().find(|r| r.kind == "quick").unwrap();
+    assert_eq!(
+        (bun.times, bun.amount.as_str(), bun.id.clone()),
+        (2, "600 kcal", None)
+    );
+    assert!(
+        s.top
+            .iter()
+            .any(|r| r.id.as_ref() == Some(&pancakes) && r.title == "Pannkakor")
+    );
+    assert!((s.top.iter().map(|r| r.share).sum::<f64>() - 1.0).abs() < 1e-9);
+    // a recipe since taken away is still counted, by the name it had
+    k.app.delete_recipe(&pancakes).unwrap();
+    let s = k.app.trend_sources("kcal", "2026-12-20", DAY).unwrap();
+    let r = s.top.iter().find(|r| r.kind == "recipe").unwrap();
+    assert_eq!((r.title.as_str(), r.id.clone()), ("Pannkakor", None));
+    assert!(k.app.trend_sources("x' OR 1", DAY, DAY).is_err());
 }

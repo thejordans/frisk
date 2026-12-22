@@ -126,7 +126,7 @@ impl App {
         Ok(p)
     }
 
-    fn weighings(&self, from: &str, to: &str) -> Result<Vec<Weighing>> {
+    pub(super) fn weighings(&self, from: &str, to: &str) -> Result<Vec<Weighing>> {
         let mut st = self.store.conn().prepare_cached("SELECT id, kg FROM weight WHERE deleted = 0 AND kg IS NOT NULL AND id BETWEEN ?1 AND ?2 ORDER BY id")?;
         let v = st
             .query_map([from, to], |r| {

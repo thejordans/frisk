@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1665074584;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1030093023;
 
 // Section: executor
 
@@ -223,6 +223,80 @@ fn wire__crate__api__app__all_categories_impl(
                     let output_ok = Ok::<_, ()>(crate::api::app::all_categories())?;
                     std::result::Result::Ok(output_ok)
                 })())
+            }
+        },
+    )
+}
+fn wire__crate__api__app__balance_trend_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "balance_trend",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_from = <String>::sse_decode(&mut deserializer);
+            let api_to = <String>::sse_decode(&mut deserializer);
+            let api_today = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::app::balance_trend(api_from, api_to, api_today)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__app__calendar_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "calendar",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_month = <String>::sse_decode(&mut deserializer);
+            let api_today = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::app::calendar(api_month, api_today)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
             }
         },
     )
@@ -1681,6 +1755,81 @@ fn wire__crate__api__app__set_weight_impl(
         },
     )
 }
+fn wire__crate__api__app__trend_sources_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "trend_sources",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_nutrient = <String>::sse_decode(&mut deserializer);
+            let api_from = <String>::sse_decode(&mut deserializer);
+            let api_to = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::app::trend_sources(api_nutrient, api_from, api_to)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__app__trends_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "trends",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_from = <String>::sse_decode(&mut deserializer);
+            let api_to = <String>::sse_decode(&mut deserializer);
+            let api_today = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok = crate::api::app::trends(api_from, api_to, api_today)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__app__unlink_barcode_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1810,6 +1959,11 @@ const _: fn() = || {
         let _: Vec<frisk_core::app::view::BalanceBar> = BalanceSection.bars;
     }
     {
+        let BalanceTrend = None::<frisk_core::app::view::BalanceTrend>.unwrap();
+        let _: Option<f64> = BalanceTrend.average;
+        let _: Vec<frisk_core::app::view::TrendColumn> = BalanceTrend.days;
+    }
+    {
         let BalanceView = None::<frisk_core::app::view::BalanceView>.unwrap();
         let _: f64 = BalanceView.score;
         let _: Vec<frisk_core::app::view::BalanceSection> = BalanceView.sections;
@@ -1818,6 +1972,31 @@ const _: fn() = || {
         let BarcodeHit = None::<frisk_core::app::view::BarcodeHit>.unwrap();
         let _: String = BarcodeHit.code;
         let _: Option<String> = BarcodeHit.grocery_id;
+    }
+    {
+        let BurnView = None::<frisk_core::app::view::BurnView>.unwrap();
+        let _: f64 = BurnView.eaten;
+        let _: f64 = BurnView.burned;
+        let _: Vec<frisk_core::app::view::BurnWeek> = BurnView.weeks;
+    }
+    {
+        let BurnWeek = None::<frisk_core::app::view::BurnWeek>.unwrap();
+        let _: String = BurnWeek.day;
+        let _: f64 = BurnWeek.eaten;
+        let _: f64 = BurnWeek.burned;
+    }
+    {
+        let CalendarDay = None::<frisk_core::app::view::CalendarDay>.unwrap();
+        let _: String = CalendarDay.day;
+        let _: bool = CalendarDay.in_month;
+        let _: Option<f64> = CalendarDay.kcal;
+        let _: Option<String> = CalendarDay.dot;
+    }
+    {
+        let CalendarView = None::<frisk_core::app::view::CalendarView>.unwrap();
+        let _: String = CalendarView.tracking;
+        let _: Option<f64> = CalendarView.goal;
+        let _: Vec<frisk_core::app::view::CalendarDay> = CalendarView.days;
     }
     {
         let CategoryView = None::<frisk_core::app::view::CategoryView>.unwrap();
@@ -1873,6 +2052,13 @@ const _: fn() = || {
         let _: f64 = EntryView.points;
         let _: bool = EntryView.complete;
         let _: bool = EntryView.treat;
+    }
+    {
+        let GoalWay = None::<frisk_core::app::view::GoalWay>.unwrap();
+        let _: f64 = GoalWay.from;
+        let _: f64 = GoalWay.total;
+        let _: f64 = GoalWay.done;
+        let _: f64 = GoalWay.share;
     }
     {
         let GroceryDraft = None::<frisk_core::app::view::GroceryDraft>.unwrap();
@@ -2130,9 +2316,62 @@ const _: fn() = || {
         let _: Vec<frisk_core::app::view::ListChoiceView> = ShoppingList.choices;
     }
     {
+        let SourceRow = None::<frisk_core::app::view::SourceRow>.unwrap();
+        let _: String = SourceRow.kind;
+        let _: Option<String> = SourceRow.id;
+        let _: String = SourceRow.title;
+        let _: String = SourceRow.amount;
+        let _: u32 = SourceRow.times;
+        let _: f64 = SourceRow.share;
+    }
+    {
+        let SourcesView = None::<frisk_core::app::view::SourcesView>.unwrap();
+        let _: String = SourcesView.total;
+        let _: Vec<frisk_core::app::view::SourceRow> = SourcesView.top;
+    }
+    {
         let TagCount = None::<frisk_core::app::view::TagCount>.unwrap();
         let _: String = TagCount.tag;
         let _: i64 = TagCount.count;
+    }
+    {
+        let TrendColumn = None::<frisk_core::app::view::TrendColumn>.unwrap();
+        let _: String = TrendColumn.day;
+        let _: Option<f64> = TrendColumn.value;
+        let _: Option<f64> = TrendColumn.smooth;
+    }
+    {
+        let TrendsView = None::<frisk_core::app::view::TrendsView>.unwrap();
+        let _: u32 = TrendsView.streak;
+        let _: u32 = TrendsView.best_streak;
+        let _: u32 = TrendsView.days;
+        let _: u32 = TrendsView.logged;
+        let _: u32 = TrendsView.longest;
+        let _: bool = TrendsView.weekly;
+        let _: Vec<frisk_core::app::view::TrendColumn> = TrendsView.energy;
+        let _: Option<f64> = TrendsView.kcal;
+        let _: Option<f64> = TrendsView.goal_kcal;
+        let _: Option<u32> = TrendsView.within_goal;
+        let _: Vec<frisk_core::app::view::MacroView> = TrendsView.macros;
+        let _: Option<frisk_core::app::view::WeightTrend> = TrendsView.weight;
+        let _: Option<frisk_core::app::view::BurnView> = TrendsView.burn;
+        let _: Vec<Option<f64>> = TrendsView.weekdays;
+        let _: Option<f64> = TrendsView.weekend;
+    }
+    {
+        let WeightTrend = None::<frisk_core::app::view::WeightTrend>.unwrap();
+        let _: Vec<frisk_core::app::view::TrendColumn> = WeightTrend.days;
+        let _: f64 = WeightTrend.kg;
+        let _: f64 = WeightTrend.trend;
+        let _: Option<f64> = WeightTrend.rate;
+        let _: Option<f64> = WeightTrend.goal;
+        let _: bool = WeightTrend.at_goal;
+        let _: Option<u32> = WeightTrend.weeks_left;
+        let _: Option<String> = WeightTrend.goal_day;
+        let _: f64 = WeightTrend.average;
+        let _: f64 = WeightTrend.lowest;
+        let _: f64 = WeightTrend.highest;
+        let _: Option<frisk_core::app::view::GoalWay> = WeightTrend.way;
     }
     {
         let WeightView = None::<frisk_core::app::view::WeightView>.unwrap();
@@ -2207,6 +2446,18 @@ impl SseDecode for frisk_core::app::view::BalanceSection {
     }
 }
 
+impl SseDecode for frisk_core::app::view::BalanceTrend {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_average = <Option<f64>>::sse_decode(deserializer);
+        let mut var_days = <Vec<frisk_core::app::view::TrendColumn>>::sse_decode(deserializer);
+        return frisk_core::app::view::BalanceTrend {
+            average: var_average,
+            days: var_days,
+        };
+    }
+}
+
 impl SseDecode for frisk_core::app::view::BalanceView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2236,6 +2487,64 @@ impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u8().unwrap() != 0
+    }
+}
+
+impl SseDecode for frisk_core::app::view::BurnView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_eaten = <f64>::sse_decode(deserializer);
+        let mut var_burned = <f64>::sse_decode(deserializer);
+        let mut var_weeks = <Vec<frisk_core::app::view::BurnWeek>>::sse_decode(deserializer);
+        return frisk_core::app::view::BurnView {
+            eaten: var_eaten,
+            burned: var_burned,
+            weeks: var_weeks,
+        };
+    }
+}
+
+impl SseDecode for frisk_core::app::view::BurnWeek {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_day = <String>::sse_decode(deserializer);
+        let mut var_eaten = <f64>::sse_decode(deserializer);
+        let mut var_burned = <f64>::sse_decode(deserializer);
+        return frisk_core::app::view::BurnWeek {
+            day: var_day,
+            eaten: var_eaten,
+            burned: var_burned,
+        };
+    }
+}
+
+impl SseDecode for frisk_core::app::view::CalendarDay {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_day = <String>::sse_decode(deserializer);
+        let mut var_inMonth = <bool>::sse_decode(deserializer);
+        let mut var_kcal = <Option<f64>>::sse_decode(deserializer);
+        let mut var_dot = <Option<String>>::sse_decode(deserializer);
+        return frisk_core::app::view::CalendarDay {
+            day: var_day,
+            in_month: var_inMonth,
+            kcal: var_kcal,
+            dot: var_dot,
+        };
+    }
+}
+
+impl SseDecode for frisk_core::app::view::CalendarView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_tracking = <String>::sse_decode(deserializer);
+        let mut var_goal = <Option<f64>>::sse_decode(deserializer);
+        let mut var_days = <Vec<frisk_core::app::view::CalendarDay>>::sse_decode(deserializer);
+        return frisk_core::app::view::CalendarView {
+            tracking: var_tracking,
+            goal: var_goal,
+            days: var_days,
+        };
     }
 }
 
@@ -2364,6 +2673,22 @@ impl SseDecode for f64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_f64::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for frisk_core::app::view::GoalWay {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_from = <f64>::sse_decode(deserializer);
+        let mut var_total = <f64>::sse_decode(deserializer);
+        let mut var_done = <f64>::sse_decode(deserializer);
+        let mut var_share = <f64>::sse_decode(deserializer);
+        return frisk_core::app::view::GoalWay {
+            from: var_from,
+            total: var_total,
+            done: var_done,
+            share: var_share,
+        };
     }
 }
 
@@ -2549,6 +2874,32 @@ impl SseDecode for Vec<frisk_core::app::view::BalanceSection> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<frisk_core::app::view::BalanceSection>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<frisk_core::app::view::BurnWeek> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<frisk_core::app::view::BurnWeek>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<frisk_core::app::view::CalendarDay> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<frisk_core::app::view::CalendarDay>::sse_decode(
                 deserializer,
             ));
         }
@@ -2812,6 +3163,18 @@ impl SseDecode for Vec<frisk_core::app::view::NutrientRow> {
     }
 }
 
+impl SseDecode for Vec<Option<f64>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<Option<f64>>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<frisk_core::app::view::PhotoView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2876,6 +3239,18 @@ impl SseDecode for frisk_core::app::view::ListSection {
     }
 }
 
+impl SseDecode for Vec<frisk_core::app::view::SourceRow> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<frisk_core::app::view::SourceRow>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for frisk_core::app::view::ListSummary {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -2899,6 +3274,20 @@ impl SseDecode for Vec<frisk_core::app::view::TagCount> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<frisk_core::app::view::TagCount>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<frisk_core::app::view::TrendColumn> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<frisk_core::app::view::TrendColumn>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -3098,11 +3487,33 @@ impl SseDecode for Option<frisk_core::app::view::BalanceView> {
     }
 }
 
+impl SseDecode for Option<frisk_core::app::view::BurnView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<frisk_core::app::view::BurnView>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<f64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<f64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<frisk_core::app::view::GoalWay> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<frisk_core::app::view::GoalWay>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -3138,6 +3549,30 @@ impl SseDecode for Option<frisk_core::app::view::LinkView> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<frisk_core::app::view::LinkView>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<u32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u32>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<frisk_core::app::view::WeightTrend> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<frisk_core::app::view::WeightTrend>::sse_decode(
+                deserializer,
+            ));
         } else {
             return None;
         }
@@ -3355,6 +3790,38 @@ impl SseDecode for frisk_core::app::view::ShoppingList {
     }
 }
 
+impl SseDecode for frisk_core::app::view::SourceRow {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <String>::sse_decode(deserializer);
+        let mut var_id = <Option<String>>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_amount = <String>::sse_decode(deserializer);
+        let mut var_times = <u32>::sse_decode(deserializer);
+        let mut var_share = <f64>::sse_decode(deserializer);
+        return frisk_core::app::view::SourceRow {
+            kind: var_kind,
+            id: var_id,
+            title: var_title,
+            amount: var_amount,
+            times: var_times,
+            share: var_share,
+        };
+    }
+}
+
+impl SseDecode for frisk_core::app::view::SourcesView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_total = <String>::sse_decode(deserializer);
+        let mut var_top = <Vec<frisk_core::app::view::SourceRow>>::sse_decode(deserializer);
+        return frisk_core::app::view::SourcesView {
+            total: var_total,
+            top: var_top,
+        };
+    }
+}
+
 impl SseDecode for frisk_core::app::view::TagCount {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -3363,6 +3830,58 @@ impl SseDecode for frisk_core::app::view::TagCount {
         return frisk_core::app::view::TagCount {
             tag: var_tag,
             count: var_count,
+        };
+    }
+}
+
+impl SseDecode for frisk_core::app::view::TrendColumn {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_day = <String>::sse_decode(deserializer);
+        let mut var_value = <Option<f64>>::sse_decode(deserializer);
+        let mut var_smooth = <Option<f64>>::sse_decode(deserializer);
+        return frisk_core::app::view::TrendColumn {
+            day: var_day,
+            value: var_value,
+            smooth: var_smooth,
+        };
+    }
+}
+
+impl SseDecode for frisk_core::app::view::TrendsView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_streak = <u32>::sse_decode(deserializer);
+        let mut var_bestStreak = <u32>::sse_decode(deserializer);
+        let mut var_days = <u32>::sse_decode(deserializer);
+        let mut var_logged = <u32>::sse_decode(deserializer);
+        let mut var_longest = <u32>::sse_decode(deserializer);
+        let mut var_weekly = <bool>::sse_decode(deserializer);
+        let mut var_energy = <Vec<frisk_core::app::view::TrendColumn>>::sse_decode(deserializer);
+        let mut var_kcal = <Option<f64>>::sse_decode(deserializer);
+        let mut var_goalKcal = <Option<f64>>::sse_decode(deserializer);
+        let mut var_withinGoal = <Option<u32>>::sse_decode(deserializer);
+        let mut var_macros = <Vec<frisk_core::app::view::MacroView>>::sse_decode(deserializer);
+        let mut var_weight = <Option<frisk_core::app::view::WeightTrend>>::sse_decode(deserializer);
+        let mut var_burn = <Option<frisk_core::app::view::BurnView>>::sse_decode(deserializer);
+        let mut var_weekdays = <Vec<Option<f64>>>::sse_decode(deserializer);
+        let mut var_weekend = <Option<f64>>::sse_decode(deserializer);
+        return frisk_core::app::view::TrendsView {
+            streak: var_streak,
+            best_streak: var_bestStreak,
+            days: var_days,
+            logged: var_logged,
+            longest: var_longest,
+            weekly: var_weekly,
+            energy: var_energy,
+            kcal: var_kcal,
+            goal_kcal: var_goalKcal,
+            within_goal: var_withinGoal,
+            macros: var_macros,
+            weight: var_weight,
+            burn: var_burn,
+            weekdays: var_weekdays,
+            weekend: var_weekend,
         };
     }
 }
@@ -3384,6 +3903,38 @@ impl SseDecode for u8 {
 impl SseDecode for () {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {}
+}
+
+impl SseDecode for frisk_core::app::view::WeightTrend {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_days = <Vec<frisk_core::app::view::TrendColumn>>::sse_decode(deserializer);
+        let mut var_kg = <f64>::sse_decode(deserializer);
+        let mut var_trend = <f64>::sse_decode(deserializer);
+        let mut var_rate = <Option<f64>>::sse_decode(deserializer);
+        let mut var_goal = <Option<f64>>::sse_decode(deserializer);
+        let mut var_atGoal = <bool>::sse_decode(deserializer);
+        let mut var_weeksLeft = <Option<u32>>::sse_decode(deserializer);
+        let mut var_goalDay = <Option<String>>::sse_decode(deserializer);
+        let mut var_average = <f64>::sse_decode(deserializer);
+        let mut var_lowest = <f64>::sse_decode(deserializer);
+        let mut var_highest = <f64>::sse_decode(deserializer);
+        let mut var_way = <Option<frisk_core::app::view::GoalWay>>::sse_decode(deserializer);
+        return frisk_core::app::view::WeightTrend {
+            days: var_days,
+            kg: var_kg,
+            trend: var_trend,
+            rate: var_rate,
+            goal: var_goal,
+            at_goal: var_atGoal,
+            weeks_left: var_weeksLeft,
+            goal_day: var_goalDay,
+            average: var_average,
+            lowest: var_lowest,
+            highest: var_highest,
+            way: var_way,
+        };
+    }
 }
 
 impl SseDecode for frisk_core::app::view::WeightView {
@@ -3419,47 +3970,51 @@ fn pde_ffi_dispatcher_primary_impl(
         3 => wire__crate__api__app__add_list_item_impl(port, ptr, rust_vec_len, data_len),
         4 => wire__crate__api__app__add_recipe_to_list_impl(port, ptr, rust_vec_len, data_len),
         5 => wire__crate__api__app__all_categories_impl(port, ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__app__categories_impl(port, ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__app__check_list_item_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__app__clear_done_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__app__counts_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__app__day_view_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__app__delete_entry_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__app__delete_list_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__app__delete_recipe_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__app__find_barcode_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__app__grocery_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__app__grocery_draft_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__about__init_app_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__app__library_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__app__link_barcode_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__app__list_view_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__app__lists_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__app__log_options_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__app__merge_backup_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__app__open_app_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__app__own_product_draft_impl(port, ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__app__pick_choice_impl(port, ptr, rust_vec_len, data_len),
-        28 => wire__crate__api__app__preview_entry_impl(port, ptr, rust_vec_len, data_len),
-        29 => wire__crate__api__app__product_draft_impl(port, ptr, rust_vec_len, data_len),
-        30 => wire__crate__api__app__product_hits_impl(port, ptr, rust_vec_len, data_len),
-        33 => wire__crate__api__app__profile_impl(port, ptr, rust_vec_len, data_len),
-        34 => wire__crate__api__app__rate_recipe_impl(port, ptr, rust_vec_len, data_len),
-        36 => wire__crate__api__app__recipe_impl(port, ptr, rust_vec_len, data_len),
-        37 => wire__crate__api__app__recipe_draft_impl(port, ptr, rust_vec_len, data_len),
-        38 => wire__crate__api__app__recipe_tags_impl(port, ptr, rust_vec_len, data_len),
-        39 => wire__crate__api__app__recipes_impl(port, ptr, rust_vec_len, data_len),
-        40 => wire__crate__api__app__remove_list_item_impl(port, ptr, rust_vec_len, data_len),
-        41 => wire__crate__api__app__restore_entry_impl(port, ptr, rust_vec_len, data_len),
-        42 => wire__crate__api__app__save_grocery_impl(port, ptr, rust_vec_len, data_len),
-        43 => wire__crate__api__app__save_list_impl(port, ptr, rust_vec_len, data_len),
-        44 => wire__crate__api__app__save_profile_impl(port, ptr, rust_vec_len, data_len),
-        45 => wire__crate__api__app__save_recipe_impl(port, ptr, rust_vec_len, data_len),
-        46 => wire__crate__api__app__search_log_impl(port, ptr, rust_vec_len, data_len),
-        47 => wire__crate__api__app__set_weight_impl(port, ptr, rust_vec_len, data_len),
-        48 => wire__crate__api__app__unlink_barcode_impl(port, ptr, rust_vec_len, data_len),
-        49 => wire__crate__api__app__update_entry_impl(port, ptr, rust_vec_len, data_len),
-        50 => wire__crate__api__app__write_backup_impl(port, ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__app__balance_trend_impl(port, ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__app__calendar_impl(port, ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__app__categories_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__app__check_list_item_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__app__clear_done_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__app__counts_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__app__day_view_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__app__delete_entry_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__app__delete_list_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__app__delete_recipe_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__app__find_barcode_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__app__grocery_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__app__grocery_draft_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__about__init_app_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__app__library_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__app__link_barcode_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__app__list_view_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__app__lists_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__app__log_options_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__app__merge_backup_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__app__open_app_impl(port, ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__app__own_product_draft_impl(port, ptr, rust_vec_len, data_len),
+        29 => wire__crate__api__app__pick_choice_impl(port, ptr, rust_vec_len, data_len),
+        30 => wire__crate__api__app__preview_entry_impl(port, ptr, rust_vec_len, data_len),
+        31 => wire__crate__api__app__product_draft_impl(port, ptr, rust_vec_len, data_len),
+        32 => wire__crate__api__app__product_hits_impl(port, ptr, rust_vec_len, data_len),
+        35 => wire__crate__api__app__profile_impl(port, ptr, rust_vec_len, data_len),
+        36 => wire__crate__api__app__rate_recipe_impl(port, ptr, rust_vec_len, data_len),
+        38 => wire__crate__api__app__recipe_impl(port, ptr, rust_vec_len, data_len),
+        39 => wire__crate__api__app__recipe_draft_impl(port, ptr, rust_vec_len, data_len),
+        40 => wire__crate__api__app__recipe_tags_impl(port, ptr, rust_vec_len, data_len),
+        41 => wire__crate__api__app__recipes_impl(port, ptr, rust_vec_len, data_len),
+        42 => wire__crate__api__app__remove_list_item_impl(port, ptr, rust_vec_len, data_len),
+        43 => wire__crate__api__app__restore_entry_impl(port, ptr, rust_vec_len, data_len),
+        44 => wire__crate__api__app__save_grocery_impl(port, ptr, rust_vec_len, data_len),
+        45 => wire__crate__api__app__save_list_impl(port, ptr, rust_vec_len, data_len),
+        46 => wire__crate__api__app__save_profile_impl(port, ptr, rust_vec_len, data_len),
+        47 => wire__crate__api__app__save_recipe_impl(port, ptr, rust_vec_len, data_len),
+        48 => wire__crate__api__app__search_log_impl(port, ptr, rust_vec_len, data_len),
+        49 => wire__crate__api__app__set_weight_impl(port, ptr, rust_vec_len, data_len),
+        50 => wire__crate__api__app__trend_sources_impl(port, ptr, rust_vec_len, data_len),
+        51 => wire__crate__api__app__trends_impl(port, ptr, rust_vec_len, data_len),
+        52 => wire__crate__api__app__unlink_barcode_impl(port, ptr, rust_vec_len, data_len),
+        53 => wire__crate__api__app__update_entry_impl(port, ptr, rust_vec_len, data_len),
+        54 => wire__crate__api__app__write_backup_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3472,10 +4027,10 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        23 => wire__crate__api__app__meal_at_impl(ptr, rust_vec_len, data_len),
-        31 => wire__crate__api__app__product_search_url_impl(ptr, rust_vec_len, data_len),
-        32 => wire__crate__api__app__product_url_impl(ptr, rust_vec_len, data_len),
-        35 => wire__crate__api__app__read_number_impl(ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__app__meal_at_impl(ptr, rust_vec_len, data_len),
+        33 => wire__crate__api__app__product_search_url_impl(ptr, rust_vec_len, data_len),
+        34 => wire__crate__api__app__product_url_impl(ptr, rust_vec_len, data_len),
+        37 => wire__crate__api__app__read_number_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3547,6 +4102,27 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::Balance
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::BalanceTrend> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.average.into_into_dart().into_dart(),
+            self.0.days.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::BalanceTrend>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::BalanceTrend>>
+    for frisk_core::app::view::BalanceTrend
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::BalanceTrend> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::BalanceView> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -3585,6 +4161,95 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::Barcode
     for frisk_core::app::view::BarcodeHit
 {
     fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::BarcodeHit> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::BurnView> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.eaten.into_into_dart().into_dart(),
+            self.0.burned.into_into_dart().into_dart(),
+            self.0.weeks.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::BurnView>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::BurnView>>
+    for frisk_core::app::view::BurnView
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::BurnView> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::BurnWeek> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.day.into_into_dart().into_dart(),
+            self.0.eaten.into_into_dart().into_dart(),
+            self.0.burned.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::BurnWeek>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::BurnWeek>>
+    for frisk_core::app::view::BurnWeek
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::BurnWeek> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::CalendarDay> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.day.into_into_dart().into_dart(),
+            self.0.in_month.into_into_dart().into_dart(),
+            self.0.kcal.into_into_dart().into_dart(),
+            self.0.dot.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::CalendarDay>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::CalendarDay>>
+    for frisk_core::app::view::CalendarDay
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::CalendarDay> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::CalendarView> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.tracking.into_into_dart().into_dart(),
+            self.0.goal.into_into_dart().into_dart(),
+            self.0.days.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::CalendarView>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::CalendarView>>
+    for frisk_core::app::view::CalendarView
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::CalendarView> {
         self.into()
     }
 }
@@ -3720,6 +4385,29 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::EntryVi
     for frisk_core::app::view::EntryView
 {
     fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::EntryView> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::GoalWay> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.from.into_into_dart().into_dart(),
+            self.0.total.into_into_dart().into_dart(),
+            self.0.done.into_into_dart().into_dart(),
+            self.0.share.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::GoalWay>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::GoalWay>>
+    for frisk_core::app::view::GoalWay
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::GoalWay> {
         self.into()
     }
 }
@@ -4411,6 +5099,52 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::Shoppin
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::SourceRow> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.kind.into_into_dart().into_dart(),
+            self.0.id.into_into_dart().into_dart(),
+            self.0.title.into_into_dart().into_dart(),
+            self.0.amount.into_into_dart().into_dart(),
+            self.0.times.into_into_dart().into_dart(),
+            self.0.share.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::SourceRow>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::SourceRow>>
+    for frisk_core::app::view::SourceRow
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::SourceRow> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::SourcesView> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.total.into_into_dart().into_dart(),
+            self.0.top.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::SourcesView>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::SourcesView>>
+    for frisk_core::app::view::SourcesView
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::SourcesView> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::TagCount> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -4428,6 +5162,93 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::TagCoun
     for frisk_core::app::view::TagCount
 {
     fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::TagCount> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::TrendColumn> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.day.into_into_dart().into_dart(),
+            self.0.value.into_into_dart().into_dart(),
+            self.0.smooth.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::TrendColumn>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::TrendColumn>>
+    for frisk_core::app::view::TrendColumn
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::TrendColumn> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::TrendsView> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.streak.into_into_dart().into_dart(),
+            self.0.best_streak.into_into_dart().into_dart(),
+            self.0.days.into_into_dart().into_dart(),
+            self.0.logged.into_into_dart().into_dart(),
+            self.0.longest.into_into_dart().into_dart(),
+            self.0.weekly.into_into_dart().into_dart(),
+            self.0.energy.into_into_dart().into_dart(),
+            self.0.kcal.into_into_dart().into_dart(),
+            self.0.goal_kcal.into_into_dart().into_dart(),
+            self.0.within_goal.into_into_dart().into_dart(),
+            self.0.macros.into_into_dart().into_dart(),
+            self.0.weight.into_into_dart().into_dart(),
+            self.0.burn.into_into_dart().into_dart(),
+            self.0.weekdays.into_into_dart().into_dart(),
+            self.0.weekend.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::TrendsView>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::TrendsView>>
+    for frisk_core::app::view::TrendsView
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::TrendsView> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::WeightTrend> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.days.into_into_dart().into_dart(),
+            self.0.kg.into_into_dart().into_dart(),
+            self.0.trend.into_into_dart().into_dart(),
+            self.0.rate.into_into_dart().into_dart(),
+            self.0.goal.into_into_dart().into_dart(),
+            self.0.at_goal.into_into_dart().into_dart(),
+            self.0.weeks_left.into_into_dart().into_dart(),
+            self.0.goal_day.into_into_dart().into_dart(),
+            self.0.average.into_into_dart().into_dart(),
+            self.0.lowest.into_into_dart().into_dart(),
+            self.0.highest.into_into_dart().into_dart(),
+            self.0.way.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::WeightTrend>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::WeightTrend>>
+    for frisk_core::app::view::WeightTrend
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::WeightTrend> {
         self.into()
     }
 }
@@ -4497,6 +5318,14 @@ impl SseEncode for frisk_core::app::view::BalanceSection {
     }
 }
 
+impl SseEncode for frisk_core::app::view::BalanceTrend {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<f64>>::sse_encode(self.average, serializer);
+        <Vec<frisk_core::app::view::TrendColumn>>::sse_encode(self.days, serializer);
+    }
+}
+
 impl SseEncode for frisk_core::app::view::BalanceView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4517,6 +5346,43 @@ impl SseEncode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_u8(self as _).unwrap();
+    }
+}
+
+impl SseEncode for frisk_core::app::view::BurnView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.eaten, serializer);
+        <f64>::sse_encode(self.burned, serializer);
+        <Vec<frisk_core::app::view::BurnWeek>>::sse_encode(self.weeks, serializer);
+    }
+}
+
+impl SseEncode for frisk_core::app::view::BurnWeek {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.day, serializer);
+        <f64>::sse_encode(self.eaten, serializer);
+        <f64>::sse_encode(self.burned, serializer);
+    }
+}
+
+impl SseEncode for frisk_core::app::view::CalendarDay {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.day, serializer);
+        <bool>::sse_encode(self.in_month, serializer);
+        <Option<f64>>::sse_encode(self.kcal, serializer);
+        <Option<String>>::sse_encode(self.dot, serializer);
+    }
+}
+
+impl SseEncode for frisk_core::app::view::CalendarView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.tracking, serializer);
+        <Option<f64>>::sse_encode(self.goal, serializer);
+        <Vec<frisk_core::app::view::CalendarDay>>::sse_encode(self.days, serializer);
     }
 }
 
@@ -4594,6 +5460,16 @@ impl SseEncode for f64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_f64::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for frisk_core::app::view::GoalWay {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f64>::sse_encode(self.from, serializer);
+        <f64>::sse_encode(self.total, serializer);
+        <f64>::sse_encode(self.done, serializer);
+        <f64>::sse_encode(self.share, serializer);
     }
 }
 
@@ -4713,6 +5589,26 @@ impl SseEncode for Vec<frisk_core::app::view::BalanceSection> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <frisk_core::app::view::BalanceSection>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<frisk_core::app::view::BurnWeek> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <frisk_core::app::view::BurnWeek>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<frisk_core::app::view::CalendarDay> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <frisk_core::app::view::CalendarDay>::sse_encode(item, serializer);
         }
     }
 }
@@ -4905,6 +5801,16 @@ impl SseEncode for Vec<frisk_core::app::view::NutrientRow> {
     }
 }
 
+impl SseEncode for Vec<Option<f64>> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <Option<f64>>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<frisk_core::app::view::PhotoView> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4953,6 +5859,16 @@ impl SseEncode for frisk_core::app::view::ListSection {
     }
 }
 
+impl SseEncode for Vec<frisk_core::app::view::SourceRow> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <frisk_core::app::view::SourceRow>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for frisk_core::app::view::ListSummary {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -4969,6 +5885,16 @@ impl SseEncode for Vec<frisk_core::app::view::TagCount> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <frisk_core::app::view::TagCount>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<frisk_core::app::view::TrendColumn> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <frisk_core::app::view::TrendColumn>::sse_encode(item, serializer);
         }
     }
 }
@@ -5098,12 +6024,32 @@ impl SseEncode for Option<frisk_core::app::view::BalanceView> {
     }
 }
 
+impl SseEncode for Option<frisk_core::app::view::BurnView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <frisk_core::app::view::BurnView>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<f64> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <f64>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<frisk_core::app::view::GoalWay> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <frisk_core::app::view::GoalWay>::sse_encode(value, serializer);
         }
     }
 }
@@ -5134,6 +6080,26 @@ impl SseEncode for Option<frisk_core::app::view::LinkView> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <frisk_core::app::view::LinkView>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<u32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u32>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<frisk_core::app::view::WeightTrend> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <frisk_core::app::view::WeightTrend>::sse_encode(value, serializer);
         }
     }
 }
@@ -5260,11 +6226,61 @@ impl SseEncode for frisk_core::app::view::ShoppingList {
     }
 }
 
+impl SseEncode for frisk_core::app::view::SourceRow {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.kind, serializer);
+        <Option<String>>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <String>::sse_encode(self.amount, serializer);
+        <u32>::sse_encode(self.times, serializer);
+        <f64>::sse_encode(self.share, serializer);
+    }
+}
+
+impl SseEncode for frisk_core::app::view::SourcesView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.total, serializer);
+        <Vec<frisk_core::app::view::SourceRow>>::sse_encode(self.top, serializer);
+    }
+}
+
 impl SseEncode for frisk_core::app::view::TagCount {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.tag, serializer);
         <i64>::sse_encode(self.count, serializer);
+    }
+}
+
+impl SseEncode for frisk_core::app::view::TrendColumn {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.day, serializer);
+        <Option<f64>>::sse_encode(self.value, serializer);
+        <Option<f64>>::sse_encode(self.smooth, serializer);
+    }
+}
+
+impl SseEncode for frisk_core::app::view::TrendsView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.streak, serializer);
+        <u32>::sse_encode(self.best_streak, serializer);
+        <u32>::sse_encode(self.days, serializer);
+        <u32>::sse_encode(self.logged, serializer);
+        <u32>::sse_encode(self.longest, serializer);
+        <bool>::sse_encode(self.weekly, serializer);
+        <Vec<frisk_core::app::view::TrendColumn>>::sse_encode(self.energy, serializer);
+        <Option<f64>>::sse_encode(self.kcal, serializer);
+        <Option<f64>>::sse_encode(self.goal_kcal, serializer);
+        <Option<u32>>::sse_encode(self.within_goal, serializer);
+        <Vec<frisk_core::app::view::MacroView>>::sse_encode(self.macros, serializer);
+        <Option<frisk_core::app::view::WeightTrend>>::sse_encode(self.weight, serializer);
+        <Option<frisk_core::app::view::BurnView>>::sse_encode(self.burn, serializer);
+        <Vec<Option<f64>>>::sse_encode(self.weekdays, serializer);
+        <Option<f64>>::sse_encode(self.weekend, serializer);
     }
 }
 
@@ -5285,6 +6301,24 @@ impl SseEncode for u8 {
 impl SseEncode for () {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {}
+}
+
+impl SseEncode for frisk_core::app::view::WeightTrend {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<frisk_core::app::view::TrendColumn>>::sse_encode(self.days, serializer);
+        <f64>::sse_encode(self.kg, serializer);
+        <f64>::sse_encode(self.trend, serializer);
+        <Option<f64>>::sse_encode(self.rate, serializer);
+        <Option<f64>>::sse_encode(self.goal, serializer);
+        <bool>::sse_encode(self.at_goal, serializer);
+        <Option<u32>>::sse_encode(self.weeks_left, serializer);
+        <Option<String>>::sse_encode(self.goal_day, serializer);
+        <f64>::sse_encode(self.average, serializer);
+        <f64>::sse_encode(self.lowest, serializer);
+        <f64>::sse_encode(self.highest, serializer);
+        <Option<frisk_core::app::view::GoalWay>>::sse_encode(self.way, serializer);
+    }
 }
 
 impl SseEncode for frisk_core::app::view::WeightView {

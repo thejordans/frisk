@@ -17,6 +17,37 @@ Future<void> openApp({required String dir}) =>
 Future<DayView> dayView({required String day}) =>
     RustLib.instance.api.crateApiAppDayView(day: day);
 
+/// A month's days ("2026-12"), whole weeks, with a dot for each one logged.
+Future<CalendarView> calendar({required String month, required String today}) =>
+    RustLib.instance.api.crateApiAppCalendar(month: month, today: today);
+
+Future<TrendsView> trends({
+  required String from,
+  required String to,
+  required String today,
+}) => RustLib.instance.api.crateApiAppTrends(from: from, to: to, today: today);
+
+/// What gave the most of a nutrient ("kcal", "sugars" …).
+Future<SourcesView> trendSources({
+  required String nutrient,
+  required String from,
+  required String to,
+}) => RustLib.instance.api.crateApiAppTrendSources(
+  nutrient: nutrient,
+  from: from,
+  to: to,
+);
+
+Future<BalanceTrend> balanceTrend({
+  required String from,
+  required String to,
+  required String today,
+}) => RustLib.instance.api.crateApiAppBalanceTrend(
+  from: from,
+  to: to,
+  today: today,
+);
+
 Future<List<LogHit>> searchLog({required String q}) =>
     RustLib.instance.api.crateApiAppSearchLog(q: q);
 

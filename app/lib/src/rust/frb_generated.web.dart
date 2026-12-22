@@ -42,6 +42,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BalanceSection dco_decode_balance_section(dynamic raw);
 
   @protected
+  BalanceTrend dco_decode_balance_trend(dynamic raw);
+
+  @protected
   BalanceView dco_decode_balance_view(dynamic raw);
 
   @protected
@@ -54,7 +57,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BalanceView dco_decode_box_autoadd_balance_view(dynamic raw);
 
   @protected
+  BurnView dco_decode_box_autoadd_burn_view(dynamic raw);
+
+  @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  GoalWay dco_decode_box_autoadd_goal_way(dynamic raw);
 
   @protected
   GroceryDraft dco_decode_box_autoadd_grocery_draft(dynamic raw);
@@ -75,7 +84,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecipeDraft dco_decode_box_autoadd_recipe_draft(dynamic raw);
 
   @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  WeightTrend dco_decode_box_autoadd_weight_trend(dynamic raw);
+
+  @protected
   WeightView dco_decode_box_autoadd_weight_view(dynamic raw);
+
+  @protected
+  BurnView dco_decode_burn_view(dynamic raw);
+
+  @protected
+  BurnWeek dco_decode_burn_week(dynamic raw);
+
+  @protected
+  CalendarDay dco_decode_calendar_day(dynamic raw);
+
+  @protected
+  CalendarView dco_decode_calendar_view(dynamic raw);
 
   @protected
   CategoryView dco_decode_category_view(dynamic raw);
@@ -94,6 +121,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double dco_decode_f_64(dynamic raw);
+
+  @protected
+  GoalWay dco_decode_goal_way(dynamic raw);
 
   @protected
   GroceryDraft dco_decode_grocery_draft(dynamic raw);
@@ -124,6 +154,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<BalanceSection> dco_decode_list_balance_section(dynamic raw);
+
+  @protected
+  List<BurnWeek> dco_decode_list_burn_week(dynamic raw);
+
+  @protected
+  List<CalendarDay> dco_decode_list_calendar_day(dynamic raw);
 
   @protected
   List<CategoryView> dco_decode_list_category_view(dynamic raw);
@@ -183,6 +219,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<NutrientRow> dco_decode_list_nutrient_row(dynamic raw);
 
   @protected
+  List<double?> dco_decode_list_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
   List<PhotoView> dco_decode_list_photo_view(dynamic raw);
 
   @protected
@@ -198,10 +237,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ListSection dco_decode_list_section(dynamic raw);
 
   @protected
+  List<SourceRow> dco_decode_list_source_row(dynamic raw);
+
+  @protected
   ListSummary dco_decode_list_summary(dynamic raw);
 
   @protected
   List<TagCount> dco_decode_list_tag_count(dynamic raw);
+
+  @protected
+  List<TrendColumn> dco_decode_list_trend_column(dynamic raw);
 
   @protected
   LogHit dco_decode_log_hit(dynamic raw);
@@ -240,7 +285,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BalanceView? dco_decode_opt_box_autoadd_balance_view(dynamic raw);
 
   @protected
+  BurnView? dco_decode_opt_box_autoadd_burn_view(dynamic raw);
+
+  @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  GoalWay? dco_decode_opt_box_autoadd_goal_way(dynamic raw);
 
   @protected
   GroceryDraft? dco_decode_opt_box_autoadd_grocery_draft(dynamic raw);
@@ -250,6 +301,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LinkView? dco_decode_opt_box_autoadd_link_view(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  WeightTrend? dco_decode_opt_box_autoadd_weight_trend(dynamic raw);
 
   @protected
   WeightView? dco_decode_opt_box_autoadd_weight_view(dynamic raw);
@@ -276,7 +333,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ShoppingList dco_decode_shopping_list(dynamic raw);
 
   @protected
+  SourceRow dco_decode_source_row(dynamic raw);
+
+  @protected
+  SourcesView dco_decode_sources_view(dynamic raw);
+
+  @protected
   TagCount dco_decode_tag_count(dynamic raw);
+
+  @protected
+  TrendColumn dco_decode_trend_column(dynamic raw);
+
+  @protected
+  TrendsView dco_decode_trends_view(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -286,6 +355,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void dco_decode_unit(dynamic raw);
+
+  @protected
+  WeightTrend dco_decode_weight_trend(dynamic raw);
 
   @protected
   WeightView dco_decode_weight_view(dynamic raw);
@@ -306,6 +378,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BalanceSection sse_decode_balance_section(SseDeserializer deserializer);
 
   @protected
+  BalanceTrend sse_decode_balance_trend(SseDeserializer deserializer);
+
+  @protected
   BalanceView sse_decode_balance_view(SseDeserializer deserializer);
 
   @protected
@@ -318,7 +393,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BalanceView sse_decode_box_autoadd_balance_view(SseDeserializer deserializer);
 
   @protected
+  BurnView sse_decode_box_autoadd_burn_view(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  GoalWay sse_decode_box_autoadd_goal_way(SseDeserializer deserializer);
 
   @protected
   GroceryDraft sse_decode_box_autoadd_grocery_draft(
@@ -341,7 +422,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecipeDraft sse_decode_box_autoadd_recipe_draft(SseDeserializer deserializer);
 
   @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  WeightTrend sse_decode_box_autoadd_weight_trend(SseDeserializer deserializer);
+
+  @protected
   WeightView sse_decode_box_autoadd_weight_view(SseDeserializer deserializer);
+
+  @protected
+  BurnView sse_decode_burn_view(SseDeserializer deserializer);
+
+  @protected
+  BurnWeek sse_decode_burn_week(SseDeserializer deserializer);
+
+  @protected
+  CalendarDay sse_decode_calendar_day(SseDeserializer deserializer);
+
+  @protected
+  CalendarView sse_decode_calendar_view(SseDeserializer deserializer);
 
   @protected
   CategoryView sse_decode_category_view(SseDeserializer deserializer);
@@ -360,6 +459,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
+  GoalWay sse_decode_goal_way(SseDeserializer deserializer);
 
   @protected
   GroceryDraft sse_decode_grocery_draft(SseDeserializer deserializer);
@@ -392,6 +494,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<BalanceSection> sse_decode_list_balance_section(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<BurnWeek> sse_decode_list_burn_week(SseDeserializer deserializer);
+
+  @protected
+  List<CalendarDay> sse_decode_list_calendar_day(SseDeserializer deserializer);
 
   @protected
   List<CategoryView> sse_decode_list_category_view(
@@ -463,6 +571,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<NutrientRow> sse_decode_list_nutrient_row(SseDeserializer deserializer);
 
   @protected
+  List<double?> sse_decode_list_opt_box_autoadd_f_64(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<PhotoView> sse_decode_list_photo_view(SseDeserializer deserializer);
 
   @protected
@@ -478,10 +591,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ListSection sse_decode_list_section(SseDeserializer deserializer);
 
   @protected
+  List<SourceRow> sse_decode_list_source_row(SseDeserializer deserializer);
+
+  @protected
   ListSummary sse_decode_list_summary(SseDeserializer deserializer);
 
   @protected
   List<TagCount> sse_decode_list_tag_count(SseDeserializer deserializer);
+
+  @protected
+  List<TrendColumn> sse_decode_list_trend_column(SseDeserializer deserializer);
 
   @protected
   LogHit sse_decode_log_hit(SseDeserializer deserializer);
@@ -522,7 +641,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  BurnView? sse_decode_opt_box_autoadd_burn_view(SseDeserializer deserializer);
+
+  @protected
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  GoalWay? sse_decode_opt_box_autoadd_goal_way(SseDeserializer deserializer);
 
   @protected
   GroceryDraft? sse_decode_opt_box_autoadd_grocery_draft(
@@ -534,6 +659,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LinkView? sse_decode_opt_box_autoadd_link_view(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  WeightTrend? sse_decode_opt_box_autoadd_weight_trend(
+    SseDeserializer deserializer,
+  );
 
   @protected
   WeightView? sse_decode_opt_box_autoadd_weight_view(
@@ -562,7 +695,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ShoppingList sse_decode_shopping_list(SseDeserializer deserializer);
 
   @protected
+  SourceRow sse_decode_source_row(SseDeserializer deserializer);
+
+  @protected
+  SourcesView sse_decode_sources_view(SseDeserializer deserializer);
+
+  @protected
   TagCount sse_decode_tag_count(SseDeserializer deserializer);
+
+  @protected
+  TrendColumn sse_decode_trend_column(SseDeserializer deserializer);
+
+  @protected
+  TrendsView sse_decode_trends_view(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -572,6 +717,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
+
+  @protected
+  WeightTrend sse_decode_weight_trend(SseDeserializer deserializer);
 
   @protected
   WeightView sse_decode_weight_view(SseDeserializer deserializer);
@@ -601,6 +749,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_balance_trend(BalanceTrend self, SseSerializer serializer);
+
+  @protected
   void sse_encode_balance_view(BalanceView self, SseSerializer serializer);
 
   @protected
@@ -616,7 +767,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_burn_view(
+    BurnView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_goal_way(GoalWay self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_grocery_draft(
@@ -655,10 +815,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_weight_trend(
+    WeightTrend self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_weight_view(
     WeightView self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_burn_view(BurnView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_burn_week(BurnWeek self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_calendar_day(CalendarDay self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_calendar_view(CalendarView self, SseSerializer serializer);
 
   @protected
   void sse_encode_category_view(CategoryView self, SseSerializer serializer);
@@ -677,6 +858,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_goal_way(GoalWay self, SseSerializer serializer);
 
   @protected
   void sse_encode_grocery_draft(GroceryDraft self, SseSerializer serializer);
@@ -717,6 +901,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_balance_section(
     List<BalanceSection> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_burn_week(List<BurnWeek> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_calendar_day(
+    List<CalendarDay> self,
     SseSerializer serializer,
   );
 
@@ -823,6 +1016,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_opt_box_autoadd_f_64(
+    List<double?> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_photo_view(
     List<PhotoView> self,
     SseSerializer serializer,
@@ -850,10 +1049,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_section(ListSection self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_source_row(
+    List<SourceRow> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_summary(ListSummary self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_tag_count(List<TagCount> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_trend_column(
+    List<TrendColumn> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_log_hit(LogHit self, SseSerializer serializer);
@@ -895,7 +1106,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_burn_view(
+    BurnView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_goal_way(
+    GoalWay? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_grocery_draft(
@@ -912,6 +1135,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_link_view(
     LinkView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_weight_trend(
+    WeightTrend? self,
     SseSerializer serializer,
   );
 
@@ -943,7 +1175,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_shopping_list(ShoppingList self, SseSerializer serializer);
 
   @protected
+  void sse_encode_source_row(SourceRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sources_view(SourcesView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_tag_count(TagCount self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_trend_column(TrendColumn self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_trends_view(TrendsView self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
@@ -953,6 +1197,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_weight_trend(WeightTrend self, SseSerializer serializer);
 
   @protected
   void sse_encode_weight_view(WeightView self, SseSerializer serializer);

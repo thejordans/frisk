@@ -80,6 +80,24 @@ class BalanceSection {
           bars == other.bars;
 }
 
+class BalanceTrend {
+  final double? average;
+  final List<TrendColumn> days;
+
+  const BalanceTrend({this.average, required this.days});
+
+  @override
+  int get hashCode => average.hashCode ^ days.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BalanceTrend &&
+          runtimeType == other.runtimeType &&
+          average == other.average &&
+          days == other.days;
+}
+
 class BalanceView {
   final double score;
   final List<BalanceSection> sections;
@@ -115,6 +133,114 @@ class BarcodeHit {
           runtimeType == other.runtimeType &&
           code == other.code &&
           groceryId == other.groceryId;
+}
+
+/// What was eaten a day against what the scale says was burned.
+class BurnView {
+  final double eaten;
+  final double burned;
+
+  /// Week by week, when there is more than one.
+  final List<BurnWeek> weeks;
+
+  const BurnView({
+    required this.eaten,
+    required this.burned,
+    required this.weeks,
+  });
+
+  @override
+  int get hashCode => eaten.hashCode ^ burned.hashCode ^ weeks.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BurnView &&
+          runtimeType == other.runtimeType &&
+          eaten == other.eaten &&
+          burned == other.burned &&
+          weeks == other.weeks;
+}
+
+class BurnWeek {
+  final String day;
+  final double eaten;
+  final double burned;
+
+  const BurnWeek({
+    required this.day,
+    required this.eaten,
+    required this.burned,
+  });
+
+  @override
+  int get hashCode => day.hashCode ^ eaten.hashCode ^ burned.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BurnWeek &&
+          runtimeType == other.runtimeType &&
+          day == other.day &&
+          eaten == other.eaten &&
+          burned == other.burned;
+}
+
+class CalendarDay {
+  final String day;
+
+  /// Not a day of the weeks before or after.
+  final bool inMonth;
+
+  /// None: nothing logged.
+  final double? kcal;
+
+  /// "within", "mid", "over" or "logged".
+  final String? dot;
+
+  const CalendarDay({
+    required this.day,
+    required this.inMonth,
+    this.kcal,
+    this.dot,
+  });
+
+  @override
+  int get hashCode =>
+      day.hashCode ^ inMonth.hashCode ^ kcal.hashCode ^ dot.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CalendarDay &&
+          runtimeType == other.runtimeType &&
+          day == other.day &&
+          inMonth == other.inMonth &&
+          kcal == other.kcal &&
+          dot == other.dot;
+}
+
+/// A month's whole weeks, Monday first.
+class CalendarView {
+  final String tracking;
+
+  /// What a day is judged by: the kcal goal, or the points budget.
+  final double? goal;
+  final List<CalendarDay> days;
+
+  const CalendarView({required this.tracking, this.goal, required this.days});
+
+  @override
+  int get hashCode => tracking.hashCode ^ goal.hashCode ^ days.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CalendarView &&
+          runtimeType == other.runtimeType &&
+          tracking == other.tracking &&
+          goal == other.goal &&
+          days == other.days;
 }
 
 class CategoryView {
@@ -365,6 +491,37 @@ class EntryView {
           points == other.points &&
           complete == other.complete &&
           treat == other.treat;
+}
+
+/// The way to the goal weight since the days picked began.
+class GoalWay {
+  final double from;
+  final double total;
+
+  /// Negative: further away.
+  final double done;
+  final double share;
+
+  const GoalWay({
+    required this.from,
+    required this.total,
+    required this.done,
+    required this.share,
+  });
+
+  @override
+  int get hashCode =>
+      from.hashCode ^ total.hashCode ^ done.hashCode ^ share.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GoalWay &&
+          runtimeType == other.runtimeType &&
+          from == other.from &&
+          total == other.total &&
+          done == other.done &&
+          share == other.share;
 }
 
 /// An ingredient's own values, for its editor. `id` None = a new one.
@@ -1498,6 +1655,64 @@ class ShoppingList {
           choices == other.choices;
 }
 
+class SourceRow {
+  final String kind;
+  final String? id;
+  final String title;
+  final String amount;
+  final int times;
+  final double share;
+
+  const SourceRow({
+    required this.kind,
+    this.id,
+    required this.title,
+    required this.amount,
+    required this.times,
+    required this.share,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      id.hashCode ^
+      title.hashCode ^
+      amount.hashCode ^
+      times.hashCode ^
+      share.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SourceRow &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          id == other.id &&
+          title == other.title &&
+          amount == other.amount &&
+          times == other.times &&
+          share == other.share;
+}
+
+/// What gave the most of something.
+class SourcesView {
+  final String total;
+  final List<SourceRow> top;
+
+  const SourcesView({required this.total, required this.top});
+
+  @override
+  int get hashCode => total.hashCode ^ top.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SourcesView &&
+          runtimeType == other.runtimeType &&
+          total == other.total &&
+          top == other.top;
+}
+
 class TagCount {
   final String tag;
   final PlatformInt64 count;
@@ -1514,6 +1729,183 @@ class TagCount {
           runtimeType == other.runtimeType &&
           tag == other.tag &&
           count == other.count;
+}
+
+/// One slot of a chart: what was measured, and what smooths it.
+class TrendColumn {
+  final String day;
+  final double? value;
+  final double? smooth;
+
+  const TrendColumn({required this.day, this.value, this.smooth});
+
+  @override
+  int get hashCode => day.hashCode ^ value.hashCode ^ smooth.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrendColumn &&
+          runtimeType == other.runtimeType &&
+          day == other.day &&
+          value == other.value &&
+          smooth == other.smooth;
+}
+
+class TrendsView {
+  /// Days in a row with something logged, up to today, and the best ever.
+  final int streak;
+  final int bestStreak;
+
+  /// Of the days picked.
+  final int days;
+  final int logged;
+  final int longest;
+
+  /// A column is a week (its Monday), averaged over its logged days: over three months.
+  final bool weekly;
+  final List<TrendColumn> energy;
+
+  /// Per logged day.
+  final double? kcal;
+  final double? goalKcal;
+  final int? withinGoal;
+  final List<MacroView> macros;
+  final WeightTrend? weight;
+  final BurnView? burn;
+
+  /// Average kcal Monday to Sunday; empty for less than two weeks.
+  final List<double?> weekdays;
+
+  /// How much more a weekend day has than a weekday.
+  final double? weekend;
+
+  const TrendsView({
+    required this.streak,
+    required this.bestStreak,
+    required this.days,
+    required this.logged,
+    required this.longest,
+    required this.weekly,
+    required this.energy,
+    this.kcal,
+    this.goalKcal,
+    this.withinGoal,
+    required this.macros,
+    this.weight,
+    this.burn,
+    required this.weekdays,
+    this.weekend,
+  });
+
+  @override
+  int get hashCode =>
+      streak.hashCode ^
+      bestStreak.hashCode ^
+      days.hashCode ^
+      logged.hashCode ^
+      longest.hashCode ^
+      weekly.hashCode ^
+      energy.hashCode ^
+      kcal.hashCode ^
+      goalKcal.hashCode ^
+      withinGoal.hashCode ^
+      macros.hashCode ^
+      weight.hashCode ^
+      burn.hashCode ^
+      weekdays.hashCode ^
+      weekend.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrendsView &&
+          runtimeType == other.runtimeType &&
+          streak == other.streak &&
+          bestStreak == other.bestStreak &&
+          days == other.days &&
+          logged == other.logged &&
+          longest == other.longest &&
+          weekly == other.weekly &&
+          energy == other.energy &&
+          kcal == other.kcal &&
+          goalKcal == other.goalKcal &&
+          withinGoal == other.withinGoal &&
+          macros == other.macros &&
+          weight == other.weight &&
+          burn == other.burn &&
+          weekdays == other.weekdays &&
+          weekend == other.weekend;
+}
+
+class WeightTrend {
+  /// Every day picked.
+  final List<TrendColumn> days;
+
+  /// The latest weighing, as the scale said, and the trend, which pace and goal follow.
+  final double kg;
+  final double trend;
+
+  /// kg a week.
+  final double? rate;
+  final double? goal;
+  final bool atGoal;
+
+  /// At this pace, when that is within two years, and a day in the month it falls in.
+  final int? weeksLeft;
+  final String? goalDay;
+  final double average;
+  final double lowest;
+  final double highest;
+  final GoalWay? way;
+
+  const WeightTrend({
+    required this.days,
+    required this.kg,
+    required this.trend,
+    this.rate,
+    this.goal,
+    required this.atGoal,
+    this.weeksLeft,
+    this.goalDay,
+    required this.average,
+    required this.lowest,
+    required this.highest,
+    this.way,
+  });
+
+  @override
+  int get hashCode =>
+      days.hashCode ^
+      kg.hashCode ^
+      trend.hashCode ^
+      rate.hashCode ^
+      goal.hashCode ^
+      atGoal.hashCode ^
+      weeksLeft.hashCode ^
+      goalDay.hashCode ^
+      average.hashCode ^
+      lowest.hashCode ^
+      highest.hashCode ^
+      way.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WeightTrend &&
+          runtimeType == other.runtimeType &&
+          days == other.days &&
+          kg == other.kg &&
+          trend == other.trend &&
+          rate == other.rate &&
+          goal == other.goal &&
+          atGoal == other.atGoal &&
+          weeksLeft == other.weeksLeft &&
+          goalDay == other.goalDay &&
+          average == other.average &&
+          lowest == other.lowest &&
+          highest == other.highest &&
+          way == other.way;
 }
 
 class WeightView {
