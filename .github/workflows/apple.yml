@@ -118,7 +118,9 @@ jobs:
           open -a "$PWD/build/macos/Build/Products/Release/Frisk.app" test/fixtures/Frasvafflor.frisk
           sleep 8
           screencapture -x ../macos-opened.png
-          n=$(log show --last 1m --style compact --predicate 'process == "Frisk"' | grep -c 'opened file handed over' || true)
+          sudo log show --last 2m --style compact --predicate 'process == "Frisk"' > ../macos.log || true
+          wc -l ../macos.log; grep -i 'opened\|openurl\|odoc\|sandbox\|deny' ../macos.log | tail -30 || true
+          n=$(grep -c 'opened file handed over' ../macos.log || true)
           echo "::notice title=Opened file, macOS::handed over $n of 1 times"
       - uses: actions/upload-artifact@v5
         with:
