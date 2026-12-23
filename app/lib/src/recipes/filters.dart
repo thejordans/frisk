@@ -146,7 +146,7 @@ class _FilterSheetState extends State<_FilterSheet> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final keyboard = keyboardOf(context);
     return SizedBox(
       // the same height whatever is in it, so nothing jumps while picking
       height: (MediaQuery.sizeOf(context).height - keyboard) * 0.85,

@@ -440,6 +440,10 @@ class Chips extends StatelessWidget {
   );
 }
 
+/// The keyboard's height. iOS lets it swing a little below nothing as it goes away.
+double keyboardOf(BuildContext context) =>
+    MediaQuery.viewInsetsOf(context).bottom.clamp(0, double.infinity);
+
 /// A sheet from the bottom that makes room for the keyboard.
 Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) =>
     showModalBottomSheet<T>(
@@ -450,7 +454,7 @@ Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) =>
         padding: EdgeInsets.only(
           left: 20,
           right: 20,
-          bottom: 20 + MediaQuery.viewInsetsOf(context).bottom,
+          bottom: 20 + keyboardOf(context),
         ),
         child: builder(context),
       ),

@@ -68,6 +68,24 @@ void main() {
     expect(find.text('ny'), findsOneWidget);
   });
 
+  testWidgets('a keyboard on its way out never has less than no height', (
+    tester,
+  ) async {
+    late double height;
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(viewInsets: EdgeInsets.only(bottom: -30)),
+        child: Builder(
+          builder: (context) {
+            height = keyboardOf(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    expect(height, 0);
+  });
+
   testWidgets('a nutrition table lists its rows', (tester) async {
     await tester.pumpWidget(
       host(

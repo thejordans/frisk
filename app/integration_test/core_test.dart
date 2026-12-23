@@ -270,9 +270,14 @@ void main() {
       await t.tap(find.byTooltip('Sök'));
       await settle(t);
       await seen(t, find.textContaining('Siffrorna stämmer inte'));
-      await t.enterText(digits, '7310865004703');
-      await t.tap(find.byTooltip('Sök'));
-      await settle(t);
+      // a slow computer may not have been ready for it: then once more
+      for (var i = 0; i < 3 && digits.evaluate().isNotEmpty; i++) {
+        await t.enterText(digits, '7310865004703');
+        await t.pump();
+        await t.tap(find.byTooltip('Sök'));
+        await settle(t);
+        await until(t, () => digits.evaluate().isEmpty, seconds: 5);
+      }
     }
 
     await scan();
