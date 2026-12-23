@@ -23,17 +23,24 @@ class ProfilePage extends StatelessWidget {
       load: () => core.profile(day: today()),
       builder: (context, p) => PageList(
         maxWidth: 560,
+        // all of it at once: sections that load anew when scrolled back to would make
+        // the page jump
         children: [
-          _Form(p),
-          const DataSection(),
-          const PeersSection(),
-          const SyncSection(),
-          const CopiesSection(),
-          const _LanguageChoice(),
-          const SizedBox(height: 24),
-          Text(
-            '${context.l10n.version(about.coreVersion)} · SQLite ${about.sqliteVersion}',
-            style: context.small,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Form(p),
+              const DataSection(),
+              const PeersSection(),
+              const SyncSection(),
+              const CopiesSection(),
+              const _LanguageChoice(),
+              const SizedBox(height: 24),
+              Text(
+                '${context.l10n.version(about.coreVersion)} · SQLite ${about.sqliteVersion}',
+                style: context.small,
+              ),
+            ],
           ),
         ],
       ),

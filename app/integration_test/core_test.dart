@@ -628,10 +628,12 @@ void main() {
     await tapText(t, 'Spara');
     await until(
       t,
-      () => find.text('Kopiera koden').evaluate().isNotEmpty,
+      // below the edge of a low window
+      () =>
+          find.text('Kopiera koden', skipOffstage: false).evaluate().isNotEmpty,
       seconds: 60,
     );
-    await seen(t, find.text('Kopiera koden'));
+    await reach(t, find.text('Kopiera koden'));
     await t.tap(find.byType(CloseButton).last);
     await t.pumpAndSettle();
     expect((await net.peers()).view.myName, 'Kim');
