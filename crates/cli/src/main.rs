@@ -2,6 +2,7 @@
 //! Frisk database, and count what a database holds (README, "The frisk tool").
 
 mod import_food;
+mod lmv_data;
 
 use std::path::PathBuf;
 
@@ -38,6 +39,17 @@ enum Command {
     /// Count every recipe's nutrition again and compare it with the kcal stored
     /// with it (for an import from Food: what Food counted).
     Verify { db: PathBuf },
+    /// Make crates/core/data/lmv.tsv from the answers of Livsmedelsverket's API.
+    LmvData {
+        /// foods.json and one <nummer>.json per food.
+        #[arg(long)]
+        from: PathBuf,
+        #[arg(long)]
+        to: PathBuf,
+        /// When they were fetched, "2026-12-23".
+        #[arg(long)]
+        day: String,
+    },
 }
 
 fn main() -> Result<()> {
@@ -77,6 +89,9 @@ fn main() -> Result<()> {
                 .conn()
                 .query_row("SELECT count(*) FROM crdt_op", [], |r| r.get(0))?;
             println!("{:20} {ops}", "(changes)");
+        }
+        Command::LmvData { from, to, day } => {
+            std::fs::write(&to, lmv_data::run(&from, &day)?)?;
         }
         Command::Verify { db } => {
             let store = Store::open(&db)?;

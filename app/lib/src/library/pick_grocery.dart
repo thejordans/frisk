@@ -5,17 +5,20 @@ import '../ui/widgets.dart';
 
 typedef _Found = ({String id, String name, String detail});
 
-/// Finds one of the library's ingredients: its id, or null.
-Future<String?> pickGrocery(BuildContext context, {required String title}) =>
-    _pick(
-      context,
-      title: title,
-      hint: context.l10n.librarySearch,
-      find: (q) async => [
-        for (final g in q.isEmpty ? const [] : await core.library_(q: q))
-          (id: g.id, name: g.name, detail: g.detail),
-      ],
-    );
+/// Finds one of the library's ingredients (not `without`): its id, or null.
+Future<String?> pickGrocery(
+  BuildContext context, {
+  required String title,
+  String? without,
+}) => _pick(
+  context,
+  title: title,
+  hint: context.l10n.librarySearch,
+  find: (q) async => [
+    for (final g in q.isEmpty ? const [] : await core.library_(q: q))
+      if (g.id != without) (id: g.id, name: g.name, detail: g.detail),
+  ],
+);
 
 /// Finds one of our recipes: its id, or null.
 Future<String?> pickRecipe(BuildContext context, {required String title}) =>

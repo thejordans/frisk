@@ -5,7 +5,7 @@
 //! from Food's `src/lib/dishes.ts` and `parts.ts` (Food's ARCHITECTURE,
 //! "Restaurant meals", "Built from ingredients").
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -202,8 +202,12 @@ pub struct PartsResult {
 
 /// Counts the parts against the library (and the recipes in `data`).
 pub fn count_parts(data: &NData, parts: &[Part]) -> PartsResult {
-    let d = with_parts(data, parts);
-    let r = recipe_nutrition(&d, PARTS_ID, &Picks::default());
+    count_in(&with_parts(data, parts), parts)
+}
+
+/// `count_parts` where the parts are in `d` already, as the recipe `PARTS_ID`.
+fn count_in(d: &NData, parts: &[Part]) -> PartsResult {
+    let r = recipe_nutrition(d, PARTS_ID, &Picks::default());
     let mut grams = Some(0.0);
     for l in &r.lines {
         let add = match (l.grams, l.status, &l.grocery_id) {
@@ -299,6 +303,92 @@ pub fn per100(total: &Nutrition, grams: Option<f64>, weight: Option<f64>) -> Opt
             .map(|(k, v)| (k.clone(), tidy(v * 100.0 / w)))
             .collect(),
     )
+}
+
+/// An ingredient made of others (Kebabsås).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Composed {
+    pub id: Id,
+    pub parts: Vec<Part>,
+    /// What it weighs when done, if not what its parts weigh.
+    pub weight: Option<f64>,
+}
+
+/// The entries that decide an entry's values: itself, and those above it up to the
+/// first with values of its own.
+fn value_chain(data: &NData, id: &str) -> Vec<Id> {
+    let mut out: Vec<Id> = vec![];
+    let mut at = data.entry(id);
+    while let Some(e) = at {
+        if out.contains(&e.id) {
+            break;
+        }
+        out.push(e.id.clone());
+        if e.nutrition_source.is_some() {
+            break;
+        }
+        at = e.parent_id.as_deref().and_then(|p| data.entry(p));
+    }
+    out
+}
+
+/// Would something made of `parts` get its values from `target`, levels down?
+pub fn needs(data: &NData, composed: &[Composed], parts: &[Part], target: &str) -> bool {
+    let mut todo: Vec<Id> = parts.iter().filter_map(|p| p.grocery_id.clone()).collect();
+    let mut seen = HashSet::new();
+    while let Some(id) = todo.pop() {
+        for x in value_chain(data, &id) {
+            if x == target {
+                return true;
+            }
+            if seen.insert(x.clone())
+                && let Some(c) = composed.iter().find(|c| c.id == x)
+            {
+                todo.extend(c.parts.iter().filter_map(|p| p.grocery_id.clone()));
+            }
+        }
+    }
+    false
+}
+
+/// Gives the composed ingredients values per 100 g from what their parts have now,
+/// those that others are made of first. One that can't be counted (a part is gone, or
+/// they are made of each other, which only a merge between devices can bring about)
+/// keeps the values it was saved with.
+pub fn compose(data: &mut NData, composed: &[Composed]) {
+    fn visit(i: usize, data: &mut NData, all: &[Composed], state: &mut [bool]) {
+        if std::mem::replace(&mut state[i], true) {
+            return;
+        }
+        let c = &all[i];
+        for p in c.parts.iter().filter_map(|p| p.grocery_id.as_deref()) {
+            for x in value_chain(data, p) {
+                if let Some(j) = all.iter().position(|o| o.id == x) {
+                    visit(j, data, all, state);
+                }
+            }
+        }
+        let here = |p: &Part| {
+            p.grocery_id
+                .as_ref()
+                .is_some_and(|g| data.groceries.contains_key(g))
+        };
+        if !c.parts.iter().all(here) {
+            return;
+        }
+        data.recipes.insert(PARTS_ID.into(), parts_recipe(&c.parts));
+        let r = count_in(data, &c.parts);
+        if let Some(n) = per100(&r.total, r.grams, c.weight)
+            && let Some(g) = data.groceries.get_mut(&c.id)
+        {
+            g.entry.nutrition = Some(n);
+        }
+    }
+    let mut state = vec![false; composed.len()];
+    for i in 0..composed.len() {
+        visit(i, data, composed, &mut state);
+    }
+    data.recipes.remove(PARTS_ID);
 }
 
 /// What a portion of these parts brings to Balans, as a recipe would.

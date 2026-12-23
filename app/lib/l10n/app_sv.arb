@@ -1142,5 +1142,166 @@
         "type": "int"
       }
     }
-  }
+  },
+  "valuesLmv": "Värden från Livsmedelsverket",
+  "valuesOff": "Värden från Open Food Facts",
+  "lmvTitle": "Livsmedelsverket",
+  "lmvSearch": "Sök livsmedel",
+  "lmvHelp": "Över 2 600 livsmedel med alla näringsvärden, även utan nät",
+  "lmvCredit": "Källa: Livsmedelsverkets livsmedelsdatabas (CC BY 4.0)",
+  "lmvNone": "Prova ett enklare ord, eller skriv in värdena från förpackningen.",
+  "fromLmv": "Från Livsmedelsverket: {name}",
+  "@fromLmv": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "fromOff": "Från Open Food Facts, streckkod {name}",
+  "@fromOff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "changedByHand": "Ändrat för hand: {what}",
+  "@changedByHand": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "restoreValues": "Återställ värdena",
+  "offerTitle": "Nya värden",
+  "offerUse": "Använd",
+  "offerSame": "Samma värden som nu.",
+  "offerHelp": "Det här ändras, per 100 g:",
+  "offerByHand": "Det du har ändrat för hand ersätts: {what}.",
+  "@offerByHand": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "offerEndsParts": "Den räknas inte längre på det den är gjord av.",
+  "offerNone": "Open Food Facts har inga värden för den streckkoden.",
+  "madeOf": "Gjord av",
+  "madeOfMenu": "Gjord av andra ingredienser",
+  "madeOfHelp": "Värdena räknas ut från ingredienserna och följer med när de ändras. Bra för en sås eller färdigrätt utan näringsdeklaration.",
+  "finishedWeight": "Vikt när den är klar (g)",
+  "finishedWeightHelp": "Fyll i om den kokas ihop eller torkar.",
+  "partsWeigh": "Ingredienserna väger {n} g.",
+  "@partsWeigh": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "stopParts": "Sluta räkna på ingredienserna",
+  "stopPartsHelp": "Värdena som står nu behålls.",
+  "stopPartsYes": "Sluta",
+  "errPartsLoop": "En av ingredienserna är själv gjord av den här.",
+  "errPartsValues": "Alla ingredienser behöver en vikt, och minst en behöver näringsvärden.",
+  "errParentLoop": "Den kan inte ligga under något som ligger under den.",
+  "errGroceryTaken": "Det finns redan en ingrediens med det namnet.",
+  "countZeroMenu": "Räkna som noll",
+  "countZero": "Räkna den som noll?",
+  "countZeroYes": "Räkna som noll",
+  "countZeroHelp": "För vatten, salt, kryddor och liknande: då saknas inga värden i recepten.",
+  "clearValuesMenu": "Ta bort värdena",
+  "clearValues": "Ta bort näringsvärdena?",
+  "clearValuesHelp": "Ligger den under en annan ingrediens får den samma värden som den.",
+  "mergeMenu": "Slå ihop med en annan",
+  "mergeWith": "Slå ihop {name} med",
+  "@mergeWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mergeInto": "Slå ihop {name} med {into}?",
+  "@mergeInto": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "into": {
+        "type": "String"
+      }
+    }
+  },
+  "mergeIntoHelp": "Recept, listor, loggen och streckkoder byter till {into}, som behåller sina egna värden. Det går inte att ångra.",
+  "@mergeIntoHelp": {
+    "placeholders": {
+      "into": {
+        "type": "String"
+      }
+    }
+  },
+  "mergeWithOther": "Slå ihop",
+  "groceryUsed": "{n, plural, =1{Används på 1 ställe} other{Används på {n} ställen}}",
+  "@groceryUsed": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "groceryUsedHelp": "Den används i recept, rätter eller andra ingredienser. Slå ihop den med en annan i stället.",
+  "removeGrocery": "Ta bort {name}?",
+  "@removeGrocery": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeGroceryHelp": "Det du har loggat finns kvar i loggen.",
+  "groceryRemoved": "{name} är borttagen",
+  "@groceryRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "kindOf": "En sorts {name}",
+  "@kindOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "underOf": "Ligger under {name}",
+  "@underOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alsoUnder": "Ligger under den här",
+  "noParent": "Ligger inte under något",
+  "pickParent": "Ligger under",
+  "parentHelp": "Utan egna värden får den samma värden som ingrediensen den ligger under.",
+  "plural": "Namn i plural",
+  "pluralHint": "Gula lökar",
+  "colorTitle": "Färg (räknas i Balans)",
+  "shopSection": "Avdelning i affären",
+  "gramsPerUnit": "1 {unit} väger (g)",
+  "@gramsPerUnit": {
+    "placeholders": {
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "otherWeight": "Vikt för ett annat mått"
 }

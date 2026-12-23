@@ -4,6 +4,8 @@ import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/num_value.dart';
 import '../ui/widgets.dart';
+import 'pick_grocery.dart';
+import 'values_page.dart';
 
 /// Edits an ingredient (null: a new one), or fills in a new product from `draft`.
 /// Returns its id when saved.
@@ -44,6 +46,7 @@ class _GroceryEditor extends StatefulWidget {
 
 class _GroceryEditorState extends State<_GroceryEditor> {
   late final _name = TextEditingController(text: widget.d.name);
+  late final _plural = TextEditingController(text: widget.d.plural);
   late final _brand = TextEditingController(text: widget.d.brand);
   late String _category = widget.d.category;
   late final _kcal = NumValue(widget.d.kcal);
@@ -58,7 +61,18 @@ class _GroceryEditorState extends State<_GroceryEditor> {
   late final _piece = NumValue(widget.d.gramsPerPiece);
   late final _pack = NumValue(widget.d.gramsPerPack);
   late final _vol = NumValue(widget.d.alcoholVol);
-  late bool _kindOf = widget.d.kindOf != null;
+  late LinkView? _parent = widget.d.parent;
+  late bool _isKind = widget.d.isKind;
+  late String? _color = widget.d.color;
+  late String _section = widget.d.shopSection.isEmpty
+      ? _of(_category).section
+      : widget.d.shopSection;
+  late final _others = [
+    for (final w in widget.d.otherWeights) (w.unit, NumValue(w.grams)),
+  ];
+
+  CategoryView _of(String key) =>
+      widget.categories.firstWhere((c) => c.key == key);
   late final _nums = [
     _kcal,
     _fat,
@@ -74,8 +88,71 @@ class _GroceryEditorState extends State<_GroceryEditor> {
     _vol,
   ];
 
+  Future<void> _pickParent() async {
+    final id = await pickGrocery(
+      context,
+      title: context.l10n.pickParent,
+      without: widget.d.id,
+    );
+    if (id == null || !mounted) return;
+    final g = await core.grocery(id: id);
+    if (!mounted) return;
+    setState(() => _parent = LinkView(id: g.id, title: g.name));
+  }
+
+  /// The form again, with a food's values.
+  Future<void> _lmv() async {
+    final nr = await pickLmvFood(context, q: _name.text.trim());
+    if (nr == null || !mounted) return;
+    final navigator = Navigator.of(context);
+    final d = await core.fillFromLmv(draft: _draft, nr: nr);
+    if (!mounted) return;
+    final id = await navigator.push<String>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => _GroceryEditor(d, widget.categories),
+      ),
+    );
+    if (id != null && mounted) navigator.pop(id);
+  }
+
+  void _addWeight() {
+    final left = core
+        .otherWeightUnits()
+        .where((u) => !_others.any((o) => o.$1 == u))
+        .toList();
+    showAppSheet<void>(
+      context,
+      (sheet) => SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(sheet.l10n.otherWeight, style: sheet.text.titleLarge),
+            const SizedBox(height: 12),
+            Chips(
+              children: [
+                for (final u in left)
+                  ActionChip(
+                    label: Text(u),
+                    onPressed: () {
+                      Navigator.pop(sheet);
+                      setState(() => _others.add((u, NumValue(null))));
+                    },
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
+    _plural.dispose();
+    for (final (_, n) in _others) {
+      n.c.dispose();
+    }
     _name.dispose();
     _brand.dispose();
     for (final n in _nums) {
@@ -84,36 +161,45 @@ class _GroceryEditorState extends State<_GroceryEditor> {
     super.dispose();
   }
 
+  GroceryDraft get _draft => GroceryDraft(
+    id: widget.d.id,
+    name: _name.text,
+    plural: _plural.text,
+    brand: _brand.text,
+    category: _category,
+    parent: _parent,
+    isKind: _isKind,
+    color: _color,
+    shopSection: _section,
+    kcal: _kcal.value,
+    fat: _fat.value,
+    satfat: _satfat.value,
+    carbs: _carbs.value,
+    sugars: _sugars.value,
+    fiber: _fiber.value,
+    protein: _protein.value,
+    salt: _salt.value,
+    gramsPerDl: _dl.value,
+    gramsPerPiece: _piece.value,
+    gramsPerPack: _pack.value,
+    alcoholVol: _vol.value,
+    otherWeights: [
+      for (final (unit, n) in _others) UnitWeight(unit: unit, grams: n.value),
+    ],
+    barcode: widget.d.barcode,
+    printedSize: widget.d.printedSize,
+    knownValues: widget.d.knownValues,
+    lmvId: widget.d.lmvId,
+  );
+
   Future<void> _save() async {
-    if (_nums.any((n) => !n.ok)) {
+    if (_nums.any((n) => !n.ok) || _others.any((o) => !o.$2.ok)) {
       say(ScaffoldMessenger.of(context), context.l10n.errValues);
       return;
     }
     String? id;
     await change(context, () async {
-      id = await core.saveGrocery(
-        draft: GroceryDraft(
-          id: widget.d.id,
-          name: _name.text,
-          brand: _brand.text,
-          category: _category,
-          kcal: _kcal.value,
-          fat: _fat.value,
-          satfat: _satfat.value,
-          carbs: _carbs.value,
-          sugars: _sugars.value,
-          fiber: _fiber.value,
-          protein: _protein.value,
-          salt: _salt.value,
-          gramsPerDl: _dl.value,
-          gramsPerPiece: _piece.value,
-          gramsPerPack: _pack.value,
-          alcoholVol: _vol.value,
-          barcode: widget.d.barcode,
-          kindOf: _kindOf ? widget.d.kindOf : null,
-          offValues: widget.d.offValues,
-        ),
-      );
+      id = await core.saveGrocery(draft: _draft);
     });
     if (id != null && mounted) Navigator.pop(context, id);
   }
@@ -149,16 +235,40 @@ class _GroceryEditorState extends State<_GroceryEditor> {
                 [
                   widget.d.barcode!,
                   ?widget.d.printedSize,
-                  if (widget.d.offValues != null) l.prodCredit,
+                  if (widget.d.knownValues != null && widget.d.lmvId == null)
+                    l.prodCredit,
                 ].join(' · '),
                 style: context.small,
               ),
+            ),
+          if (widget.d.id == null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: widget.d.lmvId != null
+                  ? Text(l.srcLmv, style: context.small)
+                  : Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        onPressed: _lmv,
+                        icon: const Icon(Icons.search),
+                        label: Text(l.valuesLmv),
+                      ),
+                    ),
             ),
           TextField(
             controller: _name,
             autofocus: widget.d.id == null && widget.d.name.isEmpty,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(labelText: l.name),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _plural,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: InputDecoration(
+              labelText: l.plural,
+              hintText: l.pluralHint,
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -175,18 +285,77 @@ class _GroceryEditorState extends State<_GroceryEditor> {
               for (final c in widget.categories)
                 DropdownMenuItem(value: c.key, child: Text(c.name)),
             ],
-            onChanged: (v) => setState(() => _category = v!),
+            onChanged: (v) => setState(() {
+              // a section chosen by hand stays
+              if (_section == _of(_category).section) {
+                _section = _of(v!).section;
+              }
+              _category = v!;
+            }),
           ),
-          if (widget.d.kindOf != null)
+          if (_of(_category).color) ...[
+            const SizedBox(height: 12),
+            Text(l.colorTitle, style: context.small),
+            const SizedBox(height: 6),
+            Chips(
+              children: [
+                for (final (key, name) in [
+                  ('red', l.colorRed),
+                  ('orange', l.colorOrange),
+                  ('green', l.colorGreen),
+                  ('purple', l.colorPurple),
+                  ('white', l.colorWhite),
+                ])
+                  ChoiceChip(
+                    label: Text(name),
+                    selected: _color == key,
+                    showCheckmark: false,
+                    onSelected: (on) =>
+                        setState(() => _color = on ? key : null),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            key: ValueKey(_section),
+            initialValue: _section,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: l.shopSection),
+            items: [
+              for (final s in core.shopSections())
+                DropdownMenuItem(value: s, child: Text(s)),
+            ],
+            onChanged: (v) => setState(() => _section = v!),
+          ),
+          const SizedBox(height: 4),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              _parent == null
+                  ? l.noParent
+                  : l.underOf(_parent!.title.toLowerCase()),
+            ),
+            subtitle: Text(l.parentHelp, style: context.small),
+            trailing: _parent == null
+                ? const Icon(Icons.chevron_right)
+                : IconButton(
+                    icon: const Icon(Icons.close),
+                    tooltip: l.noParent,
+                    onPressed: () => setState(() => _parent = null),
+                  ),
+            onTap: _pickParent,
+          ),
+          if (_parent != null)
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text(l.prodKindOf(widget.d.kindOf!.title.toLowerCase())),
+              title: Text(l.prodKindOf(_parent!.title.toLowerCase())),
               subtitle: Text(
-                l.prodKindOfHelp(widget.d.kindOf!.title.toLowerCase()),
+                l.prodKindOfHelp(_parent!.title.toLowerCase()),
                 style: context.small,
               ),
-              value: _kindOf,
-              onChanged: (on) => setState(() => _kindOf = on),
+              value: _isKind,
+              onChanged: (on) => setState(() => _isKind = on),
             ),
           Heading(l.valuesPer100),
           FieldGrid(
@@ -199,7 +368,7 @@ class _GroceryEditorState extends State<_GroceryEditor> {
               field(_fiber, '${l.fiber} (g)'),
               field(_protein, '${l.protein} (g)'),
               field(_salt, '${l.salt} (g)'),
-              if (_category == 'drink' || widget.d.alcoholVol != null)
+              if (_category == 'drink' || (widget.d.alcoholVol ?? 0) > 0)
                 field(_vol, l.alcoholVol),
             ],
           ),
@@ -209,7 +378,16 @@ class _GroceryEditorState extends State<_GroceryEditor> {
               field(_dl, l.gramsPerDl),
               field(_piece, l.gramsPerPiece),
               field(_pack, l.gramsPerPack),
+              for (final (unit, n) in _others) field(n, l.gramsPerUnit(unit)),
             ],
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _addWeight,
+              icon: const Icon(Icons.add),
+              label: Text(l.otherWeight),
+            ),
           ),
         ],
       ),

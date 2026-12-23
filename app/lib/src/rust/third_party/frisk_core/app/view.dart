@@ -409,14 +409,27 @@ class CategoryView {
   final String name;
   final PlatformInt64 count;
 
+  /// The store section things in it usually are in.
+  final String section;
+
+  /// A plant: has a colour (Balans).
+  final bool color;
+
   const CategoryView({
     required this.key,
     required this.name,
     required this.count,
+    required this.section,
+    required this.color,
   });
 
   @override
-  int get hashCode => key.hashCode ^ name.hashCode ^ count.hashCode;
+  int get hashCode =>
+      key.hashCode ^
+      name.hashCode ^
+      count.hashCode ^
+      section.hashCode ^
+      color.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -425,7 +438,9 @@ class CategoryView {
           runtimeType == other.runtimeType &&
           key == other.key &&
           name == other.name &&
-          count == other.count;
+          count == other.count &&
+          section == other.section &&
+          color == other.color;
 }
 
 /// A store section; without a name when searched.
@@ -1449,10 +1464,25 @@ class GoalWay {
 class GroceryDraft {
   final String? id;
   final String name;
+
+  /// "Gula lökar"
+  final String plural;
   final String brand;
 
   /// food::categories key
   final String category;
+
+  /// What it is under in the library, whose values it has when it has none itself.
+  final LinkView? parent;
+
+  /// A kind of it: can be used where a recipe says the parent.
+  final bool isKind;
+
+  /// red | orange | green | purple | white
+  final String? color;
+
+  /// The store section; empty = the category's.
+  final String shopSection;
 
   /// Label values per 100 g; all empty = keep what it has.
   final double? kcal;
@@ -1472,23 +1502,30 @@ class GroceryDraft {
   /// What a whole pack weighs.
   final double? gramsPerPack;
 
+  /// "1 klyfta": other units; no grams = not known (any more).
+  final List<UnitWeight> otherWeights;
+
   /// The barcode that leads to it.
   final String? barcode;
-
-  /// The library entry it seems to be a kind of ("Mellanmjölk"); take it away if it isn't.
-  final LinkView? kindOf;
 
   /// "1 l", as printed on it.
   final String? printedSize;
 
-  /// Everything Open Food Facts knows of it (JSON), vitamins too: kept for what isn't changed by hand.
-  final String? offValues;
+  /// Everything its source knows of it (JSON), vitamins too: kept for what isn't changed
+  /// by hand. From Livsmedelsverket with `lmv_id`, else from Open Food Facts.
+  final String? knownValues;
+  final PlatformInt64? lmvId;
 
   const GroceryDraft({
     this.id,
     required this.name,
+    required this.plural,
     required this.brand,
     required this.category,
+    this.parent,
+    required this.isKind,
+    this.color,
+    required this.shopSection,
     this.kcal,
     this.fat,
     this.satfat,
@@ -1501,18 +1538,24 @@ class GroceryDraft {
     this.gramsPerDl,
     this.gramsPerPiece,
     this.gramsPerPack,
+    required this.otherWeights,
     this.barcode,
-    this.kindOf,
     this.printedSize,
-    this.offValues,
+    this.knownValues,
+    this.lmvId,
   });
 
   @override
   int get hashCode =>
       id.hashCode ^
       name.hashCode ^
+      plural.hashCode ^
       brand.hashCode ^
       category.hashCode ^
+      parent.hashCode ^
+      isKind.hashCode ^
+      color.hashCode ^
+      shopSection.hashCode ^
       kcal.hashCode ^
       fat.hashCode ^
       satfat.hashCode ^
@@ -1525,10 +1568,11 @@ class GroceryDraft {
       gramsPerDl.hashCode ^
       gramsPerPiece.hashCode ^
       gramsPerPack.hashCode ^
+      otherWeights.hashCode ^
       barcode.hashCode ^
-      kindOf.hashCode ^
       printedSize.hashCode ^
-      offValues.hashCode;
+      knownValues.hashCode ^
+      lmvId.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1537,8 +1581,13 @@ class GroceryDraft {
           runtimeType == other.runtimeType &&
           id == other.id &&
           name == other.name &&
+          plural == other.plural &&
           brand == other.brand &&
           category == other.category &&
+          parent == other.parent &&
+          isKind == other.isKind &&
+          color == other.color &&
+          shopSection == other.shopSection &&
           kcal == other.kcal &&
           fat == other.fat &&
           satfat == other.satfat &&
@@ -1551,10 +1600,11 @@ class GroceryDraft {
           gramsPerDl == other.gramsPerDl &&
           gramsPerPiece == other.gramsPerPiece &&
           gramsPerPack == other.gramsPerPack &&
+          otherWeights == other.otherWeights &&
           barcode == other.barcode &&
-          kindOf == other.kindOf &&
           printedSize == other.printedSize &&
-          offValues == other.offValues;
+          knownValues == other.knownValues &&
+          lmvId == other.lmvId;
 }
 
 class GroceryRow {
@@ -1601,9 +1651,38 @@ class GroceryView {
   /// The entry its values come from, when they aren't its own.
   final String? inheritedFrom;
 
+  /// The food in Livsmedelsverket's database, or the barcode, its values come from.
+  final String? sourceName;
+
+  /// What was changed by hand since ("Energi, Fett").
+  final List<String> byHand;
+
+  /// "Ungefär: mozzarella"
+  final String? valuesNote;
+
+  /// It has values of its own.
+  final bool ownValues;
+
+  /// Where its own values can be taken from again.
+  final PlatformInt64? lmvId;
+  final String? offCode;
+
   /// "1 dl = 100 g"
   final List<String> weights;
   final List<String> barcodes;
+
+  /// What it is under, and whether it is a kind of it.
+  final LinkView? parent;
+  final bool isKind;
+
+  /// Right under it without being kinds of it (Vaniljsocker under Socker).
+  final List<LinkView> under;
+
+  /// What it is made of, when its values are counted from that.
+  final List<PartLine> parts;
+
+  /// How many recipes, dishes and other ingredients use it.
+  final PlatformInt64 uses;
   final List<LinkView> kinds;
 
   /// The kind I usually use, of `kinds`.
@@ -1619,8 +1698,19 @@ class GroceryView {
     required this.nutrition,
     this.source,
     this.inheritedFrom,
+    this.sourceName,
+    required this.byHand,
+    this.valuesNote,
+    required this.ownValues,
+    this.lmvId,
+    this.offCode,
     required this.weights,
     required this.barcodes,
+    this.parent,
+    required this.isKind,
+    required this.under,
+    required this.parts,
+    required this.uses,
     required this.kinds,
     this.usual,
     required this.recipes,
@@ -1636,8 +1726,19 @@ class GroceryView {
       nutrition.hashCode ^
       source.hashCode ^
       inheritedFrom.hashCode ^
+      sourceName.hashCode ^
+      byHand.hashCode ^
+      valuesNote.hashCode ^
+      ownValues.hashCode ^
+      lmvId.hashCode ^
+      offCode.hashCode ^
       weights.hashCode ^
       barcodes.hashCode ^
+      parent.hashCode ^
+      isKind.hashCode ^
+      under.hashCode ^
+      parts.hashCode ^
+      uses.hashCode ^
       kinds.hashCode ^
       usual.hashCode ^
       recipes.hashCode;
@@ -1655,8 +1756,19 @@ class GroceryView {
           nutrition == other.nutrition &&
           source == other.source &&
           inheritedFrom == other.inheritedFrom &&
+          sourceName == other.sourceName &&
+          byHand == other.byHand &&
+          valuesNote == other.valuesNote &&
+          ownValues == other.ownValues &&
+          lmvId == other.lmvId &&
+          offCode == other.offCode &&
           weights == other.weights &&
           barcodes == other.barcodes &&
+          parent == other.parent &&
+          isKind == other.isKind &&
+          under == other.under &&
+          parts == other.parts &&
+          uses == other.uses &&
           kinds == other.kinds &&
           usual == other.usual &&
           recipes == other.recipes;
@@ -1983,6 +2095,29 @@ class ListSummary {
           total == other.total;
 }
 
+/// A food in Livsmedelsverket's database.
+class LmvFood {
+  final PlatformInt64 nr;
+  final String name;
+
+  /// Per 100 g.
+  final double? kcal;
+
+  const LmvFood({required this.nr, required this.name, this.kcal});
+
+  @override
+  int get hashCode => nr.hashCode ^ name.hashCode ^ kcal.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LmvFood &&
+          runtimeType == other.runtimeType &&
+          nr == other.nr &&
+          name == other.name &&
+          kcal == other.kcal;
+}
+
 /// Something that can be logged, in a search or among the recent.
 class LogHit {
   /// recipe | grocery | dish | quick
@@ -2134,6 +2269,79 @@ class MacroView {
           key == other.key &&
           grams == other.grams &&
           goal == other.goal;
+}
+
+/// What an ingredient is made of ("Gjord av").
+class MadeOf {
+  final String id;
+  final String name;
+  final List<PartDraft> parts;
+
+  /// What it weighs when done, if it boils down.
+  final double? weight;
+
+  const MadeOf({
+    required this.id,
+    required this.name,
+    required this.parts,
+    this.weight,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ parts.hashCode ^ weight.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MadeOf &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          parts == other.parts &&
+          weight == other.weight;
+}
+
+class MadeOfCount {
+  /// Per 100 g. None: it can't be counted.
+  final double? kcal;
+  final double protein;
+  final double carbs;
+  final double fat;
+
+  /// What the parts weigh together, when all have a weight.
+  final double? grams;
+  final List<PartCount> parts;
+
+  const MadeOfCount({
+    this.kcal,
+    required this.protein,
+    required this.carbs,
+    required this.fat,
+    this.grams,
+    required this.parts,
+  });
+
+  @override
+  int get hashCode =>
+      kcal.hashCode ^
+      protein.hashCode ^
+      carbs.hashCode ^
+      fat.hashCode ^
+      grams.hashCode ^
+      parts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MadeOfCount &&
+          runtimeType == other.runtimeType &&
+          kcal == other.kcal &&
+          protein == other.protein &&
+          carbs == other.carbs &&
+          fat == other.fat &&
+          grams == other.grams &&
+          parts == other.parts;
 }
 
 class MealView {
@@ -3348,6 +3556,97 @@ class TrendsView {
           burn == other.burn &&
           weekdays == other.weekdays &&
           weekend == other.weekend;
+}
+
+class UnitWeight {
+  final String unit;
+  final double? grams;
+
+  const UnitWeight({required this.unit, this.grams});
+
+  @override
+  int get hashCode => unit.hashCode ^ grams.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UnitWeight &&
+          runtimeType == other.runtimeType &&
+          unit == other.unit &&
+          grams == other.grams;
+}
+
+class ValueChange {
+  final String name;
+
+  /// "–" when there is none.
+  final String from;
+  final String to;
+
+  /// What is replaced was changed by hand.
+  final bool byHand;
+
+  const ValueChange({
+    required this.name,
+    required this.from,
+    required this.to,
+    required this.byHand,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^ from.hashCode ^ to.hashCode ^ byHand.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ValueChange &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          from == other.from &&
+          to == other.to &&
+          byHand == other.byHand;
+}
+
+/// Values for an ingredient from elsewhere, to look at before they are taken.
+class ValuesOffer {
+  /// Livsmedelsverket's food and its name, or the barcode the values are found by.
+  final PlatformInt64? lmvId;
+  final String name;
+
+  /// JSON, everything.
+  final String values;
+  final List<ValueChange> changes;
+
+  /// It would no longer be counted from what it is made of.
+  final bool endsParts;
+
+  const ValuesOffer({
+    this.lmvId,
+    required this.name,
+    required this.values,
+    required this.changes,
+    required this.endsParts,
+  });
+
+  @override
+  int get hashCode =>
+      lmvId.hashCode ^
+      name.hashCode ^
+      values.hashCode ^
+      changes.hashCode ^
+      endsParts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ValuesOffer &&
+          runtimeType == other.runtimeType &&
+          lmvId == other.lmvId &&
+          name == other.name &&
+          values == other.values &&
+          changes == other.changes &&
+          endsParts == other.endsParts;
 }
 
 class WeekChoice {

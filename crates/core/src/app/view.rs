@@ -442,6 +442,10 @@ pub struct CategoryView {
     pub key: String,
     pub name: String,
     pub count: i64,
+    /// The store section things in it usually are in.
+    pub section: String,
+    /// A plant: has a colour (Balans).
+    pub color: bool,
 }
 
 pub struct GroceryView {
@@ -456,9 +460,29 @@ pub struct GroceryView {
     pub source: Option<String>,
     /// The entry its values come from, when they aren't its own.
     pub inherited_from: Option<String>,
+    /// The food in Livsmedelsverket's database, or the barcode, its values come from.
+    pub source_name: Option<String>,
+    /// What was changed by hand since ("Energi, Fett").
+    pub by_hand: Vec<String>,
+    /// "Ungefär: mozzarella"
+    pub values_note: Option<String>,
+    /// It has values of its own.
+    pub own_values: bool,
+    /// Where its own values can be taken from again.
+    pub lmv_id: Option<i64>,
+    pub off_code: Option<String>,
     /// "1 dl = 100 g"
     pub weights: Vec<String>,
     pub barcodes: Vec<String>,
+    /// What it is under, and whether it is a kind of it.
+    pub parent: Option<LinkView>,
+    pub is_kind: bool,
+    /// Right under it without being kinds of it (Vaniljsocker under Socker).
+    pub under: Vec<LinkView>,
+    /// What it is made of, when its values are counted from that.
+    pub parts: Vec<PartLine>,
+    /// How many recipes, dishes and other ingredients use it.
+    pub uses: i64,
     pub kinds: Vec<LinkView>,
     /// The kind I usually use, of `kinds`.
     pub usual: Option<String>,
@@ -469,9 +493,19 @@ pub struct GroceryView {
 pub struct GroceryDraft {
     pub id: Option<String>,
     pub name: String,
+    /// "Gula lökar"
+    pub plural: String,
     pub brand: String,
     /// food::categories key
     pub category: String,
+    /// What it is under in the library, whose values it has when it has none itself.
+    pub parent: Option<LinkView>,
+    /// A kind of it: can be used where a recipe says the parent.
+    pub is_kind: bool,
+    /// red | orange | green | purple | white
+    pub color: Option<String>,
+    /// The store section; empty = the category's.
+    pub shop_section: String,
     /// Label values per 100 g; all empty = keep what it has.
     pub kcal: Option<f64>,
     pub fat: Option<f64>,
@@ -487,15 +521,71 @@ pub struct GroceryDraft {
     pub grams_per_piece: Option<f64>,
     /// What a whole pack weighs.
     pub grams_per_pack: Option<f64>,
-    // ---- a new product only:
+    /// "1 klyfta": other units; no grams = not known (any more).
+    pub other_weights: Vec<UnitWeight>,
+    // ---- a new one only:
     /// The barcode that leads to it.
     pub barcode: Option<String>,
-    /// The library entry it seems to be a kind of ("Mellanmjölk"); take it away if it isn't.
-    pub kind_of: Option<LinkView>,
     /// "1 l", as printed on it.
     pub printed_size: Option<String>,
-    /// Everything Open Food Facts knows of it (JSON), vitamins too: kept for what isn't changed by hand.
-    pub off_values: Option<String>,
+    /// Everything its source knows of it (JSON), vitamins too: kept for what isn't changed
+    /// by hand. From Livsmedelsverket with `lmv_id`, else from Open Food Facts.
+    pub known_values: Option<String>,
+    pub lmv_id: Option<i64>,
+}
+
+pub struct UnitWeight {
+    pub unit: String,
+    pub grams: Option<f64>,
+}
+
+/// A food in Livsmedelsverket's database.
+pub struct LmvFood {
+    pub nr: i64,
+    pub name: String,
+    /// Per 100 g.
+    pub kcal: Option<f64>,
+}
+
+/// Values for an ingredient from elsewhere, to look at before they are taken.
+pub struct ValuesOffer {
+    /// Livsmedelsverket's food and its name, or the barcode the values are found by.
+    pub lmv_id: Option<i64>,
+    pub name: String,
+    /// JSON, everything.
+    pub values: String,
+    pub changes: Vec<ValueChange>,
+    /// It would no longer be counted from what it is made of.
+    pub ends_parts: bool,
+}
+
+pub struct ValueChange {
+    pub name: String,
+    /// "–" when there is none.
+    pub from: String,
+    pub to: String,
+    /// What is replaced was changed by hand.
+    pub by_hand: bool,
+}
+
+/// What an ingredient is made of ("Gjord av").
+pub struct MadeOf {
+    pub id: String,
+    pub name: String,
+    pub parts: Vec<PartDraft>,
+    /// What it weighs when done, if it boils down.
+    pub weight: Option<f64>,
+}
+
+pub struct MadeOfCount {
+    /// Per 100 g. None: it can't be counted.
+    pub kcal: Option<f64>,
+    pub protein: f64,
+    pub carbs: f64,
+    pub fat: f64,
+    /// What the parts weigh together, when all have a weight.
+    pub grams: Option<f64>,
+    pub parts: Vec<PartCount>,
 }
 
 /// A barcode read or typed, and the library entry it leads to.

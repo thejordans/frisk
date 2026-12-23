@@ -158,6 +158,63 @@ Future<String> saveGrocery({required GroceryDraft draft}) =>
 Future<List<CategoryView>> allCategories() =>
     RustLib.instance.api.crateApiAppAllCategories();
 
+/// The store's sections, in the order they are walked.
+List<String> shopSections() => RustLib.instance.api.crateApiAppShopSections();
+
+/// Units an ingredient can have a weight for, besides dl, piece and pack.
+List<String> otherWeightUnits() =>
+    RustLib.instance.api.crateApiAppOtherWeightUnits();
+
+Future<void> deleteGrocery({required String id}) =>
+    RustLib.instance.api.crateApiAppDeleteGrocery(id: id);
+
+/// The first becomes part of the second.
+Future<void> mergeGroceries({required String from, required String into}) =>
+    RustLib.instance.api.crateApiAppMergeGroceries(from: from, into: into);
+
+/// Finds foods in Livsmedelsverket's database (offline: the app carries it).
+Future<List<LmvFood>> lmvSearch({required String q}) =>
+    RustLib.instance.api.crateApiAppLmvSearch(q: q);
+
+Future<ValuesOffer> offerLmv({required String id, required PlatformInt64 nr}) =>
+    RustLib.instance.api.crateApiAppOfferLmv(id: id, nr: nr);
+
+/// From Open Food Facts' answer about a code; None when it has nothing useful.
+Future<ValuesOffer?> offerProduct({
+  required String id,
+  required String code,
+  required String answer,
+}) => RustLib.instance.api.crateApiAppOfferProduct(
+  id: id,
+  code: code,
+  answer: answer,
+);
+
+Future<void> takeValues({required String id, required ValuesOffer offer}) =>
+    RustLib.instance.api.crateApiAppTakeValues(id: id, offer: offer);
+
+/// A new ingredient's form with a food's values.
+Future<GroceryDraft> fillFromLmv({
+  required GroceryDraft draft,
+  required PlatformInt64 nr,
+}) => RustLib.instance.api.crateApiAppFillFromLmv(draft: draft, nr: nr);
+
+/// Water, spices: counts as nothing instead of as unknown.
+Future<void> countAsZero({required String id}) =>
+    RustLib.instance.api.crateApiAppCountAsZero(id: id);
+
+Future<void> clearValues({required String id}) =>
+    RustLib.instance.api.crateApiAppClearValues(id: id);
+
+Future<MadeOf> madeOf({required String id}) =>
+    RustLib.instance.api.crateApiAppMadeOf(id: id);
+
+Future<MadeOfCount> countMadeOf({required MadeOf made}) =>
+    RustLib.instance.api.crateApiAppCountMadeOf(made: made);
+
+Future<void> saveMadeOf({required MadeOf made}) =>
+    RustLib.instance.api.crateApiAppSaveMadeOf(made: made);
+
 Future<LogTips> logTips({required String day}) =>
     RustLib.instance.api.crateApiAppLogTips(day: day);
 

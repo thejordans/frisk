@@ -487,7 +487,7 @@ fn editing_an_ingredient_keeps_the_values_not_typed() {
     );
     assert_eq!(
         (g.weights, g.source.as_deref()),
-        (vec!["1 st = 1000 g".to_string()], Some("lmv"))
+        (vec!["1 st = 1\u{a0}000 g".to_string()], Some("lmv"))
     );
     assert_eq!(g.recipes[0].title, "Pannkakor");
     // out of range, or no energy: refused, not dropped
@@ -662,7 +662,7 @@ fn a_scanned_product_becomes_a_kind_of_what_it_is() {
         (d.name.as_str(), d.brand.as_str(), d.kcal),
         ("Arla Ko Ekologisk mjölk 1,5 %", "Arla Ko", Some(46.0))
     );
-    assert_eq!(d.kind_of.as_ref().map(|p| p.title.as_str()), Some("Mjölk"));
+    assert_eq!(d.parent.as_ref().map(|p| p.title.as_str()), Some("Mjölk"));
     assert_eq!(
         (d.grams_per_pack, d.grams_per_dl, d.category.as_str()),
         (Some(1000.0), Some(100.0), "dairy")
@@ -723,7 +723,7 @@ fn a_product_changed_by_hand_or_not_known_at_all() {
         .unwrap()
         .unwrap();
     d.kcal = Some(50.0);
-    d.kind_of = None;
+    d.parent = None;
     let id = k.app.save_grocery(&d).unwrap();
     let g = k.app.grocery(&id).unwrap();
     assert_eq!(g.path, "Mejeri & ägg");
@@ -2715,4 +2715,413 @@ fn a_file_of_the_first_version_opens() {
     assert_eq!((r.title.as_str(), r.kcal), ("Frasvåfflor", Some(338.0)));
     assert_eq!(r.tools, ["Våffeljärn"]);
     assert_eq!(app.look_at(&file).unwrap().unwrap().state, "same");
+}
+
+// ---------------------------------------------------------------- tending the library
+
+/// An ingredient with values, by name.
+fn add(app: &mut App, name: &str, kcal: Option<f64>, under: Option<&str>) -> Id {
+    let mut d = app.grocery_draft(None).unwrap();
+    d.name = name.into();
+    d.kcal = kcal;
+    d.parent = under.map(|id| LinkView {
+        id: id.into(),
+        title: String::new(),
+    });
+    app.save_grocery(&d).unwrap()
+}
+fn kcal(app: &mut App, id: &str) -> Option<f64> {
+    let data = app.data().unwrap();
+    crate::food::nutrients::resolve(id, |i| data.entry(i))
+        .nutrition
+        .and_then(|n| n.get("kcal").copied())
+}
+fn made_with(app: &mut App, title: &str, ingredients: &str, method: &str) -> Id {
+    app.save_recipe(&RecipeDraft {
+        id: None,
+        title: title.into(),
+        description: String::new(),
+        servings: "2".into(),
+        yield_unit: "portion".into(),
+        minutes: None,
+        tags: vec![],
+        ingredients: ingredients.into(),
+        method: method.into(),
+        photos: vec![],
+    })
+    .unwrap()
+}
+fn text_of(app: &mut App, recipe: &str) -> String {
+    step_text(&app.recipe(recipe, None, None).unwrap()).join(" ")
+}
+
+#[test]
+fn a_renamed_ingredient_is_still_found_by_the_method() {
+    let mut k = kitchen();
+    let before = text_of(&mut k.app, &k.pancakes);
+    let mut d = k.app.grocery_draft(Some(&k.milk)).unwrap();
+    d.name = "Komjölk".into();
+    k.app.save_grocery(&d).unwrap();
+    assert_eq!(
+        text_of(&mut k.app, &k.pancakes),
+        before.replace("mjölk", "komjölk")
+    );
+}
+
+#[test]
+fn an_ingredient_gets_its_place_colour_and_weights() {
+    let mut k = kitchen();
+    let veg = add(&mut k.app, "Lök", Some(40.0), None);
+    let mut d = k.app.grocery_draft(Some(&veg)).unwrap();
+    d.category = "veg".into();
+    d.shop_section = String::new();
+    d.color = Some("white".into());
+    d.plural = "lökar".into();
+    d.other_weights = vec![UnitWeight {
+        unit: "klyfta".into(),
+        grams: Some(5.0),
+    }];
+    k.app.save_grocery(&d).unwrap();
+    // a kind of it, in the same place without saying so
+    let mut red = k.app.grocery_draft(None).unwrap();
+    red.name = "Rödlök".into();
+    red.category = "veg".into();
+    red.parent = Some(LinkView {
+        id: veg.clone(),
+        title: "Lök".into(),
+    });
+    red.is_kind = true;
+    let red = k.app.save_grocery(&red).unwrap();
+    let g = k.app.grocery(&veg).unwrap();
+    assert_eq!(g.kinds.len(), 1);
+    assert_eq!(g.path, "Frukt & grönt");
+    assert_eq!(g.weights, vec!["1 klyfta = 5 g"]);
+    let mut d = k.app.grocery_draft(Some(&red)).unwrap();
+    assert_eq!(
+        (d.color.as_deref(), d.shop_section.as_str(), d.is_kind),
+        (Some("white"), "Frukt & grönt", true)
+    );
+    // only under it, not a kind of it
+    d.is_kind = false;
+    k.app.save_grocery(&d).unwrap();
+    let g = k.app.grocery(&veg).unwrap();
+    assert_eq!((g.kinds.len(), g.under[0].title.as_str()), (0, "Rödlök"));
+    // under itself, a name that is taken, a unit that doesn't exist, no weight any more
+    let mut d = k.app.grocery_draft(Some(&veg)).unwrap();
+    d.parent = Some(LinkView {
+        id: red.clone(),
+        title: String::new(),
+    });
+    assert!(k.app.save_grocery(&d).is_err());
+    let mut d = k.app.grocery_draft(Some(&red)).unwrap();
+    d.name = "LÖKAR".into();
+    assert!(k.app.save_grocery(&d).is_err());
+    d.brand = "Icke".into(); // someone's product may be called so
+    k.app.save_grocery(&d).unwrap();
+    let mut d = k.app.grocery_draft(Some(&veg)).unwrap();
+    d.other_weights.push(UnitWeight {
+        unit: "hopp".into(),
+        grams: Some(5.0),
+    });
+    assert!(k.app.save_grocery(&d).is_err());
+    d.other_weights.pop();
+    d.other_weights[0].grams = None;
+    k.app.save_grocery(&d).unwrap();
+    assert!(k.app.grocery(&veg).unwrap().weights.is_empty());
+}
+
+#[test]
+fn only_what_nothing_is_made_with_is_removed() {
+    let mut k = kitchen();
+    assert_eq!(k.app.grocery(&k.milk).unwrap().uses, 1);
+    assert!(k.app.delete_grocery(&k.milk).is_err());
+    k.app.delete_recipe(&k.pancakes).unwrap();
+    // Lättmjölk has values of its own, Filmjölk has Mjölk's
+    let sour = add(&mut k.app, "Filmjölk", None, Some(&k.milk));
+    k.app.delete_grocery(&k.milk).unwrap();
+    assert!(k.app.grocery(&k.milk).is_err());
+    assert_eq!(kcal(&mut k.app, &sour), Some(60.0));
+    assert_eq!(kcal(&mut k.app, &k.light), Some(40.0));
+    let g = k.app.grocery(&sour).unwrap();
+    assert_eq!(
+        (g.weights.as_slice(), g.parent.is_none()),
+        (&["1 dl = 100 g".to_string()][..], true)
+    );
+    let g = k.app.grocery(&k.light).unwrap();
+    assert!(!g.is_kind && g.parent.is_none());
+}
+
+#[test]
+fn duplicates_become_one_everywhere() {
+    let mut k = kitchen();
+    let a = &mut k.app;
+    let onion = add(a, "Gul lök", None, None);
+    let dup = add(a, "Gullök", Some(39.0), None);
+    let under = add(a, "Liten gullök", None, Some(&dup));
+    a.link_barcode("96385074", &dup).unwrap();
+    let mut d = a.grocery_draft(Some(&dup)).unwrap();
+    d.grams_per_piece = Some(100.0);
+    a.save_grocery(&d).unwrap();
+    let soup = made_with(
+        a,
+        "Soppa",
+        "1 st gul lök\n2 st gullök",
+        "Hacka {gul lök} och fräs {gullök|resten}. Rör om {gullök*1/2}.",
+    );
+    let before = text_of(a, &soup);
+    let list = a.save_list(None, "Handla").unwrap();
+    a.add_list_item(&list, "2 st gullök").unwrap();
+    a.add_entry(DAY, "dinner", &eat("grocery", &dup, 100.0, Some("g")))
+        .unwrap();
+    let mut plate = at("Krogen", "Lökring", 0.0);
+    plate.source = "built".into();
+    plate.parts = vec![a.part_draft(Some(&dup), None).unwrap()];
+    let ring = a.save_dish(&plate).unwrap();
+    a.set_usual_kind(&k.milk, Some(&k.light)).unwrap();
+
+    assert!(a.merge_groceries(&dup, &dup).is_err());
+    a.merge_groceries(&dup, &onion).unwrap();
+    assert!(a.grocery(&dup).is_err());
+    let g = a.grocery(&onion).unwrap();
+    assert_eq!(
+        (
+            g.name.as_str(),
+            g.barcodes.len(),
+            g.uses,
+            g.under[0].id.as_str()
+        ),
+        ("Gul lök", 1, 2, under.as_str())
+    );
+    // what it lacked it has now
+    assert_eq!(kcal(a, &onion), Some(39.0));
+    assert_eq!(g.weights, vec!["1 st = 100 g"]);
+    // the method means the same two lines
+    assert_eq!(text_of(a, &soup), before.replace("gullök", "gul lök"));
+    assert_eq!(a.recipe(&soup, None, None).unwrap().counted, 2);
+    assert_eq!(a.dish_view(&ring).unwrap().parts[0].name, "Gul lök");
+    let lists = a.list(&list).unwrap();
+    assert!(
+        lists.sections[0]
+            .items
+            .iter()
+            .any(|i| i.name.contains("ul lök"))
+    );
+    let logged: Option<String> = a
+        .one("SELECT grocery_id FROM log_entry WHERE deleted = 0", [])
+        .unwrap();
+    assert_eq!(logged.as_deref(), Some(onion.as_str()));
+
+    // a usual kind follows the kind; into what it is a kind of, it is no more
+    let skim = add(a, "Minimjölk", Some(34.0), Some(&k.milk));
+    a.merge_groceries(&k.light, &skim).unwrap();
+    let kind: Option<String> = a
+        .one(
+            "SELECT kind_id FROM kind_pref WHERE id = ?1 AND deleted = 0",
+            [&k.milk],
+        )
+        .unwrap();
+    assert_eq!(kind.as_deref(), Some(skim.as_str()));
+    a.merge_groceries(&k.milk, &skim).unwrap(); // into one under it
+    let g = a.grocery(&skim).unwrap();
+    assert!(g.parent.is_none() && g.usual.is_none());
+    assert_eq!(kcal(a, &skim), Some(34.0));
+}
+
+#[test]
+fn what_was_picked_for_an_entry_follows_a_merge() {
+    let mut k = kitchen();
+    let a = &mut k.app;
+    let other = add(a, "Havremjölk", Some(50.0), None);
+    let mut e = eat("recipe", &k.pancakes, 1.0, None);
+    e.picks =
+        Some(json!({ "lineAt": { "0": { "grocery_id": k.light, "grams": 600.0 } } }).to_string());
+    a.add_entry(DAY, "lunch", &e).unwrap();
+    a.merge_groceries(&k.light, &other).unwrap();
+    let picks: Option<String> = a
+        .one("SELECT picks FROM log_entry WHERE deleted = 0", [])
+        .unwrap();
+    let picks: Value = serde_json::from_str(&picks.unwrap()).unwrap();
+    assert_eq!(picks["lineAt"]["0"]["grocery_id"], json!(other));
+}
+
+#[test]
+fn values_from_livsmedelsverket_are_shown_before_they_are_taken() {
+    let mut k = kitchen();
+    let a = &mut k.app;
+    let mut d = a.grocery_draft(Some(&k.milk)).unwrap();
+    d.fat = Some(3.0);
+    a.save_grocery(&d).unwrap();
+    assert_eq!(a.grocery(&k.milk).unwrap().by_hand, vec!["Fett"]);
+    let food = &tending::lmv_search("aubergine")[0];
+    let offer = a.offer_lmv(&k.milk, food.nr).unwrap();
+    let c = &offer.changes[0];
+    assert_eq!((c.name.as_str(), c.from.as_str()), ("Energi", "60 kcal"));
+    assert!(offer.changes.iter().any(|c| c.name == "Fett" && c.by_hand));
+    assert_eq!(kcal(a, &k.milk), Some(60.0)); // nothing yet
+    a.take_values(&k.milk, &offer).unwrap();
+    let g = a.grocery(&k.milk).unwrap();
+    assert_eq!(kcal(a, &k.milk), food.kcal);
+    assert!(g.by_hand.is_empty());
+    assert_eq!(
+        (g.source_name.as_deref(), g.lmv_id, g.weights.len()),
+        (Some(food.name.as_str()), Some(food.nr), 1)
+    );
+    assert!(a.offer_lmv(&k.milk, food.nr).unwrap().changes.is_empty());
+
+    // from a package
+    let offer = a
+        .offer_product(&k.milk, "7310865004703", &carton())
+        .unwrap()
+        .unwrap();
+    a.take_values(&k.milk, &offer).unwrap();
+    let g = a.grocery(&k.milk).unwrap();
+    assert_eq!(
+        (g.source.as_deref(), g.off_code.as_deref(), g.lmv_id),
+        (Some("label"), Some("7310865004703"), None)
+    );
+    // changed by hand it is still from there
+    let mut d = a.grocery_draft(Some(&k.milk)).unwrap();
+    d.kcal = Some(47.0);
+    a.save_grocery(&d).unwrap();
+    let g = a.grocery(&k.milk).unwrap();
+    assert_eq!(
+        (g.by_hand, g.off_code.is_some()),
+        (vec!["Energi".to_string()], true)
+    );
+    assert!(
+        a.offer_product(&k.milk, "7310865004703", "{}")
+            .unwrap()
+            .is_none()
+    );
+
+    // nothing in it, and nothing known
+    a.count_as_zero(&k.milk).unwrap();
+    assert_eq!(a.grocery(&k.milk).unwrap().source.as_deref(), Some("zero"));
+    a.clear_values(&k.milk).unwrap();
+    assert_eq!(a.grocery(&k.milk).unwrap().source, None);
+    // under something with values it has those
+    a.clear_values(&k.light).unwrap();
+    assert_eq!(kcal(a, &k.light), None);
+
+    // a new one starting from there
+    let d = a.grocery_draft(None).unwrap();
+    let mut d = a.fill_from_lmv(d, food.nr).unwrap();
+    assert_eq!(d.name, food.name);
+    d.category = "veg".into();
+    let id = a.save_grocery(&d).unwrap();
+    let g = a.grocery(&id).unwrap();
+    assert_eq!(
+        (g.source.as_deref(), g.lmv_id, g.by_hand.len()),
+        (Some("lmv"), Some(food.nr), 0)
+    );
+    assert!(g.nutrition.len() > 8); // vitamins too
+}
+
+#[test]
+fn one_made_of_others_follows_them() {
+    let mut k = kitchen();
+    let a = &mut k.app;
+    let sauce = add(a, "Mjölksås", None, None);
+    let part = |a: &mut App, id: &str, amount: f64, unit: &str| {
+        let mut p = a.part_draft(Some(id), None).unwrap();
+        (p.amount, p.unit) = (amount, Some(unit.into()));
+        p
+    };
+    let mut m = a.made_of(&sauce).unwrap();
+    assert!(m.parts.is_empty());
+    a.save_made_of(&m).unwrap(); // nothing to stop
+    let starch = add(a, "Majsstärkelse", Some(360.0), None);
+    m.parts = vec![part(a, &k.milk, 1.0, "dl"), part(a, &starch, 100.0, "g")];
+    let c = a.count_made_of(&m).unwrap();
+    assert_eq!((c.kcal, c.grams), (Some(210.0), Some(200.0)));
+    m.weight = Some(100.0); // boiled down
+    a.save_made_of(&m).unwrap();
+    assert_eq!(kcal(a, &sauce), Some(420.0));
+    let g = a.grocery(&sauce).unwrap();
+    assert_eq!(
+        g.parts
+            .iter()
+            .map(|p| (p.name.as_str(), p.amount.as_str()))
+            .collect::<Vec<_>>(),
+        vec![("Mjölk", "1 dl"), ("Majsstärkelse", "100 g")]
+    );
+    assert_eq!(a.grocery(&starch).unwrap().uses, 1);
+    assert!(a.delete_grocery(&starch).is_err());
+
+    // it follows its parts, also through one made of it
+    let gratin = add(a, "Gratäng", None, None);
+    let mut top = a.made_of(&gratin).unwrap();
+    top.parts = vec![part(a, &sauce, 50.0, "g")];
+    a.save_made_of(&top).unwrap();
+    let mut d = a.grocery_draft(Some(&starch)).unwrap();
+    d.kcal = Some(260.0);
+    a.save_grocery(&d).unwrap();
+    assert_eq!(
+        (kcal(a, &sauce), kcal(a, &gratin)),
+        (Some(320.0), Some(320.0))
+    );
+    // not of itself, however far down
+    let mut loops = a.made_of(&sauce).unwrap();
+    loops.parts = vec![part(a, &gratin, 10.0, "g")];
+    assert!(a.save_made_of(&loops).is_err());
+    // nor of one that has its values from it
+    let kind = add(a, "Tjock mjölksås", None, Some(&sauce));
+    loops.parts = vec![part(a, &kind, 10.0, "g")];
+    assert!(a.save_made_of(&loops).is_err());
+    // without a weight it can't be counted
+    let mut odd = a.made_of(&gratin).unwrap();
+    odd.parts = vec![part(a, &starch, 1.0, "burk")];
+    assert!(a.save_made_of(&odd).is_err());
+
+    // merged with one of its parts: the values stay, the parts go
+    a.merge_groceries(&sauce, &gratin).unwrap();
+    assert_eq!(kcal(a, &gratin), Some(320.0));
+    assert!(a.grocery(&gratin).unwrap().parts.is_empty());
+
+    // stops: the values stay; typed or fetched values end it as well
+    for how in 0..3 {
+        let id = add(a, &format!("Sås {how}"), None, None);
+        let mut m = a.made_of(&id).unwrap();
+        m.parts = vec![part(a, &starch, 100.0, "g")];
+        a.save_made_of(&m).unwrap();
+        match how {
+            0 => {
+                m.parts.clear();
+                a.save_made_of(&m).unwrap();
+                assert_eq!(kcal(a, &id), Some(260.0));
+            }
+            1 => {
+                let mut d = a.grocery_draft(Some(&id)).unwrap();
+                d.brand = "Egen".into(); // not its values: still counted
+                a.save_grocery(&d).unwrap();
+                assert_eq!(a.grocery(&id).unwrap().parts.len(), 1);
+                d.kcal = Some(100.0);
+                a.save_grocery(&d).unwrap();
+                assert_eq!(kcal(a, &id), Some(100.0));
+            }
+            _ => {
+                let nr = tending::lmv_search("aubergine")[0].nr;
+                let o = a.offer_lmv(&id, nr).unwrap();
+                assert!(o.ends_parts);
+                a.take_values(&id, &o).unwrap();
+            }
+        }
+        assert!(a.grocery(&id).unwrap().parts.is_empty());
+    }
+}
+
+#[test]
+fn a_duplicate_made_of_others_brings_what_it_is_made_of() {
+    let mut k = kitchen();
+    let a = &mut k.app;
+    let (dup, keep) = (add(a, "Bea", None, None), add(a, "Bearnaise", None, None));
+    let mut m = a.made_of(&dup).unwrap();
+    m.parts = vec![a.part_draft(Some(&k.milk), None).unwrap()];
+    m.weight = Some(50.0);
+    a.save_made_of(&m).unwrap();
+    let was = kcal(a, &dup);
+    a.merge_groceries(&dup, &keep).unwrap();
+    assert_eq!(kcal(a, &keep), was);
+    assert_eq!(a.made_of(&keep).unwrap().weight, Some(50.0));
+    assert_eq!(a.grocery(&keep).unwrap().parts.len(), 1);
 }

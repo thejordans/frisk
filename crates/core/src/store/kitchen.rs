@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use super::{Result, Store};
 use crate::Id;
+use crate::food::dishes::{Composed, Part, compose};
 use crate::food::groceries::Grocery;
 use crate::food::nutrients::{NutritionEntry, NutritionSource, Units};
 use crate::food::recipe_nutrition::{NData, NGrocery, NLine, NRecipe};
@@ -168,7 +169,44 @@ pub fn ndata(store: &Store) -> Result<NData> {
             rec.lines[p as usize].alternative_of = pos.get(of).copied();
         }
     }
-    Ok(NData { recipes, groceries })
+    let mut data = NData { recipes, groceries };
+    compose(&mut data, &composed(store)?);
+    Ok(data)
+}
+
+/// The ingredients made of others, with their parts in order. One given other values
+/// since (on another device, perhaps) is no longer counted from its parts.
+pub fn composed(store: &Store) -> Result<Vec<Composed>> {
+    let mut st = store.conn().prepare_cached(
+        "SELECT p.grocery_id, g.parts_weight, p.part_id, p.quantity, p.unit, x.name
+         FROM grocery_part p JOIN grocery g ON g.id = p.grocery_id LEFT JOIN grocery x ON x.id = p.part_id
+         WHERE p.deleted = 0 AND g.deleted = 0 AND g.nutrition_source = 'label' ORDER BY p.grocery_id, p.position, p.id",
+    )?;
+    let mut out: Vec<Composed> = vec![];
+    for r in st.query_map([], |r| {
+        Ok((
+            r.get::<_, Id>(0)?,
+            r.get::<_, Option<f64>>(1)?,
+            Part {
+                grocery_id: r.get(2)?,
+                sub_recipe_id: None,
+                quantity: r.get(3)?,
+                unit: r.get(4)?,
+                name: r.get::<_, Option<String>>(5)?.unwrap_or_default(),
+            },
+        ))
+    })? {
+        let (id, weight, part) = r?;
+        if out.last().is_none_or(|c| c.id != id) {
+            out.push(Composed {
+                id,
+                parts: vec![],
+                weight,
+            });
+        }
+        out.last_mut().unwrap().parts.push(part);
+    }
+    Ok(out)
 }
 
 #[cfg(test)]

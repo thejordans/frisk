@@ -91,6 +91,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LinkView dco_decode_box_autoadd_link_view(dynamic raw);
 
   @protected
+  MadeOf dco_decode_box_autoadd_made_of(dynamic raw);
+
+  @protected
   NewEntry dco_decode_box_autoadd_new_entry(dynamic raw);
 
   @protected
@@ -113,6 +116,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  ValuesOffer dco_decode_box_autoadd_values_offer(dynamic raw);
 
   @protected
   WeightTrend dco_decode_box_autoadd_weight_trend(dynamic raw);
@@ -340,6 +346,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ListSummary> dco_decode_list_list_summary(dynamic raw);
 
   @protected
+  List<LmvFood> dco_decode_list_lmv_food(dynamic raw);
+
+  @protected
   List<LogHit> dco_decode_list_log_hit(dynamic raw);
 
   @protected
@@ -415,7 +424,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TrendColumn> dco_decode_list_trend_column(dynamic raw);
 
   @protected
+  List<UnitWeight> dco_decode_list_unit_weight(dynamic raw);
+
+  @protected
+  List<ValueChange> dco_decode_list_value_change(dynamic raw);
+
+  @protected
   List<WeekChoice> dco_decode_list_week_choice(dynamic raw);
+
+  @protected
+  LmvFood dco_decode_lmv_food(dynamic raw);
 
   @protected
   LogHit dco_decode_log_hit(dynamic raw);
@@ -428,6 +446,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MacroView dco_decode_macro_view(dynamic raw);
+
+  @protected
+  MadeOf dco_decode_made_of(dynamic raw);
+
+  @protected
+  MadeOfCount dco_decode_made_of_count(dynamic raw);
 
   @protected
   MealView dco_decode_meal_view(dynamic raw);
@@ -491,6 +515,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  ValuesOffer? dco_decode_opt_box_autoadd_values_offer(dynamic raw);
 
   @protected
   WeightTrend? dco_decode_opt_box_autoadd_weight_trend(dynamic raw);
@@ -580,6 +607,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  UnitWeight dco_decode_unit_weight(dynamic raw);
+
+  @protected
+  ValueChange dco_decode_value_change(dynamic raw);
+
+  @protected
+  ValuesOffer dco_decode_values_offer(dynamic raw);
+
+  @protected
   WeekChoice dco_decode_week_choice(dynamic raw);
 
   @protected
@@ -657,6 +693,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LinkView sse_decode_box_autoadd_link_view(SseDeserializer deserializer);
 
   @protected
+  MadeOf sse_decode_box_autoadd_made_of(SseDeserializer deserializer);
+
+  @protected
   NewEntry sse_decode_box_autoadd_new_entry(SseDeserializer deserializer);
 
   @protected
@@ -683,6 +722,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  ValuesOffer sse_decode_box_autoadd_values_offer(SseDeserializer deserializer);
 
   @protected
   WeightTrend sse_decode_box_autoadd_weight_trend(SseDeserializer deserializer);
@@ -936,6 +978,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ListSummary> sse_decode_list_list_summary(SseDeserializer deserializer);
 
   @protected
+  List<LmvFood> sse_decode_list_lmv_food(SseDeserializer deserializer);
+
+  @protected
   List<LogHit> sse_decode_list_log_hit(SseDeserializer deserializer);
 
   @protected
@@ -1015,7 +1060,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TrendColumn> sse_decode_list_trend_column(SseDeserializer deserializer);
 
   @protected
+  List<UnitWeight> sse_decode_list_unit_weight(SseDeserializer deserializer);
+
+  @protected
+  List<ValueChange> sse_decode_list_value_change(SseDeserializer deserializer);
+
+  @protected
   List<WeekChoice> sse_decode_list_week_choice(SseDeserializer deserializer);
+
+  @protected
+  LmvFood sse_decode_lmv_food(SseDeserializer deserializer);
 
   @protected
   LogHit sse_decode_log_hit(SseDeserializer deserializer);
@@ -1028,6 +1082,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MacroView sse_decode_macro_view(SseDeserializer deserializer);
+
+  @protected
+  MadeOf sse_decode_made_of(SseDeserializer deserializer);
+
+  @protected
+  MadeOfCount sse_decode_made_of_count(SseDeserializer deserializer);
 
   @protected
   MealView sse_decode_meal_view(SseDeserializer deserializer);
@@ -1103,6 +1163,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  ValuesOffer? sse_decode_opt_box_autoadd_values_offer(
+    SseDeserializer deserializer,
+  );
 
   @protected
   WeightTrend? sse_decode_opt_box_autoadd_weight_trend(
@@ -1194,6 +1259,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_decode_unit(SseDeserializer deserializer);
+
+  @protected
+  UnitWeight sse_decode_unit_weight(SseDeserializer deserializer);
+
+  @protected
+  ValueChange sse_decode_value_change(SseDeserializer deserializer);
+
+  @protected
+  ValuesOffer sse_decode_values_offer(SseDeserializer deserializer);
 
   @protected
   WeekChoice sse_decode_week_choice(SseDeserializer deserializer);
@@ -1301,6 +1375,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_made_of(MadeOf self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_new_entry(
     NewEntry self,
     SseSerializer serializer,
@@ -1344,6 +1421,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_values_offer(
+    ValuesOffer self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_weight_trend(
@@ -1667,6 +1750,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_lmv_food(List<LmvFood> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_log_hit(List<LogHit> self, SseSerializer serializer);
 
   @protected
@@ -1793,10 +1879,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_unit_weight(
+    List<UnitWeight> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_value_change(
+    List<ValueChange> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_week_choice(
     List<WeekChoice> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_lmv_food(LmvFood self, SseSerializer serializer);
 
   @protected
   void sse_encode_log_hit(LogHit self, SseSerializer serializer);
@@ -1809,6 +1910,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_macro_view(MacroView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_made_of(MadeOf self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_made_of_count(MadeOfCount self, SseSerializer serializer);
 
   @protected
   void sse_encode_meal_view(MealView self, SseSerializer serializer);
@@ -1907,6 +2014,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_values_offer(
+    ValuesOffer? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_weight_trend(
     WeightTrend? self,
     SseSerializer serializer,
@@ -1998,6 +2111,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_unit_weight(UnitWeight self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_value_change(ValueChange self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_values_offer(ValuesOffer self, SseSerializer serializer);
 
   @protected
   void sse_encode_week_choice(WeekChoice self, SseSerializer serializer);

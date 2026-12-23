@@ -12,6 +12,7 @@ pub mod editor;
 pub mod format;
 pub mod goals;
 pub mod groceries;
+pub mod lmv;
 pub mod log;
 pub mod nutrients;
 pub mod nutrition_edit;

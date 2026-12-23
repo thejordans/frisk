@@ -39,6 +39,7 @@ need them.
 cargo run --release -p frisk_cli -- import-food --from ../food-data --to ~/food.frisk --person 1
 cargo run -p frisk_cli -- import-food --from ../food-data --to /tmp/frisk/frisk.db   # as a database
 cargo run -p frisk_cli -- stats /tmp/frisk/frisk.db     # rows per table
+cargo run -p frisk_cli -- lmv-data --from answers --to crates/core/data/lmv.tsv --day 2026-12-23  # Livsmedelsverket's foods (ARCHITECTURE, "Tending the library")
 cargo run -p frisk_cli -- verify /tmp/frisk/frisk.db    # recount every recipe against what Food stored
 ```
 
@@ -98,7 +99,7 @@ Before committing (and with `cargo fmt` run last, since clippy's fixes can be re
 
 | What | Where |
 |---|---|
-| Code | `thejordans/frisk` (**public**, MIT licence), laptop checkout `~/thejordans/apps/frisk` |
+| Code | `thejordans/frisk` (**public**, MIT licence; `crates/core/data/lmv.tsv` is Livsmedelsverket's, CC BY 4.0), laptop checkout `~/thejordans/apps/frisk` |
 | Identity | bundle id / application id `com.brallex.frisk` on every platform; published as Brallex |
 | Old app (live until Frisk replaces it) | `thejordans/food`, backups in `thejordans/food-data` |
 | Secrets | none yet (Apple and Android signing come with the first releases) |

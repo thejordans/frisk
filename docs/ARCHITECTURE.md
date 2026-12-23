@@ -347,3 +347,31 @@ sheet on a phone, a file to save on a computer. Rules in `crates/core/src/app/sh
 - **Tested**: the rules in Rust; showing and adding in the integration test (on Apple through the
   channel). `apple.yml` opens the fixture on the simulator and on macOS and takes screenshots
   (`ios-opened*.png`, `macos-opened.png`) to look at. Android's side is only built, not run.
+
+## Tending the library (phase 2, 2026-12-23)
+
+The pencil on an ingredient's page changes what it is (names, kind of food, place, colour, store section,
+weights, label values); the menu beside it does the rest. Rules in `crates/core/src/app/library.rs` (the
+form) and `tending.rs` (the menu), screens in `app/lib/src/library/`.
+
+- **Names**: two entries can't share a name (or plural) unless their brands differ. A recipe's method
+  points at its ingredients by name, so renaming and merging rewrite the steps (`refs::rename_refs`, which
+  also keeps `#2` right when two lines get the same name). Receiving a shared recipe uses the same.
+- **Removing** is refused for what a recipe, dish or composed ingredient uses; merging is offered instead.
+  What was under it moves up a level and keeps the values it had from it (Food lets them go).
+- **Merging** moves everything that points at the entry: recipe lines, lists (waiting choices too),
+  dishes, the log and what was picked in it, barcodes, usual kinds, what is under it. The one left keeps
+  its own name and values and gets what it lacks. It can't be undone except by going back to a copy.
+- **Livsmedelsverket's database is in the app**, all 2,606 foods with every value we show
+  (`crates/core/data/lmv.tsv`, 440 kB, CC BY 4.0, credited where one searches), so it works offline.
+  Food asks their API for one food at a time. A newer version: fetch `/livsmedel?sprak=1` (as `foods.json`)
+  and `/livsmedel/<nr>/naringsvarden?sprak=1` (as `<nr>.json`), a few at a time, then `frisk lmv-data`.
+  Entries keep copies of their values: a new file changes nothing until one is taken again.
+- **Values from elsewhere are shown before they are taken** (`ValuesOffer`): each value that changes, and
+  whether one changed by hand is lost. Changing a value by hand keeps the source and remembers which
+  (`nutrition_edited`); "Återställ" offers the source's own again.
+- **Made of others** (`grocery_part`, `parts_weight` when it boils down): values are counted whenever the
+  library is read (`dishes::compose`, inner ones first), not stored again when a part changes as in Food,
+  so two devices never disagree about them. What is stored with it is the fallback when a part is gone.
+  Any other values (typed, fetched, zero) end it: only an entry with source `label` is counted.
+  Something made of itself is refused, also by way of what it inherits from.

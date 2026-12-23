@@ -6,14 +6,22 @@ use serde_json::{Value, json};
 use super::log::{label, nutrient_rows};
 use super::view::*;
 use super::{App, text};
+use crate::food::balance::Color;
 use crate::food::categories::{CATEGORIES, category_for_section, category_of, is_category};
-use crate::food::format::{Lang, amount, unit_label};
-use crate::food::groceries::{Grocery, Suggestion, capitalise, grocery_path, kinds_under, suggest};
-use crate::food::nutrients::{Nutrition, NutritionSource, Units, alcohol_vol, clean, resolve};
+use crate::food::format::{Lang, unit_label};
+use crate::food::groceries::{
+    Grocery, Suggestion, capitalise, grocery_path, kinds_under, names_of, suggest, with_descendants,
+};
+use crate::food::lmv;
+use crate::food::nutrients::{
+    Nutrition, NutritionSource, Units, alcohol_vol, clean, fmt_amount, nutrient, resolve,
+    weighed_units,
+};
 use crate::food::nutrition_edit::{apply_edits, edited_after};
 use crate::food::products::{
     from_off, guess_parent, normalise_barcode, product_name, product_units,
 };
+use crate::food::shopping::{is_section, name_key};
 use crate::food::sv;
 use crate::store::{Error, Result, new_id};
 
@@ -30,8 +38,13 @@ fn empty_draft() -> GroceryDraft {
     GroceryDraft {
         id: None,
         name: String::new(),
+        plural: String::new(),
         brand: String::new(),
         category: "other".into(),
+        parent: None,
+        is_kind: false,
+        color: None,
+        shop_section: String::new(),
         kcal: None,
         fat: None,
         satfat: None,
@@ -44,15 +57,16 @@ fn empty_draft() -> GroceryDraft {
         grams_per_dl: None,
         grams_per_piece: None,
         grams_per_pack: None,
+        other_weights: vec![],
         barcode: None,
-        kind_of: None,
         printed_size: None,
-        off_values: None,
+        known_values: None,
+        lmv_id: None,
     }
 }
 
 /// The label rows of a draft from values per 100 g.
-fn fill(d: &mut GroceryDraft, n: &Nutrition) {
+pub(super) fn fill(d: &mut GroceryDraft, n: &Nutrition) {
     let v = |k: &str| n.get(k).copied();
     (d.kcal, d.fat, d.satfat, d.carbs) = (v("kcal"), v("fat"), v("satfat"), v("carbs"));
     (d.sugars, d.fiber, d.protein, d.salt) = (v("sugars"), v("fiber"), v("protein"), v("salt"));
@@ -73,6 +87,8 @@ impl App {
                 key: c.key.into(),
                 name: c.name.into(),
                 count: all.iter().filter(|g| category(g) == c.key).count() as i64,
+                section: c.section.into(),
+                color: c.color.is_some(),
             })
             .filter(|c| c.count > 0)
             .collect())
@@ -143,8 +159,45 @@ impl App {
             v
         };
         let usual = self.usual()?.remove(id);
+        let link = |g: &Grocery| LinkView {
+            id: g.id.clone(),
+            title: g.name.clone(),
+        };
+        let kinds = kinds_under(&all, id);
+        // the entry the values are from says where it got them
+        let values = self.values_of(r.from.as_deref().unwrap_or(id))?;
+        let own = r.from.as_deref() == Some(id);
         Ok(GroceryView {
             usual,
+            source_name: values.lmv_name.clone().or(values.off_code.clone()),
+            by_hand: values
+                .edited
+                .iter()
+                .filter_map(|k| nutrient(k))
+                .map(|n| n.sv.to_string())
+                .collect(),
+            values_note: values.note,
+            own_values: own,
+            lmv_id: values.lmv_id.filter(|_| own),
+            off_code: values.off_code.filter(|_| own),
+            parent: g
+                .parent_id
+                .as_ref()
+                .and_then(|p| all.iter().find(|x| x.id == *p))
+                .map(link),
+            is_kind: g.is_kind,
+            under: {
+                let mut v: Vec<&Grocery> = all
+                    .iter()
+                    .filter(|x| {
+                        x.parent_id.as_deref() == Some(id) && !kinds.iter().any(|k| k.id == x.id)
+                    })
+                    .collect();
+                v.sort_by(|a, b| sv::cmp(&a.name, &b.name));
+                v.into_iter().map(link).collect()
+            },
+            parts: self.part_lines(id)?,
+            uses: self.uses(id)?,
             id: id.into(),
             name: g.name.clone(),
             path: grocery_path(&all, g),
@@ -168,18 +221,12 @@ impl App {
                     format!(
                         "1 {} = {} g",
                         unit_label(u, Lang::Sv, false),
-                        amount(*grams, Some("g"), Lang::Sv)
+                        fmt_amount(*grams, Lang::Sv)
                     )
                 })
                 .collect(),
             barcodes: self.barcodes(id)?,
-            kinds: kinds_under(&all, id)
-                .into_iter()
-                .map(|k| LinkView {
-                    id: k.id.clone(),
-                    title: k.name.clone(),
-                })
-                .collect(),
+            kinds: kinds.into_iter().map(link).collect(),
             recipes,
         })
     }
@@ -199,7 +246,28 @@ impl App {
         d.id = Some(id.into());
         d.name = g.name.clone();
         d.brand = g.brand.clone().unwrap_or_default();
+        d.plural = g.plural.clone().unwrap_or_default();
         d.category = category(g).into();
+        d.parent = g
+            .parent_id
+            .as_ref()
+            .and_then(|p| all.iter().find(|x| x.id == *p))
+            .map(|p| LinkView {
+                id: p.id.clone(),
+                title: p.name.clone(),
+            });
+        d.is_kind = g.is_kind;
+        d.color = g.color.clone();
+        d.shop_section = g.shop_section.clone();
+        d.other_weights = e
+            .units
+            .iter()
+            .filter(|(u, _)| !["dl", "st", "förp"].contains(&u.as_str()))
+            .map(|(u, g)| UnitWeight {
+                unit: u.clone(),
+                grams: Some(*g),
+            })
+            .collect();
         fill(&mut d, &n);
         d.grams_per_dl = e.units.get("dl").copied();
         d.grams_per_piece = e.units.get("st").copied();
@@ -235,6 +303,41 @@ impl App {
             ),
             None => None,
         };
+        let brand = Some(d.brand.trim()).filter(|b| !b.is_empty());
+        let plural = capitalise(d.plural.trim());
+        // two with the same name could not be told apart; what was so already may stay
+        let mine: Vec<String> = [&name, &plural]
+            .into_iter()
+            .filter(|n| !n.is_empty())
+            .map(|n| name_key(n))
+            .collect();
+        let had = old.map(names_of).unwrap_or_default();
+        let same_brand = |g: &Grocery| {
+            g.brand.as_deref().map(name_key).unwrap_or_default()
+                == brand.map(name_key).unwrap_or_default()
+        };
+        if all.iter().any(|g| {
+            Some(&g.id) != d.id.as_ref()
+                && same_brand(g)
+                && names_of(g)
+                    .iter()
+                    .any(|n| mine.contains(n) && !had.contains(n))
+        }) {
+            return Err(Error::Bad("grocery_taken".into()));
+        }
+        let parent = match &d.parent {
+            Some(p) => Some(
+                all.iter()
+                    .find(|g| g.id == p.id)
+                    .ok_or_else(|| Error::Bad("no such grocery".into()))?,
+            ),
+            None => None,
+        };
+        if let (Some(p), Some(g)) = (parent, old)
+            && with_descendants(&all, &g.id).contains(&p.id)
+        {
+            return Err(Error::Bad("parent_loop".into()));
+        }
         let data = self.data()?;
         let entry = old
             .and_then(|g| data.entry(&g.id))
@@ -246,30 +349,36 @@ impl App {
             ("name", json!(name)),
             ("brand", text(&d.brand)),
             ("category", json!(d.category)),
+            ("plural", text(&plural)),
+            ("parent_id", json!(parent.map(|p| &p.id))),
+            ("is_kind", json!(i64::from(parent.is_some() && d.is_kind))),
         ];
-        if old.is_none_or(|g| category(g) != d.category) {
-            let c = category_of(Some(&d.category));
-            f.extend([
-                ("shop_section", json!(c.section)),
-                ("food_group", json!(c.group)),
-            ]);
+        let cat = category_of(Some(&d.category));
+        // a new one in the same place as what it is under is what that is
+        let like = parent.filter(|p| old.is_none() && category(p) == d.category);
+        f.push((
+            "shop_section",
+            json!(match like {
+                Some(p) if d.shop_section.is_empty() => p.shop_section.as_str(),
+                _ if is_section(Some(&d.shop_section)) => d.shop_section.as_str(),
+                _ => cat.section,
+            }),
+        ));
+        let moved = old.is_none_or(|g| category(g) != d.category);
+        if moved {
+            f.push((
+                "food_group",
+                like.map_or(json!(cat.group), |p| json!(p.food_group)),
+            ));
+        }
+        if cat.color.is_some() {
+            let c = d.color.as_deref().filter(|c| Color::parse(c).is_some());
+            let c = c.or_else(|| like.and_then(|p| p.color.as_deref()));
+            f.push(("color", json!(c)));
+        } else if moved {
+            f.push(("color", Value::Null));
         }
         if old.is_none() {
-            // a product is a kind of a plain entry: it sits under it, in the same place
-            if let Some(p) = d
-                .kind_of
-                .as_ref()
-                .and_then(|k| all.iter().find(|g| g.id == k.id))
-            {
-                f.extend([("parent_id", json!(p.id)), ("is_kind", json!(1))]);
-                if category(p) == d.category {
-                    f.extend([
-                        ("shop_section", json!(p.shop_section)),
-                        ("food_group", json!(p.food_group)),
-                        ("color", json!(p.color)),
-                    ]);
-                }
-            }
             f.push(("created_at", json!(super::now())));
         }
         let pairs = [
@@ -286,10 +395,10 @@ impl App {
             .iter()
             .filter_map(|(k, v)| v.map(|v| (k.to_string(), v)))
             .collect();
-        // a new product starts from what Open Food Facts knows, an old entry from its own values
+        // a new one starts from what its source knows, an old entry from its own values
         let known: Nutrition = match &old {
             Some(_) => entry.nutrition.clone().unwrap_or_default(),
-            None => super::json(d.off_values.clone())
+            None => super::json(d.known_values.clone())
                 .map(|n| clean(&n))
                 .unwrap_or_default(),
         };
@@ -298,6 +407,7 @@ impl App {
         if vol.is_some_and(|v| !(0.0..=100.0).contains(&v)) {
             return Err(Error::Bad("values".into()));
         }
+        let mut drop_parts = false;
         let mut base = known.clone();
         if d.alcohol_vol.is_none() {
             base.remove("alcohol");
@@ -324,28 +434,60 @@ impl App {
             let n =
                 apply_edits(&base, &typed, &dirty, vol).ok_or_else(|| Error::Bad("kcal".into()))?;
             f.push(("nutrition", json!(n)));
-            if entry.nutrition_source == Some(NutritionSource::Lmv) {
-                let before: Vec<String> = super::json(
-                    self.one("SELECT nutrition_edited FROM grocery WHERE id = ?1", [&id])?,
-                )
-                .unwrap_or_default();
+            // changed by hand: where the rest comes from is kept, and which were changed
+            let was = self.values_of(&id)?;
+            let mut keys = dirty.clone();
+            if vol.is_some() {
+                keys.push("alcohol");
+            }
+            let edited = |before: &[String]| {
                 let before: Vec<&str> = before.iter().map(String::as_str).collect();
-                f.push(("nutrition_edited", json!(edited_after(&before, &dirty))));
+                let e = edited_after(&before, &keys);
+                json!((!e.is_empty()).then_some(e))
+            };
+            if entry.nutrition_source == Some(NutritionSource::Lmv) || was.off_code.is_some() {
+                f.push(("nutrition_edited", edited(&was.edited)));
+            } else if let Some(food) = d.lmv_id.filter(|_| old.is_none()).and_then(lmv::food) {
+                f.extend([
+                    ("nutrition_source", json!("lmv")),
+                    ("lmv_id", json!(food.nr)),
+                    ("lmv_name", json!(food.name)),
+                    ("nutrition_edited", edited(&[])),
+                ]);
             } else {
                 f.push(("nutrition_source", json!("label")));
-                if old.is_none() && d.off_values.is_some() {
+                if old.is_none() && d.known_values.is_some() {
                     f.push(("off_code", json!(code)));
+                    f.push(("nutrition_edited", edited(&[])));
                 }
+                // no longer counted from what it was made of
+                f.push(("parts_weight", Value::Null));
+                drop_parts = true;
             }
         }
         let mut rows = vec![("grocery", id.clone(), f)];
+        if let Some(g) = old {
+            if drop_parts {
+                rows.extend(self.without_parts(&g.id)?);
+            }
+            if g.name != name {
+                rows.extend(self.relink(&g.id, &g.id, &name)?);
+            }
+        }
         let none = Units::new();
         let units = if old.is_some() { &entry.units } else { &none };
+        let others = d.other_weights.iter().map(|w| (w.unit.as_str(), w.grams));
         for (unit, grams) in [
             ("dl", d.grams_per_dl),
             ("st", d.grams_per_piece),
             ("förp", d.grams_per_pack),
-        ] {
+        ]
+        .into_iter()
+        .chain(others)
+        {
+            if !weighed_units().contains(&unit) && !units.contains_key(unit) {
+                return Err(Error::Bad("weight".into()));
+            }
             let key = format!("{id}/{unit}");
             match grams {
                 Some(g) if !(g.is_finite() && g > 0.0 && g < 100_000.0) => {
@@ -432,7 +574,10 @@ impl App {
         let mut d = empty_draft();
         if let Some(g) = guess_parent(&name, &all) {
             d.category = category(g).into();
-            d.kind_of = Some(LinkView {
+            d.is_kind = true;
+            d.shop_section = g.shop_section.clone();
+            d.color = g.color.clone();
+            d.parent = Some(LinkView {
                 id: g.id.clone(),
                 title: g.name.clone(),
             });
@@ -444,7 +589,7 @@ impl App {
         d.grams_per_pack = units.get("förp").copied();
         d.grams_per_dl = units.get("dl").copied();
         d.printed_size = p.quantity;
-        d.off_values = Some(json!(p.nutrition).to_string());
+        d.known_values = Some(json!(p.nutrition).to_string());
         d.barcode = Some(code);
         Ok(Some(d))
     }

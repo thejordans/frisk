@@ -29,7 +29,8 @@ use crate::food::format::Lang;
 use crate::food::groceries::{Grocery, names_of};
 use crate::food::nutrients::{NutritionSource, clean_json};
 use crate::food::products::normalise_barcode;
-use crate::food::refs::{RefIngredient, Segment, ref_for, split_refs};
+use crate::food::recipe_nutrition::NData;
+use crate::food::refs::rename_refs;
 use crate::food::shopping::name_key;
 use crate::food::yields::yield_text;
 use crate::store::{Error, Fields, Result, new_id};
@@ -369,6 +370,7 @@ impl App {
     /// logged: only the recipe.
     pub fn share_recipe(&mut self, id: &str, to: impl AsRef<Path>) -> Result<()> {
         self.must_exist("recipe", id)?;
+        let data = self.data()?;
         let mut photos = BTreeMap::new();
         let mut recipes = vec![];
         let mut wanted = vec![id.to_string()];
@@ -391,7 +393,7 @@ impl App {
             format: FORMAT.into(),
             version: VERSION,
             recipe: id.into(),
-            groceries: self.groceries_to_share(&recipes)?,
+            groceries: self.groceries_to_share(&recipes, &data)?,
             tools: self.tools_to_share(&recipes)?,
             recipes,
         };
@@ -491,7 +493,7 @@ impl App {
 
     /// The library entries of the recipes' lines, and those above them, whose values
     /// they may have.
-    fn groceries_to_share(&self, recipes: &[Recipe]) -> Result<Vec<Entry>> {
+    fn groceries_to_share(&self, recipes: &[Recipe], data: &NData) -> Result<Vec<Entry>> {
         let mut out: Vec<Entry> = vec![];
         let mut wanted: Vec<Id> = recipes
             .iter()
@@ -520,7 +522,11 @@ impl App {
                 color: r.get(5)?,
                 category: r.get(6)?,
                 shop_section: r.get(7)?,
-                nutrition: super::json(r.get(8)?),
+                // as counted: one made of others goes with what it comes to
+                nutrition: data
+                    .entry(&id)
+                    .and_then(|e| e.nutrition.as_ref())
+                    .map(|n| json!(n)),
                 nutrition_source: r.get(9)?,
                 nutrition_note: r.get(10)?,
                 nutrition_edited: super::json(r.get(11)?),
@@ -724,6 +730,7 @@ impl App {
 
         // ---- lines, each with the name it has here
         let mut ids: Vec<Id> = vec![];
+        let was: Vec<String> = r.lines.iter().map(|l| l.name.clone()).collect();
         let mut names: Vec<String> = vec![];
         for (i, l) in r.lines.iter().enumerate() {
             let lid = self.part_id(a, "ingredient", &l.id, id)?;
@@ -779,7 +786,7 @@ impl App {
                     ("recipe_id", json!(id)),
                     ("position", json!(i)),
                     ("section", json!(s.section)),
-                    ("text", json!(renamed(&s.text, &r.lines, &names))),
+                    ("text", json!(rename_refs(&s.text, &was, &names))),
                     ("numbered", json!(i64::from(s.numbered))),
                 ],
             ));
@@ -1000,39 +1007,4 @@ impl App {
             .extend(mine.iter().map(|m| (id.to_string(), m.clone())));
         Ok(mine)
     }
-}
-
-/// A step's text pointing at the ingredients by the names they have here.
-fn renamed(text: &str, lines: &[Line], names: &[String]) -> String {
-    let list = |name: &dyn Fn(usize) -> String| -> Vec<RefIngredient> {
-        (0..lines.len())
-            .map(|i| RefIngredient {
-                name: name(i),
-                quantity_min: None,
-                quantity_max: None,
-                unit: None,
-                plural: None,
-                alternative_of: None,
-            })
-            .collect()
-    };
-    let (was, is) = (
-        list(&|i| lines[i].name.clone()),
-        list(&|i| names[i].clone()),
-    );
-    split_refs(text, &was)
-        .into_iter()
-        .map(|s| match s {
-            Segment::Text(t) => t,
-            Segment::Ref(r) => match r.i {
-                Some(i) if name_key(&was[i].name) != name_key(&is[i].name) => {
-                    // the same reference with another name: "{smör*1/2|smöret}"
-                    let to = ref_for(&is, i);
-                    let rest = r.raw.find(['*', '|']).map_or("", |at| &r.raw[at..]);
-                    format!("{}{rest}}}", &to[..to.len() - 1])
-                }
-                _ => format!("{{{}}}", r.raw),
-            },
-        })
-        .collect()
 }

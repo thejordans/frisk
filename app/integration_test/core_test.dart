@@ -488,6 +488,62 @@ void main() {
     await back(t);
     expect((await core.recipes(q: 'gröt')).single.id, porridge);
 
+    // ---- the oats: Livsmedelsverket's values, a duplicate, and something made of them
+    Future<void> choose(String what) async {
+      await t.tap(find.byIcon(Icons.adaptive.more).last);
+      await t.pumpAndSettle();
+      await tapText(t, what);
+    }
+
+    Future<void> newOne(String name) async {
+      await tapText(t, 'Ny ingrediens');
+      await type(t, 'Namn', name);
+      await tapText(t, 'Spara');
+      await seen(t, find.text('Näringsvärden saknas.'));
+      await t.pumpAndSettle();
+    }
+
+    await section(t, Icons.eco_outlined);
+    await t.enterText(find.byType(TextField).last, 'havregryn');
+    await t.pumpAndSettle();
+    await press(t, find.widgetWithText(ListTile, 'Havregryn').first);
+    await choose('Värden från Livsmedelsverket');
+    await press(t, find.textContaining('kcal/100 g').first);
+    await seen(t, find.text('Det här ändras, per 100 g:'));
+    await tapText(t, 'Använd');
+    await seen(t, find.textContaining('Från Livsmedelsverket: Havre'));
+    await back(t);
+    await newOne('Havre');
+    await choose('Slå ihop med en annan');
+    await t.enterText(find.byType(TextField).last, 'havregryn');
+    await t.pumpAndSettle();
+    await press(t, find.widgetWithText(ListTile, 'Havregryn').last);
+    await seen(t, find.text('Slå ihop havre med havregryn?'));
+    await press(t, find.widgetWithText(FilledButton, 'Slå ihop'));
+    await seen(t, find.textContaining('Från Livsmedelsverket: Havre'));
+    expect(
+      (await core.library_(q: 'havre')).map((g) => g.name),
+      isNot(contains('Havre')),
+    );
+    await back(t);
+    await newOne('Müsli');
+    await tapText(t, 'Gjord av andra ingredienser');
+    await tapText(t, 'Lägg till ingrediens');
+    await t.enterText(find.byType(TextField).last, 'havregryn');
+    await t.pumpAndSettle();
+    await press(t, find.widgetWithText(ListTile, 'Havregryn').last);
+    await press(t, find.widgetWithText(FilledButton, 'Lägg till'));
+    await seen(t, find.textContaining('Ingredienserna väger'));
+    await tapText(t, 'Spara');
+    await seen(t, find.text('Räknat på ingredienser'));
+    await choose('Ta bort');
+    await press(t, find.widgetWithText(FilledButton, 'Ta bort'));
+    await until(t, () => find.text('Gjord av').evaluate().isEmpty);
+    expect(await core.library_(q: 'müsli'), isEmpty);
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, '');
+    await t.pumpAndSettle();
+
     // ---- the day's copy, and back to it after something went wrong
     final eaten = (await core.dayView(day: dayNow())).kcal;
     await copies.makeCopy();

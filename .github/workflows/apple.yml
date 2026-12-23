@@ -54,6 +54,8 @@ jobs:
           xcrun simctl spawn "$SIM" log show --last 2m --style compact \
             --predicate 'process == "Runner"' > ../ios-simulator.log || true
           tail -40 ../ios-simulator.log
+          # did the tapped file reach the app? (twice: running, and at start)
+          echo "::notice title=Tapped file, iOS::handed over $(grep -c 'opened file handed over' ../ios-simulator.log || true) of 2 times"
           xcrun simctl terminate "$SIM" com.brallex.frisk || true
       - name: Integration test
         timeout-minutes: 15
@@ -116,6 +118,8 @@ jobs:
           open -a "$PWD/build/macos/Build/Products/Release/Frisk.app" test/fixtures/Frasvafflor.frisk
           sleep 8
           screencapture -x ../macos-opened.png
+          n=$(log show --last 1m --style compact --predicate 'process == "Frisk"' | grep -c 'opened file handed over' || true)
+          echo "::notice title=Opened file, macOS::handed over $n of 1 times"
       - uses: actions/upload-artifact@v5
         with:
           name: macos

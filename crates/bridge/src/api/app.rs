@@ -127,8 +127,71 @@ pub fn all_categories() -> Vec<CategoryView> {
             key: c.key.into(),
             name: c.name.into(),
             count: 0,
+            section: c.section.into(),
+            color: c.color.is_some(),
         })
         .collect()
+}
+
+/// The store's sections, in the order they are walked.
+#[flutter_rust_bridge::frb(sync)]
+pub fn shop_sections() -> Vec<String> {
+    frisk_core::food::shopping::SECTIONS
+        .iter()
+        .map(|(k, _)| k.to_string())
+        .collect()
+}
+/// Units an ingredient can have a weight for, besides dl, piece and pack.
+#[flutter_rust_bridge::frb(sync)]
+pub fn other_weight_units() -> Vec<String> {
+    frisk_core::food::nutrients::weighed_units()
+        .into_iter()
+        .filter(|u| !["dl", "st", "förp"].contains(u))
+        .map(Into::into)
+        .collect()
+}
+
+// ---- tending the library
+pub fn delete_grocery(id: String) -> Result<()> {
+    with(|a| a.delete_grocery(&id))
+}
+/// The first becomes part of the second.
+pub fn merge_groceries(from: String, into: String) -> Result<()> {
+    with(|a| a.merge_groceries(&from, &into))
+}
+/// Finds foods in Livsmedelsverket's database (offline: the app carries it).
+pub fn lmv_search(q: String) -> Vec<LmvFood> {
+    frisk_core::app::tending::lmv_search(&q)
+}
+pub fn offer_lmv(id: String, nr: i64) -> Result<ValuesOffer> {
+    with(|a| a.offer_lmv(&id, nr))
+}
+/// From Open Food Facts' answer about a code; None when it has nothing useful.
+pub fn offer_product(id: String, code: String, answer: String) -> Result<Option<ValuesOffer>> {
+    with(|a| a.offer_product(&id, &code, &answer))
+}
+pub fn take_values(id: String, offer: ValuesOffer) -> Result<()> {
+    with(|a| a.take_values(&id, &offer))
+}
+/// A new ingredient's form with a food's values.
+pub fn fill_from_lmv(draft: GroceryDraft, nr: i64) -> Result<GroceryDraft> {
+    with(|a| a.fill_from_lmv(draft, nr))
+}
+/// Water, spices: counts as nothing instead of as unknown.
+pub fn count_as_zero(id: String) -> Result<()> {
+    with(|a| a.count_as_zero(&id))
+}
+pub fn clear_values(id: String) -> Result<()> {
+    with(|a| a.clear_values(&id))
+}
+pub fn made_of(id: String) -> Result<MadeOf> {
+    with(|a| a.made_of(&id))
+}
+pub fn count_made_of(made: MadeOf) -> Result<MadeOfCount> {
+    with(|a| a.count_made_of(&made))
+}
+pub fn save_made_of(made: MadeOf) -> Result<()> {
+    with(|a| a.save_made_of(&made))
 }
 
 // ---- tips

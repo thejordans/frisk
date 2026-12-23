@@ -22,7 +22,7 @@ use crate::food::dishes::{
 };
 use crate::food::log::{default_amount, log_units};
 use crate::food::nutrients::{Nutrition, resolve};
-use crate::food::recipe_nutrition::LineStatus;
+use crate::food::recipe_nutrition::{LineResult, LineStatus};
 use crate::food::sv;
 use crate::store::{Error, Fields, Result, new_id};
 
@@ -54,7 +54,7 @@ fn row(place: &Place, d: &crate::food::dishes::Dish) -> DishRow {
     }
 }
 
-fn part_of(p: &PartDraft) -> Part {
+pub(super) fn part_of(p: &PartDraft) -> Part {
     Part {
         grocery_id: p.grocery_id.clone(),
         sub_recipe_id: p.recipe_id.clone().filter(|_| p.grocery_id.is_none()),
@@ -332,28 +332,33 @@ impl App {
         (d.carbs, d.sugars, d.fiber, d.salt) = (v("carbs"), v("sugars"), v("fiber"), v("salt"));
         if d.source == "built" {
             for p in self.dish_parts(id)? {
-                let mut x = match (&p.grocery_id, &p.sub_recipe_id) {
-                    (None, None) => None,
-                    // gone from the library: it keeps its name
-                    (g, r) => self.part_draft(g.as_deref(), r.as_deref()).ok(),
-                }
-                .unwrap_or(PartDraft {
-                    grocery_id: p.grocery_id,
-                    recipe_id: p.sub_recipe_id,
-                    name: p.name,
-                    amount: 0.0,
-                    unit: None,
-                    units: vec![],
-                });
-                x.amount = p.quantity.unwrap_or(0.0);
-                x.unit = p.unit;
-                if let Some(u) = x.unit.clone().filter(|u| !x.units.contains(u)) {
-                    x.units.push(u);
-                }
-                d.parts.push(x);
+                d.parts.push(self.stored_part(p));
             }
         }
         Ok(d)
+    }
+
+    /// A part as it was saved, for an editor.
+    pub(super) fn stored_part(&mut self, p: Part) -> PartDraft {
+        let mut x = match (&p.grocery_id, &p.sub_recipe_id) {
+            (None, None) => None,
+            // gone from the library: it keeps its name
+            (g, r) => self.part_draft(g.as_deref(), r.as_deref()).ok(),
+        }
+        .unwrap_or(PartDraft {
+            grocery_id: p.grocery_id,
+            recipe_id: p.sub_recipe_id,
+            name: p.name,
+            amount: 0.0,
+            unit: None,
+            units: vec![],
+        });
+        x.amount = p.quantity.unwrap_or(0.0);
+        x.unit = p.unit;
+        if let Some(u) = x.unit.clone().filter(|u| !x.units.contains(u)) {
+            x.units.push(u);
+        }
+        x
     }
 
     /// An ingredient, or one of our recipes, to put on the plate: a usual amount of it.
@@ -406,19 +411,7 @@ impl App {
             protein: v("protein").unwrap_or(0.0),
             carbs: v("carbs").unwrap_or(0.0),
             fat: v("fat").unwrap_or(0.0),
-            parts: d
-                .parts
-                .iter()
-                .zip(&r.lines)
-                .map(|(p, l)| PartCount {
-                    amount: part_text(p),
-                    kcal: l.kcal,
-                    counted: matches!(
-                        l.status,
-                        LineStatus::Counted | LineStatus::Zero | LineStatus::Sub
-                    ),
-                })
-                .collect(),
+            parts: part_counts(&d.parts, &r.lines),
         })
     }
 
@@ -624,8 +617,24 @@ impl App {
     }
 }
 
+/// What each part gives, as counted.
+pub(super) fn part_counts(parts: &[PartDraft], lines: &[LineResult]) -> Vec<PartCount> {
+    parts
+        .iter()
+        .zip(lines)
+        .map(|(p, l)| PartCount {
+            amount: part_text(p),
+            kcal: l.kcal,
+            counted: matches!(
+                l.status,
+                LineStatus::Counted | LineStatus::Zero | LineStatus::Sub
+            ),
+        })
+        .collect()
+}
+
 /// "2 dl", "1½ portioner"
-fn part_text(p: &PartDraft) -> String {
+pub(super) fn part_text(p: &PartDraft) -> String {
     let unit = match p.recipe_id {
         Some(_) if p.grocery_id.is_none() => Some("portion"),
         _ => p.unit.as_deref(),

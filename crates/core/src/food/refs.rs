@@ -141,6 +141,36 @@ pub fn ref_for(list: &[RefIngredient], i: usize) -> String {
     format!("{{{}{n}}}", list[i].name.trim())
 }
 
+/// The text with its references pointing at the same lines (by index) after the lines
+/// got other names: "{Gullök*1/2|löken}" -> "{Gul lök*1/2|löken}". Also when the number
+/// after a name changes because two lines now share it.
+pub fn rename_refs(text: &str, was: &[String], is: &[String]) -> String {
+    let list = |names: &[String]| -> Vec<RefIngredient> {
+        names
+            .iter()
+            .map(|n| RefIngredient {
+                name: n.clone(),
+                ..Default::default()
+            })
+            .collect()
+    };
+    let (was, is) = (list(was), list(is));
+    split_refs(text, &was)
+        .into_iter()
+        .map(|s| match s {
+            Segment::Text(t) => t,
+            Segment::Ref(r) => match r.i {
+                Some(i) if i < is.len() && key(&ref_for(&was, i)) != key(&ref_for(&is, i)) => {
+                    let to = ref_for(&is, i);
+                    let rest = r.raw.find(['*', '|']).map_or("", |at| &r.raw[at..]);
+                    format!("{}{rest}}}", &to[..to.len() - 1])
+                }
+                _ => format!("{{{}}}", r.raw),
+            },
+        })
+        .collect()
+}
+
 /// What a reference to line `i` shows, scaled by `factor`.
 pub fn ref_shown(list: &[RefIngredient], i: usize, r: &Ref, factor: f64, lang: Lang) -> String {
     ref_text(&list[i], r.label.as_deref(), factor * r.part, lang, r.start)
@@ -444,6 +474,20 @@ fn match_words(words: &[&str], names: &[String]) -> Vec<Match> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn references_follow_renamed_lines() {
+        let l = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let t = "Hacka {gullök*1/2|löken}, spar {gul lök}. {Salt} och {okänd}.";
+        assert_eq!(
+            super::rename_refs(
+                t,
+                &l(&["Gullök", "Gul lök", "Salt"]),
+                &l(&["Gul lök", "Gul lök", "Salt"])
+            ),
+            "Hacka {Gul lök*1/2|löken}, spar {Gul lök#2}. {Salt} och {okänd}."
+        );
+    }
+
     use super::*;
     use pretty_assertions::assert_eq;
 
