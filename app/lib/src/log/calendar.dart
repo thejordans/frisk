@@ -57,7 +57,7 @@ class _CalendarState extends State<_Calendar> {
     final month = dayText(_month).substring(0, 7);
     final now = today();
     final last = widget.range && month.compareTo(now.substring(0, 7)) >= 0;
-    final title = DateFormat('MMMM yyyy', 'sv').format(_month);
+    final title = DateFormat('MMMM yyyy').format(_month);
     return SingleChildScrollView(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -141,7 +141,7 @@ class _CalendarState extends State<_Calendar> {
       selected: on,
       enabled: !off,
       label: [
-        DateFormat('EEEE d MMMM', 'sv').format(dayOf(d.day)),
+        DateFormat('EEEE d MMMM').format(dayOf(d.day)),
         if (kcal != null) l.kcalValue(n0(kcal)),
         if (d.dot != null) _dotName(l, d.dot!, null),
       ].join(', '),

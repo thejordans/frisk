@@ -241,15 +241,16 @@ then sharing one recipe in a file (2026-12-23),
 then tending the ingredients: removing, merging, their place in the library, Livsmedelsverket's values
 (all of them in the app), ones made of others,
 then one's own Balans targets and points budget,
-then Redskap: the tools and which recipes need them.
-Left: English. A shared shopping list needs syncing (phase 3).*
+then Redskap: the tools and which recipes need them, then English (2026-12-23). Everything Food has is here,
+except lists and collections shared with others, which need phase 7's pairing.*
 - Food log (day view, add sheet, calendar), recipes (browse, read, scale, edit), ingredient library,
   barcode scanning + Open Food Facts, shopping lists, collections and weekly menus, profile and
   goals, trends. Backups to a folder; export/import of single items.
 - TestFlight for the family; APK or Play internal testing for Android; AppImage/Flatpak for Linux.
 - Done when: I log every day in it for two weeks without opening Food.
 
-**3. Sync and the catalog**
+**3. Sync and the catalog** — *syncing one's own devices through a folder is built (2026-12-23, ARCHITECTURE,
+"Syncing through a folder"); not on Android, whose folders need a way of their own*
 - The exchange format (moved here from phase 1): recipes, ingredients and packs as JSON in a zip.
 - Synced-folder sync between my own devices; packs (download, follow, update); the static catalog
   site with deep links; publishing from the app.

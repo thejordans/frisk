@@ -23,9 +23,19 @@ use crate::food::week::{add_days, is_day};
 use crate::store::{Error, Result};
 
 /// Categories that make a recipe a lunch or dinner.
-const MEAL_TAGS: &[&str] = &["Lunch", "Middag", "Sallad", "Soppa", "Vegetariskt"];
+const MEAL_TAGS: &[&str] = &[
+    "Lunch",
+    "Middag",
+    "Sallad",
+    "Soppa",
+    "Vegetariskt",
+    "Dinner",
+    "Salad",
+    "Soup",
+    "Vegetarian",
+];
 /// What is suggested should be a meal.
-const NO_MEAL_TAGS: &[&str] = &["Efterrätt", "Snacks", "Bakning"];
+const NO_MEAL_TAGS: &[&str] = &["Efterrätt", "Snacks", "Bakning", "Dessert", "Baking"];
 /// Never eaten for a nutrient, however rich in it.
 const NOT_FOR_NUTRIENTS: &[&str] = &["spice", "sauce", "stock", "baking", "drink"];
 
@@ -115,9 +125,9 @@ fn food_tip(g: &Grocery, why: &str) -> FoodTip {
 
 fn advice_view(a: &Advice) -> AdviceView {
     AdviceView {
-        title: a.title.into(),
-        text: a.text.into(),
-        measure: a.measure.into(),
+        title: a.shown()[0].into(),
+        text: a.shown()[1].into(),
+        measure: a.shown()[2].into(),
         url: a.url(),
     }
 }

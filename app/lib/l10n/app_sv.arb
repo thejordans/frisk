@@ -1408,5 +1408,40 @@
   "toolNoteHint": "Ø 24 cm",
   "toolsHelp": "Skriv '{'Springform'}' i ett steg för att peka ut ett redskap.",
   "howMany": "Hur många?",
-  "errToolName": "Namnet får inte innehålla '{' '}' | # eller *."
+  "errToolName": "Namnet får inte innehålla '{' '}' | # eller *.",
+  "language": "Språk",
+  "languageDevice": "Samma som enheten",
+  "syncTitle": "Synka dina enheter",
+  "syncHelp": "Välj en mapp som finns på alla dina enheter, till exempel i Dropbox, Nextcloud, iCloud Drive eller Syncthing. Frisk håller dem i takt genom den.",
+  "syncStart": "Välj mapp att synka genom",
+  "syncSure": "Synka genom den här mappen?",
+  "syncSureHelp": "Allt i Frisk läggs i mappen, även logg och vikt, utan lösenord. Enheter som använder samma mapp får samma innehåll: det som finns på dem slås ihop. Välj bara en mapp som är din egen.",
+  "syncYes": "Synka",
+  "syncStop": "Sluta synka",
+  "syncStopSure": "Sluta synka den här enheten?",
+  "syncStopHelp": "Allt finns kvar här och i mappen.",
+  "syncNow": "Synka nu",
+  "syncing": "Synkar …",
+  "syncAt": "Synkat {when}",
+  "@syncAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "syncNever": "Inte synkat än",
+  "syncDevices": "Enheter",
+  "syncHere": "den här",
+  "syncWaiting": "En del är fortfarande på väg till mappen.",
+  "syncNewer": "En av dina enheter har en nyare Frisk. Uppdatera den här också.",
+  "errSyncFolder": "Mappen går inte att nå just nu. Kontrollera att den finns och att tjänsten är igång.",
+  "syncIn": "Genom {folder}",
+  "@syncIn": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  }
 }

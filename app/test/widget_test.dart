@@ -3,6 +3,7 @@ import 'package:frisk/src/rust/third_party/frisk_core/app/view.dart';
 import 'package:frisk/src/ui/nutrition_table.dart';
 import 'package:frisk/src/ui/widgets.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// What needs no Rust; the screens are tested against the real core in
@@ -13,12 +14,16 @@ Widget host(Widget child) => MaterialApp(
     L10n.delegate,
     ...GlobalMaterialLocalizations.delegates,
   ],
+  locale: const Locale('sv'),
   supportedLocales: L10n.supportedLocales,
   home: Scaffold(body: child),
 );
 
 void main() {
-  setUpAll(() => initializeDateFormatting('sv'));
+  setUpAll(() async {
+    await initializeDateFormatting();
+    Intl.defaultLocale = 'sv';
+  });
 
   testWidgets('says what the core refused in Swedish', (tester) async {
     late L10n l;

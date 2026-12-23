@@ -12,7 +12,7 @@ use crate::food::groceries::capitalise;
 use crate::food::refs::rename_refs;
 use crate::food::shopping::name_key;
 use crate::food::sv;
-use crate::food::tools::{TOOL_TYPES, is_tool_type, tool_type_of};
+use crate::food::tools::{TOOL_TYPES, is_tool_type, tool_type_name, tool_type_of};
 use crate::store::{Error, Fields, Result, new_id};
 
 impl App {
@@ -40,9 +40,9 @@ impl App {
         all.sort_by(|a, b| sv::cmp(&a.1.name, &b.1.name));
         let mut out: Vec<ToolGroup> = TOOL_TYPES
             .iter()
-            .map(|(key, name)| ToolGroup {
+            .map(|(key, _)| ToolGroup {
                 key: key.to_string(),
-                name: name.to_string(),
+                name: tool_type_name(key).into(),
                 tools: vec![],
             })
             .collect();
@@ -74,12 +74,12 @@ impl App {
             [id],
             |r| {
                 let kind: Option<String> = r.get(1)?;
-                let (key, name) = tool_type_of(kind.as_deref());
+                let key = tool_type_of(kind.as_deref()).0;
                 Ok(ToolView {
                     id: Some(id.into()),
                     name: r.get::<_, Option<String>>(0)?.unwrap_or_default(),
                     tool_type: key.into(),
-                    type_name: name.into(),
+                    type_name: tool_type_name(key).into(),
                     note: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
                     recipes,
                 })

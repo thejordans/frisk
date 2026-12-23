@@ -86,7 +86,7 @@ class _PartSheetState extends State<_PartSheet> {
               children: [
                 for (final u in p.units)
                   ChoiceChip(
-                    label: Text(u),
+                    label: Text(core.unitName(unit: u)),
                     selected: u == _unit,
                     showCheckmark: false,
                     onSelected: (_) => setState(() => _unit = u),

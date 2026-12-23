@@ -1,6 +1,7 @@
 import os
 import Flutter
 import UIKit
+import UniformTypeIdentifiers
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -14,6 +15,7 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     OpenedFiles.shared.attach(engineBridge.applicationRegistrar.messenger())
+    PickedFolder.shared.attach(engineBridge.applicationRegistrar.messenger())
   }
 }
 
@@ -60,5 +62,62 @@ class OpenedFiles {
     } else {
       waiting = copy.path
     }
+  }
+}
+
+/// A folder picked to sync through. Leave to use it ends with the app; a bookmark gives
+/// it again next time. Dart: `sync/folder.dart`.
+class PickedFolder: NSObject, UIDocumentPickerDelegate {
+  static let shared = PickedFolder()
+  private var picked: FlutterResult?
+
+  func attach(_ messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(name: "frisk/folder", binaryMessenger: messenger)
+      .setMethodCallHandler { [weak self] call, result in
+        switch call.method {
+        case "pick": self?.pick(result)
+        case "open": result(self?.open(call.arguments as? String))
+        default: result(FlutterMethodNotImplemented)
+        }
+      }
+  }
+
+  private func keep(_ url: URL) -> [String: String]? {
+    // held for as long as the app runs
+    _ = url.startAccessingSecurityScopedResource()
+    guard let mark = try? url.bookmarkData() else { return nil }
+    return ["path": url.path, "bookmark": mark.base64EncodedString()]
+  }
+
+  /// The folder of a bookmark, with a fresh bookmark if it has gone stale.
+  private func open(_ bookmark: String?) -> [String: String]? {
+    var stale = false
+    guard let bookmark, let data = Data(base64Encoded: bookmark),
+      let url = try? URL(resolvingBookmarkData: data, bookmarkDataIsStale: &stale)
+    else { return nil }
+    if stale { return keep(url) }
+    _ = url.startAccessingSecurityScopedResource()
+    return ["path": url.path, "bookmark": bookmark]
+  }
+
+  private func pick(_ result: @escaping FlutterResult) {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    guard var top = scenes.flatMap(\.windows).first(where: \.isKeyWindow)?.rootViewController
+    else { return result(nil) }
+    while let over = top.presentedViewController { top = over }
+    picked = result
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder])
+    picker.delegate = self
+    top.present(picker, animated: true)
+  }
+
+  func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    picked?(urls.first.flatMap(keep))
+    picked = nil
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    picked?(nil)
+    picked = nil
   }
 }

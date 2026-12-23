@@ -142,6 +142,40 @@ pub fn category_of(key: Option<&str>) -> &'static Category {
         .unwrap_or(CATEGORIES.last().unwrap())
 }
 
+impl Category {
+    /// Its name in the language shown.
+    pub fn shown(&self) -> &'static str {
+        let en = match self.key {
+            "veg" => "Vegetables",
+            "root" => "Root vegetables",
+            "potato" => "Potatoes",
+            "fruit" => "Fruit and berries",
+            "legumes" => "Legumes",
+            "nuts" => "Nuts and seeds",
+            "grains" => "Pasta, rice and grains",
+            "bread" => "Bread",
+            "baking" => "Flour and baking",
+            "meat" => "Meat",
+            "poultry" => "Poultry",
+            "processed" => "Cold cuts and sausages",
+            "fish" => "Fish and shellfish",
+            "dairy" => "Milk, cream and yoghurt",
+            "cheese" => "Cheese",
+            "egg" => "Eggs",
+            "plant_based" => "Plant-based",
+            "fat" => "Fats and oils",
+            "sauce" => "Sauces and flavourings",
+            "spice" => "Spices and herbs",
+            "stock" => "Stock",
+            "sweet" => "Sugar, jam and sweets",
+            "snack" => "Snacks",
+            "drink" => "Drinks",
+            _ => "Other",
+        };
+        super::format::say(self.name, en)
+    }
+}
+
 pub fn is_category(v: &str) -> bool {
     CATEGORIES.iter().any(|c| c.key == v)
 }

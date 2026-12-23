@@ -6,6 +6,8 @@
 
 use serde::Serialize;
 
+use super::format::{Lang, lang};
+
 const LMV: &str = "https://www.livsmedelsverket.se/matvanor-halsa--miljo/kostrad";
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -22,6 +24,14 @@ pub struct Advice {
 }
 
 impl Advice {
+    /// Title, text and measure in the language shown; the English is our translation.
+    pub fn shown(&self) -> [&'static str; 3] {
+        match lang() {
+            Lang::Sv => [self.title, self.text, self.measure],
+            Lang::En => english(self.key),
+        }
+    }
+
     pub fn url(&self) -> String {
         format!("{LMV}{}", self.path)
     }
@@ -121,6 +131,77 @@ pub const ADVICE: &[Advice] = &[
     },
 ];
 
+fn english(key: &str) -> [&'static str; 3] {
+    match key {
+        "greens" => [
+            "Eat plenty of vegetables, fruit and berries – at least 500 grams a day",
+            "Preferably more, in many colours and kinds. Coarse vegetables such as root vegetables, cabbage, broccoli and onions are extra good. Potatoes, legumes and juice don’t count towards the 500 grams.",
+            "Greens: grams of vegetables, root vegetables, fruit and berries today. Colours: how many of the five colours you have eaten today.",
+        ],
+        "legumes" => [
+            "Eat beans, peas and lentils often – preferably every day",
+            "Legumes give protein, iron, zinc, folate and fibre, and can replace some of the meat.",
+            "Variety: days with legumes in the last 7 days.",
+        ],
+        "wholegrain" => [
+            "Choose wholegrain bread, pasta and grains – about 90 grams a day",
+            "Crispbread, oats, wholegrain pasta, bulgur, wheat berries and barley. Two slices of crispbread and a serving of porridge are about half.",
+            "Wholegrain: grams of wholegrain today, from the Swedish Food Agency’s values for what you have eaten.",
+        ],
+        "fish" => [
+            "Eat fish and shellfish two to three times a week",
+            "Vary between oily and lean kinds, and choose ecolabelled. Fish gives vitamin D, iodine and selenium.",
+            "Variety: days with fish or shellfish in the last 7 days.",
+        ],
+        "meat" => [
+            "Eat no more than 350 grams of red meat a week, and only a little processed meat",
+            "350 grams cooked is about 400–500 grams raw. Chicken and other poultry don’t count, but processed poultry does.",
+            "Good choices: a tip when the week has had more than 500 g of red and processed meat (raw weight), and a deduction for processed meat.",
+        ],
+        "dairy" => [
+            "Eat dairy products every day – preferably unsweetened, low-fat and fermented",
+            "Soured milk, yoghurt and milk: 3.5–5 dl a day is enough for calcium, iodine and B12. If you choose plant-based, choose fortified.",
+            "Nutrients: calcium, B12 and vitamin D. Saturated fat and sugar under Good choices.",
+        ],
+        "fat" => [
+            "Choose rapeseed oil and liquid fats for cooking and on sandwiches",
+            "Swap some saturated fat for unsaturated: oil instead of butter, cream and coconut fat.",
+            "Good choices: a deduction when saturated fat is over 10% of the day’s energy.",
+        ],
+        "nuts" => [
+            "Eat two to three tablespoons of unsalted nuts a day",
+            "20–30 grams of nuts a day lowers the risk of cardiovascular disease. Seeds are good too.",
+            "Variety: a tip when the week has had few nuts, and nuts count as different plants.",
+        ],
+        "salt" => [
+            "Cut down on salt – at most 6 grams a day – and choose salt with iodine",
+            "Most of the salt comes from bread, cheese, cold cuts, sauces and ready meals.",
+            "Good choices: a deduction for salt over 6 g.",
+        ],
+        "sweets" => [
+            "Go easy on the sweet, salty and fatty – soft drinks, sweets and snacks",
+            "See it as food for now and then, not every day. Free sugar (added, and in honey, syrup and juice) should be under 10% of the energy.",
+            "Good choices: a deduction for free sugar over 10% of the day’s energy, and for sweets and treats. “Treat” is shown on such food.",
+        ],
+        "alcohol" => [
+            "Go easy on alcohol",
+            "There is no safe limit: for your health, less is better.",
+            "Good choices: a deduction for alcohol.",
+        ],
+        "plate" => [
+            "The plate model: mostly vegetables, then potatoes, pasta or grains, least meat, fish or beans",
+            "If you move little, vegetables can fill half the plate. Meat, fish, eggs or legumes are about a fifth.",
+            "Not counted in numbers (a recipe’s amounts are raw, the plate is cooked food), but a good rule of thumb when serving. The Greens part of Balance follows the same idea.",
+        ],
+        "nutrients" => [
+            "Get your vitamins and minerals according to the nutrition recommendations",
+            "The Nordic Nutrition Recommendations (NNR 2023) are Sweden’s official ones. Needs differ between women and men.",
+            "Nutrients: how much of the daily need of eleven vitamins and minerals you have had, for the sex and age in your profile.",
+        ],
+        _ => ["", "", ""],
+    }
+}
+
 pub fn advice(key: &str) -> Option<&'static Advice> {
     ADVICE.iter().find(|a| a.key == key)
 }
@@ -135,6 +216,11 @@ mod tests {
         assert_eq!(
             advice("fish").unwrap().url(),
             "https://www.livsmedelsverket.se/matvanor-halsa--miljo/kostrad/kostrad-vuxna/fisk/"
+        );
+        assert!(
+            ADVICE
+                .iter()
+                .all(|a| english(a.key).iter().all(|t| !t.is_empty()))
         );
         assert!(
             ADVICE

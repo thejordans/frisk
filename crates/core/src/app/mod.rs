@@ -19,6 +19,7 @@ mod picks;
 mod profile;
 mod recipes;
 pub mod share;
+pub mod sync;
 mod targets;
 pub mod tending;
 #[cfg(test)]

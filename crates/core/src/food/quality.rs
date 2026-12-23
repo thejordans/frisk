@@ -30,6 +30,22 @@ pub const LIMIT: &[(&str, f64)] = &[("satfat", 22.0), ("freesugar", 50.0), ("sal
 
 /// How the nutrients are named in running text ("Rik på C-vitamin, kalium").
 pub fn short_name(key: &str) -> &str {
+    if super::format::lang() == super::format::Lang::En {
+        return match key {
+            "vita" => "vitamin A",
+            "vitc" => "vitamin C",
+            "vite" => "vitamin E",
+            "vitd" => "vitamin D",
+            "vitb12" => "vitamin B12",
+            "fiber" => "fibre",
+            "satfat" => "saturated fat",
+            "addedsugar" => "added sugar",
+            "freesugar" | "sugars" => "sugar",
+            "carbs" => "carbohydrate",
+            "ala" => "omega-3",
+            k => k, // protein, folate, iron, wholegrain, salt, kcal …
+        };
+    }
     match key {
         "vita" => "A-vitamin",
         "vitc" => "C-vitamin",

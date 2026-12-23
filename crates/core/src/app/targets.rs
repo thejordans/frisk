@@ -72,7 +72,7 @@ impl App {
                 name: key
                     .strip_prefix("n:")
                     .and_then(nutrient)
-                    .map_or(String::new(), |n| n.sv.into()),
+                    .map_or(String::new(), |n| n.shown().into()),
                 unit: unit(key).into(),
                 value,
                 suggested,
@@ -92,7 +92,7 @@ impl App {
             row(key, of(&now), of(&usual))
         };
         let mut nutrients = vec![TargetRow {
-            name: nutrient("fiber").map_or("", |n| n.sv).into(),
+            name: nutrient("fiber").map_or("", |n| n.shown()).into(),
             ..named("fiber")
         }];
         nutrients.extend(

@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../language.dart';
 import '../rust/api/about.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../sync/sync.dart';
 import '../ui/widgets.dart';
 import 'copies.dart';
 import 'data_files.dart';
@@ -23,7 +25,9 @@ class ProfilePage extends StatelessWidget {
         children: [
           _Form(p),
           const DataSection(),
+          const SyncSection(),
           const CopiesSection(),
+          const _LanguageChoice(),
           const SizedBox(height: 24),
           Text(
             '${context.l10n.version(about.coreVersion)} · SQLite ${about.sqliteVersion}',
@@ -33,6 +37,36 @@ class ProfilePage extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _LanguageChoice extends StatelessWidget {
+  const _LanguageChoice();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Heading(l.language),
+        Chips(
+          children: [
+            for (final (key, name) in [
+              (null, l.languageDevice),
+              ('sv', 'Svenska'),
+              ('en', 'English'),
+            ])
+              ChoiceChip(
+                label: Text(name),
+                selected: Language.choice.value == key,
+                showCheckmark: false,
+                onSelected: (_) => Language.choose(key),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _Form extends StatefulWidget {
@@ -150,11 +184,11 @@ class _FormState extends State<_Form> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final paces = {
-      -0.75: l.paceLose('0,75'),
-      -0.5: l.paceLose('0,5'),
-      -0.25: l.paceLose('0,25'),
+      -0.75: l.paceLose(numText(0.75)),
+      -0.5: l.paceLose(numText(0.5)),
+      -0.25: l.paceLose(numText(0.25)),
       0.0: l.paceKeep,
-      0.25: l.paceGain('0,25'),
+      0.25: l.paceGain(numText(0.25)),
     };
     final activities = {
       'sedentary': l.actSedentary,

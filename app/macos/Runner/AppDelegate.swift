@@ -62,3 +62,48 @@ class OpenedFiles {
     }
   }
 }
+
+/// A folder picked to sync through. Leave to use it ends with the app; a bookmark gives
+/// it again next time. Dart: `sync/folder.dart`.
+class PickedFolder: NSObject {
+  static let shared = PickedFolder()
+
+  func attach(_ messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(name: "frisk/folder", binaryMessenger: messenger)
+      .setMethodCallHandler { [weak self] call, result in
+        switch call.method {
+        case "pick": self?.pick(result)
+        case "open": result(self?.open(call.arguments as? String))
+        default: result(FlutterMethodNotImplemented)
+        }
+      }
+  }
+
+  private func keep(_ url: URL) -> [String: String]? {
+    // held for as long as the app runs
+    _ = url.startAccessingSecurityScopedResource()
+    guard let mark = try? url.bookmarkData(options: .withSecurityScope) else { return nil }
+    return ["path": url.path, "bookmark": mark.base64EncodedString()]
+  }
+
+  /// The folder of a bookmark, with a fresh bookmark if it has gone stale.
+  private func open(_ bookmark: String?) -> [String: String]? {
+    var stale = false
+    guard let bookmark, let data = Data(base64Encoded: bookmark),
+      let url = try? URL(resolvingBookmarkData: data, options: .withSecurityScope, bookmarkDataIsStale: &stale)
+    else { return nil }
+    if stale { return keep(url) }
+    _ = url.startAccessingSecurityScopedResource()
+    return ["path": url.path, "bookmark": bookmark]
+  }
+
+  private func pick(_ result: @escaping FlutterResult) {
+    let panel = NSOpenPanel()
+    panel.canChooseFiles = false
+    panel.canChooseDirectories = true
+    panel.canCreateDirectories = true
+    panel.begin { [weak self] answer in
+      result(answer == .OK ? panel.url.flatMap { self?.keep($0) } : nil)
+    }
+  }
+}

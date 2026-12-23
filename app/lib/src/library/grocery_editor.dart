@@ -133,7 +133,7 @@ class _GroceryEditorState extends State<_GroceryEditor> {
               children: [
                 for (final u in left)
                   ActionChip(
-                    label: Text(u),
+                    label: Text(core.unitName(unit: u)),
                     onPressed: () {
                       Navigator.pop(sheet);
                       setState(() => _others.add((u, NumValue(null))));
@@ -324,7 +324,7 @@ class _GroceryEditorState extends State<_GroceryEditor> {
             decoration: InputDecoration(labelText: l.shopSection),
             items: [
               for (final s in core.shopSections())
-                DropdownMenuItem(value: s, child: Text(s)),
+                DropdownMenuItem(value: s.id, child: Text(s.title)),
             ],
             onChanged: (v) => setState(() => _section = v!),
           ),
@@ -378,7 +378,8 @@ class _GroceryEditorState extends State<_GroceryEditor> {
               field(_dl, l.gramsPerDl),
               field(_piece, l.gramsPerPiece),
               field(_pack, l.gramsPerPack),
-              for (final (unit, n) in _others) field(n, l.gramsPerUnit(unit)),
+              for (final (unit, n) in _others)
+                field(n, l.gramsPerUnit(core.unitName(unit: unit))),
             ],
           ),
           Align(

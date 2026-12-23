@@ -13,7 +13,7 @@ use crate::food::alternatives::{AltRow, order_alternatives};
 use crate::food::editor::{
     IngredientRow, StepRow, ingredient_line, parse_ingredients, parse_steps, to_text,
 };
-use crate::food::format::{Lang, quantity, servings_step, unit_label};
+use crate::food::format::{Lang, js_number, lang, quantity, say, servings_step, unit_label};
 use crate::food::groceries::{find_grocery, shown_name};
 use crate::food::quality::{highlights, short_name};
 use crate::food::recipe_nutrition::summary;
@@ -48,7 +48,7 @@ impl AltRow for IngredientRow {
 }
 
 /// How the editor writes an alternative to the line above: "eller 12½ g jäst".
-const OR: &str = "eller ";
+const OR: [&str; 2] = ["eller ", "or "];
 
 pub(super) fn line_text(r: &IngredientRow) -> String {
     let l = ingredient_line(
@@ -59,7 +59,7 @@ pub(super) fn line_text(r: &IngredientRow) -> String {
         r.note.as_deref(),
     );
     if r.alternative_of.is_some() {
-        format!("{OR}{l}")
+        format!("{}{l}", say(OR[0], OR[1]))
     } else {
         l
     }
@@ -256,9 +256,9 @@ impl App {
             let (min, max) = (g.quantity_min.map(|q| q * f), g.quantity_max.map(|q| q * f));
             let many = max.or(min).is_some_and(|q| q > 1.0);
             let amount = min.map_or(String::new(), |q| {
-                let n = quantity(q, max, g.unit.as_deref(), Lang::Sv);
+                let n = quantity(q, max, g.unit.as_deref(), lang());
                 match &g.unit {
-                    Some(u) => format!("{n} {}", unit_label(u, Lang::Sv, many)),
+                    Some(u) => format!("{n} {}", unit_label(u, lang(), many)),
                     None => n,
                 }
             });
@@ -317,7 +317,7 @@ impl App {
                     },
                     Segment::Ref(r) => match r.i {
                         Some(i) => MethodPart {
-                            text: ref_shown(&refs, i, &r, f, Lang::Sv),
+                            text: ref_shown(&refs, i, &r, f, lang()),
                             reference: true,
                         },
                         // not an ingredient: one of the tools, or just its words
@@ -373,10 +373,10 @@ impl App {
             description: description.unwrap_or_default(),
             tags: self.tags_by_recipe()?.remove(id).unwrap_or_default(),
             minutes,
-            yield_text: yield_text(base, max, unit.as_deref(), Lang::Sv),
+            yield_text: yield_text(base, max, unit.as_deref(), lang()),
             servings: shown,
             step: servings_step(base_n),
-            servings_label: yield_label(unit.as_deref(), Lang::Sv, shown != 1.0),
+            servings_label: yield_label(unit.as_deref(), lang(), shown != 1.0),
             stars: self
                 .one(
                     "SELECT stars FROM rating WHERE id = ?1 AND deleted = 0",
@@ -444,7 +444,10 @@ impl App {
         }
         let steps: Vec<StepRow> = self.steps(id)?.into_iter().map(|(_, s)| s).collect();
         let t = to_text(&rows, &steps);
-        let num = |v: f64| crate::food::format::js_number(v).replace('.', ",");
+        let num = |v: f64| match lang() {
+            Lang::Sv => js_number(v).replace('.', ","),
+            Lang::En => js_number(v),
+        };
         Ok(self.store.conn().query_row("SELECT title, description, servings, servings_max, yield_unit, minutes FROM recipe WHERE id = ?1", [id], |r| {
             let (min, max): (Option<f64>, Option<f64>) = (r.get(2)?, r.get(3)?);
             Ok(RecipeDraft {
@@ -699,6 +702,8 @@ impl App {
 
 /// "eller 12½ g jäst" -> "12½ g jäst"
 fn strip_or(line: &str) -> Option<&str> {
-    let (head, rest) = line.split_at_checked(OR.len())?;
-    (head.to_lowercase() == OR && !rest.trim().is_empty()).then(|| rest.trim())
+    OR.iter().find_map(|or| {
+        let (head, rest) = line.split_at_checked(or.len())?;
+        (head.to_lowercase() == *or && !rest.trim().is_empty()).then(|| rest.trim())
+    })
 }

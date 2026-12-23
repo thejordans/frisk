@@ -94,7 +94,7 @@ this install; `profile` and `goal` are single rows with fixed ids.
   position there is its place in the recipe, and `alternative_of` (stored as the other line's id)
   becomes a position.
 
-Not yet: compacting old changes, sharing scopes (which rows go to which peers), and the transports.
+Not yet: compacting old changes, sharing scopes (which rows go to which peers), and pairing with others.
 
 ## Importing Food (phase 1, 2026-12-21)
 
@@ -364,7 +364,7 @@ form) and `tending.rs` (the menu), screens in `app/lib/src/library/`.
   its own name and values and gets what it lacks. It can't be undone except by going back to a copy.
 - **Livsmedelsverket's database is in the app**, all 2,606 foods with every value we show
   (`crates/core/data/lmv.tsv`, 440 kB, CC BY 4.0, credited where one searches), so it works offline.
-  Food asks their API for one food at a time. A newer version: fetch `/livsmedel?sprak=1` (as `foods.json`)
+  Food asks their API for one food at a time. A newer version: fetch `/livsmedel?sprak=1` and `sprak=2` (as `foods.json`, `foods-en.json`)
   and `/livsmedel/<nr>/naringsvarden?sprak=1` (as `<nr>.json`), a few at a time, then `frisk lmv-data`.
   Entries keep copies of their values: a new file changes nothing until one is taken again.
 - **Values from elsewhere are shown before they are taken** (`ValuesOffer`): each value that changes, and
@@ -398,3 +398,38 @@ recipes that need it. Rules in `crates/core/src/app/toolbox.rs`, screens in
 - Steps point at a tool by name like at an ingredient (`{Springform|formen}`), so renaming one rewrites
   the steps of the recipes that have it. An ingredient with the same name comes first.
 - Removing a tool leaves the recipes' rows, which are not shown without it: "Ångra" brings all of it back.
+
+## English (2026-12-23)
+
+Only the app's own words. What people wrote (recipes, ingredient and category names, lists) is as they
+wrote it, and what is stored is the same in both languages (units `msk`, store sections `Mejeri & ägg`).
+
+- The choice is this device's (a store note), in Profil; else the device's language, else English.
+  `app/lib/src/language.dart` tells Flutter, `intl` (dates, numbers) and the core.
+- Flutter's words are in `app_sv.arb` and `app_en.arb`; the core's (nutrients, units, categories, sections,
+  tool types, the dietary advice) follow `food::format::lang()`, one setting for the whole core (per thread
+  in tests). New words need both: `say(sv, en)`.
+- The recipe editor's text keeps the stored units, but both languages' spellings are read (`2 tbsp`, `or …`).
+- Livsmedelsverket's foods are found by either name. Guessing an item's store section only knows Swedish.
+
+## Syncing through a folder (phase 3, 2026-12-23)
+
+One's own devices in step through a folder that something else syncs (Dropbox, Nextcloud, iCloud Drive,
+Syncthing): no server or account of ours. Rules in `crates/core/src/app/sync.rs`, the app's part in
+`app/lib/src/sync/sync.dart`.
+
+- **The folder** (`Frisk-synk/`) holds every device's changes in files that never change once written:
+  `changes/<device>/<from>-<to>.zip`, numbered by the device's own counter. So files can't conflict, any
+  device may add what is missing, and the same changes give the same bytes. Photos are there once each, by hash.
+- **Taking in** a device's changes is without gaps: a file cut short or not come yet stops there, and the app
+  says something is on its way. Names we didn't write ("conflicted copy") are ignored. A file from a later
+  database version is left and the app asks to be updated.
+- **A folder without `frisk-sync.json`** at sync time is a drive that isn't mounted: nothing is written.
+- **A phone restored from a backup** would number new changes like ones it made before. Own files are compared
+  first: if they differ, the changes since are a new device's (`Store::become_new_device`).
+- More than 40 small files of one device become one; the new file is there before the old go.
+- **When**: at start, on coming back and leaving, 4 s after a change, and each minute while open.
+- **Leave to use the folder**: Apple's systems give it for one run; a bookmark (`PickedFolder` in the
+  AppDelegates, channel `frisk/folder`) gives it again. Android's folders aren't files: not offered there yet.
+- The folder is **not encrypted**: whoever can read it can read the log. The app says so when one is chosen.
+- Everything syncs, so the folder is for one person's devices. Sharing a list with someone else needs scopes.

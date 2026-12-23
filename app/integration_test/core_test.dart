@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -7,6 +8,7 @@ import 'package:frisk/main.dart';
 import 'package:frisk/src/files/incoming.dart';
 import 'package:frisk/src/photos/crop.dart';
 import 'package:frisk/src/photos/pick.dart' as photos;
+import 'package:frisk/src/language.dart';
 import 'package:frisk/src/profile/copies.dart' as copies;
 import 'package:frisk/src/products/products.dart' as products;
 import 'package:frisk/src/rust/api/about.dart';
@@ -14,6 +16,7 @@ import 'package:frisk/src/rust/api/app.dart' as core;
 import 'package:frisk/src/rust/frb_generated.dart';
 import 'package:frisk/src/rust/third_party/frisk_core/app/view.dart';
 import 'package:frisk/src/shell.dart';
+import 'package:frisk/src/sync/sync.dart';
 import 'package:frisk/src/ui/widgets.dart' show dayText, n0;
 import 'package:integration_test/integration_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -26,7 +29,7 @@ void main() {
   // a tap that lands on something else is a bug, not a warning
   WidgetController.hitTestWarningShouldBeFatal = true;
   setUpAll(() async {
-    await initializeDateFormatting('sv');
+    await initializeDateFormatting();
     await RustLib.init();
   });
 
@@ -104,6 +107,7 @@ void main() {
     addTearDown(() => dir.delete(recursive: true));
     await core.openApp(dir: dir.path);
     copies.testFolder = dir.path;
+    await Language.choose('sv'); // whatever the computer speaks
     final reported = await about();
     expect(reported.sqliteVersion, startsWith('3.'));
     await t.pumpWidget(FriskApp(about: reported));
@@ -586,6 +590,35 @@ void main() {
     expect(again.photo, isNotNull);
     expect((await core.out(q: '')).places.single.dishes, 1);
     expect((await core.dayView(day: dayNow())).kcal, eaten);
+
+    // ---- through a folder: here it is this device alone, but all of it is there
+    final shared = await Directory('${dir.path}/moln').create();
+    unawaited(
+      Syncing.instance.choose(t.element(find.byType(Shell)), dir: shared.path),
+    );
+    await seen(t, find.text('Synka genom den här mappen?'));
+    await press(t, find.widgetWithText(FilledButton, 'Synka'));
+    await until(t, () => Syncing.instance.last != null);
+    expect(Syncing.instance.problem, null);
+    await reach(t, find.textContaining('Synkat idag'));
+    await reach(t, find.text('den här'));
+    expect(
+      Directory('${shared.path}/Frisk-synk/photos').listSync(),
+      isNotEmpty,
+    );
+    await tapText(t, 'Sluta synka');
+    await press(t, find.widgetWithText(FilledButton, 'Sluta synka'));
+    await reach(t, find.text('Välj mapp att synka genom'));
+
+    // ---- in English, and back
+    await tapText(t, 'English');
+    await seen(t, find.text('Shopping'));
+    await section(t, Icons.eco_outlined);
+    await seen(t, find.text('Eating out'));
+    expect((await core.categories()).first.name, isNot('Pasta, ris och gryn'));
+    await section(t, Icons.person_outline);
+    await tapText(t, 'Svenska');
+    await seen(t, find.text('Handla'));
 
     // ---- everything in one file, and back
     final file = '${dir.path}/kopia.frisk';

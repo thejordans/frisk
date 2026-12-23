@@ -25,7 +25,7 @@ use super::{App, now, text};
 use crate::Id;
 use crate::food::categories::is_category;
 use crate::food::editor::IngredientRow;
-use crate::food::format::Lang;
+use crate::food::format::lang;
 use crate::food::groceries::{Grocery, names_of};
 use crate::food::nutrients::{NutritionSource, clean_json};
 use crate::food::products::normalise_barcode;
@@ -617,12 +617,7 @@ impl App {
             photo,
             tags: r.tags.clone(),
             minutes: r.minutes,
-            yield_text: yield_text(
-                r.servings,
-                r.servings_max,
-                r.yield_unit.as_deref(),
-                Lang::Sv,
-            ),
+            yield_text: yield_text(r.servings, r.servings_max, r.yield_unit.as_deref(), lang()),
             ingredients: r.lines.iter().map(|l| line_text(&l.row())).collect(),
             steps: r.steps.iter().filter(|s| s.numbered).count() as i64,
             others,

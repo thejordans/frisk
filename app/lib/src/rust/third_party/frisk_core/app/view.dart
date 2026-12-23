@@ -3443,6 +3443,106 @@ class SourcesView {
           top == other.top;
 }
 
+class SyncDevice {
+  final String name;
+
+  /// When it was last here, about; UTC.
+  final String at;
+
+  /// This device.
+  final bool here;
+
+  const SyncDevice({required this.name, required this.at, required this.here});
+
+  @override
+  int get hashCode => name.hashCode ^ at.hashCode ^ here.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncDevice &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          at == other.at &&
+          here == other.here;
+}
+
+/// The folder synced through, and on Apple's systems the leave to open it.
+class SyncFolder {
+  final String path;
+  final String? bookmark;
+
+  const SyncFolder({required this.path, this.bookmark});
+
+  @override
+  int get hashCode => path.hashCode ^ bookmark.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncFolder &&
+          runtimeType == other.runtimeType &&
+          path == other.path &&
+          bookmark == other.bookmark;
+}
+
+/// What a sync brought here.
+class SyncReport {
+  final PlatformInt64 changes;
+  final PlatformInt64 photos;
+
+  /// Something is still on its way to the folder.
+  final bool waiting;
+
+  /// Another device has a newer Frisk, whose changes this one can't read.
+  final bool newer;
+
+  const SyncReport({
+    required this.changes,
+    required this.photos,
+    required this.waiting,
+    required this.newer,
+  });
+
+  @override
+  int get hashCode =>
+      changes.hashCode ^ photos.hashCode ^ waiting.hashCode ^ newer.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncReport &&
+          runtimeType == other.runtimeType &&
+          changes == other.changes &&
+          photos == other.photos &&
+          waiting == other.waiting &&
+          newer == other.newer;
+}
+
+class SyncView {
+  final String folder;
+
+  /// When it last went well, UTC: "2026-12-23 14:05:00".
+  final String? at;
+
+  /// This one first, then those last here most recently.
+  final List<SyncDevice> devices;
+
+  const SyncView({required this.folder, this.at, required this.devices});
+
+  @override
+  int get hashCode => folder.hashCode ^ at.hashCode ^ devices.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SyncView &&
+          runtimeType == other.runtimeType &&
+          folder == other.folder &&
+          at == other.at &&
+          devices == other.devices;
+}
+
 class TagCount {
   final String tag;
   final PlatformInt64 count;

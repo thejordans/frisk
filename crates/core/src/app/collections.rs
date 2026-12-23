@@ -11,7 +11,7 @@ use super::log::balance_entry;
 use super::view::*;
 use super::{App, opt};
 use crate::food::balance::{Group, add_facts, recipe_facts};
-use crate::food::format::{Lang, servings_step};
+use crate::food::format::{lang, servings_step};
 use crate::food::log::LogPicks;
 use crate::food::recipe_nutrition::Picks;
 use crate::food::suggest::{Candidate, plan_days, week_context};
@@ -234,7 +234,7 @@ impl App {
                 servings,
                 own_servings: i.servings.filter(|_| base > 0.0),
                 step: servings_step(base),
-                servings_label: yield_label(unit.as_deref(), Lang::Sv, servings != 1.0),
+                servings_label: yield_label(unit.as_deref(), lang(), servings != 1.0),
             }
         };
         let dates = week.as_deref().map(days_of);

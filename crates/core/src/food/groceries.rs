@@ -8,7 +8,7 @@ use std::collections::{HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use super::refs::in_sentence;
-use super::shopping::name_key;
+use super::shopping::{name_key, section_name};
 use super::sv;
 use crate::Id;
 
@@ -295,7 +295,7 @@ pub fn suggest(
 /// "Skafferi › Bönor": where a grocery is, without itself.
 pub fn grocery_path(all: &[Grocery], g: &Grocery) -> String {
     let path = path_of(all, &g.id);
-    let mut parts = vec![g.shop_section.as_str()];
+    let mut parts = vec![section_name(&g.shop_section)];
     parts.extend(
         path[..path.len().saturating_sub(1)]
             .iter()

@@ -8,9 +8,8 @@ replaces it.
 - [docs/PLAN.md](docs/PLAN.md): the plan: goals, decisions, architecture, phases. Start here.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): what has been built and how, a section per feature.
 
-**Status**: phase 2 (the daily food app), first part built: the log, recipes, shopping lists,
-ingredients, profile and goals, and all data in one file. What is left of it is in the plan.
-Before that, phase 1: all of Food's logic in Rust, and a database with a change log made to sync.
+**Status**: the daily food app (phase 2) has everything Food has, in Swedish and English, except lists
+shared with others. One's own devices sync through a folder (phase 3, begun). What is left is in the plan.
 
 ## Layout
 

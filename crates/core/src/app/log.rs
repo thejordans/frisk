@@ -14,7 +14,7 @@ use crate::food::balance::{
     recipe_facts,
 };
 use crate::food::dishes::{dish_portion, search_out};
-use crate::food::format::{Lang, quantity, unit_label};
+use crate::food::format::{lang, quantity, unit_label};
 use crate::food::groceries::{Suggestion, suggest};
 use crate::food::log::{
     EntryKind, LogEntry, LogPicks, Meal, QuickTag, changed_lines, default_amount,
@@ -77,8 +77,8 @@ pub(super) fn nutrient_rows(n: &Nutrition) -> Vec<NutrientRow> {
         .filter_map(|x| {
             n.get(x.key).map(|v| NutrientRow {
                 key: x.key.into(),
-                name: x.sv.into(),
-                amount: format!("{} {}", fmt_amount(*v, Lang::Sv), x.unit),
+                name: x.shown().into(),
+                amount: format!("{} {}", fmt_amount(*v, lang()), x.unit),
                 sub: x.of.is_some(),
             })
         })
@@ -506,7 +506,7 @@ impl App {
                                         .key
                                         .strip_prefix("n:")
                                         .and_then(nutrient)
-                                        .map_or(String::new(), |n| n.sv.into()),
+                                        .map_or(String::new(), |n| n.shown().into()),
                                     limit,
                                     over: limit && b.value > b.target,
                                     value: b.value,
@@ -544,10 +544,10 @@ impl App {
                         amount_text: match (e.amount, &e.unit) {
                             (Some(a), Some(u)) => format!(
                                 "{} {}",
-                                quantity(a, None, Some(u), Lang::Sv),
-                                unit_label(u, Lang::Sv, a > 1.0)
+                                quantity(a, None, Some(u), lang()),
+                                unit_label(u, lang(), a > 1.0)
                             ),
-                            (Some(a), None) => quantity(a, None, None, Lang::Sv),
+                            (Some(a), None) => quantity(a, None, None, lang()),
                             _ => String::new(),
                         },
                         kcal: e.nutrition.get("kcal").copied(),

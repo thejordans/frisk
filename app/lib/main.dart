@@ -7,11 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'src/files/incoming.dart';
+import 'src/language.dart';
 import 'src/profile/copies.dart';
 import 'src/rust/api/about.dart';
 import 'src/rust/api/app.dart' as core;
 import 'src/rust/frb_generated.dart';
 import 'src/shell.dart';
+import 'src/sync/sync.dart';
 import 'src/ui/widgets.dart';
 
 /// Kept for as long as the app runs.
@@ -25,8 +27,9 @@ Future<void> main(List<String> args) async {
       'Figtree',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
-  await initializeDateFormatting('sv');
+  await initializeDateFormatting();
   await RustLib.init();
+  Language.apply();
   About? started;
   try {
     // FRISK_DIR: another folder for the data, for trying things out on a computer
@@ -34,6 +37,7 @@ Future<void> main(List<String> args) async {
         Platform.environment['FRISK_DIR'] ??
         (await getApplicationSupportDirectory()).path;
     await core.openApp(dir: dir);
+    await Language.read();
     started = await about();
   } catch (e, st) {
     FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
@@ -43,7 +47,15 @@ Future<void> main(List<String> args) async {
   if (started != null) {
     // after the first screen is there; and each time the app comes back
     Future.delayed(const Duration(seconds: 3), makeCopy);
-    _life = AppLifecycleListener(onResume: makeCopy);
+    Syncing.instance.begin();
+    _life = AppLifecycleListener(
+      onResume: () {
+        makeCopy();
+        Syncing.instance.run();
+      },
+      // what was just done goes along before the app sleeps
+      onHide: Syncing.instance.run,
+    );
   }
 }
 
@@ -54,7 +66,12 @@ class FriskApp extends StatelessWidget {
   final About? about;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Language.choice,
+    builder: (context, _) => _app(context),
+  );
+
+  Widget _app(BuildContext context) => MaterialApp(
     title: 'Frisk',
     debugShowCheckedModeBanner: false,
     theme: friskTheme(Brightness.light),
@@ -63,7 +80,8 @@ class FriskApp extends StatelessWidget {
       L10n.delegate,
       ...GlobalMaterialLocalizations.delegates,
     ],
-    supportedLocales: L10n.supportedLocales,
+    locale: Language.locale,
+    supportedLocales: Language.spoken,
     home: about == null
         ? Builder(
             builder: (context) => Scaffold(

@@ -11,7 +11,7 @@ use super::out::{part_counts, part_of, part_text};
 use super::view::*;
 use super::{App, json as parse_json};
 use crate::food::dishes::{Composed, MAX_PARTS, Part, count_parts, needs, per100};
-use crate::food::format::Lang;
+use crate::food::format::lang;
 use crate::food::groceries::with_descendants;
 use crate::food::lmv;
 use crate::food::nutrients::{Nutrition, NutritionSource, clean, fmt_amount, nutrient, resolve};
@@ -88,7 +88,7 @@ pub fn lmv_search(q: &str) -> Vec<LmvFood> {
         .into_iter()
         .map(|f| LmvFood {
             nr: f.nr,
-            name: f.name.into(),
+            name: f.shown().into(),
             kcal: f.kcal(),
         })
         .collect()
@@ -417,7 +417,7 @@ impl App {
             .unwrap_or_default();
         let edited = self.values_of(id)?.edited;
         let show = |k: &str, v: Option<f64>| match (v, nutrient(k)) {
-            (Some(v), Some(n)) => format!("{} {}", fmt_amount(v, Lang::Sv), n.unit),
+            (Some(v), Some(n)) => format!("{} {}", fmt_amount(v, lang()), n.unit),
             _ => "–".into(),
         };
         Ok(ValuesOffer {
@@ -426,7 +426,9 @@ impl App {
             changes: diff_values(&now, &next)
                 .into_iter()
                 .map(|c| ValueChange {
-                    name: nutrient(&c.key).map_or(c.key.as_str(), |n| n.sv).into(),
+                    name: nutrient(&c.key)
+                        .map_or(c.key.as_str(), |n| n.shown())
+                        .into(),
                     from: show(&c.key, c.from),
                     to: show(&c.key, c.to),
                     by_hand: edited.contains(&c.key),
@@ -439,7 +441,7 @@ impl App {
 
     pub fn offer_lmv(&mut self, id: &str, nr: i64) -> Result<ValuesOffer> {
         let f = lmv_food(nr)?;
-        self.offer(id, Some(nr), f.name.into(), f.nutrition())
+        self.offer(id, Some(nr), f.shown().into(), f.nutrition())
     }
 
     /// From Open Food Facts' answer about a code; None without energy.
@@ -510,7 +512,7 @@ impl App {
     pub fn fill_from_lmv(&mut self, mut d: GroceryDraft, nr: i64) -> Result<GroceryDraft> {
         let f = lmv_food(nr)?;
         if d.name.trim().is_empty() {
-            d.name = f.name.into();
+            d.name = f.shown().into();
         }
         let n = f.nutrition();
         fill(&mut d, &n);

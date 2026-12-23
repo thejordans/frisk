@@ -158,12 +158,43 @@ Future<String> saveGrocery({required GroceryDraft draft}) =>
 Future<List<CategoryView>> allCategories() =>
     RustLib.instance.api.crateApiAppAllCategories();
 
-/// The store's sections, in the order they are walked.
-List<String> shopSections() => RustLib.instance.api.crateApiAppShopSections();
+/// What the app is worded in from now on: "en", else Swedish.
+void speak({required String lang}) =>
+    RustLib.instance.api.crateApiAppSpeak(lang: lang);
+
+/// The language chosen on this device; none: the device's own.
+Future<String?> language() => RustLib.instance.api.crateApiAppLanguage();
+
+Future<void> setLanguage({String? lang}) =>
+    RustLib.instance.api.crateApiAppSetLanguage(lang: lang);
+
+/// A unit as shown: "msk", or "tbsp" in English.
+String unitName({required String unit}) =>
+    RustLib.instance.api.crateApiAppUnitName(unit: unit);
+
+/// What a recipe can make: (key, name), "portion" first.
+List<LinkView> yieldUnits() => RustLib.instance.api.crateApiAppYieldUnits();
+
+/// The store's sections as (key, name), in the order they are walked.
+List<LinkView> shopSections() => RustLib.instance.api.crateApiAppShopSections();
 
 /// Units an ingredient can have a weight for, besides dl, piece and pack.
 List<String> otherWeightUnits() =>
     RustLib.instance.api.crateApiAppOtherWeightUnits();
+
+Future<SyncFolder?> syncFolder() =>
+    RustLib.instance.api.crateApiAppSyncFolder();
+
+Future<void> startSync({required String dir, String? bookmark}) =>
+    RustLib.instance.api.crateApiAppStartSync(dir: dir, bookmark: bookmark);
+
+Future<void> stopSync() => RustLib.instance.api.crateApiAppStopSync();
+
+Future<SyncReport> sync_({required String dir, required String name}) =>
+    RustLib.instance.api.crateApiAppSync(dir: dir, name: name);
+
+Future<SyncView> syncView({required String dir}) =>
+    RustLib.instance.api.crateApiAppSyncView(dir: dir);
 
 Future<List<ToolGroup>> tools({required String q}) =>
     RustLib.instance.api.crateApiAppTools(q: q);

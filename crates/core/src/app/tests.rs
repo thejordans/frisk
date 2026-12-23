@@ -3291,3 +3291,310 @@ fn tools_are_kept_put_on_recipes_and_named_in_the_method() {
     assert_eq!(on_page(a), vec!["Gjutjärnspanna"]);
     assert!(a.tool(&whisk).unwrap().recipes.is_empty());
 }
+
+#[test]
+fn worded_in_english_with_the_recipes_as_written() {
+    use crate::food::format::{Lang, set_lang};
+    let mut k = kitchen();
+    set_lang(Lang::En);
+    let a = &mut k.app;
+    let r = a.recipe(&k.pancakes, Some(2.0), None).unwrap();
+    assert_eq!(r.yield_text.as_deref(), Some("4 servings"));
+    assert_eq!(r.nutrition[0].name, "Energy");
+    assert!(
+        lines(&r)
+            .iter()
+            .any(|l| l.contains("tbsp") && l.contains("rapsolja"))
+    );
+    let g = a.grocery(&k.milk).unwrap();
+    assert_eq!(
+        (g.path.as_str(), g.category.as_str()),
+        ("Dairy & eggs", "Milk, cream and yoghurt")
+    );
+    assert!(super::tips::all_advice()[0].title.starts_with("Eat plenty"));
+    // the text to edit, alternatives and units in either language
+    let mut d = a.recipe_draft(Some(&k.pancakes)).unwrap();
+    assert!(d.ingredients.contains("\nor 2 msk rapsolja"));
+    let before = a.recipe(&k.pancakes, None, None).unwrap().kcal;
+    a.save_recipe(&d).unwrap();
+    assert_eq!(a.recipe(&k.pancakes, None, None).unwrap().kcal, before);
+    d.ingredients = "6 dl mjölk\n50 g smör\nor 2 tbsp rapsolja\n1 slice bread\nSalt".into();
+    d.method = String::new();
+    a.save_recipe(&d).unwrap();
+    let list = a.save_list(None, "Shop").unwrap();
+    a.add_list_item(&list, "2 dl mjölk").unwrap();
+    let l = a.list(&list).unwrap();
+    assert_eq!(
+        (
+            l.sections[0].name.as_str(),
+            l.sections[0].items[0].name.as_str()
+        ),
+        ("Dairy & eggs", "mjölk")
+    );
+    // what is stored is the same in both
+    set_lang(Lang::Sv);
+    assert_eq!(a.list(&list).unwrap().sections[0].name, "Mejeri & ägg");
+    let d = a.recipe_draft(Some(&k.pancakes)).unwrap();
+    assert!(
+        d.ingredients
+            .contains("eller 2 msk rapsolja\n1 skiva bread"),
+        "{}",
+        d.ingredients
+    );
+}
+
+// ---------------------------------------------------------------- syncing through a folder
+
+/// A second device, new and empty.
+fn another() -> (App, Dir) {
+    let dir = Dir::new();
+    (App::open(&dir.0).unwrap(), dir)
+}
+/// Every row of every table that syncs, as text.
+fn everything(a: &App) -> Vec<String> {
+    let db = a.store.conn();
+    let mut out = vec![];
+    let tables: Vec<String> = db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('meta', 'crdt_op', 'crdt_clock', 'device') ORDER BY name")
+        .unwrap()
+        .query_map([], |r| r.get(0))
+        .unwrap()
+        .map(|r| r.unwrap())
+        .collect();
+    for t in tables {
+        let mut st = db
+            .prepare(&format!("SELECT * FROM \"{t}\" ORDER BY id"))
+            .unwrap();
+        let n = st.column_count();
+        let mut rows = st.query([]).unwrap();
+        while let Some(r) = rows.next().unwrap() {
+            let cells: Vec<String> = (0..n)
+                .map(|i| format!("{:?}", r.get::<_, rusqlite::types::Value>(i).unwrap()))
+                .collect();
+            out.push(format!("{t} {}", cells.join("|")));
+        }
+    }
+    out
+}
+fn change_files(root: &Path) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = std::fs::read_dir(root.join("Frisk-synk/changes"))
+        .unwrap()
+        .flat_map(|d| std::fs::read_dir(d.unwrap().path()).unwrap())
+        .map(|f| f.unwrap().path())
+        .collect();
+    v.sort();
+    v
+}
+
+#[test]
+fn devices_meet_in_a_folder() {
+    let mut k = kitchen();
+    let (mut b, _d) = another();
+    let folder = Dir::new();
+    let dir = folder.0.as_path();
+    assert!(k.app.start_sync(&dir.join("nowhere"), None).is_err());
+    k.app.start_sync(dir, Some("bm")).unwrap();
+    let f = k.app.sync_folder().unwrap().unwrap();
+    assert_eq!(
+        (f.path.as_str(), f.bookmark.as_deref()),
+        (dir.to_str().unwrap(), Some("bm"))
+    );
+    // a recipe with a photo
+    let photo = k
+        .app
+        .draft_photo(&pixels([200, 0, 0, 255], 40, 30), 40, 30)
+        .unwrap();
+    let mut d = k.app.recipe_draft(Some(&k.pancakes)).unwrap();
+    d.photos.push(photo);
+    k.app.save_recipe(&d).unwrap();
+
+    let r = k.app.sync(dir, "Laptop").unwrap();
+    assert_eq!((r.changes, r.photos, r.waiting), (0, 0, false));
+    // the other picks the folder in the folder: the same one
+    b.start_sync(&dir.join("Frisk-synk"), None).unwrap();
+    let r = b.sync(&dir.join("Frisk-synk"), "Phone").unwrap();
+    assert!(r.changes > 50 && r.photos == 1 && !r.waiting && !r.newer);
+    assert_eq!(everything(&k.app), everything(&b));
+    assert!(b.recipe(&k.pancakes, None, None).unwrap().photos.len() == 1);
+
+    // both change things, the same recipe too, before they meet again
+    let mut d = b.recipe_draft(Some(&k.pancakes)).unwrap();
+    d.title = "Tunna pannkakor".into();
+    b.save_recipe(&d).unwrap();
+    b.add_entry(DAY, "dinner", &eat("recipe", &k.pancakes, 1.0, None))
+        .unwrap();
+    k.app.rate(&k.pancakes, 5).unwrap();
+    k.app
+        .add_entry(DAY, "lunch", &quick("Korv", 300.0))
+        .unwrap();
+    for _ in 0..2 {
+        k.app.sync(dir, "Laptop").unwrap();
+        b.sync(dir, "Phone").unwrap();
+    }
+    assert_eq!(everything(&k.app), everything(&b));
+    let r = k.app.recipe(&k.pancakes, None, None).unwrap();
+    assert_eq!((r.title.as_str(), r.stars), ("Tunna pannkakor", 5));
+    assert_eq!(
+        k.app
+            .day(DAY)
+            .unwrap()
+            .meals
+            .iter()
+            .map(|m| m.entries.len())
+            .sum::<usize>(),
+        2
+    );
+
+    // nothing new writes nothing
+    let files = change_files(dir);
+    k.app.sync(dir, "Laptop").unwrap();
+    b.sync(dir, "Phone").unwrap();
+    assert_eq!(change_files(dir), files);
+    let v = k.app.sync_view(dir).unwrap();
+    assert_eq!(
+        v.devices
+            .iter()
+            .map(|d| (d.name.as_str(), d.here))
+            .collect::<Vec<_>>(),
+        vec![("Laptop", true), ("Phone", false)]
+    );
+    // the drive isn't mounted: nothing is made in its place
+    let gone = Dir::new();
+    assert!(b.sync(&gone.0, "Phone").is_err());
+    assert_eq!(std::fs::read_dir(&gone.0).unwrap().count(), 0);
+    b.stop_sync().unwrap();
+    assert!(b.sync_folder().unwrap().is_none());
+}
+
+#[test]
+fn a_folder_that_is_only_half_here_is_waited_for() {
+    let mut k = kitchen();
+    let folder = Dir::new();
+    let dir = folder.0.as_path();
+    k.app.start_sync(dir, None).unwrap();
+    k.app.sync(dir, "A").unwrap();
+    for n in ["Ett", "Två", "Tre"] {
+        k.app.save_list(None, n).unwrap();
+        k.app.sync(dir, "A").unwrap();
+    }
+    let files = change_files(dir);
+    assert_eq!(files.len(), 4);
+    let (mut b, _d) = another();
+    b.start_sync(dir, None).unwrap();
+    // the second file is cut short, a conflicted copy lies about
+    let whole = std::fs::read(&files[1]).unwrap();
+    std::fs::write(&files[1], &whole[..whole.len() / 2]).unwrap();
+    std::fs::write(
+        files[0].with_file_name("0000000001-0000000009 (conflicted copy).zip"),
+        b"x",
+    )
+    .unwrap();
+    assert!(b.sync(dir, "B").unwrap().waiting);
+    assert!(b.lists().unwrap().is_empty()); // not Två or Tre without Ett
+    // the last is not here at all
+    std::fs::write(&files[1], &whole).unwrap();
+    let last = std::fs::read(&files[3]).unwrap();
+    std::fs::remove_file(&files[3]).unwrap();
+    std::fs::rename(&files[2], dir.join("late")).unwrap();
+    assert!(!b.sync(dir, "B").unwrap().waiting); // it can't know of more
+    assert_eq!(b.lists().unwrap().len(), 1);
+    std::fs::write(&files[3], &last).unwrap();
+    assert!(b.sync(dir, "B").unwrap().waiting); // now it can
+    std::fs::rename(dir.join("late"), &files[2]).unwrap();
+    assert!(!b.sync(dir, "B").unwrap().waiting);
+    assert_eq!(everything(&k.app), everything(&b));
+
+    // from a newer Frisk: said, and what else there is still comes
+    let mut c = kitchen();
+    c.app.start_sync(dir, None).unwrap();
+    c.app.sync(dir, "C").unwrap();
+    let theirs = change_files(dir)
+        .into_iter()
+        .find(|f| !files.contains(f) && !f.to_str().unwrap().contains("conf"))
+        .unwrap();
+    let mut z = zip::ZipWriter::new(std::fs::File::create(&theirs).unwrap());
+    z.start_file("changes", zip::write::SimpleFileOptions::default())
+        .unwrap();
+    std::io::Write::write_all(
+        &mut z,
+        br#"{"format":"frisk-changes","version":9,"schema":1,"device":"x","from":1,"to":1}"#,
+    )
+    .unwrap();
+    z.finish().unwrap();
+    k.app.save_list(None, "Fyra").unwrap();
+    k.app.sync(dir, "A").unwrap();
+    let r = b.sync(dir, "B").unwrap();
+    assert!(r.newer && r.changes > 0);
+}
+
+#[test]
+fn many_small_files_become_one() {
+    let mut k = kitchen();
+    let folder = Dir::new();
+    let dir = folder.0.as_path();
+    k.app.start_sync(dir, None).unwrap();
+    let (mut b, _d) = another();
+    b.start_sync(dir, None).unwrap();
+    let mut most = 0;
+    for i in 0..45 {
+        k.app.save_list(None, &format!("Lista {i}")).unwrap();
+        k.app.sync(dir, "A").unwrap();
+        most = most.max(change_files(dir).len());
+        if i == 30 {
+            b.sync(dir, "B").unwrap();
+        }
+    }
+    assert!(most <= 41 && change_files(dir).len() < 10);
+    b.sync(dir, "B").unwrap();
+    assert_eq!(everything(&k.app), everything(&b));
+    let (mut c, _d) = another();
+    c.start_sync(dir, None).unwrap();
+    c.sync(dir, "C").unwrap();
+    assert_eq!(everything(&k.app), everything(&c));
+}
+
+#[test]
+fn a_restored_phone_does_not_reuse_its_numbers() {
+    let mut k = kitchen();
+    let folder = Dir::new();
+    let dir = folder.0.as_path();
+    k.app.start_sync(dir, None).unwrap();
+    k.app.sync(dir, "A").unwrap();
+    // the whole database as it was, with the device in it
+    let old = Dir::new();
+    let copy = old.0.join("frisk.db");
+    k.app
+        .store
+        .conn()
+        .execute("VACUUM INTO ?1", [copy.to_str().unwrap()])
+        .unwrap();
+    k.app.save_list(None, "Efter kopian").unwrap();
+    k.app.sync(dir, "A").unwrap();
+    let was = k.app.store.device().to_string();
+
+    // restored and nothing done yet: it catches up as itself
+    let twin = Dir::new();
+    std::fs::copy(&copy, twin.0.join("frisk.db")).unwrap();
+    let mut t = App::open(&twin.0).unwrap();
+    t.sync(dir, "A").unwrap();
+    assert_eq!(t.store.device(), was);
+    assert_eq!(everything(&k.app), everything(&t));
+
+    // restored and used before it synced: those changes are a new device's
+    let mut r = App::open(&old.0).unwrap();
+    r.save_list(None, "På den gamla kopian").unwrap();
+    r.sync(dir, "A").unwrap();
+    assert_ne!(r.store.device(), was);
+    assert_eq!(r.lists().unwrap().len(), 2);
+    k.app.sync(dir, "A").unwrap();
+    assert_eq!(everything(&k.app), everything(&r));
+    r.save_list(None, "Och en till").unwrap();
+    r.sync(dir, "A").unwrap();
+    k.app.sync(dir, "A").unwrap();
+    assert_eq!(k.app.lists().unwrap().len(), 3);
+    assert_eq!(everything(&k.app), everything(&r));
+    // and it is still that device after a restart
+    let id = r.store.device().to_string();
+    drop(r);
+    assert_eq!(App::open(&old.0).unwrap().store.device(), id);
+}

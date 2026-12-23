@@ -418,22 +418,47 @@ impl Store {
         Ok(v)
     }
 
+    /// A device's changes numbered `from` to `to`.
+    pub fn ops_of(&self, device: &str, from: i64, to: i64) -> Result<Vec<Op>> {
+        let mut st = self.db.prepare_cached(
+            "SELECT device, seq, hlc, tbl, row, col, val FROM crdt_op WHERE device = ?1 AND seq BETWEEN ?2 AND ?3 ORDER BY seq",
+        )?;
+        let v = st
+            .query_map(params![device, from, to], read_op)?
+            .collect::<std::result::Result<_, _>>()?;
+        Ok(v)
+    }
+
+    /// From here on another device: this one's changes from `seq` on are the new one's
+    /// 1, 2, 3 …, since the old numbers were used for something else.
+    pub fn become_new_device(&mut self, seq: i64) -> Result<()> {
+        let (old, new) = (self.device.clone(), new_id());
+        let moved = self.ops_of(&old, seq, i64::MAX)?;
+        let tx = self.db.transaction()?;
+        tx.execute(
+            "UPDATE crdt_op SET device = ?1, seq = seq - ?3 WHERE device = ?2 AND seq > ?3",
+            params![new, old, seq - 1],
+        )?;
+        for o in &moved {
+            tx.execute(
+                "UPDATE crdt_clock SET device = ?1 WHERE tbl = ?2 AND row = ?3 AND col = ?4 AND hlc = ?5 AND device = ?6",
+                params![new, o.tbl, o.row, o.col, o.hlc, old],
+            )?;
+        }
+        tx.execute("UPDATE device SET is_self = 0 WHERE id = ?1", [&old])?;
+        tx.execute("INSERT INTO device (id, is_self) VALUES (?1, 1)", [&new])?;
+        tx.execute("UPDATE meta SET value = ?1 WHERE key = 'device'", [&new])?;
+        tx.commit()?;
+        self.device = new;
+        Ok(())
+    }
+
     /// Every change a peer with `have` hasn't seen, oldest first per device.
     pub fn ops_since(&self, have: &Version) -> Result<Vec<Op>> {
         let mut st = self.db.prepare(
             "SELECT device, seq, hlc, tbl, row, col, val FROM crdt_op ORDER BY device, seq",
         )?;
-        let rows = st.query_map([], |r| {
-            Ok(Op {
-                device: r.get(0)?,
-                seq: r.get(1)?,
-                hlc: r.get(2)?,
-                tbl: r.get(3)?,
-                row: r.get(4)?,
-                col: r.get(5)?,
-                val: serde_json::from_str(&r.get::<_, String>(6)?).unwrap_or(Value::Null),
-            })
-        })?;
+        let rows = st.query_map([], read_op)?;
         let mut out = vec![];
         for op in rows {
             let op = op?;
@@ -443,6 +468,19 @@ impl Store {
         }
         Ok(out)
     }
+}
+
+/// device, seq, hlc, tbl, row, col, val
+fn read_op(r: &rusqlite::Row) -> rusqlite::Result<Op> {
+    Ok(Op {
+        device: r.get(0)?,
+        seq: r.get(1)?,
+        hlc: r.get(2)?,
+        tbl: r.get(3)?,
+        row: r.get(4)?,
+        col: r.get(5)?,
+        val: serde_json::from_str(&r.get::<_, String>(6)?).unwrap_or(Value::Null),
+    })
 }
 
 /// Records a change and, if it is the latest for its field, sets the field.

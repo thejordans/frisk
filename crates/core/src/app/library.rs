@@ -8,7 +8,7 @@ use super::view::*;
 use super::{App, text};
 use crate::food::balance::Color;
 use crate::food::categories::{CATEGORIES, category_for_section, category_of, is_category};
-use crate::food::format::{Lang, unit_label};
+use crate::food::format::{lang, unit_label};
 use crate::food::groceries::{
     Grocery, Suggestion, capitalise, grocery_path, kinds_under, names_of, suggest, with_descendants,
 };
@@ -85,7 +85,7 @@ impl App {
             .iter()
             .map(|c| CategoryView {
                 key: c.key.into(),
-                name: c.name.into(),
+                name: c.shown().into(),
                 count: all.iter().filter(|g| category(g) == c.key).count() as i64,
                 section: c.section.into(),
                 color: c.color.is_some(),
@@ -128,7 +128,7 @@ impl App {
                 detail: g
                     .brand
                     .clone()
-                    .unwrap_or_else(|| category_of(Some(category(&g))).name.into()),
+                    .unwrap_or_else(|| category_of(Some(category(&g))).shown().into()),
                 id: g.id,
                 name: g.name,
             })
@@ -169,12 +169,18 @@ impl App {
         let own = r.from.as_deref() == Some(id);
         Ok(GroceryView {
             usual,
-            source_name: values.lmv_name.clone().or(values.off_code.clone()),
+            source_name: values
+                .lmv_id
+                .and_then(lmv::food)
+                .filter(|f| Some(f.name) == values.lmv_name.as_deref())
+                .map(|f| f.shown().to_string())
+                .or(values.lmv_name.clone())
+                .or(values.off_code.clone()),
             by_hand: values
                 .edited
                 .iter()
                 .filter_map(|k| nutrient(k))
-                .map(|n| n.sv.to_string())
+                .map(|n| n.shown().to_string())
                 .collect(),
             values_note: values.note,
             own_values: own,
@@ -201,7 +207,7 @@ impl App {
             id: id.into(),
             name: g.name.clone(),
             path: grocery_path(&all, g),
-            category: category_of(Some(category(g))).name.into(),
+            category: category_of(Some(category(g))).shown().into(),
             brand: g.brand.clone(),
             nutrition: r.nutrition.as_ref().map(nutrient_rows).unwrap_or_default(),
             source: r.source.map(|s| match s {
@@ -220,8 +226,8 @@ impl App {
                 .map(|(u, grams)| {
                     format!(
                         "1 {} = {} g",
-                        unit_label(u, Lang::Sv, false),
-                        fmt_amount(*grams, Lang::Sv)
+                        unit_label(u, lang(), false),
+                        fmt_amount(*grams, lang())
                     )
                 })
                 .collect(),

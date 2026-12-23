@@ -270,7 +270,7 @@ class _BarSheetState extends State<_BarSheet> {
                                       : context.colors.primary)
                                 : context.frisk.line,
                             child: Text(
-                              DateFormat('EEEEE', 'sv').format(dayOf(d.day)),
+                              DateFormat('EEEEE').format(dayOf(d.day)),
                               style: context.small.copyWith(
                                 color: d.had ? context.colors.onPrimary : null,
                               ),

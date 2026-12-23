@@ -375,7 +375,7 @@ class _LineSheetState extends State<_LineSheet> {
                 children: [
                   for (final u in d.units)
                     ChoiceChip(
-                      label: Text(u),
+                      label: Text(core.unitName(unit: u)),
                       selected: u == _unit,
                       showCheckmark: false,
                       onSelected: (_) => setState(() {

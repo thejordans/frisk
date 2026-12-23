@@ -3,11 +3,16 @@
 <plist version="1.0">
 <dict>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>För att välja bilder till recept.</string>
+	<string>För att välja bilder till recept. / To choose photos for recipes.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>För att läsa streckkoder på matvaror och ta bilder till recept.</string>
+	<string>För att läsa streckkoder på matvaror och ta bilder till recept. / To read barcodes on food and take photos for recipes.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>sv</string>
+		<string>en</string>
+	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

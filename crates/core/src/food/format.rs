@@ -12,6 +12,36 @@ pub enum Lang {
     En,
 }
 
+#[cfg(not(test))]
+static LANG: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+#[cfg(test)]
+thread_local!(static LANG: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+
+/// The language everything is worded in: a setting of this device, told once by the
+/// app. What people wrote (recipes, ingredients) is as they wrote it.
+pub fn lang() -> Lang {
+    #[cfg(not(test))]
+    let en = LANG.load(std::sync::atomic::Ordering::Relaxed);
+    #[cfg(test)]
+    let en = LANG.get();
+    if en { Lang::En } else { Lang::Sv }
+}
+
+pub fn set_lang(l: Lang) {
+    #[cfg(not(test))]
+    LANG.store(l == Lang::En, std::sync::atomic::Ordering::Relaxed);
+    #[cfg(test)]
+    LANG.set(l == Lang::En);
+}
+
+/// One of two wordings, in the language shown.
+pub fn say(sv: &'static str, en: &'static str) -> &'static str {
+    match lang() {
+        Lang::Sv => sv,
+        Lang::En => en,
+    }
+}
+
 const GLYPHS: [(f64, &str); 5] = [
     (0.25, "¼"),
     (1.0 / 3.0, "⅓"),
@@ -125,6 +155,8 @@ const SV_PLURAL: &[(&str, &str)] = &[
 
 const EN_UNITS: &[(&str, &str, &str)] = &[
     ("msk", "tbsp", "tbsp"),
+    ("stänk", "dash", "dashes"),
+    ("skvätt", "splash", "splashes"),
     ("tsk", "tsp", "tsp"),
     ("krm", "pinch", "pinches"),
     ("st", "pc", "pcs"),
@@ -149,6 +181,10 @@ const EN_UNITS: &[(&str, &str, &str)] = &[
 
 /// A unit as shown to the reader. Swedish keys are the stored form.
 pub fn unit_label(unit: &str, lang: Lang, plural: bool) -> String {
+    // what a recipe makes, when logged or on a plate
+    if unit == "portion" {
+        return super::yields::yield_label(Some(unit), lang, plural);
+    }
     match lang {
         Lang::Sv => {
             let p = plural

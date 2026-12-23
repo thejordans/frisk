@@ -22,6 +22,23 @@ pub const TOOL_TYPES: &[(&str, &str)] = &[
     ("other", "Övrigt"),
 ];
 
+/// A type's name in the language shown.
+pub fn tool_type_name(key: &str) -> &'static str {
+    let en = match key {
+        "knives" => "Knives and boards",
+        "pans" => "Pots and pans",
+        "oven" => "Tins and trays",
+        "utensils" => "Utensils",
+        "bowls" => "Bowls and measures",
+        "machines" => "Appliances",
+        "grill" => "Grill and outdoors",
+        "bar" => "Bar",
+        "glasses" => "Glasses and serving",
+        _ => "Other",
+    };
+    super::format::say(tool_type_of(Some(key)).1, en)
+}
+
 pub fn is_tool_type(v: &str) -> bool {
     TOOL_TYPES.iter().any(|(k, _)| *k == v)
 }
@@ -45,7 +62,13 @@ pub struct Tool {
 /// A tool on a recipe: "Grillplanka ×2".
 pub fn tool_line(name: &str, quantity: Option<f64>) -> String {
     match quantity {
-        Some(q) if q != 0.0 && q != 1.0 => format!("{name} ×{}", js_number(q).replace('.', ",")),
+        Some(q) if q != 0.0 && q != 1.0 => format!(
+            "{name} ×{}",
+            match super::format::lang() {
+                super::format::Lang::Sv => js_number(q).replace('.', ","),
+                super::format::Lang::En => js_number(q),
+            }
+        ),
         _ => name.to_string(),
     }
 }
@@ -58,7 +81,15 @@ pub enum RecipeKind {
 }
 
 /// The categories that make a recipe a drink (it keeps drinks out of meal suggestions).
-pub const DRINK_TAGS: &[&str] = &["Drinkar", "Alkoholfritt", "Smoothies", "Kaffe & te"];
+pub const DRINK_TAGS: &[&str] = &[
+    "Drinkar",
+    "Alkoholfritt",
+    "Smoothies",
+    "Kaffe & te",
+    "Drinks",
+    "Cocktails",
+    "Coffee & tea",
+];
 
 pub fn kind_of_tags<S: AsRef<str>>(tags: &[S]) -> RecipeKind {
     if tags.iter().any(|t| DRINK_TAGS.contains(&t.as_ref())) {

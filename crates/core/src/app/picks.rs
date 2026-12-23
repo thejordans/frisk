@@ -13,7 +13,7 @@ use super::log::picks_of;
 use super::view::*;
 use super::{App, Usual};
 use crate::food::dishes::{PARTS_ID, Part, with_parts};
-use crate::food::format::{Lang, quantity, unit_label};
+use crate::food::format::{lang, quantity, unit_label};
 use crate::food::log::{LogPicks, changed_lines, default_amount, log_units};
 use crate::food::nutrients::{Units, grams_of, is_mass, is_volume, resolve};
 use crate::food::recipe_nutrition::{
@@ -191,9 +191,9 @@ struct State {
 
 /// "2 dl", "1 st".
 pub(super) fn amount_text(q: f64, unit: Option<&str>) -> String {
-    let n = quantity(q, None, unit, Lang::Sv);
+    let n = quantity(q, None, unit, lang());
     match unit {
-        Some(u) => format!("{n} {}", unit_label(u, Lang::Sv, q > 1.0)),
+        Some(u) => format!("{n} {}", unit_label(u, lang(), q > 1.0)),
         None => n,
     }
 }

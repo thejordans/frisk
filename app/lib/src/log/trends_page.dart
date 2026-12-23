@@ -16,13 +16,13 @@ Future<void> openTrends(BuildContext context) => Navigator.push(
 
 /// "+0,3", "−120", "±0"
 String signed(double v, {int digits = 0}) {
-  final f = NumberFormat(digits == 0 ? '#,##0' : '#,##0.${'0' * digits}', 'sv');
+  final f = NumberFormat(digits == 0 ? '#,##0' : '#,##0.${'0' * digits}');
   final s = f.format(v.abs());
   if (s == f.format(0)) return '±$s';
   return '${v > 0 ? '+' : '−'}$s';
 }
 
-String _n1(double v) => NumberFormat('#,##0.0', 'sv').format(v);
+String _n1(double v) => NumberFormat('#,##0.0').format(v);
 
 /// To the nearest ten: more would claim too much.
 double _tens(double v) => (v / 10).round() * 10;
@@ -45,7 +45,7 @@ class _TrendsPageState extends State<TrendsPage> {
     if (_from.substring(0, 4) == _to.substring(0, 4)) {
       return '${shortDay(_from)} – ${shortDay(_to)}';
     }
-    final f = DateFormat('d MMM yyyy', 'sv');
+    final f = DateFormat('d MMM yyyy');
     return '${f.format(dayOf(_from))} – ${f.format(dayOf(_to))}';
   }
 
@@ -239,7 +239,7 @@ class _Weight extends StatelessWidget {
         if (w.weeksLeft != null && goalDay != null)
           l.trWeeksLeft(
             '${w.weeksLeft}',
-            DateFormat('MMMM yyyy', 'sv').format(dayOf(goalDay)),
+            DateFormat('MMMM yyyy').format(dayOf(goalDay)),
           ),
       ],
       children: [
@@ -376,7 +376,7 @@ class _Weekdays extends StatelessWidget {
     // any Monday will do to name the days
     final names = [
       for (var i = 0; i < 7; i++)
-        DateFormat('EEE', 'sv').format(DateTime(2024, 1, 1 + i)),
+        DateFormat('EEE').format(DateTime(2024, 1, 1 + i)),
     ];
     return _Card(
       title: l.trWeekday,

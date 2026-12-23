@@ -125,7 +125,7 @@ pub fn all_categories() -> Vec<CategoryView> {
         .iter()
         .map(|c| CategoryView {
             key: c.key.into(),
-            name: c.name.into(),
+            name: c.shown().into(),
             count: 0,
             section: c.section.into(),
             color: c.color.is_some(),
@@ -133,12 +133,47 @@ pub fn all_categories() -> Vec<CategoryView> {
         .collect()
 }
 
-/// The store's sections, in the order they are walked.
+/// What the app is worded in from now on: "en", else Swedish.
 #[flutter_rust_bridge::frb(sync)]
-pub fn shop_sections() -> Vec<String> {
-    frisk_core::food::shopping::SECTIONS
+pub fn speak(lang: String) {
+    use frisk_core::food::format::{set_lang, Lang};
+    set_lang(if lang == "en" { Lang::En } else { Lang::Sv });
+}
+/// The language chosen on this device; none: the device's own.
+pub fn language() -> Result<Option<String>> {
+    with(|a| a.language())
+}
+pub fn set_language(lang: Option<String>) -> Result<()> {
+    with(|a| a.set_language(lang.as_deref()))
+}
+/// A unit as shown: "msk", or "tbsp" in English.
+#[flutter_rust_bridge::frb(sync)]
+pub fn unit_name(unit: String) -> String {
+    use frisk_core::food::format::{lang, unit_label};
+    unit_label(&unit, lang(), false)
+}
+/// What a recipe can make: (key, name), "portion" first.
+#[flutter_rust_bridge::frb(sync)]
+pub fn yield_units() -> Vec<LinkView> {
+    use frisk_core::food::{format::lang, yields};
+    yields::YIELD_UNITS
         .iter()
-        .map(|(k, _)| k.to_string())
+        .map(|(k, _)| LinkView {
+            id: k.to_string(),
+            title: yields::yield_label(Some(k), lang(), true),
+        })
+        .collect()
+}
+/// The store's sections as (key, name), in the order they are walked.
+#[flutter_rust_bridge::frb(sync)]
+pub fn shop_sections() -> Vec<LinkView> {
+    use frisk_core::food::shopping::{section_name, SECTIONS};
+    SECTIONS
+        .iter()
+        .map(|(k, _)| LinkView {
+            id: k.to_string(),
+            title: section_name(k).to_string(),
+        })
         .collect()
 }
 /// Units an ingredient can have a weight for, besides dl, piece and pack.
@@ -149,6 +184,23 @@ pub fn other_weight_units() -> Vec<String> {
         .filter(|u| !["dl", "st", "förp"].contains(u))
         .map(Into::into)
         .collect()
+}
+
+// ---- syncing one's own devices through a folder
+pub fn sync_folder() -> Result<Option<SyncFolder>> {
+    with(|a| a.sync_folder())
+}
+pub fn start_sync(dir: String, bookmark: Option<String>) -> Result<()> {
+    with(|a| a.start_sync(dir.as_ref(), bookmark.as_deref()))
+}
+pub fn stop_sync() -> Result<()> {
+    with(|a| a.stop_sync())
+}
+pub fn sync(dir: String, name: String) -> Result<SyncReport> {
+    with(|a| a.sync(dir.as_ref(), &name))
+}
+pub fn sync_view(dir: String) -> Result<SyncView> {
+    with(|a| a.sync_view(dir.as_ref()))
 }
 
 // ---- tools
@@ -172,9 +224,9 @@ pub fn restore_tool(id: String) -> Result<()> {
 pub fn tool_types() -> Vec<ToolGroup> {
     frisk_core::food::tools::TOOL_TYPES
         .iter()
-        .map(|(k, n)| ToolGroup {
+        .map(|(k, _)| ToolGroup {
             key: k.to_string(),
-            name: n.to_string(),
+            name: frisk_core::food::tools::tool_type_name(k).into(),
             tools: vec![],
         })
         .collect()

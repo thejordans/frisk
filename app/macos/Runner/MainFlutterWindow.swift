@@ -10,6 +10,7 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     OpenedFiles.shared.attach(flutterViewController.engine.binaryMessenger)
+    PickedFolder.shared.attach(flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
   }

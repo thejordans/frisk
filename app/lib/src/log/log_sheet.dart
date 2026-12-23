@@ -462,7 +462,7 @@ class _AmountSheetState extends State<_AmountSheet> {
                 children: [
                   for (final u in units)
                     ChoiceChip(
-                      label: Text(u),
+                      label: Text(core.unitName(unit: u)),
                       selected: u == _unit,
                       showCheckmark: false,
                       onSelected: (_) {

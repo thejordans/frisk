@@ -5,6 +5,9 @@
 	<!-- saving a copy and opening one -->
 	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
+	<!-- the folder to sync through, again next time -->
+	<key>com.apple.security.files.bookmarks.app-scope</key>
+	<true/>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
 	<key>com.apple.security.cs.allow-jit</key>

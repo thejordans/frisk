@@ -22,7 +22,7 @@ String _name(L10n l, TargetRow r) => switch (r.key) {
   _ => r.name,
 };
 
-final _number = NumberFormat('#,##0.##', 'sv');
+NumberFormat get _number => NumberFormat('#,##0.##');
 
 /// "500 g om dagen", "3 dagar i veckan"
 String _amount(L10n l, TargetRow r, double v) {

@@ -39,6 +39,13 @@ pub struct Nutrient {
     pub of: Option<&'static str>,
 }
 
+impl Nutrient {
+    /// Its name in the language shown.
+    pub fn shown(&self) -> &'static str {
+        super::format::say(self.sv, self.en)
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 const fn n(
     key: &'static str,

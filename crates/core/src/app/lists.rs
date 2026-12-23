@@ -9,13 +9,13 @@ use serde_json::json;
 use super::picks::read_picks;
 use super::view::*;
 use super::{App, Usual, json as parse};
-use crate::food::format::{Lang, quantity, unit_label};
+use crate::food::format::{lang, quantity, unit_label};
 use crate::food::groceries::{Grocery, find_grocery, is_kind_of};
 use crate::food::log::LogPicks;
 use crate::food::parse::parse_ingredient;
 use crate::food::shopping::{
     Dish, DishIngredient, ListItem, ListRow, RecipeLine, expand_recipe, is_section, merge_dishes,
-    merge_into, name_key, section_of, section_order,
+    merge_into, name_key, section_name, section_of, section_order,
 };
 use crate::store::{Error, Fields, Result, new_id};
 
@@ -36,10 +36,10 @@ fn amount(q: Option<f64>, unit: Option<&str>) -> String {
     match (q, unit) {
         (Some(q), Some(u)) => format!(
             "{} {}",
-            quantity(q, None, Some(u), Lang::Sv),
-            unit_label(u, Lang::Sv, q > 1.0)
+            quantity(q, None, Some(u), lang()),
+            unit_label(u, lang(), q > 1.0)
         ),
-        (Some(q), None) => quantity(q, None, None, Lang::Sv),
+        (Some(q), None) => quantity(q, None, None, lang()),
         _ => String::new(),
     }
 }
@@ -134,6 +134,9 @@ impl App {
             }
         }
         sections.sort_by_key(|s| section_order(Some(&s.name)));
+        for s in &mut sections {
+            s.name = section_name(&s.name).into();
+        }
         let mut st = self.store.conn().prepare_cached("SELECT id, recipe, options FROM list_choice WHERE list_id = ?1 AND deleted = 0 ORDER BY id")?;
         let choices = st
             .query_map([id], |r| {

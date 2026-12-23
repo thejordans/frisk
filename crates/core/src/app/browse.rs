@@ -7,7 +7,7 @@ use std::collections::{HashMap, HashSet};
 use super::view::*;
 use super::{App, Result};
 use crate::food::browse::{BrowseCard, Filters, Sort, TIMES, counts, matches, sort_cards};
-use crate::food::format::Lang;
+use crate::food::format::lang;
 use crate::food::groceries::{Grocery, Suggestion, TreeNode, build_tree, path_of, suggest};
 use crate::food::nutrients::{SORTABLE, fmt_amount, nutrient};
 use crate::food::quality::short_name;
@@ -254,7 +254,7 @@ impl App {
                     .and_then(|(k, _)| Some((k, *b.n.as_ref()?.get(k)?)))
                     .map(|(k, v)| {
                         let unit = nutrient(k).map_or("", |n| n.unit);
-                        format!("{} {unit} {}", fmt_amount(v, Lang::Sv), short_name(k))
+                        format!("{} {unit} {}", fmt_amount(v, lang()), short_name(k))
                     });
                 Some(c)
             })

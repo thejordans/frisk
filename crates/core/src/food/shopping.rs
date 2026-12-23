@@ -556,6 +556,11 @@ pub fn section_label(key: &str, lang: Lang) -> &str {
     }
 }
 
+/// A section's name in the language shown.
+pub fn section_name(key: &str) -> &str {
+    section_label(key, super::format::lang())
+}
+
 pub fn section_order(key: Option<&str>) -> usize {
     SECTIONS
         .iter()

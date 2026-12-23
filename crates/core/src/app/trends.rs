@@ -9,7 +9,7 @@ use super::log::{balance_entry, balance_for, entry_points, key};
 use super::view::*;
 use super::{App, json as parse};
 use crate::food::balance::{BalanceEntry, day_balance, points_budget};
-use crate::food::format::Lang;
+use crate::food::format::lang;
 use crate::food::goals::Tracking;
 use crate::food::log::{Meal, calendar_dot};
 use crate::food::nutrients::{Nutrition, fmt_amount, nutrient};
@@ -304,7 +304,7 @@ impl App {
         let say = |v: f64| {
             // whole kcal; grams as the nutrition tables have them
             let v = if nutrient_key == "kcal" { v.round() } else { v };
-            format!("{} {unit}", fmt_amount(v, Lang::Sv))
+            format!("{} {unit}", fmt_amount(v, lang()))
         };
         let mut top: Vec<_> = by.into_values().collect();
         top.sort_by(|a, b| b.1.total_cmp(&a.1));

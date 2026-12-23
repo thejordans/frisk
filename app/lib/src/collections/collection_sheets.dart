@@ -8,7 +8,7 @@ import '../ui/widgets.dart';
 /// "måndag" or "mån"; 1 = Monday.
 String weekdayName(int d, {bool short = false}) =>
     // 2024 began on a Monday
-    DateFormat(short ? 'E' : 'EEEE', 'sv').format(DateTime(2024, 1, d));
+    DateFormat(short ? 'E' : 'EEEE').format(DateTime(2024, 1, d));
 
 /// A menu's days to pick from, and "no day yet".
 class DayChips extends StatelessWidget {

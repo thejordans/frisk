@@ -25,19 +25,6 @@ Future<String?> openRecipeEditor(BuildContext context, String? id) async {
   );
 }
 
-const _units = [
-  ('portion', 'portioner'),
-  ('st', 'st'),
-  ('skiva', 'skivor'),
-  ('plat', 'plåtar'),
-  ('form', 'formar'),
-  ('glas', 'glas'),
-  ('kopp', 'koppar'),
-  ('burk', 'burkar'),
-  ('l', 'liter'),
-  ('dl', 'dl'),
-];
-
 class _RecipeEditor extends StatefulWidget {
   const _RecipeEditor(this.d);
   final RecipeDraft d;
@@ -136,10 +123,11 @@ class _RecipeEditorState extends State<_RecipeEditor> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final known = core.yieldUnits();
     final units = [
-      ..._units,
+      for (final u in known) (u.id, u.title),
       // an unusual unit written as free text is kept
-      if (!_units.any((u) => u.$1 == _unit)) (_unit, _unit),
+      if (!known.any((u) => u.id == _unit)) (_unit, _unit),
     ];
     return PopScope(
       canPop: false,

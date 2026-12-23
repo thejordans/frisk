@@ -925,6 +925,38 @@ pub struct DataCounts {
     pub photos: i64,
 }
 
+/// What a sync brought here.
+pub struct SyncReport {
+    pub changes: i64,
+    pub photos: i64,
+    /// Something is still on its way to the folder.
+    pub waiting: bool,
+    /// Another device has a newer Frisk, whose changes this one can't read.
+    pub newer: bool,
+}
+
+pub struct SyncView {
+    pub folder: String,
+    /// When it last went well, UTC: "2026-12-23 14:05:00".
+    pub at: Option<String>,
+    /// This one first, then those last here most recently.
+    pub devices: Vec<SyncDevice>,
+}
+
+pub struct SyncDevice {
+    pub name: String,
+    /// When it was last here, about; UTC.
+    pub at: String,
+    /// This device.
+    pub here: bool,
+}
+
+/// The folder synced through, and on Apple's systems the leave to open it.
+pub struct SyncFolder {
+    pub path: String,
+    pub bookmark: Option<String>,
+}
+
 pub struct MergeReport {
     pub changes: i64,
     pub photos: i64,

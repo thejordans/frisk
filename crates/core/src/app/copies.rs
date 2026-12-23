@@ -51,6 +51,15 @@ fn kept(days: &BTreeSet<String>) -> BTreeSet<String> {
 }
 
 impl App {
+    /// The language chosen on this device ("sv", "en"); None: the device's own.
+    pub fn language(&self) -> Result<Option<String>> {
+        self.store.note("language")
+    }
+
+    pub fn set_language(&mut self, lang: Option<&str>) -> Result<()> {
+        self.store.set_note("language", lang)
+    }
+
     fn copy_days(&self, dir: &Path) -> BTreeSet<String> {
         std::fs::read_dir(dir)
             .into_iter()

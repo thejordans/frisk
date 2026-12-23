@@ -115,6 +115,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SharedRecipe dco_decode_box_autoadd_shared_recipe(dynamic raw);
 
   @protected
+  SyncFolder dco_decode_box_autoadd_sync_folder(dynamic raw);
+
+  @protected
   ToolView dco_decode_box_autoadd_tool_view(dynamic raw);
 
   @protected
@@ -424,6 +427,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ListSummary dco_decode_list_summary(dynamic raw);
 
   @protected
+  List<SyncDevice> dco_decode_list_sync_device(dynamic raw);
+
+  @protected
   List<TagCount> dco_decode_list_tag_count(dynamic raw);
 
   @protected
@@ -535,6 +541,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SharedRecipe? dco_decode_opt_box_autoadd_shared_recipe(dynamic raw);
 
   @protected
+  SyncFolder? dco_decode_opt_box_autoadd_sync_folder(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -605,6 +614,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SourcesView dco_decode_sources_view(dynamic raw);
+
+  @protected
+  SyncDevice dco_decode_sync_device(dynamic raw);
+
+  @protected
+  SyncFolder dco_decode_sync_folder(dynamic raw);
+
+  @protected
+  SyncReport dco_decode_sync_report(dynamic raw);
+
+  @protected
+  SyncView dco_decode_sync_view(dynamic raw);
 
   @protected
   TagCount dco_decode_tag_count(dynamic raw);
@@ -758,6 +779,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SharedRecipe sse_decode_box_autoadd_shared_recipe(
     SseDeserializer deserializer,
   );
+
+  @protected
+  SyncFolder sse_decode_box_autoadd_sync_folder(SseDeserializer deserializer);
 
   @protected
   ToolView sse_decode_box_autoadd_tool_view(SseDeserializer deserializer);
@@ -1099,6 +1123,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ListSummary sse_decode_list_summary(SseDeserializer deserializer);
 
   @protected
+  List<SyncDevice> sse_decode_list_sync_device(SseDeserializer deserializer);
+
+  @protected
   List<TagCount> sse_decode_list_tag_count(SseDeserializer deserializer);
 
   @protected
@@ -1222,6 +1249,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SyncFolder? sse_decode_opt_box_autoadd_sync_folder(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
@@ -1298,6 +1330,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SourcesView sse_decode_sources_view(SseDeserializer deserializer);
+
+  @protected
+  SyncDevice sse_decode_sync_device(SseDeserializer deserializer);
+
+  @protected
+  SyncFolder sse_decode_sync_folder(SseDeserializer deserializer);
+
+  @protected
+  SyncReport sse_decode_sync_report(SseDeserializer deserializer);
+
+  @protected
+  SyncView sse_decode_sync_view(SseDeserializer deserializer);
 
   @protected
   TagCount sse_decode_tag_count(SseDeserializer deserializer);
@@ -1494,6 +1538,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_shared_recipe(
     SharedRecipe self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_sync_folder(
+    SyncFolder self,
     SseSerializer serializer,
   );
 
@@ -1957,6 +2007,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_summary(ListSummary self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_sync_device(
+    List<SyncDevice> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_tag_count(List<TagCount> self, SseSerializer serializer);
 
   @protected
@@ -2125,6 +2181,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_sync_folder(
+    SyncFolder? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
@@ -2204,6 +2266,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_sources_view(SourcesView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_device(SyncDevice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_folder(SyncFolder self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_report(SyncReport self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_sync_view(SyncView self, SseSerializer serializer);
 
   @protected
   void sse_encode_tag_count(TagCount self, SseSerializer serializer);

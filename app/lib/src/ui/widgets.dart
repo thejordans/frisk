@@ -60,6 +60,7 @@ String problem(L10n l, Object e) {
     'amount' => l.errAmount,
     'photo' => l.errPhoto,
     'newer' => l.errNewer,
+    'sync_folder' => l.errSyncFolder,
     'title' || 'name' => l.errTitle,
     'servings' => l.errServings,
     'name_taken' => l.errNameTaken,
@@ -180,26 +181,22 @@ String dayName(L10n l, String day) {
     > -0.6 && < 0.6 => l.today,
     > -1.6 && < -0.4 => l.yesterday,
     > 0.4 && < 1.6 => l.tomorrow,
-    _ => _capital(DateFormat('EEE d MMM', 'sv').format(dayOf(day))),
+    _ => _capital(DateFormat('EEE d MMM').format(dayOf(day))),
   };
 }
 
-String shortDay(String day) => DateFormat('d MMM', 'sv').format(dayOf(day));
+String shortDay(String day) => DateFormat('d MMM').format(dayOf(day));
 String _capital(String s) => s[0].toUpperCase() + s.substring(1);
 
-final _whole = NumberFormat('#,##0', 'sv');
-
 /// "1 250"
-String n0(num v) => _whole.format(v.round());
+String n0(num v) => NumberFormat('#,##0').format(v.round());
 
 /// A number for a text field: "2,5"; nothing for null.
 String numText(double? v) {
   if (v == null) return '';
   final s = (v * 100).round() / 100;
-  return (s == s.roundToDouble() ? s.toInt().toString() : '$s').replaceAll(
-    '.',
-    ',',
-  );
+  final text = s == s.roundToDouble() ? s.toInt().toString() : '$s';
+  return Intl.defaultLocale == 'sv' ? text.replaceAll('.', ',') : text;
 }
 
 String mealName(L10n l, String key) => switch (key) {
