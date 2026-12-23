@@ -449,12 +449,17 @@ there), the connections in `crates/net`, the app's part in `app/lib/src/sync/pee
   changes without gaps and photos, as in the folder. Both ways of syncing can be used at once. A device
   removed on one is refused by all. A database restored from a copy finds out where its numbers parted
   (`Node::parted`) before anything is taken from it.
-- **Someone else** (`friend`, with their devices, which they keep us told of) gets the lists shared with them
-  (`shared_list`) and nothing more; every other question is refused. A list is sent as it is, each field with
+- **Someone else** (`friend`, with their devices, which they keep us told of) gets the lists and collections
+  shared with them (`shared_list`, `shared_collection`; what is sent of each: `SORTS`) and nothing more; every other question is refused. A list is sent as it is, each field with
   its clock; a newer one becomes a change of ours **with the clock it had** (`Store::take_fields`), so it
   goes on to our other devices and is never news again to the sender. Not sent: which of my ingredients an
   item is, and that I removed the list. A list I left or never shared can't be written to by naming it; rows
   of other lists neither. A clock more than a day ahead is not believed.
+- **Recipes in a shared collection** are fetched by who has never had them, as the file one recipe is shared in
+  (above): their own ingredients are kept, everything in it is checked. Once, as they are then: later changes
+  don't follow. Until it is here an item shows the recipe's title, which is sent along. One the receiver has
+  removed isn't fetched again. A recipe is only given if we put it there: a friend who names one of ours
+  (`collection_item.theirs`) doesn't get it for that.
 - **Meetings**: each device leads its own, on a change (0.7 s after), every 20 s while open, and when the app
   comes back; one that isn't there is tried more and more seldom and holds up nobody. The database is locked
   for one answer at a time, never while waiting.

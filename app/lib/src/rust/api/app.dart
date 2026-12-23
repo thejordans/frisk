@@ -194,12 +194,15 @@ Future<void> renameFriend({required String id, required String name}) =>
 Future<void> removeFriend({required String id}) =>
     RustLib.instance.api.crateApiAppRemoveFriend(id: id);
 
-Future<void> shareList({
-  required String list,
+/// A list, or else a collection, shared with a friend or not.
+Future<void> shareWith({
+  required bool list,
+  required String id,
   required String friend,
   required bool on_,
-}) => RustLib.instance.api.crateApiAppShareList(
+}) => RustLib.instance.api.crateApiAppShareWith(
   list: list,
+  id: id,
   friend: friend,
   on_: on_,
 );

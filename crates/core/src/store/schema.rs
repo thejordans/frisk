@@ -17,7 +17,23 @@
 
 /// Migrations in order; `PRAGMA user_version` says how many have run. Never
 /// change one that has shipped: add a new one.
-pub const MIGRATIONS: &[&str] = &[V1, V2];
+pub const MIGRATIONS: &[&str] = &[V1, V2, V3];
+
+/// Collections and weekly menus shared with others.
+const V3: &str = r#"
+CREATE TABLE shared_collection (     -- id: "<collection id>/<friend id>"
+  id            TEXT PRIMARY KEY,
+  deleted       INTEGER NOT NULL DEFAULT 0,
+  collection_id TEXT,
+  friend_id     TEXT
+);
+
+-- a recipe of mine that someone else put there: they don't get it from me for that
+ALTER TABLE collection_item ADD COLUMN theirs TEXT;
+
+CREATE INDEX shared_collection_collection ON shared_collection(collection_id);
+CREATE INDEX shared_collection_friend ON shared_collection(friend_id);
+"#;
 
 /// Devices that talk directly (`app::peers`), and lists shared with others.
 const V2: &str = r#"

@@ -242,7 +242,7 @@ then tending the ingredients: removing, merging, their place in the library, Liv
 (all of them in the app), ones made of others,
 then one's own Balans targets and points budget,
 then Redskap: the tools and which recipes need them, then English (2026-12-23). Everything Food has is here,
-with shopping lists shared directly between people (phase 7, begun 2026-12-23); collections aren't shared yet.*
+with shopping lists, weekly menus and collections shared directly between people (phase 7, 2026-12-23).*
 - Food log (day view, add sheet, calendar), recipes (browse, read, scale, edit), ingredient library,
   barcode scanning + Open Food Facts, shopping lists, collections and weekly menus, profile and
   goals, trends. Backups to a folder; export/import of single items.
@@ -268,8 +268,8 @@ with shopping lists shared directly between people (phase 7, begun 2026-12-23); 
 - Native recorders, maps, splits and pace, elevation, GPX/FIT/TCX import/export, Runkeeper import.
 - Done when: Runkeeper can be deleted from my phone.
 
-**7. Family sharing device to device** — *pairing, one's own devices and shared shopping lists are built (2026-12-23, ARCHITECTURE,
-"Devices talking directly"). Left: collections and weekly menus, which bring recipes along; our own relay*
+**7. Family sharing device to device** — *built (2026-12-23, ARCHITECTURE, "Devices talking directly"): pairing, one's own
+devices, shared lists, menus and collections. Left: maybe our own relay*
 - iroh pairing and sync for shared lists and collections. Move this earlier if shared shopping
   lists are missed in phase 2.
 

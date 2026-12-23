@@ -191,7 +191,7 @@ async fn a_friend_gets_the_lists_shared_and_nothing_else() {
         .id
         .clone();
     assert!(theirs.lists().is_empty());
-    mine.with(|a| a.share_list(&shared, &friend, true));
+    mine.with(|a| a.share("list", &shared, &friend, true));
     mine.node.nudge();
     let helgen = |items: &[&str]| {
         vec![(
@@ -203,7 +203,7 @@ async fn a_friend_gets_the_lists_shared_and_nothing_else() {
     // only that
     assert_eq!(theirs.with(|a| a.counts()).recipes, 0);
     let kim = theirs.with(|a| a.peers_view(theirs.node.key())).friends;
-    assert_eq!((kim[0].name.as_str(), kim[0].lists.len()), ("Kim", 1));
+    assert_eq!((kim[0].name.as_str(), kim[0].shares.len()), ("Kim", 1));
 
     // both write on it at once
     let item = theirs.with(|a| a.list(&shared)).sections[0].items[0]
@@ -254,14 +254,14 @@ async fn a_friend_gets_the_lists_shared_and_nothing_else() {
         assert!(matches!(call(&c, &ask, &[]).await, Err(Error::Refused(w)) if w == "stranger"));
     }
     // a list of mine that isn't shared can't be written to by naming it
-    let mut forged = theirs.with(|a| a.lists_for(&kim[0].id));
+    let mut forged = theirs.with(|a| a.shared_for(&kim[0].id));
     forged[0].id = private.clone();
     for r in &mut forged[0].rows {
         if r.tbl == "list" {
             r.id = private.clone();
         }
     }
-    call(&c, &Ask::Lists { lists: forged }, &[]).await.unwrap();
+    call(&c, &Ask::Shared { all: forged }, &[]).await.unwrap();
     assert!(
         mine.lists()
             .contains(&("Presenter".into(), vec!["bok".into()]))
@@ -273,10 +273,10 @@ async fn a_friend_gets_the_lists_shared_and_nothing_else() {
         .connect(mine.node.endpoint.addr())
         .await
         .unwrap();
-    assert!(call(&c, &Ask::Lists { lists: vec![] }, &[]).await.is_err());
+    assert!(call(&c, &Ask::Shared { all: vec![] }, &[]).await.is_err());
 
     // no longer shared: each keeps their own
-    mine.with(|a| a.share_list(&shared, &friend, false));
+    mine.with(|a| a.share("list", &shared, &friend, false));
     mine.with(|a| a.add_list_item(&shared, "hemligt"));
     theirs.with(|a| a.add_list_item(&shared, "eget"));
     for _ in 0..2 {
@@ -287,9 +287,127 @@ async fn a_friend_gets_the_lists_shared_and_nothing_else() {
     assert!(!format!("{:?}", mine.lists()).contains("eget"));
     // removed on their side it stays removed, though shared again
     theirs.with(|a| a.delete_list(&shared));
-    mine.with(|a| a.share_list(&shared, &friend, true));
+    mine.with(|a| a.share("list", &shared, &friend, true));
     mine.node.meet_all().await;
     assert!(theirs.lists().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_shared_menu_brings_its_recipes() {
+    let (mine, theirs) = (device("Mine").await, device("Theirs").await);
+    let today = "2026-12-23";
+    let (soup, secret, menu) = mine.with(|a| {
+        let mut d = a.grocery_draft(None)?;
+        (d.name, d.kcal) = ("Mjölk".into(), Some(60.0));
+        a.save_grocery(&d)?;
+        let soup = recipe(a, "Soppa")?;
+        let secret = recipe(a, "Hemlig gryta")?;
+        let menu = a.save_collection(None, "Vecka 52", true, Some("2026-W52"))?;
+        a.add_to_collection(&menu, Some(&soup), "", Some(1), Some(4.0))?;
+        a.add_to_collection(&menu, None, "Hämtmat", Some(5), None)?;
+        Ok((soup, secret, menu))
+    });
+    // an ingredient they have already, with values of their own
+    let milk = theirs.with(|a| {
+        let mut d = a.grocery_draft(None)?;
+        (d.name, d.kcal) = ("Mjölk".into(), Some(45.0));
+        a.save_grocery(&d)
+    });
+    theirs
+        .node
+        .pair(&mine.node.invite(Kind::Friend).await.unwrap())
+        .await
+        .unwrap();
+    let me = mine.with(|a| a.peers_view(mine.node.key())).friends[0]
+        .id
+        .clone();
+    mine.with(|a| a.share("collection", &menu, &me, true));
+    mine.node.nudge();
+    let dishes = |d: &Device| -> Vec<(Option<i64>, String, bool)> {
+        d.with(|a| {
+            Ok(a.collection(&menu, today).map_or(vec![], |c| {
+                c.days
+                    .into_iter()
+                    .flat_map(|d| d.items)
+                    .map(|i| (i.weekday, i.title, i.recipe_id.is_some()))
+                    .collect()
+            }))
+        })
+    };
+    let want = vec![
+        (Some(1), "Soppa".to_string(), true),
+        (Some(5), "Hämtmat".to_string(), false),
+    ];
+    until("the menu with its recipe", || dishes(&theirs) == want).await;
+    let r = theirs.with(|a| a.recipe(&soup, None, None));
+    assert_eq!(r.photos.len(), 1);
+    assert_eq!(
+        r.ingredients[0].lines[0].grocery_id.as_deref(),
+        Some(milk.as_str())
+    );
+    assert_eq!(theirs.with(|a| a.counts()).recipes, 1); // not the other one
+    let c = theirs.with(|a| a.collection(&menu, today));
+    assert_eq!((c.week.as_deref(), c.shared.len()), (Some("2026-W52"), 1));
+
+    // they put one of theirs on it, and move mine
+    let pie = theirs.with(|a| {
+        let pie = recipe(a, "Paj")?;
+        a.add_to_collection(&menu, Some(&pie), "", Some(3), None)?;
+        a.move_collection_item(&c.days[1].items[0].id, Some(2), None)?;
+        Ok(pie)
+    });
+    theirs.node.nudge();
+    let want = vec![
+        (Some(2), "Soppa".to_string(), true),
+        (Some(3), "Paj".to_string(), true),
+        (Some(5), "Hämtmat".to_string(), false),
+    ];
+    until("their pie on mine", || {
+        dishes(&mine) == want && dishes(&theirs) == want
+    })
+    .await;
+    assert!(mine.with(|a| Ok(a.recipe(&pie, None, None).is_ok())));
+
+    // naming a recipe of mine is no way to get it
+    let c = theirs
+        .node
+        .connect(mine.node.endpoint.addr())
+        .await
+        .unwrap();
+    let ask = |id: &str| Ask::Recipe { id: id.into() };
+    assert!(call(&c, &ask(&secret), &[]).await.is_err());
+    let mut forged = theirs.with(|a| {
+        let f = a.peers_view(theirs.node.key())?.friends[0].id.clone();
+        a.shared_for(&f)
+    });
+    let row = forged[0]
+        .rows
+        .iter_mut()
+        .find(|r| r.tbl == "collection_item")
+        .unwrap();
+    row.id = "01a29c31-4551-7793-91f8-723f7583d000".into();
+    for f in &mut row.fields {
+        if f.0 == "recipe_id" {
+            f.2 = secret.clone().into();
+        }
+    }
+    call(&c, &Ask::Shared { all: forged }, &[]).await.unwrap();
+    assert!(call(&c, &ask(&secret), &[]).await.is_err());
+    assert!(call(&c, &ask(&soup), &[]).await.is_ok());
+
+    // a recipe they have removed isn't brought back; the menu keeps its day
+    theirs.with(|a| a.delete_recipe(&soup));
+    for _ in 0..2 {
+        theirs.node.meet_all().await;
+        mine.node.meet_all().await;
+    }
+    assert!(theirs.with(|a| Ok(a.recipe(&soup, None, None).is_err())));
+    assert!(dishes(&theirs).contains(&(Some(2), "Soppa".to_string(), false)));
+    // the menu removed by me stays with them
+    mine.with(|a| a.delete_collection(&menu));
+    mine.node.meet_all().await;
+    theirs.node.meet_all().await;
+    assert!(!dishes(&theirs).is_empty() && dishes(&mine).is_empty());
 }
 
 #[tokio::test(flavor = "multi_thread")]

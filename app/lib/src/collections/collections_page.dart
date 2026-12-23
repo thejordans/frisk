@@ -118,7 +118,10 @@ class _Tile extends StatelessWidget {
             Text(
               [
                 if (c.thisWeek) l.thisWeek,
-                c.byDay ? l.nDishes(c.count) : l.nRecipes(c.count),
+                [
+                  c.byDay ? l.nDishes(c.count) : l.nRecipes(c.count),
+                  if (c.shared.isNotEmpty) l.sharedWith(c.shared.join(', ')),
+                ].join(' · '),
               ].join(' · '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

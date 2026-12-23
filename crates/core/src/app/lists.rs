@@ -65,7 +65,7 @@ impl App {
             .collect::<std::result::Result<_, _>>()?;
         for l in &mut v {
             l.shared = self
-                .shared_with(&l.id)?
+                .shared_with("list", &l.id)?
                 .into_iter()
                 .map(|f| f.title)
                 .collect();
@@ -90,17 +90,7 @@ impl App {
     }
 
     pub fn delete_list(&mut self, id: &str) -> Result<()> {
-        self.must_exist("list", id)?;
-        // it goes from here; those it was shared with keep theirs
-        let mut rows: Vec<Fields> = vec![("list", id.into(), vec![("deleted", json!(1))])];
-        for f in self.shared_with(id)? {
-            rows.push((
-                "shared_list",
-                format!("{id}/{}", f.id),
-                vec![("deleted", json!(1))],
-            ));
-        }
-        self.store.write_changed(&rows)
+        self.remove_shareable("list", id)
     }
 
     fn rows(&self, list: &str) -> Result<Vec<(ListRow, String)>> {
@@ -184,7 +174,7 @@ impl App {
             })
             .collect();
         Ok(ShoppingList {
-            shared: self.shared_with(id)?,
+            shared: self.shared_with("list", id)?,
             id: id.into(),
             name: name.unwrap_or_default(),
             sections,

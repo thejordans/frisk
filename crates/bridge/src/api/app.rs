@@ -211,8 +211,10 @@ pub fn rename_friend(id: String, name: String) -> Result<()> {
 pub fn remove_friend(id: String) -> Result<()> {
     with(|a| a.remove_friend(&id))
 }
-pub fn share_list(list: String, friend: String, on: bool) -> Result<()> {
-    with(|a| a.share_list(&list, &friend, on))
+/// A list, or else a collection, shared with a friend or not.
+pub fn share_with(list: bool, id: String, friend: String, on: bool) -> Result<()> {
+    let tbl = if list { "list" } else { "collection" };
+    with(|a| a.share(tbl, &id, &friend, on))
 }
 
 // ---- syncing one's own devices through a folder

@@ -632,7 +632,7 @@ void main() {
     );
     await section(t, Icons.shopping_cart_outlined);
     await press(t, find.widgetWithText(ListTile, 'Veckan').first);
-    await choose('Dela listan');
+    await choose('Dela med …');
     await seen(t, find.text('Anslut först den du vill dela med.'));
     await t.tapAt(const Offset(20, 60));
     await t.pumpAndSettle();

@@ -6,6 +6,7 @@ import '../lists/list_page.dart';
 import '../recipes/recipe_page.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../sync/peers.dart';
 import '../ui/widgets.dart';
 import 'add_dish_page.dart';
 import 'collection_sheets.dart';
@@ -42,12 +43,15 @@ class CollectionPage extends StatelessWidget {
   const CollectionPage({super.key, required this.id});
   final String id;
 
-  Future<void> _delete(BuildContext context) async {
+  Future<void> _delete(BuildContext context, CollectionView c) async {
     final l = context.l10n;
     if (!await confirm(
           context,
           l.removeCollection,
-          help: l.removeCollectionHelp,
+          help: [
+            l.removeCollectionHelp,
+            if (c.shared.isNotEmpty) l.removeShared,
+          ].join(' '),
         ) ||
         !context.mounted) {
       return;
@@ -88,7 +92,11 @@ class CollectionPage extends StatelessWidget {
                     child: Text(l.edit),
                   ),
                   PopupMenuItem(
-                    onTap: () => _delete(context),
+                    onTap: () => shareSheet(context, id, collection: true),
+                    child: Text(l.shareWith),
+                  ),
+                  PopupMenuItem(
+                    onTap: () => _delete(context, c),
                     child: Text(l.remove),
                   ),
                 ],
@@ -103,36 +111,46 @@ class CollectionPage extends StatelessWidget {
           ),
           body: PageList(
             maxWidth: 640,
-            children: c.byDay
-                ? [
-                    if (c.weekNumber != null &&
-                        !c.name.contains('${c.weekNumber}'))
-                      Text(l.weekN('${c.weekNumber}'), style: context.small),
-                    if (c.emptyDays > 0)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: OutlinedButton.icon(
-                          onPressed: () => suggestFor(context, id, null),
-                          icon: const Icon(Icons.auto_awesome_outlined),
-                          label: Text(l.suggestDays(c.emptyDays)),
+            children: [
+              if (c.shared.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    l.sharedWith(c.shared.map((f) => f.title).join(', ')),
+                    style: context.small,
+                  ),
+                ),
+              ...c.byDay
+                  ? [
+                      if (c.weekNumber != null &&
+                          !c.name.contains('${c.weekNumber}'))
+                        Text(l.weekN('${c.weekNumber}'), style: context.small),
+                      if (c.emptyDays > 0)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            onPressed: () => suggestFor(context, id, null),
+                            icon: const Icon(Icons.auto_awesome_outlined),
+                            label: Text(l.suggestDays(c.emptyDays)),
+                          ),
                         ),
+                      for (final d in c.days)
+                        if (d.weekday != null || d.items.isNotEmpty)
+                          _Day(c, d, key: ValueKey(d.weekday)),
+                    ]
+                  : empty
+                  ? [
+                      Empty(
+                        icon: Icons.bookmark_border,
+                        title: l.emptyCollection,
+                        help: l.emptyCollectionHelp,
                       ),
-                    for (final d in c.days)
-                      if (d.weekday != null || d.items.isNotEmpty)
-                        _Day(c, d, key: ValueKey(d.weekday)),
-                  ]
-                : empty
-                ? [
-                    Empty(
-                      icon: Icons.bookmark_border,
-                      title: l.emptyCollection,
-                      help: l.emptyCollectionHelp,
-                    ),
-                  ]
-                : [
-                    for (final i in c.days.first.items)
-                      _Item(c, c.days.first, i, key: ValueKey(i.id)),
-                  ],
+                    ]
+                  : [
+                      for (final i in c.days.first.items)
+                        _Item(c, c.days.first, i, key: ValueKey(i.id)),
+                    ],
+            ],
           ),
         );
       },

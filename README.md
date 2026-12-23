@@ -9,7 +9,8 @@ replaces it.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): what has been built and how, a section per feature.
 
 **Status**: the daily food app (phase 2) has everything Food has, in Swedish and English. One's own
-devices sync directly or through a folder, and shopping lists are shared with others. What is left is in the plan.
+devices sync directly or through a folder, and shopping lists, weekly menus and collections are shared
+with others. What is left is in the plan.
 
 ## Layout
 

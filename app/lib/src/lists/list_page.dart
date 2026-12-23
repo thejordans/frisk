@@ -117,7 +117,7 @@ class _ListPageState extends State<ListPage> {
     if (!await confirm(
           context,
           l.removeList,
-          help: list.shared.isEmpty ? null : l.removeSharedList,
+          help: list.shared.isEmpty ? null : l.removeShared,
         ) ||
         !mounted) {
       return;
@@ -143,8 +143,8 @@ class _ListPageState extends State<ListPage> {
                   child: Text(l.renameList),
                 ),
                 PopupMenuItem(
-                  onTap: () => shareListSheet(context, list.id),
-                  child: Text(l.shareList),
+                  onTap: () => shareSheet(context, list.id),
+                  child: Text(l.shareWith),
                 ),
                 PopupMenuItem(
                   onTap: () => _delete(list),

@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 765763833;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 433001765;
 
 // Section: executor
 
@@ -4494,43 +4494,6 @@ fn wire__crate__api__app__set_weight_impl(
         },
     )
 }
-fn wire__crate__api__app__share_list_impl(
-    port_: flutter_rust_bridge::for_generated::MessagePort,
-    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
-    rust_vec_len_: i32,
-    data_len_: i32,
-) {
-    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
-        flutter_rust_bridge::for_generated::TaskInfo {
-            debug_name: "share_list",
-            port: Some(port_),
-            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
-        },
-        move || {
-            let message = unsafe {
-                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
-                    ptr_,
-                    rust_vec_len_,
-                    data_len_,
-                )
-            };
-            let mut deserializer =
-                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
-            let api_list = <String>::sse_decode(&mut deserializer);
-            let api_friend = <String>::sse_decode(&mut deserializer);
-            let api_on = <bool>::sse_decode(&mut deserializer);
-            deserializer.end();
-            move |context| {
-                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
-                    (move || {
-                        let output_ok = crate::api::app::share_list(api_list, api_friend, api_on)?;
-                        std::result::Result::Ok(output_ok)
-                    })(),
-                )
-            }
-        },
-    )
-}
 fn wire__crate__api__app__share_name_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -4590,6 +4553,45 @@ fn wire__crate__api__app__share_recipe_impl(
                 transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || {
                         let output_ok = crate::api::app::share_recipe(api_id, api_path)?;
+                        std::result::Result::Ok(output_ok)
+                    })(),
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__app__share_with_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "share_with",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_list = <bool>::sse_decode(&mut deserializer);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            let api_friend = <String>::sse_decode(&mut deserializer);
+            let api_on = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || {
+                        let output_ok =
+                            crate::api::app::share_with(api_list, api_id, api_friend, api_on)?;
                         std::result::Result::Ok(output_ok)
                     })(),
                 )
@@ -5595,6 +5597,7 @@ const _: fn() = || {
         let _: i64 = CollectionSummary.count;
         let _: Vec<frisk_core::app::view::PhotoView> = CollectionSummary.photos;
         let _: i64 = CollectionSummary.has;
+        let _: Vec<String> = CollectionSummary.shared;
     }
     {
         let CollectionView = None::<frisk_core::app::view::CollectionView>.unwrap();
@@ -5606,6 +5609,7 @@ const _: fn() = || {
         let _: Vec<frisk_core::app::view::CollectionDay> = CollectionView.days;
         let _: i64 = CollectionView.empty_days;
         let _: Option<i64> = CollectionView.next_day;
+        let _: Vec<frisk_core::app::view::LinkView> = CollectionView.shared;
     }
     {
         let ColorView = None::<frisk_core::app::view::ColorView>.unwrap();
@@ -5790,7 +5794,7 @@ const _: fn() = || {
         let _: String = FriendView.id;
         let _: String = FriendView.name;
         let _: Option<String> = FriendView.met;
-        let _: Vec<frisk_core::app::view::LinkView> = FriendView.lists;
+        let _: Vec<String> = FriendView.shares;
     }
     {
         let GoalWay = None::<frisk_core::app::view::GoalWay>.unwrap();
@@ -6738,6 +6742,7 @@ impl SseDecode for frisk_core::app::view::CollectionSummary {
         let mut var_count = <i64>::sse_decode(deserializer);
         let mut var_photos = <Vec<frisk_core::app::view::PhotoView>>::sse_decode(deserializer);
         let mut var_has = <i64>::sse_decode(deserializer);
+        let mut var_shared = <Vec<String>>::sse_decode(deserializer);
         return frisk_core::app::view::CollectionSummary {
             id: var_id,
             name: var_name,
@@ -6749,6 +6754,7 @@ impl SseDecode for frisk_core::app::view::CollectionSummary {
             count: var_count,
             photos: var_photos,
             has: var_has,
+            shared: var_shared,
         };
     }
 }
@@ -6764,6 +6770,7 @@ impl SseDecode for frisk_core::app::view::CollectionView {
         let mut var_days = <Vec<frisk_core::app::view::CollectionDay>>::sse_decode(deserializer);
         let mut var_emptyDays = <i64>::sse_decode(deserializer);
         let mut var_nextDay = <Option<i64>>::sse_decode(deserializer);
+        let mut var_shared = <Vec<frisk_core::app::view::LinkView>>::sse_decode(deserializer);
         return frisk_core::app::view::CollectionView {
             id: var_id,
             name: var_name,
@@ -6773,6 +6780,7 @@ impl SseDecode for frisk_core::app::view::CollectionView {
             days: var_days,
             empty_days: var_emptyDays,
             next_day: var_nextDay,
+            shared: var_shared,
         };
     }
 }
@@ -7189,12 +7197,12 @@ impl SseDecode for frisk_core::app::view::FriendView {
         let mut var_id = <String>::sse_decode(deserializer);
         let mut var_name = <String>::sse_decode(deserializer);
         let mut var_met = <Option<String>>::sse_decode(deserializer);
-        let mut var_lists = <Vec<frisk_core::app::view::LinkView>>::sse_decode(deserializer);
+        let mut var_shares = <Vec<String>>::sse_decode(deserializer);
         return frisk_core::app::view::FriendView {
             id: var_id,
             name: var_name,
             met: var_met,
-            lists: var_lists,
+            shares: var_shares,
         };
     }
 }
@@ -9799,8 +9807,8 @@ fn pde_ffi_dispatcher_primary_impl(
         123 => wire__crate__api__app__set_target_impl(port, ptr, rust_vec_len, data_len),
         124 => wire__crate__api__app__set_usual_kind_impl(port, ptr, rust_vec_len, data_len),
         125 => wire__crate__api__app__set_weight_impl(port, ptr, rust_vec_len, data_len),
-        126 => wire__crate__api__app__share_list_impl(port, ptr, rust_vec_len, data_len),
-        128 => wire__crate__api__app__share_recipe_impl(port, ptr, rust_vec_len, data_len),
+        127 => wire__crate__api__app__share_recipe_impl(port, ptr, rust_vec_len, data_len),
+        128 => wire__crate__api__app__share_with_impl(port, ptr, rust_vec_len, data_len),
         132 => wire__crate__api__peers__start_peers_impl(port, ptr, rust_vec_len, data_len),
         133 => wire__crate__api__app__start_sync_impl(port, ptr, rust_vec_len, data_len),
         134 => wire__crate__api__app__stop_sync_impl(port, ptr, rust_vec_len, data_len),
@@ -9838,7 +9846,7 @@ fn pde_ffi_dispatcher_sync_impl(
         86 => wire__crate__api__app__product_search_url_impl(ptr, rust_vec_len, data_len),
         87 => wire__crate__api__app__product_url_impl(ptr, rust_vec_len, data_len),
         90 => wire__crate__api__app__read_number_impl(ptr, rust_vec_len, data_len),
-        127 => wire__crate__api__app__share_name_impl(ptr, rust_vec_len, data_len),
+        126 => wire__crate__api__app__share_name_impl(ptr, rust_vec_len, data_len),
         129 => wire__crate__api__app__shop_sections_impl(ptr, rust_vec_len, data_len),
         130 => wire__crate__api__app__sort_choices_impl(ptr, rust_vec_len, data_len),
         131 => wire__crate__api__app__speak_impl(ptr, rust_vec_len, data_len),
@@ -10277,6 +10285,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::Collect
             self.0.count.into_into_dart().into_dart(),
             self.0.photos.into_into_dart().into_dart(),
             self.0.has.into_into_dart().into_dart(),
+            self.0.shared.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -10304,6 +10313,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::Collect
             self.0.days.into_into_dart().into_dart(),
             self.0.empty_days.into_into_dart().into_dart(),
             self.0.next_day.into_into_dart().into_dart(),
+            self.0.shared.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -10824,7 +10834,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::FriendV
             self.0.id.into_into_dart().into_dart(),
             self.0.name.into_into_dart().into_dart(),
             self.0.met.into_into_dart().into_dart(),
-            self.0.lists.into_into_dart().into_dart(),
+            self.0.shares.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -12824,6 +12834,7 @@ impl SseEncode for frisk_core::app::view::CollectionSummary {
         <i64>::sse_encode(self.count, serializer);
         <Vec<frisk_core::app::view::PhotoView>>::sse_encode(self.photos, serializer);
         <i64>::sse_encode(self.has, serializer);
+        <Vec<String>>::sse_encode(self.shared, serializer);
     }
 }
 
@@ -12838,6 +12849,7 @@ impl SseEncode for frisk_core::app::view::CollectionView {
         <Vec<frisk_core::app::view::CollectionDay>>::sse_encode(self.days, serializer);
         <i64>::sse_encode(self.empty_days, serializer);
         <Option<i64>>::sse_encode(self.next_day, serializer);
+        <Vec<frisk_core::app::view::LinkView>>::sse_encode(self.shared, serializer);
     }
 }
 
@@ -13092,7 +13104,7 @@ impl SseEncode for frisk_core::app::view::FriendView {
         <String>::sse_encode(self.id, serializer);
         <String>::sse_encode(self.name, serializer);
         <Option<String>>::sse_encode(self.met, serializer);
-        <Vec<frisk_core::app::view::LinkView>>::sse_encode(self.lists, serializer);
+        <Vec<String>>::sse_encode(self.shares, serializer);
     }
 }
 

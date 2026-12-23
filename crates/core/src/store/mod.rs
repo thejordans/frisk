@@ -97,7 +97,7 @@ fn same(a: &SqlValue, b: &SqlValue) -> bool {
 
 /// Tables that hold sync bookkeeping, not data.
 /// Devices and people known, and what is shared with them.
-const PEOPLE: [&str; 3] = ["own_device", "friend", "shared_list"];
+const PEOPLE: [&str; 4] = ["own_device", "friend", "shared_list", "shared_collection"];
 
 const BOOKKEEPING: [&str; 4] = ["meta", "crdt_op", "crdt_clock", "device"];
 

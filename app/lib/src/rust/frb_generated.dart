@@ -73,7 +73,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 765763833;
+  int get rustContentHash => 433001765;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -496,17 +496,18 @@ abstract class RustLibApi extends BaseApi {
 
   Future<void> crateApiAppSetWeight({required String day, double? kg});
 
-  Future<void> crateApiAppShareList({
-    required String list,
-    required String friend,
-    required bool on_,
-  });
-
   String crateApiAppShareName({required String title});
 
   Future<void> crateApiAppShareRecipe({
     required String id,
     required String path,
+  });
+
+  Future<void> crateApiAppShareWith({
+    required bool list,
+    required String id,
+    required String friend,
+    required bool on_,
   });
 
   List<LinkView> crateApiAppShopSections();
@@ -4388,42 +4389,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "set_weight", argNames: ["day", "kg"]);
 
   @override
-  Future<void> crateApiAppShareList({
-    required String list,
-    required String friend,
-    required bool on_,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_String(list, serializer);
-          sse_encode_String(friend, serializer);
-          sse_encode_bool(on_, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 126,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: sse_decode_AnyhowException,
-        ),
-        constMeta: kCrateApiAppShareListConstMeta,
-        argValues: [list, friend, on_],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateApiAppShareListConstMeta => const TaskConstMeta(
-    debugName: "share_list",
-    argNames: ["list", "friend", "on_"],
-  );
-
-  @override
   String crateApiAppShareName({required String title}) {
     return handler.executeSync(
       SyncTask(
@@ -4433,7 +4398,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           return pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 127,
+            funcId: 126,
           )!;
         },
         codec: SseCodec(
@@ -4464,7 +4429,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 128,
+            funcId: 127,
             port: port_,
           );
         },
@@ -4481,6 +4446,44 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiAppShareRecipeConstMeta =>
       const TaskConstMeta(debugName: "share_recipe", argNames: ["id", "path"]);
+
+  @override
+  Future<void> crateApiAppShareWith({
+    required bool list,
+    required String id,
+    required String friend,
+    required bool on_,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_bool(list, serializer);
+          sse_encode_String(id, serializer);
+          sse_encode_String(friend, serializer);
+          sse_encode_bool(on_, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 128,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiAppShareWithConstMeta,
+        argValues: [list, id, friend, on_],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiAppShareWithConstMeta => const TaskConstMeta(
+    debugName: "share_with",
+    argNames: ["list", "id", "friend", "on_"],
+  );
 
   @override
   List<LinkView> crateApiAppShopSections() {
@@ -5642,8 +5645,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CollectionSummary dco_decode_collection_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 10)
-      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
+    if (arr.length != 11)
+      throw Exception('unexpected arr length: expect 11 but see ${arr.length}');
     return CollectionSummary(
       id: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -5655,6 +5658,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       count: dco_decode_i_64(arr[7]),
       photos: dco_decode_list_photo_view(arr[8]),
       has: dco_decode_i_64(arr[9]),
+      shared: dco_decode_list_String(arr[10]),
     );
   }
 
@@ -5662,8 +5666,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CollectionView dco_decode_collection_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return CollectionView(
       id: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -5673,6 +5677,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       days: dco_decode_list_collection_day(arr[5]),
       emptyDays: dco_decode_i_64(arr[6]),
       nextDay: dco_decode_opt_box_autoadd_i_64(arr[7]),
+      shared: dco_decode_list_link_view(arr[8]),
     );
   }
 
@@ -6010,7 +6015,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       id: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
       met: dco_decode_opt_String(arr[2]),
-      lists: dco_decode_list_link_view(arr[3]),
+      shares: dco_decode_list_String(arr[3]),
     );
   }
 
@@ -8116,6 +8121,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_count = sse_decode_i_64(deserializer);
     var var_photos = sse_decode_list_photo_view(deserializer);
     var var_has = sse_decode_i_64(deserializer);
+    var var_shared = sse_decode_list_String(deserializer);
     return CollectionSummary(
       id: var_id,
       name: var_name,
@@ -8127,6 +8133,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       count: var_count,
       photos: var_photos,
       has: var_has,
+      shared: var_shared,
     );
   }
 
@@ -8141,6 +8148,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_days = sse_decode_list_collection_day(deserializer);
     var var_emptyDays = sse_decode_i_64(deserializer);
     var var_nextDay = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_shared = sse_decode_list_link_view(deserializer);
     return CollectionView(
       id: var_id,
       name: var_name,
@@ -8150,6 +8158,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       days: var_days,
       emptyDays: var_emptyDays,
       nextDay: var_nextDay,
+      shared: var_shared,
     );
   }
 
@@ -8514,12 +8523,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_id = sse_decode_String(deserializer);
     var var_name = sse_decode_String(deserializer);
     var var_met = sse_decode_opt_String(deserializer);
-    var var_lists = sse_decode_list_link_view(deserializer);
+    var var_shares = sse_decode_list_String(deserializer);
     return FriendView(
       id: var_id,
       name: var_name,
       met: var_met,
-      lists: var_lists,
+      shares: var_shares,
     );
   }
 
@@ -11184,6 +11193,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_64(self.count, serializer);
     sse_encode_list_photo_view(self.photos, serializer);
     sse_encode_i_64(self.has, serializer);
+    sse_encode_list_String(self.shared, serializer);
   }
 
   @protected
@@ -11200,6 +11210,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_collection_day(self.days, serializer);
     sse_encode_i_64(self.emptyDays, serializer);
     sse_encode_opt_box_autoadd_i_64(self.nextDay, serializer);
+    sse_encode_list_link_view(self.shared, serializer);
   }
 
   @protected
@@ -11432,7 +11443,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.id, serializer);
     sse_encode_String(self.name, serializer);
     sse_encode_opt_String(self.met, serializer);
-    sse_encode_list_link_view(self.lists, serializer);
+    sse_encode_list_String(self.shares, serializer);
   }
 
   @protected

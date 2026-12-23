@@ -585,6 +585,9 @@ class CollectionSummary {
   /// How often the recipe asked about is in it.
   final PlatformInt64 has;
 
+  /// The names of those it is shared with.
+  final List<String> shared;
+
   const CollectionSummary({
     required this.id,
     required this.name,
@@ -596,6 +599,7 @@ class CollectionSummary {
     required this.count,
     required this.photos,
     required this.has,
+    required this.shared,
   });
 
   @override
@@ -609,7 +613,8 @@ class CollectionSummary {
       thisWeek.hashCode ^
       count.hashCode ^
       photos.hashCode ^
-      has.hashCode;
+      has.hashCode ^
+      shared.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -625,7 +630,8 @@ class CollectionSummary {
           thisWeek == other.thisWeek &&
           count == other.count &&
           photos == other.photos &&
-          has == other.has;
+          has == other.has &&
+          shared == other.shared;
 }
 
 class CollectionView {
@@ -644,6 +650,9 @@ class CollectionView {
   /// Where a new dish goes unless told otherwise.
   final PlatformInt64? nextDay;
 
+  /// The friends it is shared with.
+  final List<LinkView> shared;
+
   const CollectionView({
     required this.id,
     required this.name,
@@ -653,6 +662,7 @@ class CollectionView {
     required this.days,
     required this.emptyDays,
     this.nextDay,
+    required this.shared,
   });
 
   @override
@@ -664,7 +674,8 @@ class CollectionView {
       weekNumber.hashCode ^
       days.hashCode ^
       emptyDays.hashCode ^
-      nextDay.hashCode;
+      nextDay.hashCode ^
+      shared.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -678,7 +689,8 @@ class CollectionView {
           weekNumber == other.weekNumber &&
           days == other.days &&
           emptyDays == other.emptyDays &&
-          nextDay == other.nextDay;
+          nextDay == other.nextDay &&
+          shared == other.shared;
 }
 
 class ColorView {
@@ -1499,19 +1511,19 @@ class FriendView {
   final String name;
   final String? met;
 
-  /// Shared with them.
-  final List<LinkView> lists;
+  /// The names of what is shared with them.
+  final List<String> shares;
 
   const FriendView({
     required this.id,
     required this.name,
     this.met,
-    required this.lists,
+    required this.shares,
   });
 
   @override
   int get hashCode =>
-      id.hashCode ^ name.hashCode ^ met.hashCode ^ lists.hashCode;
+      id.hashCode ^ name.hashCode ^ met.hashCode ^ shares.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1521,7 +1533,7 @@ class FriendView {
           id == other.id &&
           name == other.name &&
           met == other.met &&
-          lists == other.lists;
+          shares == other.shares;
 }
 
 /// The way to the goal weight since the days picked began.

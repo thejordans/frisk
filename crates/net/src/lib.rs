@@ -6,7 +6,7 @@
 //! answers, each question on a stream of its own. The database is locked for one answer
 //! at a time and never while waiting for the network.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, Instant};
@@ -145,6 +145,9 @@ pub struct Node {
     router: Mutex<Option<Router>>,
     nudge: Notify,
     tried: Mutex<HashMap<String, Tried>>,
+    /// Recipes someone couldn't or wouldn't give (their key, the recipe), not asked for
+    /// again until the app starts anew.
+    refused: Mutex<HashSet<(String, String)>>,
     /// Called when something here has changed because of others (true), or only who is
     /// there (false).
     news: Box<dyn Fn(bool) + Send + Sync>,
@@ -188,6 +191,7 @@ impl Node {
             router: Mutex::new(None),
             nudge: Notify::new(),
             tried: Mutex::default(),
+            refused: Mutex::default(),
             news: Box::new(news),
         });
         let router = Router::builder(endpoint)
@@ -436,7 +440,7 @@ impl Node {
             return Err(Error::Refused("newer".into()));
         }
         if !to.own {
-            return self.lists(c, &to.node).await;
+            return self.shared(c, &to.node).await;
         }
         if schema != MIGRATIONS.len() {
             return Err(Error::Refused("newer".into()));
@@ -532,21 +536,49 @@ impl Node {
         Ok(Some(differs))
     }
 
-    async fn lists(&self, c: &Connection, node: &str) -> Result<bool> {
+    /// What is shared, both ways, then the recipes in it that I lack.
+    async fn shared(&self, c: &Connection, node: &str) -> Result<bool> {
         let key = node.to_string();
-        let (friend, lists) = self
+        let (friend, all) = self
             .app(move |a| {
                 let f = a
                     .friend_id(&key)?
                     .ok_or_else(|| StoreError::Bad("stranger".into()))?;
-                let l = a.lists_for(&f)?;
-                Ok((f, l))
+                let all = a.shared_for(&f)?;
+                Ok((f, all))
             })
             .await?;
-        let Say::Lists(theirs) = call(c, &Ask::Lists { lists }, &[]).await?.0 else {
+        let Say::Shared(theirs) = call(c, &Ask::Shared { all }, &[]).await?.0 else {
             return Err(Error::Unreachable);
         };
-        Ok(self.app(move |a| a.take_lists(&friend, theirs)).await? > 0)
+        let f = friend.clone();
+        let (n, wanted) = self
+            .app(move |a| Ok((a.take_shared(&f, theirs)?, a.wanted_recipes(&f)?)))
+            .await?;
+        let mut changed = n > 0;
+        for id in wanted {
+            let asked = (node.to_string(), id.clone());
+            if self.refused.lock().unwrap().contains(&asked) {
+                continue;
+            }
+            match call(c, &Ask::Recipe { id: id.clone() }, &[]).await {
+                Ok((Say::Recipe, file)) => {
+                    let (f, r) = (friend.clone(), id);
+                    match self.app(move |a| a.receive_recipe(&f, &r, &file)).await {
+                        Ok(new) => changed |= new,
+                        // not one we can read: no use asking again
+                        Err(_) => {
+                            self.refused.lock().unwrap().insert(asked);
+                        }
+                    }
+                }
+                Err(Error::Refused(_)) => {
+                    self.refused.lock().unwrap().insert(asked);
+                }
+                _ => return Err(Error::Unreachable),
+            }
+        }
+        Ok(changed)
     }
 }
 

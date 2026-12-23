@@ -99,6 +99,11 @@ impl App {
                 }
             }
             out.push(CollectionSummary {
+                shared: self
+                    .shared_with("collection", &id)?
+                    .into_iter()
+                    .map(|f| f.title)
+                    .collect(),
                 group: match &week {
                     Some(w) if *w < this_week => "past",
                     Some(_) => "menu",
@@ -270,6 +275,7 @@ impl App {
             .iter()
             .filter(|d| d.weekday.is_some() && !d.past && d.items.is_empty());
         Ok(CollectionView {
+            shared: self.shared_with("collection", id)?,
             empty_days: empty.clone().count() as i64,
             // a new dish goes on today in this week's menu, else on the first day without one
             next_day: days
@@ -319,8 +325,7 @@ impl App {
     }
 
     pub fn delete_collection(&mut self, id: &str) -> Result<()> {
-        self.must_exist("collection", id)?;
-        self.store.delete("collection", id)
+        self.remove_shareable("collection", id)
     }
 
     /// The weeks to pick from for a menu: some around now, and the one it has. The

@@ -447,9 +447,9 @@ class PeersSection extends StatelessWidget {
                 _row(
                   context,
                   name: f.name,
-                  detail: f.lists.isEmpty
+                  detail: f.shares.isEmpty
                       ? _met(l, false, f.met)
-                      : l.peerShares(f.lists.map((x) => x.title).join(', ')),
+                      : l.peerShares(f.shares.join(', ')),
                   near: false,
                   menu: [
                     PopupMenuItem(
@@ -483,31 +483,43 @@ class PeersSection extends StatelessWidget {
   }
 }
 
-/// Whom a shopping list is shared with.
-Future<void> shareListSheet(BuildContext context, String list) =>
-    showAppSheet<void>(context, (_) => _ShareSheet(list));
+/// Whom a shopping list, or else a collection, is shared with.
+Future<void> shareSheet(
+  BuildContext context,
+  String id, {
+  bool collection = false,
+}) => showAppSheet<void>(context, (_) => _ShareSheet(id, collection));
 
 class _ShareSheet extends StatelessWidget {
-  const _ShareSheet(this.list);
-  final String list;
+  const _ShareSheet(this.id, this.collection);
+  final String id;
+  final bool collection;
+
+  Future<List<LinkView>> _shared() async => collection
+      ? (await core.collectionView(id: id, today: today())).shared
+      : (await core.listView(id: id)).shared;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Loader<(net.PeersNow, ShoppingList)>(
-      load: () async => (await net.peers(), await core.listView(id: list)),
+    return Loader<(net.PeersNow, List<LinkView>)>(
+      load: () async => (await net.peers(), await _shared()),
       builder: (context, v) {
         final friends = v.$1.view.friends;
-        final with_ = v.$2.shared.map((f) => f.id).toSet();
+        final with_ = v.$2.map((f) => f.id).toSet();
         return SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l.shareList, style: context.text.titleLarge),
+              Text(l.shareWith, style: context.text.titleLarge),
               const SizedBox(height: 4),
               Text(
-                friends.isEmpty ? l.shareListNobody : l.shareListHelp,
+                friends.isEmpty
+                    ? l.shareNobody
+                    : collection
+                    ? l.shareCollectionHelp
+                    : l.shareListHelp,
                 style: context.small,
               ),
               for (final f in friends)
@@ -517,7 +529,12 @@ class _ShareSheet extends StatelessWidget {
                   value: with_.contains(f.id),
                   onChanged: (on) => change(
                     context,
-                    () => core.shareList(list: list, friend: f.id, on_: on),
+                    () => core.shareWith(
+                      list: !collection,
+                      id: id,
+                      friend: f.id,
+                      on_: on,
+                    ),
                   ),
                 ),
               const SizedBox(height: 12),

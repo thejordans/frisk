@@ -762,6 +762,8 @@ pub struct CollectionSummary {
     pub photos: Vec<PhotoView>,
     /// How often the recipe asked about is in it.
     pub has: i64,
+    /// The names of those it is shared with.
+    pub shared: Vec<String>,
 }
 
 pub struct CollectionView {
@@ -776,6 +778,8 @@ pub struct CollectionView {
     pub empty_days: i64,
     /// Where a new dish goes unless told otherwise.
     pub next_day: Option<i64>,
+    /// The friends it is shared with.
+    pub shared: Vec<LinkView>,
 }
 
 pub struct CollectionDay {
@@ -982,8 +986,8 @@ pub struct FriendView {
     pub id: String,
     pub name: String,
     pub met: Option<String>,
-    /// Shared with them.
-    pub lists: Vec<LinkView>,
+    /// The names of what is shared with them.
+    pub shares: Vec<String>,
 }
 
 /// The folder synced through, and on Apple's systems the leave to open it.

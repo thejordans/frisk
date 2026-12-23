@@ -2,10 +2,12 @@
 //! ask what, and the answers.
 //!
 //! - **One's own** devices get everything: the changes the other lacks, and photos.
-//! - **Someone else's** (a friend's) get the shopping lists shared with them and nothing
-//!   more. There what is sent is not changes but how the list is: each field with its
-//!   clock. A newer one is taken as a change made here with the clock it had, so it goes
-//!   on to one's own other devices like any change, and doesn't come back as news.
+//! - **Someone else's** (a friend's) get the shopping lists and collections shared with
+//!   them and nothing more. There what is sent is not changes but how the list is: each
+//!   field with its clock. A newer one is taken as a change made here with the clock it
+//!   had, so it goes on to one's own other devices like any change, and doesn't come back
+//!   as news. The recipes in a shared collection are fetched by who lacks them, as files
+//!   (`share`): once, as they are then.
 //! - Anyone else is refused, unless they have the secret of an invitation shown here.
 //!
 //! A device is known by its key (`node`), which the connection proves.
@@ -26,7 +28,7 @@ const PAGE: usize = 4000;
 /// How long an invitation holds.
 const INVITED: Duration = Duration::from_secs(15 * 60);
 const MAX_ROWS: usize = 3000;
-const MAX_LISTS: usize = 200;
+const MAX_SHARED: usize = 400;
 const MAX_DEVICES: usize = 20;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -44,9 +46,11 @@ pub struct Known {
     pub name: String,
 }
 
-/// A list as it is: rows of these tables, each field with its clock.
+/// A list or a collection as it is: its rows, each field with its clock.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct ListState {
+pub struct SharedState {
+    /// list | collection
+    pub tbl: String,
     pub id: String,
     pub rows: Vec<RowState>,
 }
@@ -87,8 +91,10 @@ pub enum Ask {
     Photo { hash: String },
     /// A photo, in the body.
     Keep { hash: String },
-    /// Shared lists as the asker has them.
-    Lists { lists: Vec<ListState> },
+    /// What is shared, as the asker has it.
+    Shared { all: Vec<SharedState> },
+    /// A recipe in a shared collection, as a file in the body of the answer.
+    Recipe { id: String },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -108,7 +114,8 @@ pub enum Say {
     Have(Version),
     Hashes(Vec<String>),
     Photo,
-    Lists(Vec<ListState>),
+    Shared(Vec<SharedState>),
+    Recipe,
     Done,
     No(String),
 }
@@ -119,30 +126,69 @@ pub(super) struct Invitation {
     until: Instant,
 }
 
-/// The fields of a list that are shared. Which ingredient of mine an item is stays with
-/// me, and so does whether I have removed the list.
-const LIST: [&str; 1] = ["name"];
-const ITEM: [&str; 7] = [
-    "deleted", "name", "quantity", "unit", "section", "checked", "position",
-];
-const CHOICE: [&str; 3] = ["deleted", "recipe", "options"];
+/// Something that can be shared, and which of its fields are. Not whether I have removed
+/// it: that is between me and my devices. Nor which ingredient of mine an item is.
+struct Sort {
+    tbl: &'static str,
+    cols: &'static [&'static str],
+    /// The tables of its rows, which say in `of` whose they are.
+    of: &'static str,
+    rows: &'static [(&'static str, &'static [&'static str])],
+    /// With whom.
+    share: &'static str,
+}
 
-fn shared_columns(tbl: &str) -> &'static [&'static str] {
-    match tbl {
-        "list" => &LIST,
-        "list_item" => &ITEM,
-        "list_choice" => &CHOICE,
-        _ => &[],
-    }
+const SORTS: [Sort; 2] = [
+    Sort {
+        tbl: "list",
+        cols: &["name"],
+        of: "list_id",
+        rows: &[
+            (
+                "list_item",
+                &[
+                    "deleted", "name", "quantity", "unit", "section", "checked", "position",
+                ],
+            ),
+            ("list_choice", &["deleted", "recipe", "options"]),
+        ],
+        share: "shared_list",
+    },
+    Sort {
+        tbl: "collection",
+        cols: &["name", "by_day", "week"],
+        of: "collection_id",
+        rows: &[(
+            "collection_item",
+            &[
+                "deleted",
+                "recipe_id",
+                "title",
+                "weekday",
+                "servings",
+                "position",
+            ],
+        )],
+        share: "shared_collection",
+    },
+];
+
+fn sort(tbl: &str) -> Option<&'static Sort> {
+    SORTS.iter().find(|s| s.tbl == tbl)
 }
 
 /// Is a value one that can be in the column?
 fn sane(col: &str, v: &Value) -> bool {
     match col {
-        "deleted" | "checked" => matches!(v.as_i64(), Some(0 | 1)),
-        "quantity" | "position" => v.is_null() || v.as_f64().is_some_and(f64::is_finite),
-        "options" => v.is_null() || v.as_str().is_some_and(|s| s.len() < 50_000),
-        _ => v.is_null() || v.as_str().is_some_and(|s| s.len() < 1000),
+        "deleted" | "checked" | "by_day" => matches!(v.as_i64(), Some(0 | 1)),
+        _ if v.is_null() => true,
+        "quantity" | "position" => v.as_f64().is_some_and(f64::is_finite),
+        "servings" => v.as_f64().is_some_and(|n| n.is_finite() && n > 0.0),
+        "weekday" => matches!(v.as_i64(), Some(1..=7)),
+        "week" => v.as_str().is_some_and(crate::food::week::is_week),
+        "recipe_id" => v.as_str().is_some_and(is_row_id),
+        "options" => v.as_str().is_some_and(|s| s.len() < 50_000),
+        _ => v.as_str().is_some_and(|s| s.len() < 1000),
     }
 }
 
@@ -271,7 +317,13 @@ impl App {
                 .map(|(id, name, devices)| {
                     Ok(FriendView {
                         met: met(&devices),
-                        lists: self.lists_with(&id)?,
+                        shares: SORTS
+                            .iter()
+                            .map(|s| Ok(self.shared_ids(s, &id)?.into_iter().map(|l| l.title)))
+                            .collect::<Result<Vec<_>>>()?
+                            .into_iter()
+                            .flatten()
+                            .collect(),
                         id,
                         name,
                     })
@@ -302,12 +354,14 @@ impl App {
     pub fn remove_friend(&mut self, id: &str) -> Result<()> {
         self.must_exist("friend", id)?;
         let mut rows: Vec<Fields> = vec![("friend", id.into(), vec![("deleted", json!(1))])];
-        for l in self.lists_with(id)? {
-            rows.push((
-                "shared_list",
-                format!("{}/{id}", l.id),
-                vec![("deleted", json!(1))],
-            ));
+        for s in &SORTS {
+            for l in self.shared_ids(s, id)? {
+                rows.push((
+                    s.share,
+                    format!("{}/{id}", l.id),
+                    vec![("deleted", json!(1))],
+                ));
+            }
         }
         self.store.write_changed(&rows)
     }
@@ -513,10 +567,14 @@ impl App {
                     changed,
                 ))
             }
-            Ask::Lists { lists } if friend.is_some() => {
+            Ask::Shared { all } if friend.is_some() => {
                 let id = friend.map(|f| f.0).unwrap_or_default();
-                let n = self.take_lists(&id, lists)?;
-                Ok((Say::Lists(self.lists_for(&id)?), vec![], n > 0))
+                let n = self.take_shared(&id, all)?;
+                Ok((Say::Shared(self.shared_for(&id)?), vec![], n > 0))
+            }
+            Ask::Recipe { id } if friend.is_some() => {
+                let f = friend.map(|f| f.0).unwrap_or_default();
+                Ok((Say::Recipe, self.give_recipe(&f, &id)?, false))
             }
             _ if !own => Err(bad("stranger")),
             Ask::Stamp { device, seq } => say(Say::Stamp(self.stamp(&device, seq)?)),
@@ -534,7 +592,7 @@ impl App {
                 let kept = self.keep_photo(&hash, body)?;
                 Ok((Say::Done, vec![], kept))
             }
-            Ask::Lists { .. } | Ask::Pair { .. } => Err(bad("stranger")),
+            Ask::Shared { .. } | Ask::Recipe { .. } | Ask::Pair { .. } => Err(bad("stranger")),
         }
     }
 
@@ -621,12 +679,14 @@ impl App {
         Ok(true)
     }
 
-    // ------------------------------------------------------------ lists, with friends
+    // ------------------------------------------------------------ what is shared with friends
 
-    fn lists_with(&self, friend: &str) -> Result<Vec<LinkView>> {
-        let mut st = self.store.conn().prepare_cached(
-            "SELECT l.id, l.name FROM shared_list s JOIN list l ON l.id = s.list_id WHERE s.friend_id = ?1 AND s.deleted = 0 AND l.deleted = 0 ORDER BY l.id",
-        )?;
+    /// What of a sort is shared with a friend.
+    fn shared_ids(&self, s: &Sort, friend: &str) -> Result<Vec<LinkView>> {
+        let mut st = self.store.conn().prepare_cached(&format!(
+            "SELECT l.id, l.name FROM {} s JOIN {} l ON l.id = s.{} WHERE s.friend_id = ?1 AND s.deleted = 0 AND l.deleted = 0 ORDER BY l.id",
+            s.share, s.tbl, s.of
+        ))?;
         let v = st
             .query_map([friend], |r| {
                 Ok(LinkView {
@@ -638,13 +698,15 @@ impl App {
         Ok(v)
     }
 
-    /// The friends a list is shared with.
-    pub(super) fn shared_with(&self, list: &str) -> Result<Vec<LinkView>> {
-        let mut st = self.store.conn().prepare_cached(
-            "SELECT f.id, f.name FROM shared_list s JOIN friend f ON f.id = s.friend_id WHERE s.list_id = ?1 AND s.deleted = 0 AND f.deleted = 0 ORDER BY f.name",
-        )?;
+    /// The friends a list or a collection (`tbl`) is shared with.
+    pub(super) fn shared_with(&self, tbl: &str, id: &str) -> Result<Vec<LinkView>> {
+        let s = sort(tbl).ok_or_else(|| bad("not shared"))?;
+        let mut st = self.store.conn().prepare_cached(&format!(
+            "SELECT f.id, f.name FROM {} s JOIN friend f ON f.id = s.friend_id WHERE s.{} = ?1 AND s.deleted = 0 AND f.deleted = 0 ORDER BY f.name",
+            s.share, s.of
+        ))?;
         let v = st
-            .query_map([list], |r| {
+            .query_map([id], |r| {
                 Ok(LinkView {
                     id: r.get(0)?,
                     title: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
@@ -654,74 +716,120 @@ impl App {
         Ok(v)
     }
 
-    pub fn share_list(&mut self, list: &str, friend: &str, on: bool) -> Result<()> {
-        self.must_exist("list", list)?;
+    /// Shares a list or a collection (`tbl`) with a friend, or stops.
+    pub fn share(&mut self, tbl: &str, id: &str, friend: &str, on: bool) -> Result<()> {
+        let s = sort(tbl).ok_or_else(|| bad("not shared"))?;
+        self.must_exist(s.tbl, id)?;
         self.must_exist("friend", friend)?;
         self.store.write_changed(&[(
-            "shared_list",
-            format!("{list}/{friend}"),
+            s.share,
+            format!("{id}/{friend}"),
             vec![
                 ("deleted", json!(i64::from(!on))),
-                ("list_id", json!(list)),
+                (s.of, json!(id)),
                 ("friend_id", json!(friend)),
             ],
         )])
     }
 
-    /// The lists shared with a friend, as they are here.
-    pub fn lists_for(&self, friend: &str) -> Result<Vec<ListState>> {
+    /// Removes a list or a collection here. Those it was shared with keep theirs.
+    pub(super) fn remove_shareable(&mut self, tbl: &str, id: &str) -> Result<()> {
+        let s = sort(tbl).ok_or_else(|| bad("not shared"))?;
+        self.must_exist(s.tbl, id)?;
+        let mut rows: Vec<Fields> = vec![(s.tbl, id.into(), vec![("deleted", json!(1))])];
+        for f in self.shared_with(tbl, id)? {
+            rows.push((
+                s.share,
+                format!("{id}/{}", f.id),
+                vec![("deleted", json!(1))],
+            ));
+        }
+        self.store.write_changed(&rows)
+    }
+
+    /// What is shared with a friend, as it is here.
+    pub fn shared_for(&self, friend: &str) -> Result<Vec<SharedState>> {
         let mut out = vec![];
-        for l in self.lists_with(friend)? {
-            let mut rows = vec![RowState {
-                fields: self.store.fields("list", &l.id, &LIST)?,
-                tbl: "list".into(),
-                id: l.id.clone(),
-            }];
-            for tbl in ["list_item", "list_choice"] {
-                let mut st = self.store.conn().prepare_cached(&format!(
-                    "SELECT id FROM {tbl} WHERE list_id = ?1 ORDER BY id"
-                ))?;
-                let ids = st
-                    .query_map([&l.id], |r| r.get(0))?
-                    .collect::<std::result::Result<Vec<String>, _>>()?;
-                for id in ids {
-                    rows.push(RowState {
-                        fields: self.store.fields(tbl, &id, shared_columns(tbl))?,
-                        tbl: tbl.into(),
-                        id,
-                    });
+        for s in &SORTS {
+            for l in self.shared_ids(s, friend)? {
+                let mut rows = vec![RowState {
+                    fields: self.store.fields(s.tbl, &l.id, s.cols)?,
+                    tbl: s.tbl.into(),
+                    id: l.id.clone(),
+                }];
+                for (tbl, cols) in s.rows {
+                    let mut st = self.store.conn().prepare_cached(&format!(
+                        "SELECT id FROM {tbl} WHERE {} = ?1 ORDER BY id",
+                        s.of
+                    ))?;
+                    let ids = st
+                        .query_map([&l.id], |r| r.get(0))?
+                        .collect::<std::result::Result<Vec<String>, _>>()?;
+                    for id in ids {
+                        let mut fields = self.store.fields(tbl, &id, cols)?;
+                        if *tbl == "collection_item" {
+                            self.name_recipe(&id, &mut fields)?;
+                        }
+                        rows.push(RowState {
+                            fields,
+                            tbl: tbl.to_string(),
+                            id,
+                        });
+                    }
                 }
+                out.push(SharedState {
+                    tbl: s.tbl.into(),
+                    id: l.id,
+                    rows,
+                });
             }
-            out.push(ListState { id: l.id, rows });
         }
         Ok(out)
     }
 
-    /// Takes in lists as a friend has them; returns how many fields were newer.
-    /// Only lists shared with that friend, and new ones they share with me.
-    pub fn take_lists(&mut self, friend: &str, lists: Vec<ListState>) -> Result<usize> {
+    /// An item that is a recipe has no title of its own; the friend gets the recipe's, to
+    /// show until they have the recipe.
+    fn name_recipe(&self, item: &str, fields: &mut [(String, String, Value)]) -> Result<()> {
+        for (c, _, v) in fields {
+            if c == "title" && v.is_null() {
+                *v = json!(self.one::<String>(
+                    "SELECT r.title FROM collection_item i JOIN recipe r ON r.id = i.recipe_id WHERE i.id = ?1",
+                    [item],
+                )?);
+            }
+        }
+        Ok(())
+    }
+
+    /// Takes in what a friend has; returns how many fields were newer. Only what is
+    /// shared with that friend, and what they newly share with me.
+    pub fn take_shared(&mut self, friend: &str, all: Vec<SharedState>) -> Result<usize> {
         let mut take: Vec<RowFields> = vec![];
         let mut fresh: Vec<Fields> = vec![];
-        for l in lists.into_iter().take(MAX_LISTS) {
+        for l in all.into_iter().take(MAX_SHARED) {
+            let Some(s) = sort(&l.tbl) else { continue };
             if !is_row_id(&l.id) || l.rows.len() > MAX_ROWS {
                 continue;
             }
             let share: Option<i64> = self.one(
-                "SELECT deleted FROM shared_list WHERE id = ?1",
+                &format!("SELECT deleted FROM {} WHERE id = ?1", s.share),
                 [format!("{}/{friend}", l.id)],
             )?;
-            let here: Option<i64> = self.one("SELECT deleted FROM list WHERE id = ?1", [&l.id])?;
+            let here: Option<i64> = self.one(
+                &format!("SELECT deleted FROM {} WHERE id = ?1", s.tbl),
+                [&l.id],
+            )?;
             match (share, here) {
                 (Some(0), Some(0)) => {}
                 // one I've never seen: now it is shared with me
                 (None, None) => {
-                    fresh.push(("list", l.id.clone(), vec![("deleted", json!(0))]));
+                    fresh.push((s.tbl, l.id.clone(), vec![("deleted", json!(0))]));
                     fresh.push((
-                        "shared_list",
+                        s.share,
                         format!("{}/{friend}", l.id),
                         vec![
                             ("deleted", json!(0)),
-                            ("list_id", json!(l.id)),
+                            (s.of, json!(l.id)),
                             ("friend_id", json!(friend)),
                         ],
                     ));
@@ -730,41 +838,128 @@ impl App {
                 _ => continue,
             }
             for r in l.rows {
-                let allowed = shared_columns(&r.tbl);
-                if allowed.is_empty() || !is_row_id(&r.id) || (r.tbl == "list" && r.id != l.id) {
+                if !is_row_id(&r.id) {
                     continue;
                 }
-                if r.tbl != "list" {
-                    // a row of another list of mine is not theirs to change
+                let cols = if r.tbl == s.tbl && r.id == l.id {
+                    s.cols
+                } else if let Some((tbl, cols)) = s.rows.iter().find(|(t, _)| *t == r.tbl) {
+                    // a row of something else of mine is not theirs to change
                     let at: Option<String> = self.one(
-                        &format!("SELECT coalesce(list_id, '') FROM {} WHERE id = ?1", r.tbl),
+                        &format!("SELECT coalesce({}, '') FROM {tbl} WHERE id = ?1", s.of),
                         [&r.id],
                     )?;
                     match at {
                         Some(at) if at != l.id => continue,
                         Some(_) => {}
-                        None => fresh.push((
-                            if r.tbl == "list_item" {
-                                "list_item"
-                            } else {
-                                "list_choice"
-                            },
-                            r.id.clone(),
-                            vec![("list_id", json!(l.id))],
-                        )),
+                        None => fresh.push((*tbl, r.id.clone(), vec![(s.of, json!(l.id))])),
                     }
-                }
-                let fields = r
+                    *cols
+                } else {
+                    continue;
+                };
+                let fields: Vec<_> = r
                     .fields
                     .into_iter()
-                    .filter(|(c, _, v)| allowed.contains(&c.as_str()) && sane(c, v))
+                    .filter(|(c, _, v)| cols.contains(&c.as_str()) && sane(c, v))
                     .collect();
+                if r.tbl == "collection_item" {
+                    fresh.extend(self.put_by_friend(&r.id, &fields)?);
+                }
                 take.push((r.tbl, r.id, fields));
             }
         }
         let n = fresh.len();
         self.store.write_changed(&fresh)?;
         Ok(n + self.store.take_fields(&take)?)
+    }
+
+    /// Marks a recipe of mine that a friend put in a collection by naming it. They have it
+    /// then; if they don't, that is no way to get it.
+    fn put_by_friend(
+        &self,
+        item: &str,
+        fields: &[(String, String, Value)],
+    ) -> Result<Option<Fields<'static>>> {
+        let Some(recipe) = fields
+            .iter()
+            .find(|f| f.0 == "recipe_id")
+            .and_then(|f| f.2.as_str())
+        else {
+            return Ok(None);
+        };
+        let was: Option<String> = self.one(
+            "SELECT recipe_id FROM collection_item WHERE id = ?1",
+            [item],
+        )?;
+        let here: Option<i64> = self.one("SELECT 1 FROM recipe WHERE id = ?1", [recipe])?;
+        Ok((was.as_deref() != Some(recipe) && here.is_some()).then(|| {
+            (
+                "collection_item",
+                item.to_string(),
+                vec![("theirs", json!(recipe))],
+            )
+        }))
+    }
+
+    /// The recipes in collections shared with a friend that I have never had. One I have
+    /// removed stays removed.
+    pub fn wanted_recipes(&self, friend: &str) -> Result<Vec<String>> {
+        let mut st = self.store.conn().prepare_cached(
+            "SELECT DISTINCT i.recipe_id FROM collection_item i
+             JOIN shared_collection s ON s.collection_id = i.collection_id
+             JOIN collection c ON c.id = i.collection_id
+             WHERE s.friend_id = ?1 AND s.deleted = 0 AND c.deleted = 0 AND i.deleted = 0 AND i.recipe_id IS NOT NULL
+               AND NOT EXISTS (SELECT 1 FROM recipe r WHERE r.id = i.recipe_id) ORDER BY 1",
+        )?;
+        let v = st
+            .query_map([friend], |r| r.get(0))?
+            .collect::<std::result::Result<_, _>>()?;
+        Ok(v)
+    }
+
+    /// A recipe as a file, if it is in a collection I share with the friend.
+    fn give_recipe(&mut self, friend: &str, id: &str) -> Result<Vec<u8>> {
+        let shared: Option<i64> = self.one(
+            "SELECT 1 FROM collection_item i
+             JOIN shared_collection s ON s.collection_id = i.collection_id
+             JOIN collection c ON c.id = i.collection_id
+             JOIN recipe r ON r.id = i.recipe_id
+             WHERE s.friend_id = ?1 AND i.recipe_id = ?2 AND s.deleted = 0 AND c.deleted = 0 AND i.deleted = 0 AND r.deleted = 0
+               AND coalesce(i.theirs, '') <> i.recipe_id LIMIT 1",
+            [friend, id],
+        )?;
+        if shared.is_none() {
+            return Err(bad("no such recipe"));
+        }
+        let file = self.passing_file()?;
+        let bytes = self
+            .share_recipe(id, &file)
+            .and_then(|_| Ok(std::fs::read(&file)?));
+        let _ = std::fs::remove_file(&file);
+        bytes
+    }
+
+    /// Adds a recipe a friend gave, if it is the one asked for and still not here.
+    pub fn receive_recipe(&mut self, friend: &str, id: &str, bytes: &[u8]) -> Result<bool> {
+        if !self.wanted_recipes(friend)?.iter().any(|r| r == id) {
+            return Ok(false);
+        }
+        let file = self.passing_file()?;
+        std::fs::write(&file, bytes)?;
+        let added = match self.look_at(&file) {
+            Ok(Some(r)) if r.id == id => self.add_shared(&file, false).map(|_| true),
+            Ok(_) => Err(bad("another recipe")),
+            Err(e) => Err(e),
+        };
+        let _ = std::fs::remove_file(&file);
+        added
+    }
+
+    fn passing_file(&self) -> Result<std::path::PathBuf> {
+        let dir = self.drafts();
+        std::fs::create_dir_all(&dir)?;
+        Ok(dir.join(format!("{}.frisk", new_id())))
     }
 
     /// The friend a device is of, for the one who asks (`frisk_net`).
