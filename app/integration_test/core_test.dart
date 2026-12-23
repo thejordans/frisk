@@ -78,7 +78,13 @@ void main() {
   }
 
   Future<void> tapText(WidgetTester t, String text) async {
-    await t.tap(await reach(t, find.text(text)));
+    var f = await reach(t, find.text(text));
+    // what is above may still be loading and move it: then it is found anew
+    for (var i = 0; i < 20 && f.hitTestable().evaluate().isEmpty; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+      f = await reach(t, find.text(text));
+    }
+    await t.tap(f);
     await t.pumpAndSettle();
   }
 
