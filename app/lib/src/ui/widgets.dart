@@ -59,6 +59,7 @@ String problem(L10n l, Object e) {
   return switch (what.trim()) {
     'amount' => l.errAmount,
     'photo' => l.errPhoto,
+    'newer' => l.errNewer,
     'title' || 'name' => l.errTitle,
     'servings' => l.errServings,
     'name_taken' => l.errNameTaken,

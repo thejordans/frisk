@@ -381,7 +381,7 @@ impl App {
 
     // ------------------------------------------------------------ barcodes and products
 
-    fn barcodes(&self, grocery: &str) -> Result<Vec<String>> {
+    pub(super) fn barcodes(&self, grocery: &str) -> Result<Vec<String>> {
         let mut st = self.store.conn().prepare_cached(
             "SELECT id FROM grocery_barcode WHERE grocery_id = ?1 AND deleted = 0 ORDER BY id",
         )?;

@@ -109,6 +109,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecipeTip dco_decode_box_autoadd_recipe_tip(dynamic raw);
 
   @protected
+  SharedRecipe dco_decode_box_autoadd_shared_recipe(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -484,6 +487,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecipeTip? dco_decode_opt_box_autoadd_recipe_tip(dynamic raw);
 
   @protected
+  SharedRecipe? dco_decode_opt_box_autoadd_shared_recipe(dynamic raw);
+
+  @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -533,6 +539,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RecipeView dco_decode_recipe_view(dynamic raw);
+
+  @protected
+  SharedRecipe dco_decode_shared_recipe(dynamic raw);
 
   @protected
   ShoppingList dco_decode_shopping_list(dynamic raw);
@@ -666,6 +675,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RecipeTip sse_decode_box_autoadd_recipe_tip(SseDeserializer deserializer);
+
+  @protected
+  SharedRecipe sse_decode_box_autoadd_shared_recipe(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
@@ -1083,6 +1097,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SharedRecipe? sse_decode_opt_box_autoadd_shared_recipe(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
@@ -1136,6 +1155,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RecipeView sse_decode_recipe_view(SseDeserializer deserializer);
+
+  @protected
+  SharedRecipe sse_decode_shared_recipe(SseDeserializer deserializer);
 
   @protected
   ShoppingList sse_decode_shopping_list(SseDeserializer deserializer);
@@ -1311,6 +1333,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_recipe_tip(
     RecipeTip self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_shared_recipe(
+    SharedRecipe self,
     SseSerializer serializer,
   );
 
@@ -1870,6 +1898,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_shared_recipe(
+    SharedRecipe? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
 
   @protected
@@ -1925,6 +1959,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_recipe_view(RecipeView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_shared_recipe(SharedRecipe self, SseSerializer serializer);
 
   @protected
   void sse_encode_shopping_list(ShoppingList self, SseSerializer serializer);

@@ -3,12 +3,14 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../files/incoming.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
 import 'copies.dart';
 
-/// Everything in one file: saving a copy, and merging one in.
+/// Everything in one file: saving a copy, and merging one in (or adding a recipe
+/// someone sent).
 class DataSection extends StatefulWidget {
   const DataSection({super.key});
 
@@ -50,11 +52,10 @@ class _DataSectionState extends State<DataSection> {
             ],
     );
     if (f == null) return null;
-    final r = await core.mergeBackup(path: f.path);
-    Changes.instance.bump();
-    return r.changes == 0 && r.photos == 0
-        ? l.importedNone
-        : l.imported(n0(r.changes), n0(r.photos));
+    final recipe = await core.lookAt(path: f.path);
+    if (recipe == null) return mergeFile(l, f.path);
+    if (mounted) await showShared(context, f.path, recipe);
+    return null;
   }
 
   Future<String?> _export(L10n l) async =>

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'files/incoming.dart';
 import 'library/library_page.dart';
 import 'lists/lists_page.dart';
 import 'log/log_page.dart';
@@ -22,6 +23,14 @@ class _ShellState extends State<Shell> {
 
   /// Sections opened so far: the others aren't built (or read) until then.
   final _seen = {0};
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) listenForFiles(context);
+    });
+  }
 
   void _go(int i) => setState(() {
     _at = i;

@@ -775,6 +775,24 @@ pub struct MergeReport {
     pub photos: i64,
 }
 
+/// A recipe in a file someone sent, before it is added.
+pub struct SharedRecipe {
+    pub id: String,
+    pub title: String,
+    pub description: String,
+    pub photo: Option<PhotoView>,
+    pub tags: Vec<String>,
+    pub minutes: Option<i64>,
+    pub yield_text: Option<String>,
+    /// As lines of text.
+    pub ingredients: Vec<String>,
+    pub steps: i64,
+    /// Recipes used in it that come along (those not here already).
+    pub others: Vec<String>,
+    /// "new", "same" (here already, just like this) or "changed" (here, but not like this).
+    pub state: String,
+}
+
 // ---------------------------------------------------------------- calendar and trends
 
 /// A month's whole weeks, Monday first.

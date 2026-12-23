@@ -52,7 +52,7 @@ fn crop_value(c: Option<&CropBox>) -> Value {
     })
 }
 
-fn is_hash(s: &str) -> bool {
+pub(super) fn is_hash(s: &str) -> bool {
     s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
@@ -72,16 +72,22 @@ fn jpeg(rgba: &[u8], width: u32, height: u32) -> Result<Vec<u8>> {
         let white = 255 - p[3];
         rgb.extend(p[..3].iter().map(|c| c.saturating_add(white)));
     }
+    encode(&rgb, width as usize, height as usize)
+}
+
+/// Red, green and blue, row by row, as a JPEG with nothing else in it.
+pub(super) fn encode(rgb: &[u8], width: usize, height: usize) -> Result<Vec<u8>> {
+    let bad = || Error::Bad("photo".into());
+    let side = |n: usize| u16::try_from(n).map_err(|_| bad());
     let mut out = vec![];
-    // MAX_PX fits in 16 bits
     Encoder::new(&mut out, QUALITY)
-        .encode(&rgb, width as u16, height as u16, ColorType::Rgb)
+        .encode(rgb, side(width)?, side(height)?, ColorType::Rgb)
         .map_err(|_| bad())?;
     Ok(out)
 }
 
 impl App {
-    fn drafts(&self) -> PathBuf {
+    pub(super) fn drafts(&self) -> PathBuf {
         self.blobs.with_file_name("drafts")
     }
 
@@ -137,7 +143,7 @@ impl App {
 
     /// id, position, blob, rotation, crop; the cover first.
     #[allow(clippy::type_complexity)]
-    fn photo_rows(
+    pub(super) fn photo_rows(
         &self,
         recipe: &str,
     ) -> Result<Vec<(String, f64, Option<String>, i64, Option<String>)>> {

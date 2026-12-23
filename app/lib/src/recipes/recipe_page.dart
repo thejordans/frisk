@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../collections/collection_sheets.dart';
+import '../files/deliver.dart';
 import '../library/grocery_page.dart';
 import '../lists/list_page.dart';
 import '../log/line_sheet.dart';
@@ -42,6 +45,8 @@ class _RecipePageState extends State<RecipePage> {
   /// Alternatives and kinds picked, for this visit.
   String? _picks;
 
+  bool _sharing = false;
+
   /// Ingredients ticked off while cooking.
   final _ticked = <String>{};
 
@@ -61,6 +66,31 @@ class _RecipePageState extends State<RecipePage> {
     }
   }
 
+  /// The recipe in a file, for someone else with Frisk. `button`: where the share
+  /// sheet points on an iPad.
+  Future<void> _share(BuildContext button) async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _sharing = true);
+    try {
+      final r = await core.recipe(id: widget.id);
+      if (!button.mounted) return;
+      final done = await deliver(
+        button,
+        core.shareName(title: r.title),
+        (path) => core.shareRecipe(id: widget.id, path: path),
+      );
+      // on a phone the share sheet has said so itself
+      if (done && !Platform.isIOS && !Platform.isAndroid) {
+        say(messenger, l.sharedSaved);
+      }
+    } catch (e) {
+      say(messenger, problem(l, e));
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
   Future<void> _edit() async {
     final id = await openRecipeEditor(context, widget.id);
     // deleted in the editor: nothing left to show
@@ -76,6 +106,13 @@ class _RecipePageState extends State<RecipePage> {
     return Scaffold(
       appBar: AppBar(
         actions: [
+          Builder(
+            builder: (button) => IconButton(
+              icon: Icon(Icons.adaptive.share),
+              tooltip: l.shareRecipe,
+              onPressed: _sharing ? null : () => _share(button),
+            ),
+          ),
           IconButton(
             icon: const Icon(Icons.edit_outlined),
             tooltip: l.edit,

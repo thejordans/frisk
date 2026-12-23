@@ -459,6 +459,20 @@ Future<void> setCopyFolder({String? dir}) =>
 Future<MergeReport> mergeBackup({required String path}) =>
     RustLib.instance.api.crateApiAppMergeBackup(path: path);
 
+Future<void> shareRecipe({required String id, required String path}) =>
+    RustLib.instance.api.crateApiAppShareRecipe(id: id, path: path);
+
+/// The recipe in a file, before adding it. None: a file with everything in it.
+Future<SharedRecipe?> lookAt({required String path}) =>
+    RustLib.instance.api.crateApiAppLookAt(path: path);
+
+Future<String> addShared({required String path, required bool asNew}) =>
+    RustLib.instance.api.crateApiAppAddShared(path: path, asNew: asNew);
+
+/// What to call the file: "Pannkakor.frisk".
+String shareName({required String title}) =>
+    RustLib.instance.api.crateApiAppShareName(title: title);
+
 /// A typed number: "2,5", "1/2", "1½". None when it isn't one.
 double? readNumber({required String text}) =>
     RustLib.instance.api.crateApiAppReadNumber(text: text);

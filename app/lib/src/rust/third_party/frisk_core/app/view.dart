@@ -3009,6 +3009,72 @@ class RecipeView {
           saved == other.saved;
 }
 
+/// A recipe in a file someone sent, before it is added.
+class SharedRecipe {
+  final String id;
+  final String title;
+  final String description;
+  final PhotoView? photo;
+  final List<String> tags;
+  final PlatformInt64? minutes;
+  final String? yieldText;
+
+  /// As lines of text.
+  final List<String> ingredients;
+  final PlatformInt64 steps;
+
+  /// Recipes used in it that come along (those not here already).
+  final List<String> others;
+
+  /// "new", "same" (here already, just like this) or "changed" (here, but not like this).
+  final String state;
+
+  const SharedRecipe({
+    required this.id,
+    required this.title,
+    required this.description,
+    this.photo,
+    required this.tags,
+    this.minutes,
+    this.yieldText,
+    required this.ingredients,
+    required this.steps,
+    required this.others,
+    required this.state,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      title.hashCode ^
+      description.hashCode ^
+      photo.hashCode ^
+      tags.hashCode ^
+      minutes.hashCode ^
+      yieldText.hashCode ^
+      ingredients.hashCode ^
+      steps.hashCode ^
+      others.hashCode ^
+      state.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SharedRecipe &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title &&
+          description == other.description &&
+          photo == other.photo &&
+          tags == other.tags &&
+          minutes == other.minutes &&
+          yieldText == other.yieldText &&
+          ingredients == other.ingredients &&
+          steps == other.steps &&
+          others == other.others &&
+          state == other.state;
+}
+
 class ShoppingList {
   final String id;
   final String name;

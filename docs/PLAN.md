@@ -166,6 +166,8 @@ Backups
 
 ## Sharing, packs and the catalog
 
+- **One recipe** is built (ARCHITECTURE, "Sharing a recipe"): a zip with one `recipe.json` and the
+  photos, simpler than what follows, which is for packs.
 - **The exchange format**: a zip with `manifest.json` (format version, what's inside, origin),
   items as JSON (one file per recipe/ingredient/...), and blobs by hash. The same format is a
   single shared recipe, a pack and a backup's item part.
@@ -234,8 +236,9 @@ then picking alternatives and kinds on a recipe and changing its ingredients for
 then photos in the recipe editor, turned and cropped, then places and dishes to eat out,
 then automatic copies and Frisk's own icon,
 then tips and suggestions (log, Balans, shopping list, recipes) and the dietary advice behind them,
-then filtering and sorting recipes.
-Left: sharing one recipe, more control over ingredients (removing,
+then filtering and sorting recipes,
+then sharing one recipe in a file (2026-12-23).
+Left: more control over ingredients (removing,
 merging, what they are a kind of, Livsmedelsverket's values, ones made of others), one's own Balans
 targets, pages for tools, English. A shared shopping list needs syncing (phase 3).*
 - Food log (day view, add sheet, calendar), recipes (browse, read, scale, edit), ingredient library,

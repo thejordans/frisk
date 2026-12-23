@@ -314,3 +314,36 @@ gives them the recipes, the sheets are in `lib/src/recipes/filters.dart`.
 - **Order**: A–Ö, rating, newest, quickest, or most or least of a nutrient per serving, which the cards then
   show. A recipe that doesn't say how many it is for comes last there (Food took all of it as one serving).
 - Food's "Nya recept" and "Högst betyg" as filters are gone: the order does the same.
+
+## Sharing a recipe (phase 2, 2026-12-23)
+
+The share button on a recipe makes a file, "Pannkakor.frisk", for someone else with Frisk: the share
+sheet on a phone, a file to save on a computer. Rules in `crates/core/src/app/share.rs`, screens in
+`app/lib/src/files/`.
+
+- **The file** is a zip: `recipe.json` (`format: "frisk-recipe"`, `version: 1`) and `blobs/<hash>`. It
+  has the recipe, recipes used in it, their tools, and the library entries of their lines with those
+  above them (whose values they may have). Not stars, collections, my usual kinds or the log. A backup is
+  also a `.frisk`, told apart by its `frisk.db`. A file with a higher version is refused with "update
+  the app"; `app/test/fixtures/Frasvafflor.frisk` is a version 1 file that must always open.
+- **Photos** (`giveaway.rs`): here the whole photo is kept beside its crop, so a cropped one is drawn
+  again as only what is shown, and so is one with metadata (Exif, a comment). Others go as they are. One
+  that can't be redrawn is left out.
+- **Receiving is not a merge** but changes made here. First it is shown; then:
+  - an ingredient is matched to one's own by id, barcode, then name and brand, and one's own values are
+    kept; only those missing are added. Steps are rewritten to the names used here. Tools likewise.
+  - a recipe used in it is added unless it is here already (then one's own is used).
+  - recipes and their rows keep their ids, so the file knows its recipe again. "Same" compares what a
+    person sees. A changed one is added beside (new ids) or replaces one's own; stars and the log stay.
+- **Nothing in the file is trusted**: ids, amounts, nutrition, hashes and sizes are checked, a row
+  belonging to another recipe is never taken over, and loops and depth are bounded.
+- **Opening with a tap**: iOS and macOS declare the type `com.brallex.frisk.file`; Android only knows
+  `application/octet-stream`, so Frisk is offered for any file of unknown type (and the core says no to
+  others). `SceneDelegate`/`AppDelegate`/`MainActivity` copy the file to a temporary place and tell Dart
+  over the channel `frisk/files`, or keep it until Dart asks (`first`). Flutter's own deep linking is
+  off, or it would take the file for a page. On Linux and Windows the file is an argument
+  (`frisk recept.frisk`); there is no installer yet to tie the type to the app. A backup opened so asks
+  before merging. Otherwise: Profil, "Hämta in från fil".
+- **Tested**: the rules in Rust; showing and adding in the integration test (on Apple through the
+  channel). `apple.yml` opens the fixture on the simulator and on macOS and takes screenshots
+  (`ios-opened*.png`, `macos-opened.png`) to look at. Android's side is only built, not run.

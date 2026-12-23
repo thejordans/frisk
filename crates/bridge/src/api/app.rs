@@ -386,6 +386,23 @@ pub fn merge_backup(path: String) -> Result<MergeReport> {
     with(|a| a.merge_backup(path))
 }
 
+// ---- one recipe in a file
+pub fn share_recipe(id: String, path: String) -> Result<()> {
+    with(|a| a.share_recipe(&id, path))
+}
+/// The recipe in a file, before adding it. None: a file with everything in it.
+pub fn look_at(path: String) -> Result<Option<SharedRecipe>> {
+    with(|a| a.look_at(path))
+}
+pub fn add_shared(path: String, as_new: bool) -> Result<String> {
+    with(|a| a.add_shared(path, as_new))
+}
+/// What to call the file: "Pannkakor.frisk".
+#[flutter_rust_bridge::frb(sync)]
+pub fn share_name(title: String) -> String {
+    frisk_core::app::share::share_name(&title)
+}
+
 // ---- small rules the forms need at once
 /// A typed number: "2,5", "1/2", "1½". None when it isn't one.
 #[flutter_rust_bridge::frb(sync)]

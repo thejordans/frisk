@@ -2382,3 +2382,337 @@ fn recipes_are_filtered_and_sorted() {
         assert_eq!(names(&mut k.app, &f), ["Milkshake"]);
     }
 }
+
+// ------------------------------------------------------------ one recipe in a file
+
+/// Everything written since, to see that nothing was.
+fn changes(app: &App) -> i64 {
+    app.one("SELECT count(*) FROM crdt_op", [])
+        .unwrap()
+        .unwrap()
+}
+
+fn count(app: &App, tbl: &str) -> i64 {
+    app.one(&format!("SELECT count(*) FROM {tbl} WHERE deleted = 0"), [])
+        .unwrap()
+        .unwrap()
+}
+
+/// A Frisk file with this for its recipe, and these files besides.
+fn file_with(path: &Path, recipe: &Value, more: &[(&str, &[u8])]) {
+    let mut z = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
+    let o = zip::write::SimpleFileOptions::default();
+    let text = recipe.to_string();
+    for (name, bytes) in [("recipe.json", text.as_bytes())].iter().chain(more) {
+        z.start_file(*name, o).unwrap();
+        std::io::Write::write_all(&mut z, bytes).unwrap();
+    }
+    z.finish().unwrap();
+}
+
+#[test]
+fn a_shared_recipe_arrives_whole_with_the_ingredients_it_needs() {
+    let mut k = kitchen();
+    let file = k._dir.0.join("Pannkakor.frisk");
+    // a line about light milk, whose weight comes from Mjölk above it; and a sauce
+    let sauce = k
+        .app
+        .save_recipe(&RecipeDraft {
+            id: None,
+            title: "Sylt".into(),
+            ingredients: "1 dl mjölk".into(),
+            method: String::new(),
+            ..k.app.recipe_draft(None).unwrap()
+        })
+        .unwrap();
+    let mut d = k.app.recipe_draft(Some(&k.pancakes)).unwrap();
+    d.ingredients = d.ingredients.replace("6 dl", "5 dl") + "\n1 dl lättmjölk\n1 dl sylt";
+    k.app.save_recipe(&d).unwrap();
+    let line: Id = k
+        .app
+        .one("SELECT id FROM ingredient WHERE name = 'sylt'", [])
+        .unwrap()
+        .unwrap();
+    let write = |k: &mut Kitchen, tbl: &str, id: &str, f: &[(&str, Value)]| {
+        k.app.store.write(tbl, id, f).unwrap()
+    };
+    write(
+        &mut k,
+        "ingredient",
+        &line,
+        &[("sub_recipe_id", json!(sauce))],
+    );
+    write(&mut k, "tool", "pan", &[("name", json!("Stekpanna"))]);
+    let r = k.pancakes.clone();
+    write(
+        &mut k,
+        "recipe_tool",
+        &format!("{r}/pan"),
+        &[("recipe_id", json!(r)), ("tool_id", json!("pan"))],
+    );
+    k.app.kitchen_changed();
+    // mine alone
+    k.app.rate(&r, 5).unwrap();
+    k.app
+        .add_entry(DAY, "lunch", &quick("Bulle", 300.0))
+        .unwrap();
+    k.app.share_recipe(&r, &file).unwrap();
+
+    let dir = Dir::new();
+    let mut friend = App::open(&dir.0).unwrap();
+    let before = changes(&friend);
+    let seen = friend.look_at(&file).unwrap().unwrap();
+    assert_eq!(
+        (seen.title.as_str(), seen.state.as_str(), seen.steps),
+        ("Pannkakor", "new", 2)
+    );
+    assert_eq!(seen.others, ["Sylt"]);
+    assert_eq!(seen.ingredients[0], "5 dl Mjölk");
+    assert_eq!(seen.ingredients[2], "eller 2 msk rapsolja");
+    assert_eq!(changes(&friend), before); // only looked at
+
+    let id = friend.add_shared(&file, false).unwrap();
+    let (a, b) = (
+        k.app.recipe(&id, Some(8.0), None).unwrap(),
+        friend.recipe(&id, Some(8.0), None).unwrap(),
+    );
+    assert_eq!(lines(&a), lines(&b));
+    assert_eq!(step_text(&a), step_text(&b));
+    assert_eq!((a.kcal, a.tools, a.tags), (b.kcal, b.tools, b.tags));
+    assert!(b.kcal.is_some());
+    assert_eq!((b.stars, count(&friend, "log_entry")), (0, 0));
+    assert_eq!(count(&friend, "recipe"), 2);
+    // Mjölk, Lättmjölk, Smör and Salt; the milk has its place above
+    assert_eq!(count(&friend, "grocery"), 4);
+    let light = friend.grocery(&k.light).unwrap();
+    assert!(light.path.contains("Mjölk"), "{}", light.path);
+
+    // the same again: nothing to do, and nothing done
+    assert_eq!(friend.look_at(&file).unwrap().unwrap().state, "same");
+    assert!(friend.look_at(&file).unwrap().unwrap().others.is_empty());
+}
+
+#[test]
+fn a_shared_recipe_uses_the_ingredients_already_here() {
+    let mut k = kitchen();
+    let file = k._dir.0.join("p.frisk");
+    k.app.share_recipe(&k.pancakes.clone(), &file).unwrap();
+    // someone who calls it something else, with values of their own
+    let mut other = kitchen();
+    let milk = other.milk.clone();
+    other
+        .app
+        .store
+        .write(
+            "grocery",
+            &milk,
+            &[
+                ("name", json!("Komjölk")),
+                ("plural", json!("Mjölk")),
+                ("nutrition", json!({ "kcal": 50 })),
+            ],
+        )
+        .unwrap();
+    other.app.kitchen_changed();
+    let had = count(&other.app, "grocery");
+    let id = other.app.add_shared(&file, false).unwrap();
+    assert_eq!(count(&other.app, "grocery"), had);
+    let r = other.app.recipe(&id, None, None).unwrap();
+    assert_eq!(r.ingredients[0].lines[0].grocery_id, Some(milk));
+    // the text still points at it
+    assert!(
+        step_text(&r)[0].starts_with("Vispa 6 dl komjölk"),
+        "{:?}",
+        step_text(&r)
+    );
+    // two recipes with one title, each its own
+    assert_eq!(count(&other.app, "recipe"), 2);
+}
+
+#[test]
+fn a_recipe_here_already_is_replaced_or_kept_beside() {
+    let mut k = kitchen();
+    let r = k.pancakes.clone();
+    let file = k._dir.0.join("p.frisk");
+    k.app.share_recipe(&r, &file).unwrap();
+    assert_eq!(k.app.look_at(&file).unwrap().unwrap().state, "same");
+    // the library's names are the ones written in
+    let rows = |app: &App| {
+        let mut v = stored(app, &r);
+        v.iter_mut().for_each(|l| l.0 = l.0.to_lowercase());
+        v
+    };
+    let before = rows(&k.app);
+    let d = RecipeDraft {
+        title: "Plättar".into(),
+        ingredients: "1 dl mjölk\n1 krm kanel".into(),
+        tags: vec!["Dessert".into()],
+        ..k.app.recipe_draft(Some(&r)).unwrap()
+    };
+    k.app.save_recipe(&d).unwrap();
+    k.app.rate(&r, 4).unwrap();
+    assert_eq!(k.app.look_at(&file).unwrap().unwrap().state, "changed");
+
+    // beside it: mine is untouched
+    let new = k.app.add_shared(&file, true).unwrap();
+    assert_ne!(new, r);
+    let (mine, theirs) = (
+        k.app.recipe(&r, None, None).unwrap(),
+        k.app.recipe(&new, None, None).unwrap(),
+    );
+    assert_eq!((mine.title.as_str(), mine.stars), ("Plättar", 4));
+    assert_eq!(lines(&mine).len(), 2);
+    assert_eq!((theirs.title.as_str(), theirs.stars), ("Pannkakor", 0));
+    assert_eq!((lines(&theirs).len(), theirs.kcal), (4, Some(178.0)));
+
+    // in its place: the same rows as before, and my stars
+    assert_eq!(k.app.add_shared(&file, false).unwrap(), r);
+    let again = k.app.recipe(&r, None, None).unwrap();
+    assert_eq!((again.title.as_str(), again.stars), ("Pannkakor", 4));
+    assert_eq!(again.tags, ["Middag"]);
+    assert_eq!(rows(&k.app), before);
+    assert_eq!(k.app.look_at(&file).unwrap().unwrap().state, "same");
+
+    // and one that was removed comes back
+    k.app.delete_recipe(&r).unwrap();
+    assert_eq!(k.app.look_at(&file).unwrap().unwrap().state, "new");
+    k.app.add_shared(&file, false).unwrap();
+    assert_eq!(k.app.recipe(&r, None, None).unwrap().title, "Pannkakor");
+}
+
+#[test]
+fn a_shared_photo_shows_only_what_is_shown_here() {
+    let mut k = kitchen();
+    // red above, blue below; only the blue is shown
+    let mut px = pixels([200, 0, 0, 255], 64, 32);
+    px.extend(pixels([0, 0, 200, 255], 64, 32));
+    let mut p = k.app.draft_photo(&px, 64, 64).unwrap();
+    p.crop = Some(CropBox {
+        x: 0.0,
+        y: 0.5,
+        w: 1.0,
+        h: 0.5,
+    });
+    let whole = k
+        .app
+        .draft_photo(&pixels([0, 200, 0, 255], 20, 10), 20, 10)
+        .unwrap();
+    let r = k.pancakes.clone();
+    let d = RecipeDraft {
+        photos: vec![p.clone(), whole.clone()],
+        ..k.app.recipe_draft(Some(&r)).unwrap()
+    };
+    k.app.save_recipe(&d).unwrap();
+    let file = k._dir.0.join("p.frisk");
+    k.app.share_recipe(&r, &file).unwrap();
+    assert_eq!(k.app.look_at(&file).unwrap().unwrap().state, "same");
+
+    let dir = Dir::new();
+    let mut friend = App::open(&dir.0).unwrap();
+    let seen = friend.look_at(&file).unwrap().unwrap();
+    assert!(Path::new(&seen.photo.unwrap().path).exists());
+    friend.add_shared(&file, false).unwrap();
+    let got = friend.recipe_draft(Some(&r)).unwrap().photos;
+    assert_eq!(got.len(), 2);
+    assert_eq!(got[1].blob, whole.blob); // nothing to hide: the same file
+    assert!(got[0].crop.is_none() && got[0].blob != p.blob);
+    let bytes = std::fs::read(got[0].path.as_ref().unwrap()).unwrap();
+    // half as high: the size is in the JPEG's frame header
+    let at = bytes.windows(2).position(|w| w == [0xff, 0xc0]).unwrap();
+    assert_eq!(bytes[at + 5..at + 9], [0, 32, 0, 64]);
+}
+
+#[test]
+fn a_file_from_someone_else_is_not_trusted() {
+    let mut k = kitchen();
+    let file = k._dir.0.join("x.frisk");
+    let r = k.pancakes.clone();
+    let mine = stored(&k.app, &r);
+    let my_line: Id = k
+        .app
+        .one(
+            "SELECT id FROM ingredient WHERE recipe_id = ?1 ORDER BY position LIMIT 1",
+            [&r],
+        )
+        .unwrap()
+        .unwrap();
+    let recipe = |v: Value| {
+        json!({ "format": "frisk-recipe", "version": 1, "recipe": "a", "recipes": [v],
+            "groceries": [
+                { "id": "g1", "name": "Ett", "parent": "g2", "nutrition": { "kcal": 5000, "fat": -1 }, "nutrition_source": "label", "units": { "dl": -4, "st": 10 } },
+                { "id": "g2", "name": "Två", "parent": "g1", "nutrition_source": "hittepå", "category": "nope", "barcodes": ["123"] }
+            ] })
+    };
+    let photo = blake3::hash(b"annat").to_hex().to_string();
+    file_with(
+        &file,
+        &recipe(
+            json!({ "id": "a", "title": " Fälla ", "servings": -2, "minutes": 0, "tags": ["", "Middag"],
+            "photos": [{ "id": "p", "blob": "../../frisk.db" }, { "id": "p", "blob": photo }],
+            // my line's id, a line that is its own alternative, a recipe in itself
+            "lines": [
+                { "id": my_line, "name": "Ett", "grocery": "g1", "quantity_min": -1, "alternative_of": 0 },
+                { "id": my_line, "name": "Fälla", "recipe": "a", "alternative_of": 9 },
+                { "name": "Okänt", "grocery": "finns inte" }
+            ],
+            "steps": [{ "text": "Rör {ett*1/2|allt} och {inget}" }] }),
+        ),
+        &[
+            (&format!("blobs/{photo}"), b"not that"),
+            ("../ut.txt", b"x"),
+        ],
+    );
+    let seen = k.app.look_at(&file).unwrap().unwrap();
+    assert!(seen.title == "Fälla" && seen.photo.is_none() && seen.yield_text.is_none());
+    let id = k.app.add_shared(&file, false).unwrap();
+    assert_eq!(stored(&k.app, &r), mine); // my recipe has its line still
+    let v = k.app.recipe(&id, None, None).unwrap();
+    assert_eq!(lines(&v).len(), 3);
+    assert!(
+        v.ingredients[0]
+            .lines
+            .iter()
+            .all(|l| l.recipe_id.is_none() && !l.alternative)
+    );
+    assert!(v.kcal.is_none() && v.photos.is_empty());
+    assert_eq!(k.app.library("Ett", None).unwrap()[0].kcal, None);
+    assert!(k.app.grocery("g2").unwrap().barcodes.is_empty());
+
+    // from a later Frisk, from something else, and broken
+    let mut v = recipe(json!({ "id": "a", "title": "x" }));
+    v["version"] = json!(2);
+    file_with(&file, &v, &[]);
+    let e = k.app.look_at(&file).err().unwrap().to_string();
+    assert!(e.contains("newer"), "{e}");
+    file_with(&file, &json!({ "hej": 1 }), &[]);
+    assert!(k.app.look_at(&file).is_err());
+    std::fs::write(&file, "hej").unwrap();
+    assert!(k.app.add_shared(&file, false).is_err());
+    // everything in a file is something else
+    k.app.write_backup(&file).unwrap();
+    assert!(k.app.look_at(&file).unwrap().is_none());
+    assert!(k.app.add_shared(&file, false).is_err());
+}
+
+#[test]
+fn files_have_names_every_system_takes() {
+    let n = super::share::share_name;
+    assert_eq!(n("Kyckling, ris och bea"), "Kyckling, ris och bea.frisk");
+    assert_eq!(n(" 1/2 \"sats\": bullar? "), "1 2 sats bullar.frisk");
+    assert_eq!(n("../.."), "Recept.frisk");
+}
+
+/// Files people have saved must open in every later Frisk: this one never changes.
+#[test]
+fn a_file_of_the_first_version_opens() {
+    let file =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/test/fixtures/Frasvafflor.frisk");
+    let dir = Dir::new();
+    let mut app = App::open(&dir.0).unwrap();
+    let id = app.add_shared(&file, false).unwrap();
+    let r = app.recipe(&id, None, None).unwrap();
+    // (180 g × 3.5 + 100 g × 7.2) / 4
+    assert_eq!((r.title.as_str(), r.kcal), ("Frasvåfflor", Some(338.0)));
+    assert_eq!(r.tools, ["Våffeljärn"]);
+    assert_eq!(app.look_at(&file).unwrap().unwrap().state, "same");
+}

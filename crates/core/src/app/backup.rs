@@ -1,4 +1,5 @@
-//! Everything in one file: a zip with the database and the photos (`.frisk`).
+//! Everything in one file: a zip with the database and the photos (`.frisk`;
+//! one shared recipe is the same kind of file with other contents: `share`).
 //! Opening one merges it, change by change, like a sync: what is newer here stays,
 //! and this device keeps its own identity. A copied database file would not: two
 //! devices with the same id would number their changes alike, and lose some.
@@ -16,10 +17,10 @@ use super::copies::Taken;
 use super::view::{DataCounts, MergeReport};
 use crate::store::{Error, Result, Store, new_id};
 
-const DB: &str = "frisk.db";
-const PHOTOS: &str = "blobs/";
+pub(super) const DB: &str = "frisk.db";
+pub(super) const PHOTOS: &str = "blobs/";
 
-fn zip_error(e: zip::result::ZipError) -> Error {
+pub(super) fn zip_error(e: zip::result::ZipError) -> Error {
     Error::Bad(format!("not a Frisk file: {e}"))
 }
 

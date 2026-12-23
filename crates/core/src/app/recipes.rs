@@ -26,9 +26,9 @@ use crate::food::yields::{parse_yield_amount, yield_label, yield_text};
 use crate::store::{Error, Fields, Result, new_id};
 
 /// A stored ingredient line with its id.
-struct Line {
-    id: String,
-    row: IngredientRow,
+pub(super) struct Line {
+    pub(super) id: String,
+    pub(super) row: IngredientRow,
     alternative_of: Option<String>,
 }
 
@@ -50,7 +50,7 @@ impl AltRow for IngredientRow {
 /// How the editor writes an alternative to the line above: "eller 12½ g jäst".
 const OR: &str = "eller ";
 
-fn line_text(r: &IngredientRow) -> String {
+pub(super) fn line_text(r: &IngredientRow) -> String {
     let l = ingredient_line(
         r.quantity_min,
         r.quantity_max,
@@ -65,8 +65,29 @@ fn line_text(r: &IngredientRow) -> String {
     }
 }
 
+/// "food" or "drink", which follows the categories.
+pub(super) fn kind_for(tags: &[&String]) -> &'static str {
+    if kind_of_tags(tags) == RecipeKind::Drink {
+        "drink"
+    } else {
+        "food"
+    }
+}
+
 impl App {
-    fn tags_by_recipe(&self) -> Result<HashMap<String, Vec<String>>> {
+    /// A slug no other recipe has.
+    pub(super) fn new_slug(&self, title: &str) -> Result<String> {
+        let mut st = self
+            .store
+            .conn()
+            .prepare_cached("SELECT slug FROM recipe WHERE slug IS NOT NULL")?;
+        let taken = st
+            .query_map([], |r| r.get(0))?
+            .collect::<std::result::Result<HashSet<String>, _>>()?;
+        Ok(free_slug(&slugify(title), &taken))
+    }
+
+    pub(super) fn tags_by_recipe(&self) -> Result<HashMap<String, Vec<String>>> {
         let mut out: HashMap<String, Vec<String>> = HashMap::new();
         let mut st = self.store.conn().prepare_cached("SELECT recipe_id, tag FROM recipe_tag WHERE deleted = 0 AND recipe_id IS NOT NULL AND tag IS NOT NULL ORDER BY tag")?;
         for r in st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))? {
@@ -132,7 +153,7 @@ impl App {
         Ok(v)
     }
 
-    fn lines(&self, recipe: &str) -> Result<Vec<Line>> {
+    pub(super) fn lines(&self, recipe: &str) -> Result<Vec<Line>> {
         let mut st = self.store.conn().prepare_cached(
             "SELECT i.id, i.section, i.quantity_min, i.quantity_max, i.unit, i.name, i.note, i.original, i.shop_section, i.grocery_id, i.sub_recipe_id, i.alternative_of, g.name, g.plural
              FROM ingredient i LEFT JOIN grocery g ON g.id = i.grocery_id AND g.deleted = 0
@@ -173,7 +194,7 @@ impl App {
         Ok(out)
     }
 
-    fn steps(&self, recipe: &str) -> Result<Vec<(String, StepRow)>> {
+    pub(super) fn steps(&self, recipe: &str) -> Result<Vec<(String, StepRow)>> {
         let mut st = self.store.conn().prepare_cached("SELECT id, section, text, numbered FROM step WHERE recipe_id = ?1 AND deleted = 0 ORDER BY position, id")?;
         let v = st
             .query_map([recipe], |r| {
@@ -485,11 +506,7 @@ impl App {
             .map(|t| t.trim().to_string())
             .filter(|t| !t.is_empty())
             .collect();
-        let kind = if kind_of_tags(&tags.iter().collect::<Vec<_>>()) == RecipeKind::Drink {
-            "drink"
-        } else {
-            "food"
-        };
+        let kind = kind_for(&tags.iter().collect::<Vec<_>>());
         let mut fields = vec![
             ("deleted", json!(0)),
             ("title", json!(title)),
@@ -502,15 +519,7 @@ impl App {
             ("updated_at", json!(now())),
         ];
         if d.id.is_none() {
-            let taken = {
-                let mut st = self
-                    .store
-                    .conn()
-                    .prepare_cached("SELECT slug FROM recipe WHERE slug IS NOT NULL")?;
-                st.query_map([], |r| r.get(0))?
-                    .collect::<std::result::Result<HashSet<String>, _>>()?
-            };
-            fields.push(("slug", json!(free_slug(&slugify(title), &taken))));
+            fields.push(("slug", json!(self.new_slug(title)?)));
             fields.push(("created_at", json!(now())));
         }
         out.push(("recipe", id.clone(), fields));

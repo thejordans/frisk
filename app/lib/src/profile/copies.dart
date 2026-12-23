@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
+import '../files/deliver.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
@@ -53,22 +53,12 @@ Future<CopiesView> _copies() async {
 /// Everything in one file, photos too, to keep somewhere else: shared from a phone,
 /// saved on a computer. False when it was called off.
 Future<bool> saveCopy(BuildContext context) async {
-  final name = 'Frisk ${today()}.frisk';
-  // iPads point the share sheet at the button
-  final box = context.findRenderObject() as RenderBox?;
-  final from = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
-  if (Platform.isIOS || Platform.isAndroid) {
-    final path = '${(await getTemporaryDirectory()).path}/$name';
-    await core.writeBackup(path: path);
-    final r = await SharePlus.instance.share(
-      ShareParams(files: [XFile(path)], sharePositionOrigin: from),
-    );
-    if (r.status != ShareResultStatus.success) return false;
-  } else {
-    final to = await getSaveLocation(suggestedName: name);
-    if (to == null) return false;
-    await core.writeBackup(path: to.path);
-  }
+  final saved = await deliver(
+    context,
+    'Frisk ${today()}.frisk',
+    (path) => core.writeBackup(path: path),
+  );
+  if (!saved) return false;
   await core.exported(today: today());
   Changes.instance.bump();
   return true;

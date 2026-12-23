@@ -45,7 +45,8 @@ cargo run -p frisk_cli -- verify /tmp/frisk/frisk.db    # recount every recipe a
 `import-food` reads Food's nightly backup (a checkout of `thejordans/food-data`: `kitchen.db` and
 `images/`). Food's ids become stable UUIDs, so importing again gives the same ids. Photos are copied
 to `blobs/` next to the database, named by their hash. A `.frisk` file is all of it in one, to open
-in the app (Profil → Hämta in från fil), where it is merged with what is there. `--person` picks whose log, weight, goals,
+in the app (Profil → Hämta in från fil), where it is merged with what is there. (One recipe, shared
+from its page, is a `.frisk` too: it is shown first, then added.) `--person` picks whose log, weight, goals,
 collections and lists come along (Food's person id; without it only the shared kitchen).
 
 ## Developing

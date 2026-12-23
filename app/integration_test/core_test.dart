@@ -1,9 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frisk/main.dart';
+import 'package:frisk/src/files/incoming.dart';
 import 'package:frisk/src/photos/crop.dart';
 import 'package:frisk/src/photos/pick.dart' as photos;
 import 'package:frisk/src/profile/copies.dart' as copies;
@@ -12,6 +13,7 @@ import 'package:frisk/src/rust/api/about.dart';
 import 'package:frisk/src/rust/api/app.dart' as core;
 import 'package:frisk/src/rust/frb_generated.dart';
 import 'package:frisk/src/rust/third_party/frisk_core/app/view.dart';
+import 'package:frisk/src/shell.dart';
 import 'package:frisk/src/ui/widgets.dart' show dayText, n0;
 import 'package:integration_test/integration_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -453,6 +455,38 @@ void main() {
     await until(t, () => find.byType(InputChip).evaluate().isEmpty);
     await press(t, find.text('Minst kcal').last);
     await press(t, find.widgetWithText(ChoiceChip, 'A–Ö'));
+
+    // ---- the recipe in a file, opened like one someone sent
+    final porridge = (await core.recipes(q: 'gröt')).single.id;
+    final sent = '${dir.path}/${core.shareName(title: 'Gröt')}';
+    await core.shareRecipe(id: porridge, path: sent);
+    Future<void> opened() async {
+      if (Platform.isLinux || Platform.isWindows) {
+        openFrisk(t.element(find.byType(Shell)), sent);
+      } else {
+        // as the platform's side says it
+        t.binding.channelBuffers.push(
+          'frisk/files',
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall('open', sent),
+          ),
+          (_) {},
+        );
+      }
+      await seen(t, find.text('Ett recept till dig'));
+      await t.pumpAndSettle();
+    }
+
+    await opened();
+    await press(t, find.text('Visa receptet'));
+    await seen(t, find.byTooltip('Dela receptet'));
+    await back(t);
+    await core.deleteRecipe(id: porridge);
+    await opened();
+    await press(t, find.text('Lägg till i mina recept'));
+    await seen(t, find.byTooltip('Dela receptet'));
+    await back(t);
+    expect((await core.recipes(q: 'gröt')).single.id, porridge);
 
     // ---- the day's copy, and back to it after something went wrong
     final eaten = (await core.dayView(day: dayNow())).kcal;

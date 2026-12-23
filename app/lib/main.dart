@@ -6,6 +6,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'src/files/incoming.dart';
 import 'src/profile/copies.dart';
 import 'src/rust/api/about.dart';
 import 'src/rust/api/app.dart' as core;
@@ -17,7 +18,7 @@ import 'src/ui/widgets.dart';
 // ignore: unused_element
 AppLifecycleListener? _life;
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
@@ -37,6 +38,7 @@ Future<void> main() async {
   } catch (e, st) {
     FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
   }
+  openedAtStart = args.where((a) => a.endsWith('.frisk')).firstOrNull;
   runApp(FriskApp(about: started));
   if (started != null) {
     // after the first screen is there; and each time the app comes back

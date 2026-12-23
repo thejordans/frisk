@@ -407,9 +407,36 @@
       }
     }
   },
+  "shareRecipe": "Dela receptet",
+  "sharedSaved": "Receptet är sparat i en fil. Skicka den till någon som har Frisk.",
+  "sharedRecipe": "Ett recept till dig",
+  "stepsN": "{n, plural, one{1 steg} other{{n} steg}}",
+  "@stepsN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sharedOthers": "Följer med: {titles}",
+  "@sharedOthers": {
+    "placeholders": {
+      "titles": {}
+    }
+  },
+  "sharedSame": "Du har redan det här receptet, precis likadant.",
+  "sharedChanged": "Du har redan det här receptet, men ditt är inte likadant.",
+  "showRecipe": "Visa receptet",
+  "addShared": "Lägg till i mina recept",
+  "addBeside": "Lägg till bredvid mitt",
+  "replaceMine": "Byt ut mitt",
+  "mergeSure": "Slå ihop med det du har?",
+  "mergeSureHelp": "I filen finns allt från en Frisk-app: recept, logg och vikt. Gör det bara om det är din egen kopia.",
+  "mergeYes": "Slå ihop",
+  "errNewer": "Filen kommer från en nyare Frisk. Uppdatera appen och öppna den igen.",
   "exportFile": "Spara en kopia",
   "importFile": "Hämta in från fil",
-  "importHelp": "Slås ihop med det du har. Inget skrivs över av något äldre.",
+  "importHelp": "En kopia slås ihop med det du har: inget skrivs över av något äldre. Ett recept som någon har skickat får du se först.",
   "exported": "Kopian är sparad",
   "imported": "Hämtat: {changes} ändringar, {photos} foton",
   "@imported": {

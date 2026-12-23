@@ -9,6 +9,7 @@ mod backup;
 pub mod browse;
 mod collections;
 mod copies;
+mod giveaway;
 pub mod library;
 mod lists;
 mod log;
@@ -17,6 +18,7 @@ pub mod photos;
 mod picks;
 mod profile;
 mod recipes;
+pub mod share;
 #[cfg(test)]
 mod tests;
 pub mod tips;
