@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../collections/collection_sheets.dart';
 import '../files/deliver.dart';
 import '../library/grocery_page.dart';
+import '../library/tools_page.dart';
 import '../lists/list_page.dart';
 import '../log/line_sheet.dart';
 import '../log/log_sheet.dart';
@@ -271,7 +272,7 @@ class _RecipePageState extends State<RecipePage> {
           ],
           if (r.tools.isNotEmpty) ...[
             Heading(l.tools),
-            Text(r.tools.join(', ')),
+            Links(r.tools, onTap: (id) => openTool(context, id)),
           ],
         ],
       ),

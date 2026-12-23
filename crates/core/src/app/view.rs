@@ -346,7 +346,8 @@ pub struct RecipeView {
     pub photos: Vec<PhotoView>,
     pub ingredients: Vec<IngredientSection>,
     pub method: Vec<MethodSection>,
-    pub tools: Vec<String>,
+    /// "Grillplanka ×2"
+    pub tools: Vec<LinkView>,
     /// Per serving.
     pub kcal: Option<f64>,
     pub nutrition: Vec<NutrientRow>,
@@ -425,8 +426,43 @@ pub struct RecipeDraft {
     pub tags: Vec<String>,
     pub ingredients: String,
     pub method: String,
+    pub tools: Vec<DraftTool>,
     /// All of them, the cover first: one left out is taken away when saved.
     pub photos: Vec<DraftPhoto>,
+}
+
+pub struct DraftTool {
+    pub id: String,
+    pub name: String,
+    /// None: one.
+    pub quantity: Option<f64>,
+}
+
+// ---------------------------------------------------------------- tools
+
+pub struct ToolGroup {
+    /// food::tools::TOOL_TYPES key
+    pub key: String,
+    pub name: String,
+    pub tools: Vec<ToolRow>,
+}
+
+pub struct ToolRow {
+    pub id: String,
+    pub name: String,
+    /// How many recipes use it.
+    pub uses: i64,
+}
+
+/// A tool, for its page and its form.
+pub struct ToolView {
+    /// None: a new one.
+    pub id: Option<String>,
+    pub name: String,
+    pub tool_type: String,
+    pub type_name: String,
+    pub note: String,
+    pub recipes: Vec<LinkView>,
 }
 
 // ---------------------------------------------------------------- the library

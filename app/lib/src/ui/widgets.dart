@@ -65,6 +65,7 @@ String problem(L10n l, Object e) {
     'name_taken' => l.errNameTaken,
     'place' => l.errPlace,
     'parts' => l.errParts,
+    'tool_name' => l.errToolName,
     'target' => l.errProfile,
     'parts_loop' => l.errPartsLoop,
     'parts_values' => l.errPartsValues,

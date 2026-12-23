@@ -295,18 +295,7 @@ impl App {
             });
         }
 
-        let tools: Vec<(String, Option<f64>)> = {
-            let mut st = self.store.conn().prepare_cached(
-                "SELECT t.name, x.quantity FROM recipe_tool x JOIN tool t ON t.id = x.tool_id WHERE x.recipe_id = ?1 AND x.deleted = 0 AND t.deleted = 0 ORDER BY x.position, t.name",
-            )?;
-            st.query_map([id], |r| {
-                Ok((
-                    r.get::<_, Option<String>>(0)?.unwrap_or_default(),
-                    r.get(1)?,
-                ))
-            })?
-            .collect::<std::result::Result<_, _>>()?
-        };
+        let tools = self.recipe_tools(id)?;
         let mut method: Vec<MethodSection> = vec![];
         for (_, s) in self.steps(id)? {
             if method.last().is_none_or(|m| m.name != s.section) {
@@ -340,7 +329,7 @@ impl App {
                                 .unwrap_or("")
                                 .trim()
                                 .to_string();
-                            let tool = tools.iter().any(|(t, _)| name_key(t) == name_key(&name));
+                            let tool = tools.iter().any(|t| name_key(&t.name) == name_key(&name));
                             MethodPart {
                                 text: r.label.unwrap_or_else(|| in_sentence(&name, r.start)),
                                 reference: tool,
@@ -397,7 +386,13 @@ impl App {
             photos,
             ingredients,
             method,
-            tools: tools.iter().map(|(t, q)| tool_line(t, *q)).collect(),
+            tools: tools
+                .iter()
+                .map(|t| LinkView {
+                    id: t.id.clone(),
+                    title: tool_line(&t.name, t.quantity),
+                })
+                .collect(),
             kcal: summary(&n).map(|s| s.kcal),
             nutrition: nutrient_rows(&n.per_serving),
             rich_in: words(&high.rich),
@@ -438,6 +433,7 @@ impl App {
                 tags: vec![],
                 ingredients: String::new(),
                 method: String::new(),
+                tools: vec![],
                 photos: vec![],
             });
         };
@@ -465,11 +461,13 @@ impl App {
                 tags: vec![],
                 ingredients: t.ingredients.clone(),
                 method: t.steps.clone(),
+                tools: vec![],
                 photos: vec![],
             })
         })?)
         .and_then(|mut d| {
             d.tags = self.tags_by_recipe()?.remove(id).unwrap_or_default();
+            d.tools = self.recipe_tools(id)?;
             d.photos = self.draft_photos(id)?;
             Ok(d)
         })
@@ -682,6 +680,7 @@ impl App {
             out.push(("step", o.0.clone(), vec![("deleted", json!(1))]));
         }
 
+        out.extend(self.tool_changes(&id, &d.tools)?);
         let photos_before = self.draft_photos(&id)?;
         out.extend(self.photo_changes(&id, &d.photos)?);
         self.store.write_changed(&out)?;

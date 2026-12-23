@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../library/tools_page.dart';
 import '../photos/photos_field.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
@@ -57,6 +58,7 @@ class _RecipeEditorState extends State<_RecipeEditor> {
   late final _method = TextEditingController(text: widget.d.method);
   late String _unit = widget.d.yieldUnit;
   late List<DraftPhoto> _photos = widget.d.photos;
+  late List<DraftTool> _tools = widget.d.tools;
   bool _busy = false;
 
   late final _all = [
@@ -72,6 +74,7 @@ class _RecipeEditorState extends State<_RecipeEditor> {
   String _state() => [
     ..._all.map((c) => c.text),
     _unit,
+    for (final t in _tools) '${t.id} ${t.quantity}',
     for (final p in _photos)
       '${p.id} ${p.blob} ${p.quarterTurns} ${p.crop?.x} ${p.crop?.y} ${p.crop?.w} ${p.crop?.h}',
   ].join('\u0000');
@@ -105,6 +108,7 @@ class _RecipeEditorState extends State<_RecipeEditor> {
           tags: _tags.text.split(','),
           ingredients: _ingredients.text,
           method: _method.text,
+          tools: _tools,
           photos: _photos,
         ),
       );
@@ -238,6 +242,11 @@ class _RecipeEditorState extends State<_RecipeEditor> {
                 helperText: l.methodHelp,
                 helperMaxLines: 3,
               ),
+            ),
+            const SizedBox(height: 20),
+            ToolsField(
+              tools: _tools,
+              onChanged: (t) => setState(() => _tools = t),
             ),
             if (widget.d.id != null) ...[
               const SizedBox(height: 24),

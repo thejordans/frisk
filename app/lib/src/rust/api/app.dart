@@ -165,6 +165,24 @@ List<String> shopSections() => RustLib.instance.api.crateApiAppShopSections();
 List<String> otherWeightUnits() =>
     RustLib.instance.api.crateApiAppOtherWeightUnits();
 
+Future<List<ToolGroup>> tools({required String q}) =>
+    RustLib.instance.api.crateApiAppTools(q: q);
+
+Future<ToolView> tool({required String id}) =>
+    RustLib.instance.api.crateApiAppTool(id: id);
+
+Future<String> saveTool({required ToolView tool}) =>
+    RustLib.instance.api.crateApiAppSaveTool(tool: tool);
+
+Future<void> deleteTool({required String id}) =>
+    RustLib.instance.api.crateApiAppDeleteTool(id: id);
+
+Future<void> restoreTool({required String id}) =>
+    RustLib.instance.api.crateApiAppRestoreTool(id: id);
+
+/// The kinds of tools: (key, name) as groups without tools.
+List<ToolGroup> toolTypes() => RustLib.instance.api.crateApiAppToolTypes();
+
 Future<void> deleteGrocery({required String id}) =>
     RustLib.instance.api.crateApiAppDeleteGrocery(id: id);
 

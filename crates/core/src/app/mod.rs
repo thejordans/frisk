@@ -24,6 +24,7 @@ pub mod tending;
 #[cfg(test)]
 mod tests;
 pub mod tips;
+pub mod toolbox;
 mod trends;
 pub mod view;
 

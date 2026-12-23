@@ -1395,5 +1395,18 @@
         "type": "String"
       }
     }
-  }
+  },
+  "newTool": "Nytt redskap",
+  "editTool": "Ändra redskap",
+  "addTool": "Lägg till redskap",
+  "toolSearch": "Sök redskap",
+  "noTools": "Inga redskap än",
+  "noToolsHelp": "Lägg till det du lagar med, till exempel en springform eller en stavmixer.",
+  "toolRemoved": "Redskapet är borttaget",
+  "toolUnused": "Inga recept än.",
+  "toolType": "Typ",
+  "toolNoteHint": "Ø 24 cm",
+  "toolsHelp": "Skriv '{'Springform'}' i ett steg för att peka ut ett redskap.",
+  "howMany": "Hur många?",
+  "errToolName": "Namnet får inte innehålla '{' '}' | # eller *."
 }

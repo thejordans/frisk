@@ -117,6 +117,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SharedRecipe dco_decode_box_autoadd_shared_recipe(dynamic raw);
 
   @protected
+  ToolView dco_decode_box_autoadd_tool_view(dynamic raw);
+
+  @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
 
   @protected
@@ -193,6 +196,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DraftPhoto dco_decode_draft_photo(dynamic raw);
+
+  @protected
+  DraftTool dco_decode_draft_tool(dynamic raw);
 
   @protected
   EntryLine dco_decode_entry_line(dynamic raw);
@@ -301,6 +307,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DraftPhoto> dco_decode_list_draft_photo(dynamic raw);
+
+  @protected
+  List<DraftTool> dco_decode_list_draft_tool(dynamic raw);
 
   @protected
   List<EntryLine> dco_decode_list_entry_line(dynamic raw);
@@ -427,6 +436,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<TimeChoice> dco_decode_list_time_choice(dynamic raw);
+
+  @protected
+  List<ToolGroup> dco_decode_list_tool_group(dynamic raw);
+
+  @protected
+  List<ToolRow> dco_decode_list_tool_row(dynamic raw);
 
   @protected
   List<TrendColumn> dco_decode_list_trend_column(dynamic raw);
@@ -609,6 +624,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TimeChoice dco_decode_time_choice(dynamic raw);
 
   @protected
+  ToolGroup dco_decode_tool_group(dynamic raw);
+
+  @protected
+  ToolRow dco_decode_tool_row(dynamic raw);
+
+  @protected
+  ToolView dco_decode_tool_view(dynamic raw);
+
+  @protected
   TrendColumn dco_decode_trend_column(dynamic raw);
 
   @protected
@@ -738,6 +762,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  ToolView sse_decode_box_autoadd_tool_view(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
 
   @protected
@@ -816,6 +843,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DraftPhoto sse_decode_draft_photo(SseDeserializer deserializer);
+
+  @protected
+  DraftTool sse_decode_draft_tool(SseDeserializer deserializer);
 
   @protected
   EntryLine sse_decode_entry_line(SseDeserializer deserializer);
@@ -936,6 +966,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<DraftPhoto> sse_decode_list_draft_photo(SseDeserializer deserializer);
+
+  @protected
+  List<DraftTool> sse_decode_list_draft_tool(SseDeserializer deserializer);
 
   @protected
   List<EntryLine> sse_decode_list_entry_line(SseDeserializer deserializer);
@@ -1078,6 +1111,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<TimeChoice> sse_decode_list_time_choice(SseDeserializer deserializer);
+
+  @protected
+  List<ToolGroup> sse_decode_list_tool_group(SseDeserializer deserializer);
+
+  @protected
+  List<ToolRow> sse_decode_list_tool_row(SseDeserializer deserializer);
 
   @protected
   List<TrendColumn> sse_decode_list_trend_column(SseDeserializer deserializer);
@@ -1278,6 +1317,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TimeChoice sse_decode_time_choice(SseDeserializer deserializer);
 
   @protected
+  ToolGroup sse_decode_tool_group(SseDeserializer deserializer);
+
+  @protected
+  ToolRow sse_decode_tool_row(SseDeserializer deserializer);
+
+  @protected
+  ToolView sse_decode_tool_view(SseDeserializer deserializer);
+
+  @protected
   TrendColumn sse_decode_trend_column(SseDeserializer deserializer);
 
   @protected
@@ -1452,6 +1500,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_tool_view(
+    ToolView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
 
   @protected
@@ -1546,6 +1600,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_draft_photo(DraftPhoto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_draft_tool(DraftTool self, SseSerializer serializer);
 
   @protected
   void sse_encode_entry_line(EntryLine self, SseSerializer serializer);
@@ -1697,6 +1754,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_draft_photo(
     List<DraftPhoto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_draft_tool(
+    List<DraftTool> self,
     SseSerializer serializer,
   );
 
@@ -1915,6 +1978,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<TimeChoice> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_tool_group(
+    List<ToolGroup> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_tool_row(List<ToolRow> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_trend_column(
@@ -2149,6 +2221,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_time_choice(TimeChoice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tool_group(ToolGroup self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tool_row(ToolRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_tool_view(ToolView self, SseSerializer serializer);
 
   @protected
   void sse_encode_trend_column(TrendColumn self, SseSerializer serializer);

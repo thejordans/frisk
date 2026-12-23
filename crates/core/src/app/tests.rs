@@ -89,6 +89,7 @@ fn kitchen() -> Kitchen {
             tags: vec!["Middag".into()],
             ingredients: "6 dl mjölk\n50 g smör (till stekning)\neller 2 msk rapsolja\nSalt".into(),
             method: "Vispa {mjölk} och {salt}.\nStek i {smör}.\n> Tips: servera varma".into(),
+            tools: vec![],
             photos: vec![],
         })
         .unwrap();
@@ -966,6 +967,7 @@ fn dish(app: &mut App, title: &str, tag: &str) -> Id {
         tags: vec![tag.into()],
         ingredients: "4 dl mjölk".into(),
         method: String::new(),
+        tools: vec![],
         photos: vec![],
     })
     .unwrap()
@@ -1269,6 +1271,7 @@ fn stove() -> Stove {
             tags: vec![],
             ingredients: "6 dl mjölk\n50 g smör\neller 2 msk rapsolja\nSalt".into(),
             method: String::new(),
+            tools: vec![],
             photos: vec![],
         })
         .unwrap();
@@ -2053,6 +2056,7 @@ fn larder() -> (Kitchen, HashMap<&'static str, Id>) {
                 tags: vec![tag.into()],
                 ingredients: ingredients.into(),
                 method: String::new(),
+                tools: vec![],
                 photos: vec![],
             })
             .unwrap();
@@ -2199,6 +2203,7 @@ fn recipes_are_filtered_and_sorted() {
             tags: tags.iter().map(|t| t.to_string()).collect(),
             ingredients: ingredients.into(),
             method: String::new(),
+            tools: vec![],
             photos: vec![],
         })
         .unwrap()
@@ -2478,7 +2483,8 @@ fn a_shared_recipe_arrives_whole_with_the_ingredients_it_needs() {
     );
     assert_eq!(lines(&a), lines(&b));
     assert_eq!(step_text(&a), step_text(&b));
-    assert_eq!((a.kcal, a.tools, a.tags), (b.kcal, b.tools, b.tags));
+    let tools = |r: &RecipeView| r.tools.iter().map(|t| t.title.clone()).collect::<Vec<_>>();
+    assert_eq!((a.kcal, tools(&a), &a.tags), (b.kcal, tools(&b), &b.tags));
     assert!(b.kcal.is_some());
     assert_eq!((b.stars, count(&friend, "log_entry")), (0, 0));
     assert_eq!(count(&friend, "recipe"), 2);
@@ -2713,7 +2719,7 @@ fn a_file_of_the_first_version_opens() {
     let r = app.recipe(&id, None, None).unwrap();
     // (180 g × 3.5 + 100 g × 7.2) / 4
     assert_eq!((r.title.as_str(), r.kcal), ("Frasvåfflor", Some(338.0)));
-    assert_eq!(r.tools, ["Våffeljärn"]);
+    assert_eq!(r.tools[0].title, "Våffeljärn");
     assert_eq!(app.look_at(&file).unwrap().unwrap().state, "same");
 }
 
@@ -2747,6 +2753,7 @@ fn made_with(app: &mut App, title: &str, ingredients: &str, method: &str) -> Id 
         tags: vec![],
         ingredients: ingredients.into(),
         method: method.into(),
+        tools: vec![],
         photos: vec![],
     })
     .unwrap()
@@ -3191,4 +3198,96 @@ fn targets_of_my_own_beside_the_suggestions() {
     assert_eq!(saved(a), Some(json!({ "points": 45.0 })));
     a.set_target("points", None, DAY).unwrap();
     assert_eq!((saved(a), row(a, "points").value), (None, 60.0));
+}
+
+#[test]
+fn tools_are_kept_put_on_recipes_and_named_in_the_method() {
+    let mut k = kitchen();
+    let a = &mut k.app;
+    let new = |name: &str, kind: &str| ToolView {
+        id: None,
+        name: name.into(),
+        tool_type: kind.into(),
+        type_name: String::new(),
+        note: String::new(),
+        recipes: vec![],
+    };
+    let pan = a.save_tool(&new(" stekpanna", "pans")).unwrap();
+    let whisk = a.save_tool(&new("Visp", "utensils")).unwrap();
+    for bad in [
+        new("STEKPANNA", "bar"),
+        new(" ", "bar"),
+        new("Kniv", "hopp"),
+        new("Kniv|vass", "knives"),
+    ] {
+        assert!(a.save_tool(&bad).is_err(), "{}", bad.name);
+    }
+    let names = |g: Vec<ToolGroup>| -> Vec<String> {
+        g.into_iter()
+            .flat_map(|g| {
+                g.tools
+                    .into_iter()
+                    .map(move |t| format!("{}: {} {}", g.key, t.name, t.uses))
+            })
+            .collect()
+    };
+    assert_eq!(
+        names(a.tools("").unwrap()),
+        vec!["pans: Stekpanna 0", "utensils: Visp 0"]
+    );
+
+    // on a recipe, in order, how many
+    let mut d = a.recipe_draft(Some(&k.pancakes)).unwrap();
+    let on = |id: &str, quantity: Option<f64>| DraftTool {
+        id: id.into(),
+        name: String::new(),
+        quantity,
+    };
+    d.tools = vec![on(&whisk, Some(1.0)), on(&pan, Some(2.0)), on(&pan, None)];
+    d.method = "Vispa {mjölk} med {visp|vispen}.\nHetta upp {Stekpanna}.".into();
+    a.save_recipe(&d).unwrap();
+    let on_page = |a: &mut App| -> Vec<String> {
+        a.recipe(&k.pancakes, None, None)
+            .unwrap()
+            .tools
+            .into_iter()
+            .map(|t| t.title)
+            .collect()
+    };
+    assert_eq!(on_page(a), vec!["Visp", "Stekpanna ×2"]);
+    let n = changes(a);
+    let d = a.recipe_draft(Some(&k.pancakes)).unwrap();
+    a.save_recipe(&d).unwrap();
+    assert!(changes(a) - n <= 1); // at most when it was saved
+    assert_eq!(names(a.tools("panna").unwrap()), vec!["pans: Stekpanna 1"]);
+
+    // renamed: the method follows
+    let mut t = a.tool(&pan).unwrap();
+    assert_eq!(
+        (t.type_name.as_str(), t.recipes.len()),
+        ("Kastruller, pannor och grytor", 1)
+    );
+    t.name = "Gjutjärnspanna".into();
+    t.note = "Ø 28 cm".into();
+    a.save_tool(&t).unwrap();
+    assert_eq!(
+        text_of(a, &k.pancakes),
+        "Vispa 6 dl mjölk med vispen. Hetta upp gjutjärnspanna."
+    );
+
+    // removed, and back again
+    a.delete_tool(&pan).unwrap();
+    assert_eq!(on_page(a), vec!["Visp"]);
+    assert!(a.tool(&pan).is_err());
+    a.restore_tool(&pan).unwrap();
+    assert_eq!(on_page(a), vec!["Visp", "Gjutjärnspanna ×2"]);
+    // off the recipe
+    let mut d = a.recipe_draft(Some(&k.pancakes)).unwrap();
+    d.tools.remove(0);
+    d.tools[0].quantity = Some(-1.0);
+    assert!(a.save_recipe(&d).is_err());
+    d.tools[0].quantity = None;
+    a.save_recipe(&d).unwrap();
+    assert_eq!(on_page(a), vec!["Gjutjärnspanna"]);
+    assert!(a.tool(&whisk).unwrap().recipes.is_empty());
 }

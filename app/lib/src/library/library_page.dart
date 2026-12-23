@@ -7,6 +7,7 @@ import '../out/out_page.dart';
 import '../products/products.dart';
 import 'grocery_editor.dart';
 import 'grocery_page.dart';
+import 'tools_page.dart';
 
 /// Ingredienser: the library, searched or by kind of food.
 class LibraryPage extends StatefulWidget {
@@ -69,11 +70,6 @@ class _LibraryPageState extends State<LibraryPage> {
                 ),
           title: Text(_category?.name ?? l.navLibrary),
           actions: [
-            TextButton.icon(
-              onPressed: () => openOut(context),
-              icon: const Icon(Icons.storefront_outlined),
-              label: Text(l.eatingOut),
-            ),
             IconButton(
               icon: const Icon(Icons.barcode_reader),
               tooltip: l.scan,
@@ -107,10 +103,38 @@ class _LibraryPageState extends State<LibraryPage> {
                     if (i == 0) {
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: SearchField(
-                          controller: _q,
-                          hint: l.librarySearch,
-                          onChanged: (_) => setState(() {}),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SearchField(
+                              controller: _q,
+                              hint: l.librarySearch,
+                              onChanged: (_) => setState(() {}),
+                            ),
+                            if (_choosing) ...[
+                              const SizedBox(height: 10),
+                              Chips(
+                                children: [
+                                  ActionChip(
+                                    avatar: const Icon(
+                                      Icons.storefront_outlined,
+                                      size: 18,
+                                    ),
+                                    label: Text(l.eatingOut),
+                                    onPressed: () => openOut(context),
+                                  ),
+                                  ActionChip(
+                                    avatar: const Icon(
+                                      Icons.blender_outlined,
+                                      size: 18,
+                                    ),
+                                    label: Text(l.tools),
+                                    onPressed: () => openTools(context),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
                         ),
                       );
                     }

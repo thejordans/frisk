@@ -151,6 +151,35 @@ pub fn other_weight_units() -> Vec<String> {
         .collect()
 }
 
+// ---- tools
+pub fn tools(q: String) -> Result<Vec<ToolGroup>> {
+    with(|a| a.tools(&q))
+}
+pub fn tool(id: String) -> Result<ToolView> {
+    with(|a| a.tool(&id))
+}
+pub fn save_tool(tool: ToolView) -> Result<String> {
+    with(|a| a.save_tool(&tool))
+}
+pub fn delete_tool(id: String) -> Result<()> {
+    with(|a| a.delete_tool(&id))
+}
+pub fn restore_tool(id: String) -> Result<()> {
+    with(|a| a.restore_tool(&id))
+}
+/// The kinds of tools: (key, name) as groups without tools.
+#[flutter_rust_bridge::frb(sync)]
+pub fn tool_types() -> Vec<ToolGroup> {
+    frisk_core::food::tools::TOOL_TYPES
+        .iter()
+        .map(|(k, n)| ToolGroup {
+            key: k.to_string(),
+            name: n.to_string(),
+            tools: vec![],
+        })
+        .collect()
+}
+
 // ---- tending the library
 pub fn delete_grocery(id: String) -> Result<()> {
     with(|a| a.delete_grocery(&id))

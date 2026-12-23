@@ -1136,6 +1136,28 @@ class DraftPhoto {
           crop == other.crop;
 }
 
+class DraftTool {
+  final String id;
+  final String name;
+
+  /// None: one.
+  final double? quantity;
+
+  const DraftTool({required this.id, required this.name, this.quantity});
+
+  @override
+  int get hashCode => id.hashCode ^ name.hashCode ^ quantity.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DraftTool &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          quantity == other.quantity;
+}
+
 class EntryLine {
   /// Which line it is (`line_draft`, `drop_line` …).
   final PlatformInt64 at;
@@ -2963,6 +2985,7 @@ class RecipeDraft {
   final List<String> tags;
   final String ingredients;
   final String method;
+  final List<DraftTool> tools;
 
   /// All of them, the cover first: one left out is taken away when saved.
   final List<DraftPhoto> photos;
@@ -2977,6 +3000,7 @@ class RecipeDraft {
     required this.tags,
     required this.ingredients,
     required this.method,
+    required this.tools,
     required this.photos,
   });
 
@@ -2991,6 +3015,7 @@ class RecipeDraft {
       tags.hashCode ^
       ingredients.hashCode ^
       method.hashCode ^
+      tools.hashCode ^
       photos.hashCode;
 
   @override
@@ -3007,6 +3032,7 @@ class RecipeDraft {
           tags == other.tags &&
           ingredients == other.ingredients &&
           method == other.method &&
+          tools == other.tools &&
           photos == other.photos;
 }
 
@@ -3122,7 +3148,9 @@ class RecipeView {
   final List<PhotoView> photos;
   final List<IngredientSection> ingredients;
   final List<MethodSection> method;
-  final List<String> tools;
+
+  /// "Grillplanka ×2"
+  final List<LinkView> tools;
 
   /// Per serving.
   final double? kcal;
@@ -3547,6 +3575,90 @@ class TimeChoice {
           runtimeType == other.runtimeType &&
           minutes == other.minutes &&
           count == other.count;
+}
+
+class ToolGroup {
+  /// food::tools::TOOL_TYPES key
+  final String key;
+  final String name;
+  final List<ToolRow> tools;
+
+  const ToolGroup({required this.key, required this.name, required this.tools});
+
+  @override
+  int get hashCode => key.hashCode ^ name.hashCode ^ tools.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ToolGroup &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          name == other.name &&
+          tools == other.tools;
+}
+
+class ToolRow {
+  final String id;
+  final String name;
+
+  /// How many recipes use it.
+  final PlatformInt64 uses;
+
+  const ToolRow({required this.id, required this.name, required this.uses});
+
+  @override
+  int get hashCode => id.hashCode ^ name.hashCode ^ uses.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ToolRow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          uses == other.uses;
+}
+
+/// A tool, for its page and its form.
+class ToolView {
+  /// None: a new one.
+  final String? id;
+  final String name;
+  final String toolType;
+  final String typeName;
+  final String note;
+  final List<LinkView> recipes;
+
+  const ToolView({
+    this.id,
+    required this.name,
+    required this.toolType,
+    required this.typeName,
+    required this.note,
+    required this.recipes,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      toolType.hashCode ^
+      typeName.hashCode ^
+      note.hashCode ^
+      recipes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ToolView &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          toolType == other.toolType &&
+          typeName == other.typeName &&
+          note == other.note &&
+          recipes == other.recipes;
 }
 
 /// One slot of a chart: what was measured, and what smooths it.

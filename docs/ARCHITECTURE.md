@@ -386,3 +386,15 @@ Profil › Balansmål (or Poängbudget), shown for the chosen way of tracking. R
   suggestion, another age or another kcal goal. Typing the suggestion is the same as having none.
 - `balance::target_range` says what is sensible; the same limits apply when reading what is stored.
 - Balans is counted when shown, so a new target counts for earlier days too (the page says so).
+
+## Redskap (phase 2, 2026-12-23)
+
+Ingredienser › Redskap: what we cook with, by type (`food::tools::TOOL_TYPES`), each with a note and the
+recipes that need it. Rules in `crates/core/src/app/toolbox.rs`, screens in
+`app/lib/src/library/tools_page.dart` (the pages, and the field in the recipe editor).
+
+- A recipe's tools are rows of `recipe_tool`, in order, with how many. In the editor they are chosen from
+  Redskap, where a new one can be added on the way; ingredients stay text.
+- Steps point at a tool by name like at an ingredient (`{Springform|formen}`), so renaming one rewrites
+  the steps of the recipes that have it. An ingredient with the same name comes first.
+- Removing a tool leaves the recipes' rows, which are not shown without it: "Ångra" brings all of it back.

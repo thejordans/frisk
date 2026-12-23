@@ -463,6 +463,26 @@ void main() {
     await press(t, find.text('Minst kcal').last);
     await press(t, find.widgetWithText(ChoiceChip, 'A–Ö'));
 
+    // ---- a tool, made while editing the recipe that needs it
+    await press(t, find.text('Gröt').last);
+    await press(t, find.byTooltip('Redigera'));
+    await tapText(t, 'Lägg till redskap');
+    await tapText(t, 'Nytt redskap');
+    await type(t, 'Namn', 'kastrull');
+    await tapText(t, 'Spara');
+    await reach(t, find.widgetWithText(InputChip, 'Kastrull'));
+    await tapText(t, 'Kastrull');
+    await type(t, 'Hur många?', '2');
+    await tapText(t, 'Klar');
+    await seen(t, find.widgetWithText(InputChip, 'Kastrull ×2'));
+    await tapText(t, 'Spara');
+    await reach(t, find.text('Kastrull ×2'));
+    await tapText(t, 'Kastrull ×2');
+    await seen(t, find.text('Köksredskap'));
+    await seen(t, find.text('Gröt'));
+    await back(t);
+    await back(t);
+
     // ---- the recipe in a file, opened like one someone sent
     final porridge = (await core.recipes(q: 'gröt')).single.id;
     final sent = '${dir.path}/${core.shareName(title: 'Gröt')}';

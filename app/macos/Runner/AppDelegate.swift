@@ -1,3 +1,4 @@
+import os
 import Cocoa
 import FlutterMacOS
 
@@ -34,7 +35,7 @@ class OpenedFiles {
         return
       }
       self.listening = true
-      if self.waiting != nil { NSLog("opened file handed over at start") }
+      if self.waiting != nil { os_log("opened file handed over at start") }
       result(self.waiting)
       self.waiting = nil
     }
@@ -54,7 +55,7 @@ class OpenedFiles {
       return
     }
     if listening {
-      NSLog("opened file handed over")
+      os_log("opened file handed over")
       channel?.invokeMethod("open", arguments: copy.path)
     } else {
       waiting = copy.path
