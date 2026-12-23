@@ -25,6 +25,10 @@ A new Flutter FFI plugin project.
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
   s.swift_version = '5.0'
 
+  # What the Rust library's networking (iroh) uses: a static library doesn't say.
+  s.frameworks = 'SystemConfiguration', 'Security'
+  s.libraries = 'resolv'
+
   s.script_phase = {
     :name => 'Build Rust library',
     # First argument is relative path to the `rust` folder, second is name of rust library
