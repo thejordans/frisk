@@ -53,7 +53,8 @@ class Syncing extends ChangeNotifier {
     return open?['path'] ?? f.path; // not there: the core says so
   }
 
-  static String get _name => switch (Platform.operatingSystem) {
+  /// What other devices call this one.
+  static String get name => switch (Platform.operatingSystem) {
     'ios' => 'iPhone/iPad',
     'macos' => 'Mac',
     'windows' => 'Windows (${Platform.localHostname})',
@@ -71,7 +72,7 @@ class Syncing extends ChangeNotifier {
       final dir = await folder();
       if (dir == null) return;
       notifyListeners();
-      final r = last = await core.sync_(dir: dir, name: _name);
+      final r = last = await core.sync_(dir: dir, name: name);
       problem = null;
       if (r.changes > 0 || r.photos > 0) {
         _taking = true;
@@ -137,7 +138,7 @@ class Syncing extends ChangeNotifier {
 }
 
 /// "2026-12-23 14:05:00" (UTC) as here and now: "idag 15:05".
-String _when(L10n l, String utc) {
+String whenText(L10n l, String utc) {
   final t = DateTime.parse('${utc.replaceFirst(' ', 'T')}Z').toLocal();
   return '${dayName(l, dayText(t)).toLowerCase()} ${DateFormat('HH:mm').format(t)}';
 }
@@ -164,7 +165,7 @@ class SyncSection extends StatelessWidget {
         builder: (context, v) => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Heading(l.syncTitle),
+            Heading(l.syncFolderTitle),
             if (v == null) ...[
               Text(l.syncHelp, style: context.small),
               const SizedBox(height: 10),
@@ -186,7 +187,7 @@ class SyncSection extends StatelessWidget {
                 Text(
                   v.at == null
                       ? (s.busy ? l.syncing : l.syncNever)
-                      : l.syncAt(_when(l, v.at!)),
+                      : l.syncAt(whenText(l, v.at!)),
                 ),
               if (s.last?.newer ?? false)
                 Text(l.syncNewer, style: TextStyle(color: context.frisk.copper))
@@ -205,7 +206,7 @@ class SyncSection extends StatelessWidget {
                       children: [
                         Expanded(child: Text(d.name)),
                         Text(
-                          d.here ? l.syncHere : _when(l, d.at),
+                          d.here ? l.syncHere : whenText(l, d.at),
                           style: context.small,
                         ),
                       ],

@@ -17,7 +17,35 @@
 
 /// Migrations in order; `PRAGMA user_version` says how many have run. Never
 /// change one that has shipped: add a new one.
-pub const MIGRATIONS: &[&str] = &[V1];
+pub const MIGRATIONS: &[&str] = &[V1, V2];
+
+/// Devices that talk directly (`app::peers`), and lists shared with others.
+const V2: &str = r#"
+CREATE TABLE own_device (            -- id: the device's key
+  id      TEXT PRIMARY KEY,
+  deleted INTEGER NOT NULL DEFAULT 0,
+  name    TEXT
+);
+
+CREATE TABLE friend (                -- someone else
+  id      TEXT PRIMARY KEY,
+  deleted INTEGER NOT NULL DEFAULT 0,
+  name    TEXT,
+  devices TEXT                       -- JSON: [{node, name}]
+);
+
+CREATE TABLE shared_list (           -- id: "<list id>/<friend id>"
+  id        TEXT PRIMARY KEY,
+  deleted   INTEGER NOT NULL DEFAULT 0,
+  list_id   TEXT,
+  friend_id TEXT
+);
+
+ALTER TABLE profile ADD COLUMN name TEXT; -- what friends see
+
+CREATE INDEX shared_list_list ON shared_list(list_id);
+CREATE INDEX shared_list_friend ON shared_list(friend_id);
+"#;
 
 const V1: &str = r#"
 -- ---------------------------------------------------------------- sync bookkeeping (not synced)

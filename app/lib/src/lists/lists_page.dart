@@ -47,11 +47,14 @@ class ListsPage extends StatelessWidget {
                 ),
                 title: Text(x.name),
                 subtitle: Text(
-                  x.total == 0
-                      ? l.emptyList
-                      : x.left == 0
-                      ? l.allDone
-                      : l.left('${x.left}'),
+                  [
+                    x.total == 0
+                        ? l.emptyList
+                        : x.left == 0
+                        ? l.allDone
+                        : l.left('${x.left}'),
+                    if (x.shared.isNotEmpty) l.sharedWith(x.shared.join(', ')),
+                  ].join(' · '),
                   style: context.small,
                 ),
                 onTap: () => openList(context, x.id),

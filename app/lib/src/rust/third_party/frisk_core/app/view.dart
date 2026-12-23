@@ -7,7 +7,7 @@ import '../../../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`
 
 /// A piece of Livsmedelsverket's advice.
 class AdviceView {
@@ -697,6 +697,49 @@ class ColorView {
           runtimeType == other.runtimeType &&
           key == other.key &&
           eaten == other.eaten;
+}
+
+/// A device to talk to directly.
+class Contact {
+  /// Its key.
+  final String node;
+  final String name;
+
+  /// Mine; else someone else's.
+  final bool own;
+
+  /// Where it was last (iroh's address, JSON).
+  final String? addr;
+
+  /// When it was last talked to, UTC.
+  final String? met;
+
+  const Contact({
+    required this.node,
+    required this.name,
+    required this.own,
+    this.addr,
+    this.met,
+  });
+
+  @override
+  int get hashCode =>
+      node.hashCode ^
+      name.hashCode ^
+      own.hashCode ^
+      addr.hashCode ^
+      met.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Contact &&
+          runtimeType == other.runtimeType &&
+          node == other.node &&
+          name == other.name &&
+          own == other.own &&
+          addr == other.addr &&
+          met == other.met;
 }
 
 /// The copies made by themselves on this device.
@@ -1451,6 +1494,36 @@ class FoodTip {
           why == other.why;
 }
 
+class FriendView {
+  final String id;
+  final String name;
+  final String? met;
+
+  /// Shared with them.
+  final List<LinkView> lists;
+
+  const FriendView({
+    required this.id,
+    required this.name,
+    this.met,
+    required this.lists,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ met.hashCode ^ lists.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FriendView &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          met == other.met &&
+          lists == other.lists;
+}
+
 /// The way to the goal weight since the days picked began.
 class GoalWay {
   final double from;
@@ -2095,16 +2168,24 @@ class ListSummary {
   final PlatformInt64 left;
   final PlatformInt64 total;
 
+  /// The names of those it is shared with.
+  final List<String> shared;
+
   const ListSummary({
     required this.id,
     required this.name,
     required this.left,
     required this.total,
+    required this.shared,
   });
 
   @override
   int get hashCode =>
-      id.hashCode ^ name.hashCode ^ left.hashCode ^ total.hashCode;
+      id.hashCode ^
+      name.hashCode ^
+      left.hashCode ^
+      total.hashCode ^
+      shared.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2114,7 +2195,8 @@ class ListSummary {
           id == other.id &&
           name == other.name &&
           left == other.left &&
-          total == other.total;
+          total == other.total &&
+          shared == other.shared;
 }
 
 /// A food in Livsmedelsverket's database.
@@ -2689,6 +2771,37 @@ class PartLine {
           groceryId == other.groceryId &&
           recipeId == other.recipeId &&
           kcal == other.kcal;
+}
+
+class PeersView {
+  /// What friends see me as.
+  final String myName;
+
+  /// Another of my devices has removed this one.
+  final bool removed;
+  final List<Contact> devices;
+  final List<FriendView> friends;
+
+  const PeersView({
+    required this.myName,
+    required this.removed,
+    required this.devices,
+    required this.friends,
+  });
+
+  @override
+  int get hashCode =>
+      myName.hashCode ^ removed.hashCode ^ devices.hashCode ^ friends.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PeersView &&
+          runtimeType == other.runtimeType &&
+          myName == other.myName &&
+          removed == other.removed &&
+          devices == other.devices &&
+          friends == other.friends;
 }
 
 class PhotoView {
@@ -3320,12 +3433,16 @@ class ShoppingList {
   final List<ListItemView> done;
   final List<ListChoiceView> choices;
 
+  /// The friends it is shared with.
+  final List<LinkView> shared;
+
   const ShoppingList({
     required this.id,
     required this.name,
     required this.sections,
     required this.done,
     required this.choices,
+    required this.shared,
   });
 
   @override
@@ -3334,7 +3451,8 @@ class ShoppingList {
       name.hashCode ^
       sections.hashCode ^
       done.hashCode ^
-      choices.hashCode;
+      choices.hashCode ^
+      shared.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3345,7 +3463,8 @@ class ShoppingList {
           name == other.name &&
           sections == other.sections &&
           done == other.done &&
-          choices == other.choices;
+          choices == other.choices &&
+          shared == other.shared;
 }
 
 class SortChoice {

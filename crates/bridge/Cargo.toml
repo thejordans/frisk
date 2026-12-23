@@ -12,6 +12,9 @@ crate-type = ["cdylib", "staticlib"]
 [dependencies]
 flutter_rust_bridge = "=2.13.0"
 frisk_core.workspace = true
+frisk_net.workspace = true
+tokio.workspace = true
+qrcodegen = "1.8"
 anyhow = "1"
 
 [lints.rust]

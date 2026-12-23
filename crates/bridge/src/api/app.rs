@@ -2,15 +2,25 @@
 //! Each call runs on flutter_rust_bridge's worker threads, so the screen never
 //! waits for the database. View models come straight from the core.
 
-use std::sync::Mutex;
+use std::path::PathBuf;
+use std::sync::{Arc, LazyLock, Mutex};
 
 use anyhow::{Context, Result};
 pub use frisk_core::app::view::*;
 use frisk_core::app::App;
 
-static APP: Mutex<Option<App>> = Mutex::new(None);
+static APP: LazyLock<Arc<Mutex<Option<App>>>> = LazyLock::new(Default::default);
+/// Where the database is; the device's key is beside it.
+static DIR: Mutex<Option<PathBuf>> = Mutex::new(None);
 
-fn with<T>(f: impl FnOnce(&mut App) -> frisk_core::store::Result<T>) -> Result<T> {
+pub(crate) fn app() -> Arc<Mutex<Option<App>>> {
+    APP.clone()
+}
+pub(crate) fn dir() -> Option<PathBuf> {
+    DIR.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub(crate) fn with<T>(f: impl FnOnce(&mut App) -> frisk_core::store::Result<T>) -> Result<T> {
     // a panic in one call must not lock everyone out: the store writes in transactions
     let mut app = APP.lock().unwrap_or_else(|e| e.into_inner());
     Ok(f(app.as_mut().context("the database isn't open")?)?)
@@ -18,7 +28,9 @@ fn with<T>(f: impl FnOnce(&mut App) -> frisk_core::store::Result<T>) -> Result<T
 
 /// Opens (or makes) the database in `dir`; call once at start.
 pub fn open_app(dir: String) -> Result<()> {
-    *APP.lock().unwrap_or_else(|e| e.into_inner()) = Some(App::open(dir)?);
+    super::peers::stop();
+    *APP.lock().unwrap_or_else(|e| e.into_inner()) = Some(App::open(&dir)?);
+    *DIR.lock().unwrap_or_else(|e| e.into_inner()) = Some(dir.into());
     Ok(())
 }
 
@@ -184,6 +196,23 @@ pub fn other_weight_units() -> Vec<String> {
         .filter(|u| !["dl", "st", "förp"].contains(u))
         .map(Into::into)
         .collect()
+}
+
+// ---- devices and people talked to directly (`peers`)
+pub fn set_my_name(name: String) -> Result<()> {
+    with(|a| a.set_my_name(&name))
+}
+pub fn remove_device(node: String) -> Result<()> {
+    with(|a| a.remove_device(&node))
+}
+pub fn rename_friend(id: String, name: String) -> Result<()> {
+    with(|a| a.rename_friend(&id, &name))
+}
+pub fn remove_friend(id: String) -> Result<()> {
+    with(|a| a.remove_friend(&id))
+}
+pub fn share_list(list: String, friend: String, on: bool) -> Result<()> {
+    with(|a| a.share_list(&list, &friend, on))
 }
 
 // ---- syncing one's own devices through a folder

@@ -3,6 +3,7 @@
 
 mod import_food;
 mod lmv_data;
+mod serve;
 
 use std::path::PathBuf;
 
@@ -39,6 +40,21 @@ enum Command {
     /// Count every recipe's nutrition again and compare it with the kcal stored
     /// with it (for an import from Food: what Food counted).
     Verify { db: PathBuf },
+    /// Be a device that is always on, for the others to sync with. Runs until stopped.
+    Serve {
+        /// Where its data is (made if missing).
+        #[arg(long)]
+        dir: PathBuf,
+        /// What the other devices call it.
+        #[arg(long, default_value = "Server")]
+        name: String,
+        /// Show an invitation to pair one of your own devices with it.
+        #[arg(long)]
+        invite: bool,
+        /// Or accept an invitation shown by one.
+        #[arg(long)]
+        accept: Option<String>,
+    },
     /// Make crates/core/data/lmv.tsv from the answers of Livsmedelsverket's API.
     LmvData {
         /// foods.json and one <nummer>.json per food.
@@ -90,6 +106,12 @@ fn main() -> Result<()> {
                 .query_row("SELECT count(*) FROM crdt_op", [], |r| r.get(0))?;
             println!("{:20} {ops}", "(changes)");
         }
+        Command::Serve {
+            dir,
+            name,
+            invite,
+            accept,
+        } => serve::run(&dir, &name, invite.then_some(true), accept.as_deref())?,
         Command::LmvData { from, to, day } => {
             std::fs::write(&to, lmv_data::run(&from, &day)?)?;
         }

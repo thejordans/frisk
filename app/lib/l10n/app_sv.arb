@@ -1443,5 +1443,81 @@
         "type": "String"
       }
     }
-  }
+  },
+  "syncFolderTitle": "Synka genom en mapp",
+  "peersHelp": "Dina enheter synkar direkt med varandra, utan konto och krypterat. Båda behöver ha Frisk öppet samtidigt, eller en dator som alltid är på.",
+  "peerOwn": "Anslut en egen enhet",
+  "peerFriend": "Anslut någon annan",
+  "peerRead": "Läs in en kod",
+  "peerOwnHelp": "Öppna Frisk på din andra enhet, gå till Profil och tryck på Läs in en kod. Allt i Frisk slås ihop på båda: recept, logg, vikt och listor.",
+  "peerFriendHelp": "Be den andra öppna Frisk, gå till Profil och trycka på Läs in en kod. Ni ser bara de inköpslistor ni delar med varandra.",
+  "peerCode": "Kod",
+  "peerHow": "Koden gäller i 15 minuter och för en enhet. Går det inte att skanna: kopiera den och skicka som text, bara till den det gäller.",
+  "peerCopy": "Kopiera koden",
+  "peerCopied": "Koden är kopierad",
+  "peerDone": "Ni är anslutna",
+  "peerReadHelp": "Rikta kameran mot koden på den andra enheten, eller klistra in den här.",
+  "peerNoCamera": "Kameran går inte att använda. Klistra in koden i stället.",
+  "peerJoinOwn": "Synka med {who}?",
+  "@peerJoinOwn": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "peerJoinOwnHelp": "Det ska vara en av dina egna enheter: allt slås ihop på båda, även logg och vikt.",
+  "peerJoinFriend": "Ansluta till {who}?",
+  "@peerJoinFriend": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "peerJoinFriendHelp": "Ni kan sedan dela inköpslistor. Inget annat syns för den andra.",
+  "peerJoin": "Anslut",
+  "peerJoining": "Ansluter …",
+  "peerYourName": "Vad ska andra se att du heter?",
+  "peerNear": "Ansluten nu",
+  "peerNotMet": "Inte nådd än",
+  "peerMet": "Senast {when}",
+  "@peerMet": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "peerRemoved": "Den här enheten är borttagen från dina andra enheter. Anslut den igen för att synka.",
+  "peerRemoveHelp": "Den slutar synka med dina andra enheter. Det som redan finns på den ligger kvar där.",
+  "peerLeave": "Sluta synka den här enheten?",
+  "peerPeople": "Personer",
+  "peerPeopleHelp": "Dela inköpslistor med familj och vänner. De ser bara listorna du delar.",
+  "peerShares": "Delar: {lists}",
+  "@peerShares": {
+    "placeholders": {
+      "lists": {
+        "type": "String"
+      }
+    }
+  },
+  "peerRemoveFriendHelp": "Ni slutar dela listor. Listorna finns kvar hos er båda.",
+  "shareList": "Dela listan",
+  "shareListHelp": "De kan lägga till, bocka av och ta bort.",
+  "shareListNobody": "Anslut först den du vill dela med.",
+  "sharedWith": "Delas med {who}",
+  "@sharedWith": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      }
+    }
+  },
+  "removeSharedList": "Den försvinner bara hos dig. De du delar den med har den kvar.",
+  "errUnreachable": "Den andra enheten går inte att nå. Kontrollera att Frisk är öppet där och att båda har internet.",
+  "errCode": "Det där är ingen kod från Frisk.",
+  "errInvitation": "Koden är använd eller för gammal. Visa en ny på den andra enheten.",
+  "errOneself": "Koden är från den här enheten. Läs in den på den andra.",
+  "errKnownOtherwise": "Enheten är redan ansluten på ett annat sätt. Ta bort den först."
 }

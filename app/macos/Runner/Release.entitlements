@@ -13,6 +13,9 @@
 	<!-- asking Open Food Facts about a product -->
 	<key>com.apple.security.network.client</key>
 	<true/>
+	<!-- other devices calling this one -->
+	<key>com.apple.security.network.server</key>
+	<true/>
 	<!-- reading barcodes -->
 	<key>com.apple.security.device.camera</key>
 	<true/>

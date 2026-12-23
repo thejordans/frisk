@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>För att synka direkt med dina andra enheter hemma. / To sync directly with your other devices at home.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>För att läsa streckkoder på matvaror. / To read barcodes on food.</string>
 	<key>CFBundleLocalizations</key>

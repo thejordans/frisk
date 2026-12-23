@@ -52,9 +52,10 @@ impl App {
                (SELECT count(*) FROM list_item i WHERE i.list_id = l.id AND i.deleted = 0)
              FROM list l WHERE l.deleted = 0 ORDER BY l.id DESC",
         )?;
-        let v = st
+        let mut v: Vec<ListSummary> = st
             .query_map([], |r| {
                 Ok(ListSummary {
+                    shared: vec![],
                     id: r.get(0)?,
                     name: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
                     left: r.get(2)?,
@@ -62,6 +63,13 @@ impl App {
                 })
             })?
             .collect::<std::result::Result<_, _>>()?;
+        for l in &mut v {
+            l.shared = self
+                .shared_with(&l.id)?
+                .into_iter()
+                .map(|f| f.title)
+                .collect();
+        }
         Ok(v)
     }
 
@@ -83,7 +91,16 @@ impl App {
 
     pub fn delete_list(&mut self, id: &str) -> Result<()> {
         self.must_exist("list", id)?;
-        self.store.delete("list", id)
+        // it goes from here; those it was shared with keep theirs
+        let mut rows: Vec<Fields> = vec![("list", id.into(), vec![("deleted", json!(1))])];
+        for f in self.shared_with(id)? {
+            rows.push((
+                "shared_list",
+                format!("{id}/{}", f.id),
+                vec![("deleted", json!(1))],
+            ));
+        }
+        self.store.write_changed(&rows)
     }
 
     fn rows(&self, list: &str) -> Result<Vec<(ListRow, String)>> {
@@ -167,6 +184,7 @@ impl App {
             })
             .collect();
         Ok(ShoppingList {
+            shared: self.shared_with(id)?,
             id: id.into(),
             name: name.unwrap_or_default(),
             sections,

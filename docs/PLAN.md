@@ -93,7 +93,7 @@ frisk/
     core/          domain + store + sync (the library Flutter calls)
     exchange/      file format, packs, GPX/FIT/TCX
     geo/           GPS processing
-    net/           iroh, folder sync, HTTP lookups
+    net/           iroh: devices talking directly
     cli/           a command-line tool: import Food's kitchen.db, build packs, inspect a database
     wasm/          the core for the catalog site
   app/             the Flutter app (lib/, ios/, macos/, android/, linux/, windows/)
@@ -242,7 +242,7 @@ then tending the ingredients: removing, merging, their place in the library, Liv
 (all of them in the app), ones made of others,
 then one's own Balans targets and points budget,
 then Redskap: the tools and which recipes need them, then English (2026-12-23). Everything Food has is here,
-except lists and collections shared with others, which need phase 7's pairing.*
+with shopping lists shared directly between people (phase 7, begun 2026-12-23); collections aren't shared yet.*
 - Food log (day view, add sheet, calendar), recipes (browse, read, scale, edit), ingredient library,
   barcode scanning + Open Food Facts, shopping lists, collections and weekly menus, profile and
   goals, trends. Backups to a folder; export/import of single items.
@@ -268,7 +268,8 @@ except lists and collections shared with others, which need phase 7's pairing.*
 - Native recorders, maps, splits and pace, elevation, GPX/FIT/TCX import/export, Runkeeper import.
 - Done when: Runkeeper can be deleted from my phone.
 
-**7. Family sharing device to device**
+**7. Family sharing device to device** — *pairing, one's own devices and shared shopping lists are built (2026-12-23, ARCHITECTURE,
+"Devices talking directly"). Left: collections and weekly menus, which bring recipes along; our own relay*
 - iroh pairing and sync for shared lists and collections. Move this earlier if shared shopping
   lists are missed in phase 2.
 

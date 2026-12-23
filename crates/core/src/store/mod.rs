@@ -61,6 +61,9 @@ pub struct Row {
 /// The same with borrowed names, as commands write them: table, id, fields.
 pub type Fields<'a> = (&'a str, Id, Vec<(&'a str, Value)>);
 
+/// A row as someone else has it: table, id, [(column, clock, value)].
+pub type RowFields = (String, String, Vec<(String, String, Value)>);
+
 /// How much of each device's changes a store has: device -> highest seq.
 pub type Version = BTreeMap<Id, i64>;
 
@@ -93,6 +96,9 @@ fn same(a: &SqlValue, b: &SqlValue) -> bool {
 }
 
 /// Tables that hold sync bookkeeping, not data.
+/// Devices and people known, and what is shared with them.
+const PEOPLE: [&str; 3] = ["own_device", "friend", "shared_list"];
+
 const BOOKKEEPING: [&str; 4] = ["meta", "crdt_op", "crdt_clock", "device"];
 
 pub struct Store {
@@ -329,6 +335,8 @@ impl Store {
         let mut out: Vec<Row> = vec![];
         let mut tables: Vec<&String> = self.columns.keys().collect();
         tables.sort();
+        // whom one talks to is not undone by going back in time
+        tables.retain(|t| !PEOPLE.contains(&t.as_str()));
         for tbl in tables {
             let mut mine = self.all_rows(tbl)?;
             for (id, theirs) in other.all_rows(tbl)? {
@@ -427,6 +435,82 @@ impl Store {
             .query_map(params![device, from, to], read_op)?
             .collect::<std::result::Result<_, _>>()?;
         Ok(v)
+    }
+
+    /// A row's fields as they are, each with its clock; those never set are left out.
+    pub fn fields(
+        &self,
+        tbl: &str,
+        row: &str,
+        cols: &[&str],
+    ) -> Result<Vec<(String, String, Value)>> {
+        let mut out = vec![];
+        for col in cols {
+            self.check(tbl, col)?;
+            let v: Option<(String, SqlValue)> = self
+                .db
+                .prepare_cached(&format!(
+                    "SELECT c.hlc, t.\"{col}\" FROM crdt_clock c JOIN \"{tbl}\" t ON t.id = c.row WHERE c.tbl = ?1 AND c.row = ?2 AND c.col = ?3"
+                ))?
+                .query_row(params![tbl, row, col], |r| Ok((r.get(0)?, r.get(1)?)))
+                .optional()?;
+            if let Some((hlc, v)) = v {
+                let v = match v {
+                    SqlValue::Integer(n) => n.into(),
+                    SqlValue::Real(n) => n.into(),
+                    SqlValue::Text(t) => t.into(),
+                    _ => Value::Null,
+                };
+                out.push((col.to_string(), hlc, v));
+            }
+        }
+        Ok(out)
+    }
+
+    /// Takes the fields that are newer than here (`table, row, [(column, clock, value)]`),
+    /// from someone whose changes we don't have. They become changes of this device's with
+    /// the clock they had: the same on both sides, and nothing to send back. Returns how
+    /// many. A clock far ahead of ours is not believed: it would win for ever.
+    pub fn take_fields(&mut self, rows: &[RowFields]) -> Result<usize> {
+        let latest = Hlc::default()
+            .tick((self.now)() + 24 * 3600 * 1000)
+            .to_string();
+        let mut ops = vec![];
+        let mut seq = self.version()?.get(&self.device).copied().unwrap_or(0);
+        for (tbl, row, fields) in rows {
+            for (col, hlc, val) in fields {
+                self.check(tbl, col)?;
+                // written our way, so that it sorts
+                if !Hlc::parse(hlc).is_some_and(|h| h.to_string() == *hlc) || *hlc > latest {
+                    continue;
+                }
+                let had: Option<String> = self
+                    .db
+                    .prepare_cached(
+                        "SELECT hlc FROM crdt_clock WHERE tbl = ?1 AND row = ?2 AND col = ?3",
+                    )?
+                    .query_row(params![tbl, row, col], |r| r.get(0))
+                    .optional()?;
+                if had.is_some_and(|h| h >= *hlc) {
+                    continue;
+                }
+                seq += 1;
+                ops.push(Op {
+                    device: self.device.clone(),
+                    seq,
+                    hlc: hlc.clone(),
+                    tbl: tbl.clone(),
+                    row: row.clone(),
+                    col: col.clone(),
+                    val: val.clone(),
+                });
+            }
+        }
+        if ops.is_empty() {
+            Ok(0)
+        } else {
+            self.apply(&ops)
+        }
     }
 
     /// From here on another device: this one's changes from `seq` on are the new one's

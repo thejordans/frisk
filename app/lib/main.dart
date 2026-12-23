@@ -13,6 +13,8 @@ import 'src/rust/api/about.dart';
 import 'src/rust/api/app.dart' as core;
 import 'src/rust/frb_generated.dart';
 import 'src/shell.dart';
+import 'src/rust/api/peers.dart' as net;
+import 'src/sync/peers.dart';
 import 'src/sync/sync.dart';
 import 'src/ui/widgets.dart';
 
@@ -48,10 +50,12 @@ Future<void> main(List<String> args) async {
     // after the first screen is there; and each time the app comes back
     Future.delayed(const Duration(seconds: 3), makeCopy);
     Syncing.instance.begin();
+    Peers.instance.begin();
     _life = AppLifecycleListener(
       onResume: () {
         makeCopy();
         Syncing.instance.run();
+        net.wakePeers();
       },
       // what was just done goes along before the app sleeps
       onHide: Syncing.instance.run,

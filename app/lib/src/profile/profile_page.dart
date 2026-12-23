@@ -4,6 +4,7 @@ import '../language.dart';
 import '../rust/api/about.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../sync/peers.dart';
 import '../sync/sync.dart';
 import '../ui/widgets.dart';
 import 'copies.dart';
@@ -25,6 +26,7 @@ class ProfilePage extends StatelessWidget {
         children: [
           _Form(p),
           const DataSection(),
+          const PeersSection(),
           const SyncSection(),
           const CopiesSection(),
           const _LanguageChoice(),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart' as v;
+import '../sync/peers.dart';
 import '../tips/tips.dart';
 import '../ui/widgets.dart';
 
@@ -111,9 +112,16 @@ class _ListPageState extends State<ListPage> {
     }
   }
 
-  Future<void> _delete() async {
+  Future<void> _delete(v.ShoppingList list) async {
     final l = context.l10n;
-    if (!await confirm(context, l.removeList) || !mounted) return;
+    if (!await confirm(
+          context,
+          l.removeList,
+          help: list.shared.isEmpty ? null : l.removeSharedList,
+        ) ||
+        !mounted) {
+      return;
+    }
     Navigator.pop(context);
     await core.deleteList(id: widget.id);
     Changes.instance.bump();
@@ -134,7 +142,14 @@ class _ListPageState extends State<ListPage> {
                   onTap: () => _rename(list),
                   child: Text(l.renameList),
                 ),
-                PopupMenuItem(onTap: _delete, child: Text(l.remove)),
+                PopupMenuItem(
+                  onTap: () => shareListSheet(context, list.id),
+                  child: Text(l.shareList),
+                ),
+                PopupMenuItem(
+                  onTap: () => _delete(list),
+                  child: Text(l.remove),
+                ),
               ],
             ),
           ],
@@ -156,6 +171,14 @@ class _ListPageState extends State<ListPage> {
                 ),
               ),
             ),
+            if (list.shared.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  l.sharedWith(list.shared.map((f) => f.title).join(', ')),
+                  style: context.small,
+                ),
+              ),
             for (final c in list.choices) _Choice(c),
             if (list.sections.isEmpty && list.choices.isEmpty)
               Empty(

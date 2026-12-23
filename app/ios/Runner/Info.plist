@@ -4,8 +4,10 @@
 <dict>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>För att välja bilder till recept. / To choose photos for recipes.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>För att synka direkt med dina andra enheter hemma. / To sync directly with your other devices at home.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>För att läsa streckkoder på matvaror och ta bilder till recept. / To read barcodes on food and take photos for recipes.</string>
+	<string>För att läsa streckkoder på matvaror och koder från andra enheter, och ta bilder till recept. / To read barcodes on food and codes from other devices, and take photos for recipes.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleLocalizations</key>

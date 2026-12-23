@@ -8,8 +8,8 @@ replaces it.
 - [docs/PLAN.md](docs/PLAN.md): the plan: goals, decisions, architecture, phases. Start here.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): what has been built and how, a section per feature.
 
-**Status**: the daily food app (phase 2) has everything Food has, in Swedish and English, except lists
-shared with others. One's own devices sync through a folder (phase 3, begun). What is left is in the plan.
+**Status**: the daily food app (phase 2) has everything Food has, in Swedish and English. One's own
+devices sync directly or through a folder, and shopping lists are shared with others. What is left is in the plan.
 
 ## Layout
 
@@ -20,6 +20,7 @@ crates/core/          frisk_core: all the rules
   src/store/          the SQLite database: schema, change log, merge, reading the kitchen
   src/app/            what the screens show and do: view models and commands
   src/chart.rs        curve helpers for charts
+crates/net/           frisk_net: devices talking to each other directly (iroh)
 crates/bridge/        frisk_bridge: the thin API the app calls (flutter_rust_bridge)
 crates/cli/           frisk_cli: the `frisk` command-line tool
 app/                  the Flutter app (lib/, test/, integration_test/, one folder per platform)
@@ -41,6 +42,16 @@ cargo run -p frisk_cli -- stats /tmp/frisk/frisk.db     # rows per table
 cargo run -p frisk_cli -- lmv-data --from answers --to crates/core/data/lmv.tsv --day 2026-12-23  # Livsmedelsverket's foods (ARCHITECTURE, "Tending the library")
 cargo run -p frisk_cli -- verify /tmp/frisk/frisk.db    # recount every recipe against what Food stored
 ```
+
+**A device that is always on.** Phones sleep, so two of them seldom meet. On a computer at home:
+
+```sh
+cargo install --git https://github.com/thejordans/frisk --branch claude/wonderful-brahmagupta-kie6g2 frisk_cli
+frisk serve --dir ~/frisk-data --name Hemservern --invite   # shows a code: Frisk > Profil > Läs in en kod
+frisk serve --dir ~/frisk-data --name Hemservern            # from then on, e.g. as a systemd user service
+```
+
+It needs no open port, holds everything (keep the folder private), and makes a copy a day in `Kopior/`.
 
 `import-food` reads Food's nightly backup (a checkout of `thejordans/food-data`: `kitchen.db` and
 `images/`). Food's ids become stable UUIDs, so importing again gives the same ids. Photos are copied

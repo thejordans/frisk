@@ -8,6 +8,7 @@
 
 import 'api/about.dart';
 import 'api/app.dart';
+import 'api/peers.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -28,6 +29,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw);
+
+  @protected
+  RustStreamSink<bool> dco_decode_StreamSink_bool_Sse(dynamic raw);
 
   @protected
   String dco_decode_String(dynamic raw);
@@ -171,6 +175,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ColorView dco_decode_color_view(dynamic raw);
 
   @protected
+  Contact dco_decode_contact(dynamic raw);
+
+  @protected
   CopiesView dco_decode_copies_view(dynamic raw);
 
   @protected
@@ -228,6 +235,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FoodTip dco_decode_food_tip(dynamic raw);
 
   @protected
+  FriendView dco_decode_friend_view(dynamic raw);
+
+  @protected
   GoalWay dco_decode_goal_way(dynamic raw);
 
   @protected
@@ -240,6 +250,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GroceryView dco_decode_grocery_view(dynamic raw);
 
   @protected
+  int dco_decode_i_32(dynamic raw);
+
+  @protected
   PlatformInt64 dco_decode_i_64(dynamic raw);
 
   @protected
@@ -250,6 +263,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   IngredientSection dco_decode_ingredient_section(dynamic raw);
+
+  @protected
+  Invitation dco_decode_invitation(dynamic raw);
+
+  @protected
+  InvitedBy dco_decode_invited_by(dynamic raw);
 
   @protected
   LineChoice dco_decode_line_choice(dynamic raw);
@@ -303,6 +322,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ColorView> dco_decode_list_color_view(dynamic raw);
 
   @protected
+  List<Contact> dco_decode_list_contact(dynamic raw);
+
+  @protected
   List<CopyView> dco_decode_list_copy_view(dynamic raw);
 
   @protected
@@ -325,6 +347,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FoodTip> dco_decode_list_food_tip(dynamic raw);
+
+  @protected
+  List<FriendView> dco_decode_list_friend_view(dynamic raw);
 
   @protected
   List<GroceryRow> dco_decode_list_grocery_row(dynamic raw);
@@ -570,6 +595,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PartLine dco_decode_part_line(dynamic raw);
 
   @protected
+  PeersNow dco_decode_peers_now(dynamic raw);
+
+  @protected
+  PeersView dco_decode_peers_view(dynamic raw);
+
+  @protected
   PhotoView dco_decode_photo_view(dynamic raw);
 
   @protected
@@ -688,6 +719,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<bool> sse_decode_StreamSink_bool_Sse(
+    SseDeserializer deserializer,
+  );
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -839,6 +875,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ColorView sse_decode_color_view(SseDeserializer deserializer);
 
   @protected
+  Contact sse_decode_contact(SseDeserializer deserializer);
+
+  @protected
   CopiesView sse_decode_copies_view(SseDeserializer deserializer);
 
   @protected
@@ -896,6 +935,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FoodTip sse_decode_food_tip(SseDeserializer deserializer);
 
   @protected
+  FriendView sse_decode_friend_view(SseDeserializer deserializer);
+
+  @protected
   GoalWay sse_decode_goal_way(SseDeserializer deserializer);
 
   @protected
@@ -908,6 +950,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   GroceryView sse_decode_grocery_view(SseDeserializer deserializer);
 
   @protected
+  int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
 
   @protected
@@ -918,6 +963,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   IngredientSection sse_decode_ingredient_section(SseDeserializer deserializer);
+
+  @protected
+  Invitation sse_decode_invitation(SseDeserializer deserializer);
+
+  @protected
+  InvitedBy sse_decode_invited_by(SseDeserializer deserializer);
 
   @protected
   LineChoice sse_decode_line_choice(SseDeserializer deserializer);
@@ -983,6 +1034,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ColorView> sse_decode_list_color_view(SseDeserializer deserializer);
 
   @protected
+  List<Contact> sse_decode_list_contact(SseDeserializer deserializer);
+
+  @protected
   List<CopyView> sse_decode_list_copy_view(SseDeserializer deserializer);
 
   @protected
@@ -1007,6 +1061,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FoodTip> sse_decode_list_food_tip(SseDeserializer deserializer);
+
+  @protected
+  List<FriendView> sse_decode_list_friend_view(SseDeserializer deserializer);
 
   @protected
   List<GroceryRow> sse_decode_list_grocery_row(SseDeserializer deserializer);
@@ -1286,6 +1343,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   PartLine sse_decode_part_line(SseDeserializer deserializer);
 
   @protected
+  PeersNow sse_decode_peers_now(SseDeserializer deserializer);
+
+  @protected
+  PeersView sse_decode_peers_view(SseDeserializer deserializer);
+
+  @protected
   PhotoView sse_decode_photo_view(SseDeserializer deserializer);
 
   @protected
@@ -1403,11 +1466,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WeightView sse_decode_weight_view(SseDeserializer deserializer);
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer);
-
-  @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_bool_Sse(
+    RustStreamSink<bool> self,
     SseSerializer serializer,
   );
 
@@ -1622,6 +1688,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_color_view(ColorView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_contact(Contact self, SseSerializer serializer);
+
+  @protected
   void sse_encode_copies_view(CopiesView self, SseSerializer serializer);
 
   @protected
@@ -1679,6 +1748,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_food_tip(FoodTip self, SseSerializer serializer);
 
   @protected
+  void sse_encode_friend_view(FriendView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_goal_way(GoalWay self, SseSerializer serializer);
 
   @protected
@@ -1689,6 +1761,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_grocery_view(GroceryView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
@@ -1710,6 +1785,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     IngredientSection self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_invitation(Invitation self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_invited_by(InvitedBy self, SseSerializer serializer);
 
   @protected
   void sse_encode_line_choice(LineChoice self, SseSerializer serializer);
@@ -1796,6 +1877,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_contact(List<Contact> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_copy_view(List<CopyView> self, SseSerializer serializer);
 
   @protected
@@ -1833,6 +1917,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_food_tip(List<FoodTip> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_friend_view(
+    List<FriendView> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_grocery_row(
@@ -2222,6 +2312,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_part_line(PartLine self, SseSerializer serializer);
 
   @protected
+  void sse_encode_peers_now(PeersNow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_peers_view(PeersView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_photo_view(PhotoView self, SseSerializer serializer);
 
   @protected
@@ -2337,9 +2433,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_weight_view(WeightView self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_i_32(int self, SseSerializer serializer);
 }
 
 // Section: wire_class

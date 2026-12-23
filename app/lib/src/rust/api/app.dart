@@ -8,7 +8,7 @@ import '../third_party/frisk_core/app/view.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `with`
+// These functions are ignored because they are not marked as `pub`: `app`, `dir`, `with`
 
 /// Opens (or makes) the database in `dir`; call once at start.
 Future<void> openApp({required String dir}) =>
@@ -181,6 +181,28 @@ List<LinkView> shopSections() => RustLib.instance.api.crateApiAppShopSections();
 /// Units an ingredient can have a weight for, besides dl, piece and pack.
 List<String> otherWeightUnits() =>
     RustLib.instance.api.crateApiAppOtherWeightUnits();
+
+Future<void> setMyName({required String name}) =>
+    RustLib.instance.api.crateApiAppSetMyName(name: name);
+
+Future<void> removeDevice({required String node}) =>
+    RustLib.instance.api.crateApiAppRemoveDevice(node: node);
+
+Future<void> renameFriend({required String id, required String name}) =>
+    RustLib.instance.api.crateApiAppRenameFriend(id: id, name: name);
+
+Future<void> removeFriend({required String id}) =>
+    RustLib.instance.api.crateApiAppRemoveFriend(id: id);
+
+Future<void> shareList({
+  required String list,
+  required String friend,
+  required bool on_,
+}) => RustLib.instance.api.crateApiAppShareList(
+  list: list,
+  friend: friend,
+  on_: on_,
+);
 
 Future<SyncFolder?> syncFolder() =>
     RustLib.instance.api.crateApiAppSyncFolder();

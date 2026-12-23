@@ -433,3 +433,35 @@ Syncthing): no server or account of ours. Rules in `crates/core/src/app/sync.rs`
   AppDelegates, channel `frisk/folder`) gives it again. Android's folders aren't files: not offered there yet.
 - The folder is **not encrypted**: whoever can read it can read the log. The app says so when one is chosen.
 - Everything syncs, so the folder is for one person's devices. Sharing a list with someone else needs scopes.
+
+## Devices talking directly (phase 7, begun 2026-12-23)
+
+One's own devices sync without a cloud service, and shopping lists are shared with other people, over
+**iroh**: encrypted connections to a device's key, straight between devices where the routers allow it, else
+by a relay that sees only that they talk. Who may ask what is in `crates/core/src/app/peers.rs` (no network
+there), the connections in `crates/net`, the app's part in `app/lib/src/sync/peers.dart`.
+
+- **A device is its key** (`device.key` beside the database, not in it: a copy of the data is not a copy of
+  the device). **Pairing**: one shows an invitation (a square, or the same as text) with its address and a
+  secret for one use within 15 minutes; the other reads it and says yes. It is for one's own device or for
+  someone else, and that is decided by who shows it.
+- **One's own** (`own_device`, itself synced, so a device introduced to one is known by all) get everything:
+  changes without gaps and photos, as in the folder. Both ways of syncing can be used at once. A device
+  removed on one is refused by all. A database restored from a copy finds out where its numbers parted
+  (`Node::parted`) before anything is taken from it.
+- **Someone else** (`friend`, with their devices, which they keep us told of) gets the lists shared with them
+  (`shared_list`) and nothing more; every other question is refused. A list is sent as it is, each field with
+  its clock; a newer one becomes a change of ours **with the clock it had** (`Store::take_fields`), so it
+  goes on to our other devices and is never news again to the sender. Not sent: which of my ingredients an
+  item is, and that I removed the list. A list I left or never shared can't be written to by naming it; rows
+  of other lists neither. A clock more than a day ahead is not believed.
+- **Meetings**: each device leads its own, on a change (0.7 s after), every 20 s while open, and when the app
+  comes back; one that isn't there is tried more and more seldom and holds up nobody. The database is locked
+  for one answer at a time, never while waiting.
+- Two phones are seldom awake at once: `frisk serve` (README) is one's own device on a computer that is
+  always on. It also passes shared lists on.
+- **Whose servers**: n0's public ones, for finding a key's address and as relays. They are free, without
+  promises; our own relay can replace them. Tests connect on one machine without them.
+- Going back to an old copy (`become_like`) leaves people and devices as they are.
+- Android reads its name servers from the system only if told how (`iroh::dns::install_android_jni_context`);
+  without it fallbacks are used, which is what we do.

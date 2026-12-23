@@ -822,6 +822,8 @@ pub struct ListSummary {
     pub name: String,
     pub left: i64,
     pub total: i64,
+    /// The names of those it is shared with.
+    pub shared: Vec<String>,
 }
 
 pub struct ShoppingList {
@@ -831,6 +833,8 @@ pub struct ShoppingList {
     pub sections: Vec<ListSection>,
     pub done: Vec<ListItemView>,
     pub choices: Vec<ListChoiceView>,
+    /// The friends it is shared with.
+    pub shared: Vec<LinkView>,
 }
 
 pub struct ListSection {
@@ -949,6 +953,37 @@ pub struct SyncDevice {
     pub at: String,
     /// This device.
     pub here: bool,
+}
+
+/// A device to talk to directly.
+#[derive(Debug, Clone)]
+pub struct Contact {
+    /// Its key.
+    pub node: String,
+    pub name: String,
+    /// Mine; else someone else's.
+    pub own: bool,
+    /// Where it was last (iroh's address, JSON).
+    pub addr: Option<String>,
+    /// When it was last talked to, UTC.
+    pub met: Option<String>,
+}
+
+pub struct PeersView {
+    /// What friends see me as.
+    pub my_name: String,
+    /// Another of my devices has removed this one.
+    pub removed: bool,
+    pub devices: Vec<Contact>,
+    pub friends: Vec<FriendView>,
+}
+
+pub struct FriendView {
+    pub id: String,
+    pub name: String,
+    pub met: Option<String>,
+    /// Shared with them.
+    pub lists: Vec<LinkView>,
 }
 
 /// The folder synced through, and on Apple's systems the leave to open it.

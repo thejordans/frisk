@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/bridge", "crates/cli"]
+members = ["crates/core", "crates/net", "crates/bridge", "crates/cli"]
 
 [workspace.package]
 version = "0.1.0"
@@ -10,6 +10,8 @@ rust-version = "1.97"
 
 [workspace.dependencies]
 frisk_core = { path = "crates/core" }
+frisk_net = { path = "crates/net" }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "macros", "sync"] }
 rusqlite = { version = "0.37", features = ["bundled"] }
 
 [workspace.lints.clippy]

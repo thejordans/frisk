@@ -14,6 +14,7 @@ pub mod library;
 mod lists;
 mod log;
 mod out;
+pub mod peers;
 pub mod photos;
 mod picks;
 mod profile;
@@ -49,6 +50,8 @@ pub struct App {
     library: Option<Arc<Vec<Grocery>>>,
     /// Dishes built from ingredients, counted.
     built: Option<Arc<out::BuiltDishes>>,
+    /// Shown to someone to pair with, for a while.
+    invitations: Vec<peers::Invitation>,
 }
 
 impl App {
@@ -69,6 +72,7 @@ impl App {
             data: None,
             library: None,
             built: None,
+            invitations: vec![],
         }
     }
 

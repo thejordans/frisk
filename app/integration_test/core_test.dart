@@ -13,6 +13,7 @@ import 'package:frisk/src/profile/copies.dart' as copies;
 import 'package:frisk/src/products/products.dart' as products;
 import 'package:frisk/src/rust/api/about.dart';
 import 'package:frisk/src/rust/api/app.dart' as core;
+import 'package:frisk/src/rust/api/peers.dart' as net;
 import 'package:frisk/src/rust/frb_generated.dart';
 import 'package:frisk/src/rust/third_party/frisk_core/app/view.dart';
 import 'package:frisk/src/shell.dart';
@@ -609,6 +610,34 @@ void main() {
     await tapText(t, 'Sluta synka');
     await press(t, find.widgetWithText(FilledButton, 'Sluta synka'));
     await reach(t, find.text('Välj mapp att synka genom'));
+
+    // ---- an invitation for someone else, and whom a list is shared with
+    await tapText(t, 'Anslut någon annan');
+    await type(t, 'Namn', 'Kim');
+    await tapText(t, 'Spara');
+    await until(
+      t,
+      () => find.text('Kopiera koden').evaluate().isNotEmpty,
+      seconds: 60,
+    );
+    await seen(t, find.text('Kopiera koden'));
+    await t.tap(find.byType(CloseButton).last);
+    await t.pumpAndSettle();
+    expect((await net.peers()).view.myName, 'Kim');
+    final code = (await net.invite(own: true, name: 'Test')).code;
+    expect((await net.lookAtInvitation(code: code)).own, true);
+    await expectLater(
+      net.acceptInvitation(code: code, name: 'Test'),
+      throwsA(predicate((e) => '$e'.contains('oneself'))),
+    );
+    await section(t, Icons.shopping_cart_outlined);
+    await press(t, find.widgetWithText(ListTile, 'Veckan').first);
+    await choose('Dela listan');
+    await seen(t, find.text('Anslut först den du vill dela med.'));
+    await t.tapAt(const Offset(20, 60));
+    await t.pumpAndSettle();
+    await back(t);
+    await section(t, Icons.person_outline);
 
     // ---- in English, and back
     await tapText(t, 'English');
