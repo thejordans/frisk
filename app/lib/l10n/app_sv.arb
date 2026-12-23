@@ -1303,5 +1303,97 @@
       }
     }
   },
-  "otherWeight": "Vikt för ett annat mått"
+  "otherWeight": "Vikt för ett annat mått",
+  "targetsTitle": "Balansmål",
+  "targetsHelp": "Det Balans räknar mot. Förslagen följer Livsmedelsverkets råd. Ändrar du ett mål räknas även tidigare dagar om.",
+  "targetsSuggested": "Livsmedelsverkets förslag",
+  "targetsOwn": "{n, plural, =1{1 eget mål} other{{n} egna mål}}",
+  "@targetsOwn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "targetsReset": "Återställ alla",
+  "targetsResetSure": "Återställa alla mål till förslagen?",
+  "targetsResetYes": "Återställ",
+  "targetsNutrients": "Vitaminer, mineraler och fiber",
+  "targetsNutrientsHelp": "Förslagen följer de nordiska näringsrekommendationerna för ditt kön och din ålder.",
+  "targetsLessHelp": "Socker och mättat fett räknas i procent av ditt kalorimål.",
+  "targetSuggestion": "Förslag: {v}",
+  "@targetSuggestion": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "targetUseSuggestion": "Använd förslaget",
+  "targetGrams": "ungefär {n} g om dagen",
+  "@targetGrams": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "targetRange": "Mellan {min} och {max}",
+  "@targetRange": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "tGreens": "Grönsaker, frukt och bär",
+  "tColors": "Färger",
+  "tPlants": "Olika växter",
+  "tFish": "Fisk",
+  "tLegumes": "Baljväxter",
+  "tRedMeat": "Rött kött och chark",
+  "pointsBudget": "Poängbudget",
+  "perDayAmount": "{v} om dagen",
+  "@perDayAmount": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "perWeekAmount": "{v} i veckan",
+  "@perWeekAmount": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "daysAWeek": "{n, plural, =1{1 dag i veckan} other{{n} dagar i veckan}}",
+  "@daysAWeek": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ofEnergy": "{v} av energin",
+  "@ofEnergy": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "pointsADay": "{v} poäng om dagen",
+  "@pointsADay": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -3125,3 +3125,70 @@ fn a_duplicate_made_of_others_brings_what_it_is_made_of() {
     assert_eq!(a.made_of(&keep).unwrap().weight, Some(50.0));
     assert_eq!(a.grocery(&keep).unwrap().parts.len(), 1);
 }
+
+#[test]
+fn targets_of_my_own_beside_the_suggestions() {
+    let mut k = kitchen();
+    let a = &mut k.app;
+    goal(a, 2000.0, "balance");
+    let row = |a: &mut App, key: &str| {
+        let t = a.target_choices(DAY).unwrap();
+        t.groups
+            .into_iter()
+            .flat_map(|g| g.rows)
+            .chain([t.points])
+            .find(|r| r.key == key)
+            .unwrap()
+    };
+    let saved = |a: &App| -> Option<Value> {
+        super::json(
+            a.one("SELECT targets FROM profile WHERE id = 'profile'", [])
+                .unwrap(),
+        )
+    };
+    let r = row(a, "greens");
+    assert_eq!(
+        (r.value, r.suggested, r.own, r.unit.as_str()),
+        (500.0, 500.0, false, "g")
+    );
+    assert_eq!(row(a, "sugarPct").grams, Some(50.0));
+    assert_eq!(row(a, "points").value, 57.0);
+
+    a.set_target("greens", Some(400.0), DAY).unwrap();
+    a.set_target("n:iron", Some(18.0), DAY).unwrap();
+    a.set_target("fish", Some(2.6), DAY).unwrap(); // whole days
+    a.set_target("points", Some(45.0), DAY).unwrap();
+    a.set_target("salt", Some(6.0), DAY).unwrap(); // the suggestion: not my own
+    assert_eq!(
+        saved(a),
+        Some(json!({ "greens": 400.0, "micros": { "iron": 18.0 }, "fish": 3.0, "points": 45.0 }))
+    );
+    assert!(row(a, "greens").own && row(a, "n:iron").own && !row(a, "salt").own);
+    let d = a.day(DAY).unwrap();
+    let bars = d.balance.unwrap().sections;
+    assert!(
+        bars.iter()
+            .flat_map(|s| &s.bars)
+            .any(|b| b.key == "fish" && b.target == 3.0)
+    );
+    assert_eq!(d.points_budget, 45.0);
+
+    for (key, v) in [
+        ("greens", 5.0),
+        ("colors", 9.0),
+        ("salt", f64::NAN),
+        ("n:iron", -1.0),
+        ("hopp", 3.0),
+    ] {
+        assert!(a.set_target(key, Some(v), DAY).is_err(), "{key}");
+    }
+    a.set_target("n:iron", None, DAY).unwrap();
+    assert!(!row(a, "n:iron").own);
+    // other profile changes leave them alone, and resetting leaves the points
+    goal(a, 2100.0, "balance");
+    assert_eq!(row(a, "greens").value, 400.0);
+    a.reset_targets().unwrap();
+    assert_eq!(saved(a), Some(json!({ "points": 45.0 })));
+    a.set_target("points", None, DAY).unwrap();
+    assert_eq!((saved(a), row(a, "points").value), (None, 60.0));
+}

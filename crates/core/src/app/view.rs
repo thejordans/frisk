@@ -851,6 +851,35 @@ pub struct ProfileView {
     pub floored: bool,
 }
 
+/// What Balans counts against, in its sections, and the points budget.
+pub struct TargetChoices {
+    pub groups: Vec<TargetGroup>,
+    pub points: TargetRow,
+}
+
+pub struct TargetGroup {
+    /// more | less | nutrients
+    pub key: String,
+    pub rows: Vec<TargetRow>,
+}
+
+pub struct TargetRow {
+    /// greens, fish, sugarPct …, "n:iron", points
+    pub key: String,
+    /// A nutrient's; the app names the others.
+    pub name: String,
+    /// "g", "%", "mg", or empty for a number of something.
+    pub unit: String,
+    pub value: f64,
+    pub suggested: f64,
+    /// Not the suggestion.
+    pub own: bool,
+    pub min: f64,
+    pub max: f64,
+    /// A share of the energy goal, in grams a day.
+    pub grams: Option<f64>,
+}
+
 // ---------------------------------------------------------------- the data
 
 pub struct DataCounts {

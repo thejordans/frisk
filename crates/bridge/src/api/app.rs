@@ -417,6 +417,18 @@ pub fn profile(day: String) -> Result<ProfileView> {
 pub fn save_profile(profile: ProfileView) -> Result<()> {
     with(|a| a.save_profile(&profile))
 }
+/// What Balans counts against, and the points budget.
+pub fn target_choices(day: String) -> Result<TargetChoices> {
+    with(|a| a.target_choices(&day))
+}
+/// No value: back to the suggestion.
+pub fn set_target(key: String, value: Option<f64>, day: String) -> Result<()> {
+    with(|a| a.set_target(&key, value, &day))
+}
+/// Balans' targets; not the points budget.
+pub fn reset_targets() -> Result<()> {
+    with(|a| a.reset_targets())
+}
 pub fn counts() -> Result<DataCounts> {
     with(|a| a.counts())
 }

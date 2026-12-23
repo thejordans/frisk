@@ -239,8 +239,9 @@ then tips and suggestions (log, Balans, shopping list, recipes) and the dietary 
 then filtering and sorting recipes,
 then sharing one recipe in a file (2026-12-23),
 then tending the ingredients: removing, merging, their place in the library, Livsmedelsverket's values
-(all of them in the app), ones made of others.
-Left: one's own Balans targets, pages for tools, English. A shared shopping list needs syncing (phase 3).*
+(all of them in the app), ones made of others,
+then one's own Balans targets and points budget.
+Left: pages for tools, English. A shared shopping list needs syncing (phase 3).*
 - Food log (day view, add sheet, calendar), recipes (browse, read, scale, edit), ingredient library,
   barcode scanning + Open Food Facts, shopping lists, collections and weekly menus, profile and
   goals, trends. Backups to a folder; export/import of single items.

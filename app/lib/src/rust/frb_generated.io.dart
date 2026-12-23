@@ -418,6 +418,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TagCount> dco_decode_list_tag_count(dynamic raw);
 
   @protected
+  List<TargetGroup> dco_decode_list_target_group(dynamic raw);
+
+  @protected
+  List<TargetRow> dco_decode_list_target_row(dynamic raw);
+
+  @protected
   List<TimeChoice> dco_decode_list_time_choice(dynamic raw);
 
   @protected
@@ -587,6 +593,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TagCount dco_decode_tag_count(dynamic raw);
+
+  @protected
+  TargetChoices dco_decode_target_choices(dynamic raw);
+
+  @protected
+  TargetGroup dco_decode_target_group(dynamic raw);
+
+  @protected
+  TargetRow dco_decode_target_row(dynamic raw);
 
   @protected
   TimeChoice dco_decode_time_choice(dynamic raw);
@@ -1054,6 +1069,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<TagCount> sse_decode_list_tag_count(SseDeserializer deserializer);
 
   @protected
+  List<TargetGroup> sse_decode_list_target_group(SseDeserializer deserializer);
+
+  @protected
+  List<TargetRow> sse_decode_list_target_row(SseDeserializer deserializer);
+
+  @protected
   List<TimeChoice> sse_decode_list_time_choice(SseDeserializer deserializer);
 
   @protected
@@ -1241,6 +1262,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TagCount sse_decode_tag_count(SseDeserializer deserializer);
+
+  @protected
+  TargetChoices sse_decode_target_choices(SseDeserializer deserializer);
+
+  @protected
+  TargetGroup sse_decode_target_group(SseDeserializer deserializer);
+
+  @protected
+  TargetRow sse_decode_target_row(SseDeserializer deserializer);
 
   @protected
   TimeChoice sse_decode_time_choice(SseDeserializer deserializer);
@@ -1867,6 +1897,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_tag_count(List<TagCount> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_target_group(
+    List<TargetGroup> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_target_row(
+    List<TargetRow> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_time_choice(
     List<TimeChoice> self,
     SseSerializer serializer,
@@ -2093,6 +2135,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_tag_count(TagCount self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_target_choices(TargetChoices self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_target_group(TargetGroup self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_target_row(TargetRow self, SseSerializer serializer);
 
   @protected
   void sse_encode_time_choice(TimeChoice self, SseSerializer serializer);

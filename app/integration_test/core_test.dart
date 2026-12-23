@@ -425,10 +425,17 @@ void main() {
     // ---- Balans: a bar opened, with its advice; and nothing to suggest without dinners
     await section(t, Icons.person_outline);
     await tapText(t, 'Balans');
+    await tapText(t, 'Balansmål');
+    await tapText(t, 'Fisk');
+    await type(t, 'Mål', '3');
+    await tapText(t, 'Spara');
+    await seen(t, find.text('3 dagar i veckan'));
+    await back(t);
+    await seen(t, find.text('1 eget mål'));
     await section(t, Icons.local_fire_department_outlined);
     await tapText(t, 'Mer av');
     await tapText(t, 'Fisk (dagar)');
-    await seen(t, find.text('0 av 2 dagar den senaste veckan'));
+    await seen(t, find.text('0 av 3 dagar den senaste veckan'));
     await tapText(t, 'Alla kostråd');
     await reach(t, find.textContaining('minst 500 gram om dagen'));
     await back(t);

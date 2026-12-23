@@ -480,6 +480,21 @@ Future<ProfileView> profile({required String day}) =>
 Future<void> saveProfile({required ProfileView profile}) =>
     RustLib.instance.api.crateApiAppSaveProfile(profile: profile);
 
+/// What Balans counts against, and the points budget.
+Future<TargetChoices> targetChoices({required String day}) =>
+    RustLib.instance.api.crateApiAppTargetChoices(day: day);
+
+/// No value: back to the suggestion.
+Future<void> setTarget({
+  required String key,
+  double? value,
+  required String day,
+}) =>
+    RustLib.instance.api.crateApiAppSetTarget(key: key, value: value, day: day);
+
+/// Balans' targets; not the points budget.
+Future<void> resetTargets() => RustLib.instance.api.crateApiAppResetTargets();
+
 Future<DataCounts> counts() => RustLib.instance.api.crateApiAppCounts();
 
 Future<void> writeBackup({required String path}) =>

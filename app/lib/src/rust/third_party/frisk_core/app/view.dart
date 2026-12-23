@@ -3433,6 +3433,104 @@ class TagCount {
           count == other.count;
 }
 
+/// What Balans counts against, in its sections, and the points budget.
+class TargetChoices {
+  final List<TargetGroup> groups;
+  final TargetRow points;
+
+  const TargetChoices({required this.groups, required this.points});
+
+  @override
+  int get hashCode => groups.hashCode ^ points.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TargetChoices &&
+          runtimeType == other.runtimeType &&
+          groups == other.groups &&
+          points == other.points;
+}
+
+class TargetGroup {
+  /// more | less | nutrients
+  final String key;
+  final List<TargetRow> rows;
+
+  const TargetGroup({required this.key, required this.rows});
+
+  @override
+  int get hashCode => key.hashCode ^ rows.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TargetGroup &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          rows == other.rows;
+}
+
+class TargetRow {
+  /// greens, fish, sugarPct …, "n:iron", points
+  final String key;
+
+  /// A nutrient's; the app names the others.
+  final String name;
+
+  /// "g", "%", "mg", or empty for a number of something.
+  final String unit;
+  final double value;
+  final double suggested;
+
+  /// Not the suggestion.
+  final bool own;
+  final double min;
+  final double max;
+
+  /// A share of the energy goal, in grams a day.
+  final double? grams;
+
+  const TargetRow({
+    required this.key,
+    required this.name,
+    required this.unit,
+    required this.value,
+    required this.suggested,
+    required this.own,
+    required this.min,
+    required this.max,
+    this.grams,
+  });
+
+  @override
+  int get hashCode =>
+      key.hashCode ^
+      name.hashCode ^
+      unit.hashCode ^
+      value.hashCode ^
+      suggested.hashCode ^
+      own.hashCode ^
+      min.hashCode ^
+      max.hashCode ^
+      grams.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TargetRow &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          name == other.name &&
+          unit == other.unit &&
+          value == other.value &&
+          suggested == other.suggested &&
+          own == other.own &&
+          min == other.min &&
+          max == other.max &&
+          grams == other.grams;
+}
+
 class TimeChoice {
   final PlatformInt64 minutes;
   final PlatformInt64 count;

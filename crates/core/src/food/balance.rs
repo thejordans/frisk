@@ -348,36 +348,57 @@ impl Default for Targets {
 /// Red meat and processed meat a week, raw grams.
 pub const RED_MEAT_WEEK: f64 = 500.0;
 
+/// The least and the most a target can be ("n:iron" for a nutrient's).
+pub fn target_range(key: &str) -> (f64, f64) {
+    match key {
+        "greens" => (100.0, 1500.0),
+        "colors" => (1.0, 5.0),
+        "plants" => (5.0, 80.0),
+        "fiber" => (10.0, 80.0),
+        "fish" => (0.0, 7.0),
+        "legumes" => (0.0, 7.0),
+        "wholegrain" => (10.0, 200.0),
+        "nuts" => (0.0, 100.0),
+        "sugarPct" => (2.0, 30.0),
+        "satfatPct" => (2.0, 30.0),
+        "salt" => (1.0, 15.0),
+        "alcohol" => (0.0, 100.0),
+        "redMeat" => (0.0, 3000.0),
+        "points" => (0.0, 300.0),
+        _ => (0.1, 99_999.0),
+    }
+}
+
 /// Targets from stored JSON: each value checked, the suggestion where missing or odd.
 pub fn read_targets(v: &Value) -> Targets {
     let mut out = Targets::default();
     let Some(o) = v.as_object() else { return out };
-    let get = |k: &str, lo: f64, hi: f64| {
+    let get = |k: &str| {
+        let (lo, hi) = target_range(k);
         o.get(k)
             .and_then(Value::as_f64)
             .filter(|x| x.is_finite() && *x >= lo && *x <= hi)
     };
-    macro_rules! read {
-        ($field:ident, $key:literal, $lo:expr, $hi:expr) => {
-            if let Some(x) = get($key, $lo, $hi) {
-                out.$field = x;
-            }
-        };
+    for (key, field) in [
+        ("greens", &mut out.greens),
+        ("colors", &mut out.colors),
+        ("plants", &mut out.plants),
+        ("fiber", &mut out.fiber),
+        ("fish", &mut out.fish),
+        ("legumes", &mut out.legumes),
+        ("wholegrain", &mut out.wholegrain),
+        ("nuts", &mut out.nuts),
+        ("sugarPct", &mut out.sugar_pct),
+        ("satfatPct", &mut out.satfat_pct),
+        ("salt", &mut out.salt),
+        ("alcohol", &mut out.alcohol),
+        ("redMeat", &mut out.red_meat),
+        ("points", &mut out.points),
+    ] {
+        if let Some(x) = get(key) {
+            *field = x;
+        }
     }
-    read!(greens, "greens", 100.0, 1500.0);
-    read!(colors, "colors", 1.0, 5.0);
-    read!(plants, "plants", 5.0, 80.0);
-    read!(fiber, "fiber", 10.0, 80.0);
-    read!(fish, "fish", 0.0, 7.0);
-    read!(legumes, "legumes", 0.0, 7.0);
-    read!(wholegrain, "wholegrain", 10.0, 200.0);
-    read!(nuts, "nuts", 0.0, 100.0);
-    read!(sugar_pct, "sugarPct", 2.0, 30.0);
-    read!(satfat_pct, "satfatPct", 2.0, 30.0);
-    read!(salt, "salt", 1.0, 15.0);
-    read!(alcohol, "alcohol", 0.0, 100.0);
-    read!(red_meat, "redMeat", 0.0, 3000.0);
-    read!(points, "points", 0.0, 300.0);
     // own vitamin and mineral intakes: only known ones, positive and sane
     if let Some(m) = o.get("micros").and_then(Value::as_object) {
         let known = micros();

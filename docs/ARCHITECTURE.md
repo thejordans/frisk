@@ -375,3 +375,14 @@ form) and `tending.rs` (the menu), screens in `app/lib/src/library/`.
   so two devices never disagree about them. What is stored with it is the fallback when a part is gone.
   Any other values (typed, fetched, zero) end it: only an entry with source `label` is counted.
   Something made of itself is refused, also by way of what it inherits from.
+
+## Targets of one's own (phase 2, 2026-12-23)
+
+Profil › Balansmål (or Poängbudget), shown for the chosen way of tracking. Rules in
+`crates/core/src/app/targets.rs`, screen in `app/lib/src/profile/targets_page.dart`.
+
+- Every target has a **suggestion**: Livsmedelsverket's, NNR's for one's sex and age, the kcal goal / 35 for
+  points. `profile.targets` keeps **only what differs** (Food stores them all), so the rest follows a new
+  suggestion, another age or another kcal goal. Typing the suggestion is the same as having none.
+- `balance::target_range` says what is sensible; the same limits apply when reading what is stored.
+- Balans is counted when shown, so a new target counts for earlier days too (the page says so).

@@ -6,6 +6,7 @@ import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
 import 'copies.dart';
 import 'data_files.dart';
+import 'targets_page.dart';
 
 /// Profil: goals, body, how to track, and the data on this device.
 class ProfilePage extends StatelessWidget {
@@ -261,6 +262,7 @@ class _FormState extends State<_Form> {
             value: _p.showKcal,
             onChanged: (on) => _save(showKcal: on),
           ),
+        TargetsTile(tracking: _p.tracking),
         Heading(l.body),
         SegmentedButton<String>(
           showSelectedIcon: false,
