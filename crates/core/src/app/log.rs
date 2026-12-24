@@ -7,11 +7,12 @@ use rusqlite::params;
 use serde_json::{Value, json};
 
 use super::picks::{picks_text, picks_value, read_picks};
+use super::tips::color_key;
 use super::view::*;
 use super::{App, Usual, json as parse};
 use crate::food::balance::{
-    BalanceEntry, BalanceFor, Facts, add_facts, day_balance, grocery_facts, points, points_budget,
-    recipe_facts,
+    BalanceEntry, BalanceFor, COLORS, Facts, add_facts, day_balance, grocery_facts, points,
+    points_budget, recipe_facts,
 };
 use crate::food::dishes::{dish_portion, search_out};
 use crate::food::format::{lang, quantity, unit_label};
@@ -21,9 +22,12 @@ use crate::food::log::{
     grocery_nutrition, kind_of, log_units, rescale, totals,
 };
 use crate::food::nutrients::{
-    NUTRIENTS, Nutrition, NutritionSource, clean, fmt_amount, grams_of, nutrient, resolve, val,
+    NUTRIENTS, Nutrient, NutrientGroup, Nutrition, NutritionSource, alcohol_vol, clean,
+    energy_split, fmt_amount, grams_of, nutrient, resolve, val,
 };
-use crate::food::quality::{Person, is_treat};
+use crate::food::quality::{
+    Grade, Person, Share, density, grade_of, highlights, is_treat, short_name,
+};
 use crate::food::recipe_nutrition::{Picks, recipe_nutrition, summary};
 use crate::food::shopping::name_key;
 use crate::food::week::{add_days, is_day};
@@ -69,20 +73,71 @@ pub(super) fn meal_of(s: &str) -> Result<Meal> {
     serde_json::from_value(Value::from(s)).map_err(|_| Error::Bad(format!("meal {s}")))
 }
 
-/// Rows of a nutrition table, in label order; unknown values left out.
-pub(super) fn nutrient_rows(n: &Nutrition) -> Vec<NutrientRow> {
-    NUTRIENTS
-        .iter()
-        .filter(|x| x.key != "waste" && x.key != "kj")
-        .filter_map(|x| {
-            n.get(x.key).map(|v| NutrientRow {
-                key: x.key.into(),
-                name: x.shown().into(),
-                amount: format!("{} {}", fmt_amount(*v, lang()), x.unit),
-                sub: x.of.is_some(),
-            })
+/// Values as a package shows them; None when there are none. `drink`: per 100 ml, so
+/// alcohol is said in % vol too.
+pub(super) fn nutrition_view(n: &Nutrition, drink: bool) -> Option<NutritionView> {
+    if n.is_empty() {
+        return None;
+    }
+    // alcohol, when there is some, is with the first ones
+    let strong = n.get("alcohol").is_some_and(|a| *a >= 0.5);
+    let row = |x: &Nutrient| {
+        let v = *n.get(x.key)?;
+        let mut amount = format!("{} {}", fmt_amount(v, lang()), x.unit);
+        if x.key == "alcohol" && drink && strong {
+            amount += &format!(" · {} % vol", fmt_amount(alcohol_vol(v), lang()));
+        }
+        Some(NutrientRow {
+            key: x.key.into(),
+            name: x.shown().into(),
+            amount,
+            sub: x.of.is_some(),
+            ri: x.ri.map_or(String::new(), |ri| {
+                format!("{} %", (v / ri * 100.0).round())
+            }),
         })
-        .collect()
+    };
+    let rows = |groups: &[NutrientGroup]| -> Vec<NutrientRow> {
+        NUTRIENTS
+            .iter()
+            .filter(|x| groups.contains(&x.group) && !(strong && x.key == "alcohol"))
+            .filter_map(row)
+            .collect()
+    };
+    let mut main = rows(&[NutrientGroup::Macro]);
+    if strong {
+        main.extend(nutrient("alcohol").and_then(row));
+    }
+    let high = highlights(n, 4);
+    let words = |v: &[Share]| v.iter().map(|s| short_name(&s.key).to_string()).collect();
+    Some(NutritionView {
+        kcal: n.get("kcal").copied().unwrap_or(0.0),
+        kj: n.get("kj").copied(),
+        split: energy_split(n).map(|s| EnergyShares {
+            protein: s.protein,
+            fat: s.fat,
+            carbs: s.carbs,
+            alcohol: s.alcohol,
+        }),
+        main,
+        more: rows(&[NutrientGroup::Detail]),
+        micro: rows(&[NutrientGroup::Vitamin, NutrientGroup::Mineral]),
+        grade: grade_of(density(n)).map(grade_key),
+        treat: is_treat(n),
+        rich_in: words(&high.rich),
+        much: words(&high.much),
+    })
+}
+
+/// rich | good | fair | poor
+pub(super) fn grade_key(g: Grade) -> String {
+    match g {
+        Grade::Rich => "rich",
+        Grade::Good => "good",
+        Grade::Fair => "fair",
+        Grade::Poor => "poor",
+    }
+    .into()
 }
 
 fn of_kind(kind: EntryKind, dish: bool) -> &'static str {
@@ -487,6 +542,7 @@ impl App {
             let all: Vec<_> = week.iter().map(balance_entry).collect();
             let who = balance_for(&profile, day);
             let b = day_balance(&today, &all, day, &who, &targets);
+            let b_days = b.days;
             BalanceView {
                 score: b.score,
                 sections: b
@@ -502,6 +558,34 @@ impl App {
                             .map(|b| {
                                 let limit = b.kind == crate::food::balance::BarKind::Less;
                                 BalanceBar {
+                                    more: b.kind == crate::food::balance::BarKind::More,
+                                    days: b
+                                        .days
+                                        .iter()
+                                        .flat_map(|had| b_days.iter().zip(had))
+                                        .map(|(day, had)| BarDay {
+                                            day: day.clone(),
+                                            had: *had,
+                                        })
+                                        .collect(),
+                                    colors: b.colors.as_ref().map_or(vec![], |eaten| {
+                                        COLORS
+                                            .into_iter()
+                                            .map(|c| ColorView {
+                                                key: color_key(c),
+                                                eaten: eaten.contains(&c),
+                                            })
+                                            .collect()
+                                    }),
+                                    plants: b.plants.map(|n| n as i64),
+                                    plants_of: b.plants_of.map(|n| n as i64),
+                                    processed: b.processed.filter(|g| *g > 0.0),
+                                    unit: b
+                                        .key
+                                        .strip_prefix("n:")
+                                        .and_then(nutrient)
+                                        .map_or("g", |n| n.unit)
+                                        .into(),
                                     name: b
                                         .key
                                         .strip_prefix("n:")
@@ -556,7 +640,13 @@ impl App {
                         fat: e.nutrition.get("fat").copied(),
                         points: entry_points(e),
                         complete: e.complete,
-                        treat: is_treat(&e.nutrition),
+                        colors: e
+                            .facts
+                            .iter()
+                            .flat_map(|f| COLORS.into_iter().filter(|c| f.colors.contains(c)))
+                            .map(color_key)
+                            .collect(),
+                        treat: e.tag == Some(QuickTag::Sweet) || is_treat(&e.nutrition),
                         changed: changed_lines(e.picks.as_ref()),
                         picks: e.picks.as_ref().and_then(picks_text),
                     })
@@ -571,8 +661,8 @@ impl App {
             .collect();
         let macros = [
             ("protein", profile.protein),
-            ("carbs", profile.carbs),
             ("fat", profile.fat),
+            ("carbs", profile.carbs),
         ]
         .into_iter()
         .map(|(k, goal)| MacroView {
@@ -592,7 +682,7 @@ impl App {
             balance,
             weight: self.weight_on(day)?,
             partly: entries.iter().any(|e| !e.complete),
-            nutrition: nutrient_rows(&sum),
+            nutrition: nutrition_view(&sum, false).filter(|_| !entries.is_empty()),
             tracking: profile.tracking,
             show_kcal: profile.show_kcal,
         })
@@ -726,6 +816,7 @@ impl App {
             unit: None,
             units: vec![],
             has_values,
+            family: vec![],
         };
         match kind {
             "recipe" => {
@@ -743,6 +834,7 @@ impl App {
                     .groceries
                     .get(id)
                     .ok_or_else(|| Error::Bad("no such grocery".into()))?;
+                let all = self.groceries()?;
                 let r = resolve(id, |i| data.entry(i));
                 let (amount, unit) = default_amount(&r.units);
                 Ok(LogOptions {
@@ -752,6 +844,13 @@ impl App {
                     unit: Some(unit),
                     units: log_units(&r.units),
                     has_values: r.nutrition.is_some() || r.source == Some(NutritionSource::Zero),
+                    family: crate::food::groceries::kind_family(&all, id)
+                        .into_iter()
+                        .map(|k| LinkView {
+                            id: k.id.clone(),
+                            title: k.name.clone(),
+                        })
+                        .collect(),
                 })
             }
         }

@@ -2,20 +2,34 @@
 //! value per serving (Food's home page and "Filtrera"). The rules are in
 //! `food/browse.rs`; this gives them my recipes.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
+use super::log::grade_key;
+use super::tips::color_key;
 use super::view::*;
 use super::{App, Result};
-use crate::food::browse::{BrowseCard, Filters, Sort, TIMES, counts, matches, sort_cards};
+use crate::food::balance::{brings, points, recipe_facts};
+use crate::food::browse::{
+    BrowseCard, Filters, Sort, TIMES, counts, is_filtered, matches, sort_cards,
+};
 use crate::food::format::lang;
-use crate::food::groceries::{Grocery, Suggestion, TreeNode, build_tree, path_of, suggest};
+use crate::food::groceries::{
+    Grocery, Suggestion, TreeNode, build_tree, grocery_path, path_of, suggest,
+};
 use crate::food::nutrients::{SORTABLE, fmt_amount, nutrient};
-use crate::food::quality::short_name;
+use crate::food::quality::{Grade, density, grade_of, is_treat, short_name};
 use crate::food::recipe_nutrition::{NData, Picks, recipe_nutrition, summary};
 use crate::food::shopping::{SECTIONS, name_key, section_order};
+use crate::food::sv;
 
 /// In any of my collections.
 const SAVED: &str = "fav";
+/// The ten latest, and the ten with the most stars.
+const NEW: &str = "new";
+const TOP: &str = "top";
+/// How many a row on the first page has.
+const ROW: usize = 10;
+const QUICK: i64 = 30;
 
 fn filters(f: &RecipeFilters) -> Filters {
     Filters {
@@ -67,7 +81,20 @@ fn add_groceries<'a>(
     }
 }
 
-fn flatten(
+/// The recipes in "new" or "top", by where they are among all.
+fn best(all: &[(RecipeCard, BrowseCard)], which: &str) -> Vec<usize> {
+    let mut v: Vec<usize> = (0..all.len()).collect();
+    if which == NEW {
+        v.sort_by(|a, b| all[*b].1.created_at.cmp(&all[*a].1.created_at));
+    } else {
+        v.retain(|i| all[*i].0.stars.is_some());
+        v.sort_by_key(|i| std::cmp::Reverse(all[*i].0.stars));
+    }
+    v.truncate(ROW);
+    v
+}
+
+pub(super) fn flatten(
     nodes: Vec<TreeNode>,
     depth: i64,
     count: &dyn Fn(&str) -> i64,
@@ -91,6 +118,7 @@ impl App {
             usual: self.usual()?,
             ..Default::default()
         };
+        let track = self.track()?;
         let data = self.data()?;
         let library = self.groceries()?;
         let mut within: HashMap<String, Vec<String>> = HashMap::new();
@@ -126,7 +154,27 @@ impl App {
             }
             let counted = recipe_nutrition(&data, &card.id, &picks);
             let sum = summary(&counted);
-            card.kcal = sum.as_ref().map(|s| s.kcal);
+            let kcal = sum.as_ref().map(|s| s.kcal);
+            card.saved = within.contains_key(&card.id);
+            if sum.is_some() {
+                let n = &counted.per_serving;
+                card.kcal = kcal.filter(|_| track.kcal);
+                card.treat = is_treat(n);
+                card.grade = grade_of(density(n))
+                    .filter(|g| matches!(g, Grade::Rich | Grade::Good))
+                    .map_or(String::new(), grade_key);
+                if track.points || track.balance {
+                    let facts = recipe_facts(&data, &card.id, 1.0, &picks);
+                    card.points = track.points.then(|| points(n, &facts.zero));
+                    if track.balance {
+                        card.colors = brings(&facts, n)
+                            .colors
+                            .into_iter()
+                            .map(color_key)
+                            .collect();
+                    }
+                }
+            }
             let recipe = data.recipes.get(&card.id);
             let lines: Vec<&str> = recipe
                 .iter()
@@ -143,7 +191,7 @@ impl App {
                 ing: ing.into_iter().map(Into::into).collect(),
                 in_: within.remove(&card.id).unwrap_or_default(),
                 minutes: card.minutes.map(|m| m as f64),
-                kcal: card.kcal,
+                kcal,
                 n: per_serving.then_some(counted.per_serving),
                 rating_avg: card.stars.map(|s| s as f64),
                 created_at: created.get(&card.id).cloned().unwrap_or_default(),
@@ -153,7 +201,77 @@ impl App {
             };
             out.push((card, b));
         }
+        for name in [NEW, TOP] {
+            for i in best(&out, name) {
+                out[i].1.in_.push(name.into());
+            }
+        }
         Ok(out)
+    }
+
+    /// The first page: round pictures that filter, and rows of recipes.
+    fn home(&self, all: &[(RecipeCard, BrowseCard)]) -> Result<Home> {
+        let mut quick: Vec<usize> = (0..all.len())
+            .filter(|i| all[*i].0.minutes.is_some_and(|m| m <= QUICK))
+            .collect();
+        quick.sort_by_key(|i| all[*i].0.minutes);
+        let saved: Vec<usize> = (0..all.len()).filter(|i| all[*i].0.saved).collect();
+        let (new, top) = (best(all, NEW), best(all, TOP));
+        // each picture one no other has yet, so they don't look alike
+        let mut used: HashSet<String> = HashSet::new();
+        let mut photo = |list: &[usize]| {
+            let photos = || list.iter().filter_map(|i| all[*i].0.photo.as_ref());
+            let p = photos()
+                .find(|p| !used.contains(&p.path))
+                .or_else(|| photos().next())?;
+            used.insert(p.path.clone());
+            Some(p.clone())
+        };
+        let mut bubbles = vec![];
+        for (kind, list) in [("quick", &quick), ("new", &new), (SAVED, &saved)] {
+            if !list.is_empty() {
+                bubbles.push(Bubble {
+                    kind: kind.into(),
+                    tag: String::new(),
+                    count: list.len() as i64,
+                    photo: photo(list),
+                });
+            }
+        }
+        let mut tags = self.recipe_tags()?;
+        tags.sort_by(|a, b| sv::cmp(&a.tag, &b.tag));
+        for t in tags {
+            let list: Vec<usize> = (0..all.len())
+                .filter(|i| all[*i].0.tags.contains(&t.tag))
+                .collect();
+            bubbles.push(Bubble {
+                kind: "tag".into(),
+                count: t.count,
+                photo: photo(&list),
+                tag: t.tag,
+            });
+        }
+        let shelves = [(SAVED, saved), ("quick", quick), (TOP, top), (NEW, new)]
+            .into_iter()
+            .filter(|(_, list)| !list.is_empty())
+            .map(|(kind, list)| Shelf {
+                kind: kind.into(),
+                cards: list.iter().take(ROW).map(|i| all[*i].0.clone()).collect(),
+            })
+            .collect();
+        Ok(Home { bubbles, shelves })
+    }
+
+    /// Any recipe at all, or one in a category.
+    pub fn random_recipe(&mut self, tag: Option<&str>) -> Result<Option<String>> {
+        let ids: Vec<String> = self
+            .recipe_cards()?
+            .into_iter()
+            .filter(|c| tag.is_none_or(|t| c.tags.iter().any(|x| x == t)))
+            .map(|c| c.id)
+            .collect();
+        let at = (super::collections::chance() * ids.len() as f64) as usize;
+        Ok(ids.into_iter().nth(at))
     }
 
     fn pairs(&self, sql: &str) -> Result<Vec<(String, String)>> {
@@ -178,7 +296,11 @@ impl App {
     pub fn browse(&mut self, f: &RecipeFilters) -> Result<Browse> {
         let want = filters(f);
         let library = self.groceries()?;
-        let (cards, all): (Vec<_>, Vec<_>) = self.browse_cards()?.into_iter().unzip();
+        let both = self.browse_cards()?;
+        let home = (!is_filtered(&want))
+            .then(|| self.home(&both))
+            .transpose()?;
+        let (cards, all): (Vec<_>, Vec<_>) = both.into_iter().unzip();
 
         let tag_count = counts(&all, &want, |c| c.tags.clone());
         let mut tags = self.recipe_tags()?;
@@ -205,22 +327,7 @@ impl App {
             },
             |c| c.ing.clone(),
         );
-        let offered: Vec<Grocery> = library
-            .iter()
-            .filter(|g| ing_count.contains_key(&g.id) && !want.ing.contains(&g.id))
-            .cloned()
-            .collect();
-        let hints = suggest(&f.q, &offered, &[], 3)
-            .into_iter()
-            .filter_map(|s| match s {
-                Suggestion::Grocery { grocery, .. } => Some(FilterChoice {
-                    count: ing_count[&grocery.id] as i64,
-                    id: grocery.id,
-                    name: grocery.name,
-                }),
-                Suggestion::Recipe { .. } => None,
-            })
-            .collect();
+        let hints = self.hints(&f.q, &want, &library, &ing_count, &cards)?;
 
         let ingredients = want
             .ing
@@ -236,7 +343,7 @@ impl App {
             })
             .collect();
         let collection = match want.c.as_deref() {
-            None | Some(SAVED) => None,
+            None | Some(SAVED | NEW | TOP) => None,
             Some(id) => self.one("SELECT name FROM collection WHERE id = ?1", [id])?,
         };
 
@@ -266,7 +373,62 @@ impl App {
             ingredients,
             collection,
             sort_name: by.map(|(k, _)| short_name(k).into()),
+            home,
         })
+    }
+
+    /// What is called what is typed: categories, ingredients some recipe has, recipes.
+    fn hints(
+        &self,
+        q: &str,
+        want: &Filters,
+        library: &[Grocery],
+        ing_count: &BTreeMap<String, usize>,
+        cards: &[RecipeCard],
+    ) -> Result<Vec<SearchHint>> {
+        let k = name_key(q);
+        if k.is_empty() {
+            return Ok(vec![]);
+        }
+        let hint = |kind: &str, id: String, name: String, path: String| SearchHint {
+            kind: kind.into(),
+            id,
+            name,
+            path,
+        };
+        let mut out: Vec<SearchHint> = self
+            .recipe_tags()?
+            .into_iter()
+            .filter(|t| !want.tags.contains(&t.tag) && name_key(&t.tag).contains(&k))
+            .take(3)
+            .map(|t| hint("tag", t.tag.clone(), t.tag, String::new()))
+            .collect();
+        let offered: Vec<Grocery> = library
+            .iter()
+            .filter(|g| ing_count.contains_key(&g.id) && !want.ing.contains(&g.id))
+            .cloned()
+            .collect();
+        out.extend(
+            suggest(q, &offered, &[], 5)
+                .into_iter()
+                .filter_map(|s| match s {
+                    Suggestion::Grocery { grocery, .. } => Some(hint(
+                        "grocery",
+                        grocery.id.clone(),
+                        grocery.name.clone(),
+                        grocery_path(library, &grocery),
+                    )),
+                    Suggestion::Recipe { .. } => None,
+                }),
+        );
+        out.extend(
+            cards
+                .iter()
+                .filter(|c| name_key(&c.title).contains(&k))
+                .take(4)
+                .map(|c| hint("recipe", c.id.clone(), c.title.clone(), String::new())),
+        );
+        Ok(out)
     }
 
     /// "Filtrera": every choice, with how many recipes it would show together with the
@@ -319,11 +481,9 @@ impl App {
             |c| c.in_.clone(),
         );
         let n = |id: &str| in_count.get(id).copied().unwrap_or(0) as i64;
-        // menus of weeks gone by would only be in the way
         let collections = self
             .collections(today, None)?
             .into_iter()
-            .filter(|c| c.group != "past" || want.c.as_ref() == Some(&c.id))
             .map(|c| FilterChoice {
                 count: n(&c.id),
                 id: c.id,
@@ -379,7 +539,23 @@ impl App {
             shown: all.iter().filter(|c| matches(c, &want)).count() as i64,
             tags,
             minutes,
-            saved: n(SAVED),
+            all: {
+                let f = Filters {
+                    c: None,
+                    time: None,
+                    ..want.clone()
+                };
+                all.iter().filter(|c| matches(c, &f)).count() as i64
+            },
+            special: [NEW, TOP, SAVED]
+                .into_iter()
+                .map(|id| FilterChoice {
+                    id: id.into(),
+                    name: String::new(),
+                    count: n(id),
+                })
+                .filter(|c| c.count > 0 || want.c.as_ref() == Some(&c.id))
+                .collect(),
             collections,
             ingredients,
         })

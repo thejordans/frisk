@@ -73,7 +73,13 @@ Future<void> showShared(
   String path,
   SharedRecipe r,
 ) async {
-  final id = await showAppSheet<String>(context, (_) => _Shared(path, r));
+  final id = await showAppSheet<String>(
+    context,
+    (_) => _Shared(path, r),
+    title: r.title,
+    sub: context.l10n.sharedRecipe,
+    scroll: false,
+  );
   if (id != null && context.mounted) await openRecipe(context, id);
 }
 
@@ -125,13 +131,11 @@ class _SharedState extends State<_Shared> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(l.sharedRecipe, style: context.small),
-                Text(r.title, style: context.text.titleLarge),
                 if (r.photo != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 12),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: radius,
                       child: SizedBox(
                         height: 180,
                         child: Photo(r.photo, pixels: 1200),
@@ -172,7 +176,7 @@ class _SharedState extends State<_Shared> {
         if (_wrong != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text(_wrong!, style: TextStyle(color: context.colors.error)),
+            child: Notice(_wrong!, error: true),
           ),
         ...switch (r.state) {
           'same' => [

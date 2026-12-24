@@ -150,24 +150,20 @@ class CopiesSection extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final c = await showAppSheet<CopyView>(
       context,
-      (context) => SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l.goBack, style: context.text.titleLarge),
-            const SizedBox(height: 4),
-            Text(l.goBackHelp, style: context.small),
-            for (final c in all.copies)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.history),
-                title: Text(_name(l, c)),
-                onTap: () => Navigator.pop(context, c),
-              ),
-          ],
-        ),
+      (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l.goBackHelp, style: context.small),
+          const SizedBox(height: 8),
+          for (final c in all.copies)
+            Hit(
+              icon: Ic.history,
+              title: _name(l, c),
+              onTap: () => Navigator.pop(context, c),
+            ),
+        ],
       ),
+      title: l.goBack,
     );
     if (c == null || !context.mounted) return;
     final yes = await confirm(
@@ -226,13 +222,13 @@ class CopiesSection extends StatelessWidget {
                 if (c.copies.isNotEmpty)
                   OutlinedButton.icon(
                     onPressed: () => _goBack(context, c),
-                    icon: const Icon(Icons.history),
+                    icon: const Icon(Ic.history),
                     label: Text(l.goBack),
                   ),
                 if (canPickFolder)
                   OutlinedButton.icon(
                     onPressed: () => _pickFolder(context),
-                    icon: const Icon(Icons.folder_open),
+                    icon: const Icon(Ic.folder),
                     label: Text(l.pickFolder),
                   ),
               ],

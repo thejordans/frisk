@@ -47,13 +47,7 @@ Future<String?> scanProduct(BuildContext context) async {
 /// Messages from the page before ("Loggat till …") would lie over the digits.
 Future<BarcodeHit?> _scan(BuildContext context) {
   ScaffoldMessenger.of(context).clearSnackBars();
-  return Navigator.push<BarcodeHit>(
-    context,
-    MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (_) => const ScannerPage(),
-    ),
-  );
+  return pushFull<BarcodeHit>(context, (_) => const ScannerPage());
 }
 
 /// Reads a barcode for an ingredient we have.
@@ -149,9 +143,12 @@ Future<String?> _add(BuildContext context, String code) async {
 
 /// Finds a product by name in Open Food Facts and adds it (or finds it here).
 Future<String?> searchProducts(BuildContext context, String q) async {
-  final code = await Navigator.push<String>(
+  final code = await showAppSheet<String>(
     context,
-    MaterialPageRoute(builder: (_) => _ShopSearch(q)),
+    (_) => _ShopSearch(q),
+    title: context.l10n.findProduct,
+    scroll: false,
+    tall: true,
   );
   if (code == null || !context.mounted) return null;
   final hit = await core.findBarcode(typed: code);
@@ -166,10 +163,10 @@ class ShopSearchTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-    leading: Icon(Icons.travel_explore, color: context.colors.primary),
-    title: Text(context.l10n.prodSearchFor(q)),
+  Widget build(BuildContext context) => Hit(
+    icon: Ic.cart,
+    accent: true,
+    title: context.l10n.prodSearchFor(q),
     onTap: onTap,
   );
 }
@@ -206,60 +203,63 @@ class _ShopSearchState extends State<_ShopSearch> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(l.prodSearch)),
-      body: FutureBuilder(
-        future: _hits,
-        builder: (context, s) => PageList(
-          maxWidth: 560,
-          children: [
-            TextField(
-              controller: _q,
-              textInputAction: TextInputAction.search,
-              onSubmitted: (_) => _again(),
-              decoration: InputDecoration(
-                suffixIcon: IconButton(
-                  icon: const Icon(Icons.search),
-                  tooltip: l.lookUp,
-                  onPressed: _again,
+    return FutureBuilder(
+      future: _hits,
+      builder: (context, s) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            spacing: 8,
+            children: [
+              Expanded(
+                child: SearchField(
+                  controller: _q,
+                  hint: l.prodSearch,
+                  autofocus: widget.q.isEmpty,
+                  onChanged: (_) {},
+                  onSubmitted: (_) => _again(),
                 ),
               ),
+              IconButton(
+                icon: const Icon(Ic.arrowRight),
+                tooltip: l.lookUp,
+                onPressed: _again,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: ListView(
+              children: [
+                if (s.connectionState != ConnectionState.done)
+                  const Padding(
+                    padding: EdgeInsets.all(40),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (s.hasError)
+                  Empty(
+                    icon: Ic.offline,
+                    title: l.prodOffline,
+                    help: l.prodBusy,
+                    action: OutlinedButton(
+                      onPressed: _again,
+                      child: Text(l.tryAgain),
+                    ),
+                  )
+                else if (s.data!.isEmpty && _q.text.trim().isNotEmpty)
+                  Empty(icon: Ic.search, title: l.nothingFound(_q.text.trim()))
+                else
+                  for (final h in s.data!)
+                    Hit(
+                      title: h.name,
+                      detail: h.size,
+                      value: h.kcal == null ? '' : l.per100(n0(h.kcal!)),
+                      onTap: () => Navigator.pop(context, h.code),
+                    ),
+              ],
             ),
-            if (s.connectionState != ConnectionState.done)
-              const Padding(
-                padding: EdgeInsets.all(40),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (s.hasError)
-              Empty(
-                icon: Icons.cloud_off_outlined,
-                title: l.prodOffline,
-                help: l.prodBusy,
-                action: OutlinedButton(
-                  onPressed: _again,
-                  child: Text(l.tryAgain),
-                ),
-              )
-            else if (s.data!.isEmpty)
-              Empty(
-                icon: Icons.search_off,
-                title: l.nothingFound(_q.text.trim()),
-              )
-            else
-              for (final h in s.data!)
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  title: Text(h.name),
-                  subtitle: h.size.isEmpty
-                      ? null
-                      : Text(h.size, style: context.small),
-                  trailing: h.kcal == null
-                      ? null
-                      : Text(l.per100(n0(h.kcal!)), style: context.small),
-                  onTap: () => Navigator.pop(context, h.code),
-                ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

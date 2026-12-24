@@ -8,7 +8,7 @@ replaces it.
 - [docs/PLAN.md](docs/PLAN.md): the plan: goals, decisions, architecture, phases. Start here.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): what has been built and how, a section per feature.
 
-**Status**: the daily food app (phase 2) has everything Food has, in Swedish and English. One's own
+**Status**: the daily food app (phase 2) does what Food does and looks as it does, in Swedish and English. One's own
 devices sync directly or through a folder, and shopping lists, weekly menus and collections are shared
 with others. What is left is in the plan.
 
@@ -25,6 +25,7 @@ crates/net/           frisk_net: devices talking to each other directly (iroh)
 crates/bridge/        frisk_bridge: the thin API the app calls (flutter_rust_bridge)
 crates/cli/           frisk_cli: the `frisk` command-line tool
 app/                  the Flutter app (lib/, test/, integration_test/, one folder per platform)
+app/art/              the icon and the icon font: what they are drawn from, and the scripts that make them
 app/rust_builder/     the Flutter plugin that builds crates/bridge for each platform (cargokit)
 app/lib/src/rust/     Dart bindings generated from crates/bridge/src/api (don't edit)
 docs/                 PLAN.md, ARCHITECTURE.md
@@ -74,7 +75,8 @@ cd app
 flutter run                                  # on this machine (or -d <device>)
 FRISK_DIR=/tmp/frisk flutter run -d linux    # with its data in another folder
 flutter test                                 # widget tests (no Rust needed)
-flutter test integration_test                # against the real Rust library
+flutter test integration_test                # against the real Rust library, at a computer's size and a phone's
+                                             # (FRISK_SIZE=desk or phone: one of them; FRISK_TRACE=1: says each step)
 flutter_rust_bridge_codegen generate         # after changing crates/bridge/src/api
 ```
 

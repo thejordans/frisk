@@ -9,6 +9,7 @@ mod backup;
 pub mod browse;
 mod collections;
 mod copies;
+pub mod editor;
 mod giveaway;
 pub mod library;
 mod lists;

@@ -1,69 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../log/log_sheet.dart';
+import '../library/library_page.dart';
+import '../library/manage.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
 import 'dish_editor.dart';
 import 'dish_page.dart';
 
-/// What a dish tapped is logged to; null when only looking.
-typedef LogTo = ({String day, String meal});
+/// A place to unfold, asked for from a dish's page.
+final placeWanted = ValueNotifier<String?>(null);
 
-/// "Äta ute": the places and their dishes. With `log`, a dish tapped is logged, and
-/// the meal it went to is returned.
-Future<String?> openOut(BuildContext context, {LogTo? log}) => Navigator.push(
-  context,
-  MaterialPageRoute<String>(builder: (_) => OutPage(log: log)),
-);
-
-Future<String?> openPlace(BuildContext context, String id, {LogTo? log}) =>
-    Navigator.push(
-      context,
-      MaterialPageRoute<String>(
-        builder: (_) => PlacePage(id: id, log: log),
-      ),
-    );
-
-/// A dish tapped, or just made: logged (then these pages close), or its own page.
-Future<void> _use(BuildContext context, String dish, LogTo? log) async {
-  if (log == null) return openDish(context, dish);
-  final meal = await openAmount(
-    context,
-    day: log.day,
-    meal: log.meal,
-    kind: 'dish',
-    id: dish,
-  );
-  if (meal != null && context.mounted) Navigator.pop(context, meal);
-}
-
-Future<void> _new(BuildContext context, {String? place, LogTo? log}) async {
-  final id = await openDishEditor(context, place: place);
-  if (id != null && context.mounted) await _use(context, id, log);
-}
-
-class _DishTile extends StatelessWidget {
-  const _DishTile(this.d, {required this.log, this.showPlace = false});
-  final DishRow d;
-  final LogTo? log;
-  final bool showPlace;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-    title: Text(d.name),
-    subtitle: showPlace ? Text(d.place, style: context.small) : null,
-    trailing: d.kcal == null
-        ? null
-        : Text(context.l10n.kcalValue(n0(d.kcal!)), style: context.small),
-    onTap: () => _use(context, d.id, log),
-  );
-}
-
+/// Ute: the places we eat at, each with its dishes.
 class OutPage extends StatefulWidget {
-  const OutPage({super.key, this.log});
-  final LogTo? log;
+  const OutPage({super.key});
 
   @override
   State<OutPage> createState() => _OutPageState();
@@ -71,183 +21,190 @@ class OutPage extends StatefulWidget {
 
 class _OutPageState extends State<OutPage> {
   final _q = TextEditingController();
+  final _focus = FocusNode();
+  final _open = <String>{};
+
+  @override
+  void initState() {
+    super.initState();
+    placeWanted.addListener(_wanted);
+    _wanted();
+  }
 
   @override
   void dispose() {
+    placeWanted.removeListener(_wanted);
     _q.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
-  Future<void> _open(String place) async {
-    final meal = await openPlace(context, place, log: widget.log);
-    if (meal != null && mounted) Navigator.pop(context, meal);
+  void _wanted() {
+    final p = placeWanted.value;
+    if (p == null) return;
+    placeWanted.value = null;
+    _q.clear();
+    _open.add(p);
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _new([String? place]) async {
+    final id = await openDishEditor(context, place: place);
+    if (id != null && mounted) openDish(context, id);
   }
 
   Future<void> _newPlace() async {
     final id = await editPlace(context);
-    if (id != null && mounted) await _open(id);
+    if (id != null && mounted) setState(() => _open.add(id));
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final q = _q.text.trim();
-    Widget place(PlaceRow p) => ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-      leading: Icon(Icons.storefront_outlined, color: context.colors.primary),
-      title: Text(p.name),
-      trailing: Text('${p.dishes}', style: context.small),
-      onTap: () => _open(p.id),
-    );
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l.eatingOut),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.add_business_outlined),
-            tooltip: l.newPlace,
+    return Loader<OutView>(
+      watch: q,
+      load: () => core.out(q: q),
+      builder: (context, v) => AppPage(
+        part: Part.library,
+        tabs: libraryTabs(l),
+        title: l.eatOut,
+        search: _focus,
+        action: PageAction(l.newDish, _new),
+        wide: [
+          OutlinedButton.icon(
             onPressed: _newPlace,
+            icon: const Icon(Ic.pin),
+            label: Text(l.newPlace),
+          ),
+          FilledButton.icon(
+            onPressed: _new,
+            icon: const Icon(Ic.plus),
+            label: Text(l.newDish),
           ),
         ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: null,
-        onPressed: () => _new(context, log: widget.log),
-        icon: const Icon(Icons.add),
-        label: Text(l.newDish),
-      ),
-      body: Loader<OutView>(
-        watch: q,
-        load: () => core.out(q: q),
-        builder: (context, v) => PageList(
-          maxWidth: 640,
-          children: [
-            SearchField(
-              controller: _q,
-              hint: l.outSearch,
-              onChanged: (_) => setState(() {}),
+        head: [
+          Text(l.outLede, style: context.muted),
+          const SizedBox(height: 14),
+          if (context.narrow) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: _newPlace,
+                icon: const Icon(Ic.pin),
+                label: Text(l.newPlace),
+              ),
             ),
-            if (v.places.isEmpty && v.dishes.isEmpty)
-              q.isEmpty
-                  ? Empty(
-                      icon: Icons.storefront_outlined,
-                      title: l.noPlaces,
-                      help: l.noPlacesHelp,
-                    )
-                  : Empty(icon: Icons.search_off, title: l.nothingFound(q)),
-            if (v.lately.isNotEmpty) ...[
-              Heading(l.recent),
-              for (final p in v.lately) place(p),
-              Heading(l.allPlaces),
-            ],
-            for (final p in v.places) place(p),
-            if (v.dishes.isNotEmpty) ...[
-              if (v.places.isNotEmpty) Heading(l.dishes),
-              for (final d in v.dishes)
-                _DishTile(d, log: widget.log, showPlace: true),
-            ],
-            const SizedBox(height: 72),
+            const SizedBox(height: 14),
           ],
-        ),
+          SearchField(
+            controller: _q,
+            focusNode: _focus,
+            hint: l.outSearch,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 18),
+          const Divider(height: 1),
+        ],
+        children: [
+          if (v.places.isEmpty && v.dishes.isEmpty)
+            q.isEmpty
+                ? Empty(icon: Ic.pin, title: l.noPlaces, help: l.noPlacesHelp)
+                : Empty(icon: Ic.search, title: l.nothingFound(q)),
+          for (final p in v.places)
+            _Place(
+              p,
+              key: ValueKey(p.id),
+              open: _open.contains(p.id),
+              onToggle: (on) =>
+                  setState(() => on ? _open.add(p.id) : _open.remove(p.id)),
+              onNew: () => _new(p.id),
+            ),
+          if (v.dishes.isNotEmpty) ...[
+            Heading(l.dishes),
+            for (final d in v.dishes)
+              Hit(
+                title: d.name,
+                detail: d.place,
+                value: d.kcal == null ? '' : l.kcalValue(n0(d.kcal!)),
+                onTap: () => openDish(context, d.id),
+              ),
+          ],
+        ],
       ),
     );
   }
 }
 
-/// A place and its dishes.
-class PlacePage extends StatefulWidget {
-  const PlacePage({super.key, required this.id, this.log});
-  final String id;
-  final LogTo? log;
-
-  @override
-  State<PlacePage> createState() => _PlacePageState();
-}
-
-class _PlacePageState extends State<PlacePage> {
-  final _q = TextEditingController();
-
-  @override
-  void dispose() {
-    _q.dispose();
-    super.dispose();
-  }
-
-  Future<void> _delete(PlaceView p) async {
-    final l = context.l10n;
-    if (!await confirm(
-          context,
-          l.removePlace(p.name),
-          help: l.removePlaceHelp('${p.count}'),
-          yes: l.remove,
-        ) ||
-        !mounted) {
-      return;
-    }
-    // leave first: this page must not try to show what is gone
-    Navigator.pop(context);
-    await core.deletePlace(id: p.id);
-    Changes.instance.bump();
-  }
+/// A place: what is good to know about it, its dishes, and changing it.
+class _Place extends StatelessWidget {
+  const _Place(
+    this.p, {
+    super.key,
+    required this.open,
+    required this.onToggle,
+    required this.onNew,
+  });
+  final PlaceRow p;
+  final bool open;
+  final ValueChanged<bool> onToggle;
+  final VoidCallback onNew;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final q = _q.text.trim();
-    return Loader<PlaceView>(
-      watch: q,
-      load: () => core.place(id: widget.id, q: q),
-      builder: (context, p) => Scaffold(
-        appBar: AppBar(
-          title: Text(p.name),
-          actions: [
-            PopupMenuButton<void>(
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  onTap: () => editPlace(context, now: p),
-                  child: Text(l.edit),
+    return Fold(
+      size: FoldSize.large,
+      title: p.name,
+      trailing: l.nDishes(p.dishes),
+      open: open,
+      onToggle: onToggle,
+      child: Loader<PlaceView>(
+        load: () => core.place(id: p.id, q: ''),
+        builder: (context, v) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (v.note.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                child: SelectableText(v.note, style: context.small),
+              ),
+            if (v.dishes.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(4),
+                child: Text(l.noDishes, style: context.small),
+              ),
+            for (final d in v.dishes)
+              LibraryRow(name: d.name, onTap: () => openDish(context, d.id)),
+            Wrap(
+              spacing: 18,
+              children: [
+                TextButton.icon(
+                  onPressed: onNew,
+                  icon: const Icon(Ic.plus),
+                  label: Text(l.newDishAt(p.name)),
                 ),
-                PopupMenuItem(onTap: () => _delete(p), child: Text(l.remove)),
+                TextButton.icon(
+                  onPressed: () => editPlace(context, now: v),
+                  icon: const Icon(Ic.edit),
+                  label: Text(l.editPlace),
+                ),
               ],
             ),
           ],
         ),
-        floatingActionButton: FloatingActionButton.extended(
-          heroTag: null,
-          onPressed: () => _new(context, place: p.id, log: widget.log),
-          icon: const Icon(Icons.add),
-          label: Text(l.newDish),
-        ),
-        body: PageList(
-          maxWidth: 640,
-          children: [
-            if (p.note.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: SelectableText(p.note, style: context.small),
-              ),
-            if (p.count > 8)
-              SearchField(
-                controller: _q,
-                hint: l.placeSearch,
-                onChanged: (_) => setState(() {}),
-              ),
-            if (p.dishes.isEmpty)
-              q.isEmpty
-                  ? Empty(icon: Icons.restaurant, title: l.noDishes)
-                  : Empty(icon: Icons.search_off, title: l.nothingFound(q)),
-            for (final d in p.dishes) _DishTile(d, log: widget.log),
-            const SizedBox(height: 72),
-          ],
-        ),
       ),
     );
   }
 }
 
-/// A new place, or another name and note for one. Its id when saved.
+/// A new place, or another name and note for one (or away with it). Its id when saved.
 Future<String?> editPlace(BuildContext context, {PlaceView? now}) =>
-    showAppSheet<String>(context, (_) => _PlaceSheet(now));
+    showAppSheet<String>(
+      context,
+      (_) => _PlaceSheet(now),
+      title: now == null ? context.l10n.newPlace : context.l10n.editPlace,
+    );
 
 class _PlaceSheet extends StatefulWidget {
   const _PlaceSheet(this.now);
@@ -281,36 +238,42 @@ class _PlaceSheetState extends State<_PlaceSheet> {
     if (id != null && mounted) Navigator.pop(context, id);
   }
 
+  Future<void> _delete() async {
+    final l = context.l10n;
+    final p = widget.now!;
+    if (!await confirm(
+          context,
+          l.removePlace(p.name),
+          help: l.removePlaceHelp('${p.count}'),
+          yes: l.remove,
+        ) ||
+        !mounted) {
+      return;
+    }
+    if (await change(context, () => core.deletePlace(id: p.id)) && mounted) {
+      Navigator.pop(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            widget.now == null ? l.newPlace : l.editPlace,
-            style: context.text.titleLarge,
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _name,
-            autofocus: widget.now == null,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(labelText: l.name),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _note,
-            maxLines: null,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: l.noteLabel),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(onPressed: _save, child: Text(l.save)),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextBox(
+          controller: _name,
+          label: l.name,
+          autofocus: widget.now == null,
+          capitals: TextCapitalization.words,
+        ),
+        const SizedBox(height: 16),
+        TextBox(controller: _note, label: l.noteLabel, maxLines: null),
+        SheetActions(
+          main: FilledButton(onPressed: _save, child: Text(l.save)),
+          onRemove: widget.now == null ? null : _delete,
+        ),
+      ],
     );
   }
 }

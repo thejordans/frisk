@@ -15,18 +15,12 @@ class PartTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final c = count;
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-      title: Text(part.name),
-      subtitle: c == null
-          ? null
-          : Text(
-              [c.amount, if (!c.counted) l.notCounted].join(' · '),
-              style: context.small,
-            ),
-      trailing: c?.kcal == null
-          ? null
-          : Text(l.kcalValue(n0(c!.kcal!)), style: context.small),
+    return Hit(
+      title: part.name,
+      detail: c == null
+          ? ''
+          : [c.amount, if (!c.counted) l.notCounted].join(' · '),
+      value: c?.kcal == null ? '' : l.kcalValue(n0(c!.kcal!)),
       onTap: onTap,
     );
   }
@@ -37,18 +31,18 @@ Future<({PartDraft? part})?> editPart(
   BuildContext context,
   PartDraft p, {
   bool adding = false,
-}) => showAppSheet(context, (_) => _PartSheet(p, adding: adding));
+}) => showAppSheet(context, (_) => _PartForm(p, adding: adding), title: p.name);
 
-class _PartSheet extends StatefulWidget {
-  const _PartSheet(this.p, {required this.adding});
+class _PartForm extends StatefulWidget {
+  const _PartForm(this.p, {required this.adding});
   final PartDraft p;
   final bool adding;
 
   @override
-  State<_PartSheet> createState() => _PartSheetState();
+  State<_PartForm> createState() => _PartFormState();
 }
 
-class _PartSheetState extends State<_PartSheet> {
+class _PartFormState extends State<_PartForm> {
   late final _amount = TextEditingController(text: numText(widget.p.amount));
   late String? _unit = widget.p.unit;
 
@@ -65,37 +59,26 @@ class _PartSheetState extends State<_PartSheet> {
     final n = core.readNumber(text: _amount.text);
     void close(PartDraft? part) =>
         Navigator.pop<({PartDraft? part})>(context, (part: part));
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(p.name, style: context.text.titleLarge),
-          const SizedBox(height: 14),
-          NumberField(
-            controller: _amount,
-            label: p.recipeId != null ? l.portionsLabel : l.amount,
-            autofocus: true,
-            onChanged: (_) => setState(() {}),
-          ),
-          if (p.units.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                for (final u in p.units)
-                  ChoiceChip(
-                    label: Text(core.unitName(unit: u)),
-                    selected: u == _unit,
-                    showCheckmark: false,
-                    onSelected: (_) => setState(() => _unit = u),
-                  ),
-              ],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AmountRow(
+          controller: _amount,
+          label: p.recipeId != null ? l.portionsLabel : l.amount,
+          onChanged: () => setState(() {}),
+          onStep: (dir) => setState(
+            () => _amount.text = core.stepAmount(
+              text: _amount.text,
+              unit: _unit,
+              dir: dir,
             ),
-          ],
-          const SizedBox(height: 16),
-          FilledButton(
+          ),
+          unit: _unit,
+          units: [for (final u in p.units) (u, core.unitName(unit: u))],
+          onUnit: (u) => setState(() => _unit = u),
+        ),
+        SheetActions(
+          main: FilledButton(
             onPressed: n == null || n <= 0
                 ? null
                 : () => close(
@@ -110,10 +93,9 @@ class _PartSheetState extends State<_PartSheet> {
                   ),
             child: Text(widget.adding ? l.add : l.ready),
           ),
-          if (!widget.adding)
-            TextButton(onPressed: () => close(null), child: Text(l.remove)),
-        ],
-      ),
+          onRemove: widget.adding ? null : () => close(null),
+        ),
+      ],
     );
   }
 }

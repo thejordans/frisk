@@ -1,26 +1,30 @@
 //! The ingredient library: finding, showing and editing entries (Food's
 //! `server/groceries.ts`, the Ingredienser pages).
 
+use std::collections::HashMap;
+
 use serde_json::{Value, json};
 
-use super::log::{label, nutrient_rows};
+use super::log::{label, nutrition_view};
 use super::view::*;
 use super::{App, text};
 use crate::food::balance::Color;
 use crate::food::categories::{CATEGORIES, category_for_section, category_of, is_category};
 use crate::food::format::{lang, unit_label};
 use crate::food::groceries::{
-    Grocery, Suggestion, capitalise, grocery_path, kinds_under, names_of, suggest, with_descendants,
+    Grocery, Suggestion, TreeNode, build_tree, capitalise, grocery_path, kinds_under, names_of,
+    path_of, search_names_of, suggest, with_descendants,
 };
 use crate::food::lmv;
 use crate::food::nutrients::{
-    Nutrition, NutritionSource, Units, alcohol_vol, clean, fmt_amount, nutrient, resolve,
+    Nutrition, NutritionSource, SORTABLE, Units, alcohol_vol, clean, fmt_amount, nutrient, resolve,
     weighed_units,
 };
 use crate::food::nutrition_edit::{apply_edits, edited_after};
 use crate::food::products::{
     from_off, guess_parent, normalise_barcode, product_name, product_units,
 };
+use crate::food::quality::is_treat;
 use crate::food::shopping::{is_section, name_key};
 use crate::food::sv;
 use crate::store::{Error, Result, new_id};
@@ -91,6 +95,122 @@ impl App {
                 color: c.color.is_some(),
             })
             .filter(|c| c.count > 0)
+            .collect())
+    }
+
+    /// The whole library by kind of food, each a tree; with a search, what matches and
+    /// what that is under.
+    pub fn library_tree(&mut self, q: &str) -> Result<Vec<LibraryGroup>> {
+        let all = self.groceries()?;
+        let k = name_key(q);
+        let hit = |g: &Grocery| !k.is_empty() && search_names_of(g).iter().any(|n| n.contains(&k));
+        let mut uses: HashMap<String, i64> = HashMap::new();
+        {
+            let mut st = self.store.conn().prepare_cached(
+                "SELECT i.grocery_id, count(DISTINCT r.id) FROM ingredient i JOIN recipe r ON r.id = i.recipe_id
+                 WHERE i.deleted = 0 AND r.deleted = 0 AND i.grocery_id IS NOT NULL GROUP BY i.grocery_id",
+            )?;
+            for r in st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))? {
+                let (id, n) = r?;
+                uses.insert(id, n);
+            }
+        }
+        fn walk(
+            nodes: Vec<TreeNode>,
+            depth: i64,
+            all: bool,
+            hit: &dyn Fn(&Grocery) -> bool,
+            uses: &HashMap<String, i64>,
+            out: &mut Vec<LibraryItem>,
+        ) {
+            for n in nodes {
+                let at = out.len();
+                let h = hit(&n.item);
+                out.push(LibraryItem {
+                    depth,
+                    uses: uses.get(&n.item.id).copied().unwrap_or(0),
+                    hit: h,
+                    id: n.item.id,
+                    name: n.item.name,
+                    brand: n.item.brand,
+                });
+                walk(n.children, depth + 1, all, hit, uses, out);
+                // nothing here or under it
+                if !all && !h && out.len() == at + 1 {
+                    out.pop();
+                }
+            }
+        }
+        Ok(CATEGORIES
+            .iter()
+            .filter_map(|c| {
+                let here: Vec<Grocery> = all
+                    .iter()
+                    .filter(|g| category(g) == c.key)
+                    .cloned()
+                    .collect();
+                let mut items = vec![];
+                walk(build_tree(&here), 0, k.is_empty(), &hit, &uses, &mut items);
+                (!items.is_empty()).then(|| LibraryGroup {
+                    key: c.key.into(),
+                    name: c.shown().into(),
+                    count: here.len() as i64,
+                    items,
+                })
+            })
+            .collect())
+    }
+
+    /// The entries with values of their own by a nutrient, most or least first: per
+    /// 100 g, or per 100 kcal.
+    pub fn library_rank(
+        &mut self,
+        key: &str,
+        least: bool,
+        per_kcal: bool,
+        cat: Option<&str>,
+        q: &str,
+    ) -> Result<Vec<RankRow>> {
+        let unit = nutrient(key)
+            .filter(|_| SORTABLE.iter().any(|(k, _)| *k == key))
+            .ok_or_else(|| Error::Bad("nutrient".into()))?
+            .unit;
+        let all = self.groceries()?;
+        let data = self.data()?;
+        let per_kcal = per_kcal && key != "kcal";
+        let mut v: Vec<(f64, &Grocery, Option<f64>)> = all
+            .iter()
+            .filter(|g| cat.is_none_or(|c| category(g) == c))
+            .filter_map(|g| {
+                let n = data.entry(&g.id)?.nutrition.as_ref()?;
+                let x = *n.get(key)?;
+                let kcal = n.get("kcal").copied();
+                let x = if per_kcal {
+                    // hardly any energy says nothing about what is in it
+                    x * 100.0 / kcal.filter(|k| *k >= 15.0)?
+                } else {
+                    x
+                };
+                Some((x, g, kcal))
+            })
+            .collect();
+        v.sort_by(|a, b| {
+            let by = a.0.total_cmp(&b.0);
+            (if least { by } else { by.reverse() }).then_with(|| sv::cmp(&a.1.name, &b.1.name))
+        });
+        v.truncate(60);
+        let most = v.iter().map(|x| x.0.abs()).fold(0.0, f64::max);
+        let k = name_key(q);
+        Ok(v.into_iter()
+            .filter(|(_, g, _)| k.is_empty() || name_key(&g.name).contains(&k))
+            .map(|(x, g, kcal)| RankRow {
+                id: g.id.clone(),
+                name: g.name.clone(),
+                value: format!("{} {unit}", fmt_amount(x, lang())),
+                share: if most > 0.0 { x.abs() / most } else { 0.0 },
+                category: category_of(Some(category(g))).shown().into(),
+                kcal,
+            })
             .collect())
     }
 
@@ -206,10 +326,21 @@ impl App {
             uses: self.uses(id)?,
             id: id.into(),
             name: g.name.clone(),
+            plural: g.plural.clone(),
             path: grocery_path(&all, g),
+            above: {
+                let path = path_of(&all, id);
+                path[..path.len().saturating_sub(1)]
+                    .iter()
+                    .map(|g| link(g))
+                    .collect()
+            },
             category: category_of(Some(category(g))).shown().into(),
+            category_key: category(g).into(),
+            color: g.color.clone(),
+            treat: r.nutrition.as_ref().is_some_and(is_treat),
             brand: g.brand.clone(),
-            nutrition: r.nutrition.as_ref().map(nutrient_rows).unwrap_or_default(),
+            nutrition: r.nutrition.as_ref().and_then(|n| nutrition_view(n, false)),
             source: r.source.map(|s| match s {
                 NutritionSource::Lmv => "lmv".into(),
                 NutritionSource::Label => "label".into(),

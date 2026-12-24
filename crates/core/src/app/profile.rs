@@ -10,14 +10,39 @@ use crate::food::goals::{
     Activity, Body, DEFAULT_PLAN, PACES, Plan, Sex, Weighing, age_on, formula_tdee, goals_for,
     measured_tdee,
 };
-use crate::food::week::{add_days, is_day};
+use crate::food::week::{add_days, days_between, is_day};
 use crate::store::{Error, Result};
 
 fn named<T: serde::de::DeserializeOwned>(s: &str) -> Option<T> {
     serde_json::from_value(Value::from(s)).ok()
 }
 
+/// How the person counts, for what is shown beside a recipe.
+#[derive(Clone, Copy, PartialEq)]
+pub(super) struct Track {
+    pub kcal: bool,
+    pub points: bool,
+    pub balance: bool,
+}
+
 impl App {
+    pub(super) fn track(&self) -> Result<Track> {
+        let how: Option<String> = self.one(
+            "SELECT tracking FROM profile WHERE id = 'profile' AND deleted = 0",
+            [],
+        )?;
+        let show: Option<i64> = self.one(
+            "SELECT show_kcal FROM profile WHERE id = 'profile' AND deleted = 0",
+            [],
+        )?;
+        let how = how.as_deref().unwrap_or("kcal");
+        Ok(Track {
+            kcal: how == "kcal" || show != Some(0),
+            points: how == "points",
+            balance: how == "balance",
+        })
+    }
+
     pub(super) fn targets(&self) -> Result<Targets> {
         let v: Option<Value> = parse(self.one(
             "SELECT targets FROM profile WHERE id = 'profile' AND deleted = 0",
@@ -49,6 +74,7 @@ impl App {
             fat: None,
             goal_weight: None,
             weight: self.weight_on(day)?,
+            weight_change: None,
             missing: vec![],
             burn: None,
             measured_burn: None,
@@ -80,6 +106,16 @@ impl App {
             }
         }
         // ---- worked out from the rest
+        if let Some(w) = &p.weight {
+            let first = self.weighings(&add_days(&w.day, -30), &w.day)?;
+            p.weight_change = first
+                .first()
+                .filter(|f| f.day != w.day)
+                .map(|f| WeightChange {
+                    kg: w.kg - f.kg,
+                    days: days_between(&f.day, &w.day),
+                });
+        }
         let sex: Option<Sex> = p.sex.as_deref().and_then(named);
         let birth = p.birth_date.clone().filter(|b| is_day(b));
         for (gone, k) in [

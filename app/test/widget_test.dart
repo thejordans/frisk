@@ -48,6 +48,8 @@ void main() {
       l.yesterday,
     );
     expect(dayName(l, '2026-02-03'), 'Tis 3 feb.');
+    expect(longDay(l, '2026-02-03'), 'tisdag 3 februari');
+    expect(longDay(l, today()), l.today);
     expect(numText(2.5), '2,5');
     expect(numText(80), '80');
   });
@@ -89,18 +91,40 @@ void main() {
   testWidgets('a nutrition table lists its rows', (tester) async {
     await tester.pumpWidget(
       host(
-        const NutritionTable([
-          NutrientRow(key: 'fat', name: 'Fett', amount: '10 g', sub: false),
-          NutrientRow(
-            key: 'satfat',
-            name: 'varav mättat fett',
-            amount: '3 g',
-            sub: true,
+        const NutritionTable(
+          NutritionView(
+            kcal: 104,
+            split: EnergyShares(protein: 10, fat: 90, carbs: 0, alcohol: 0),
+            main: [
+              NutrientRow(
+                key: 'fat',
+                name: 'Fett',
+                amount: '10 g',
+                ri: '',
+                sub: false,
+              ),
+              NutrientRow(
+                key: 'satfat',
+                name: 'varav mättat fett',
+                amount: '3 g',
+                ri: '',
+                sub: true,
+              ),
+            ],
+            more: [],
+            micro: [],
+            grade: 'good',
+            treat: false,
+            richIn: ['protein'],
+            much: [],
           ),
-        ]),
+          per: 'per 100 g',
+        ),
       ),
     );
     expect(find.text('varav mättat fett'), findsOneWidget);
     expect(find.text('10 g'), findsOneWidget);
+    expect(find.text('Fett 90 %'), findsOneWidget);
+    expect(find.text('Näringsrik'), findsOneWidget);
   });
 }

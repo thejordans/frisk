@@ -74,7 +74,7 @@ fn some<T>(mut v: Vec<T>, n: usize, seed: &str, id: impl Fn(&T) -> &str) -> Vec<
     v
 }
 
-fn color_key(c: Color) -> String {
+pub(super) fn color_key(c: Color) -> String {
     match c {
         Color::Red => "red",
         Color::Orange => "orange",
@@ -431,15 +431,11 @@ impl App {
     pub fn list_tips(&mut self, list: &str, today: &str) -> Result<Vec<FoodTip>> {
         const MAX: usize = 5;
         let view = self.list(list)?;
-        let (ctx, logged) = self.week_so_far(today)?;
-        if !logged {
-            return Ok(vec![]);
-        }
+        let (ctx, _) = self.week_so_far(today)?;
         let on: std::collections::HashSet<String> = view
             .sections
             .iter()
             .flat_map(|s| &s.items)
-            .chain(&view.done)
             .map(|i| name_key(&i.name))
             .collect();
         let all = self.groceries()?;

@@ -19,21 +19,24 @@ Future<void> openMadeOf(BuildContext context, String id) async {
     return;
   }
   if (!context.mounted) return;
-  await Navigator.push<void>(
+  await showAppSheet<void>(
     context,
-    MaterialPageRoute(fullscreenDialog: true, builder: (_) => _MadeOfPage(d)),
+    (_) => _MadeOf(d),
+    title: context.l10n.madeOf,
+    sub: d.name,
+    form: true,
   );
 }
 
-class _MadeOfPage extends StatefulWidget {
-  const _MadeOfPage(this.d);
+class _MadeOf extends StatefulWidget {
+  const _MadeOf(this.d);
   final MadeOf d;
 
   @override
-  State<_MadeOfPage> createState() => _MadeOfPageState();
+  State<_MadeOf> createState() => _MadeOfState();
 }
 
-class _MadeOfPageState extends State<_MadeOfPage> {
+class _MadeOfState extends State<_MadeOf> {
   late List<PartDraft> _parts = widget.d.parts;
   late final _weight = NumValue(widget.d.weight);
 
@@ -94,95 +97,80 @@ class _MadeOfPageState extends State<_MadeOfPage> {
           navigator.pop();
         }
       },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(l.madeOf),
-          actions: [
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: FilledButton(
+      child: Loader<MadeOfCount>(
+        watch: (_parts, _weight.value),
+        load: () => core.countMadeOf(made: _made(_parts)),
+        builder: (context, c) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l.madeOfHelp, style: context.small),
+            const SizedBox(height: 8),
+            // while it is counted again there may be fewer counts than parts
+            for (final (i, p) in _parts.indexed)
+              PartTile(
+                p,
+                i < c.parts.length ? c.parts[i] : null,
+                onTap: () => _open(i),
+              ),
+            Hit(
+              icon: Ic.plus,
+              accent: true,
+              title: l.addIngredient,
+              onTap: _add,
+            ),
+            const SizedBox(height: 18),
+            NumberField(
+              controller: _weight.c,
+              label: l.finishedWeight,
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              [
+                if (c.grams != null) l.partsWeigh(n0(c.grams!)),
+                l.finishedWeightHelp,
+              ].join(' '),
+              style: context.small,
+            ),
+            if (_parts.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  c.kcal == null ? '–' : l.per100(n0(c.kcal!)),
+                  style: context.text.titleSmall!.copyWith(fontSize: 19),
+                ),
+              ),
+              Text(
+                c.kcal == null
+                    ? l.errPartsValues
+                    : '${l.protein} ${n0(c.protein)} g · ${l.fat} ${n0(c.fat)} g · ${l.carbs} ${n0(c.carbs)} g',
+                style: context.small,
+              ),
+            ],
+            SheetActions(
+              main: FilledButton(
                 onPressed: _parts.isEmpty ? null : () => _save(_parts),
                 child: Text(l.save),
               ),
             ),
-          ],
-        ),
-        body: Loader<MadeOfCount>(
-          watch: (_parts, _weight.value),
-          load: () => core.countMadeOf(made: _made(_parts)),
-          builder: (context, c) => PageList(
-            maxWidth: 560,
-            children: [
-              Text(widget.d.name, style: context.text.headlineSmall),
-              const SizedBox(height: 4),
-              Text(l.madeOfHelp, style: context.small),
-              const SizedBox(height: 8),
-              // while it is counted again there may be fewer counts than parts
-              for (final (i, p) in _parts.indexed)
-                PartTile(
-                  p,
-                  i < c.parts.length ? c.parts[i] : null,
-                  onTap: () => _open(i),
-                ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: _add,
-                  icon: const Icon(Icons.add),
-                  label: Text(l.addIngredient),
-                ),
+            if (widget.d.parts.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              RemoveButton(
+                label: l.stopParts,
+                onPressed: () async {
+                  if (await confirm(
+                    context,
+                    l.stopParts,
+                    help: l.stopPartsHelp,
+                    yes: l.stopPartsYes,
+                  )) {
+                    await _save(const []);
+                  }
+                },
               ),
-              const SizedBox(height: 12),
-              NumberField(
-                controller: _weight.c,
-                label: l.finishedWeight,
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                [
-                  if (c.grams != null) l.partsWeigh(n0(c.grams!)),
-                  l.finishedWeightHelp,
-                ].join(' '),
-                style: context.small,
-              ),
-              const SizedBox(height: 20),
-              if (_parts.isNotEmpty) ...[
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    c.kcal == null ? '–' : l.per100(n0(c.kcal!)),
-                    style: context.text.headlineSmall,
-                  ),
-                ),
-                Text(
-                  c.kcal == null
-                      ? l.errPartsValues
-                      : '${l.protein} ${n0(c.protein)} g · ${l.carbs} ${n0(c.carbs)} g · ${l.fat} ${n0(c.fat)} g',
-                  style: context.small,
-                ),
-              ],
-              if (widget.d.parts.isNotEmpty) ...[
-                const SizedBox(height: 20),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: () async {
-                      if (await confirm(
-                        context,
-                        l.stopParts,
-                        help: l.stopPartsHelp,
-                        yes: l.stopPartsYes,
-                      )) {
-                        await _save(const []);
-                      }
-                    },
-                    child: Text(l.stopParts),
-                  ),
-                ),
-              ],
             ],
-          ),
+          ],
         ),
       ),
     );

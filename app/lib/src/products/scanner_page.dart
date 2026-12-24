@@ -91,9 +91,10 @@ class _ScannerPageState extends State<ScannerPage> {
                   ? const SizedBox.shrink()
                   : IconButton(
                       icon: Icon(
-                        s.torchState == TorchState.on
-                            ? Icons.flashlight_off_outlined
-                            : Icons.flashlight_on_outlined,
+                        Ic.flash,
+                        color: s.torchState == TorchState.on
+                            ? context.frisk.copper
+                            : null,
                       ),
                       tooltip: l.torch,
                       onPressed: camera.toggleTorch,
@@ -111,7 +112,7 @@ class _ScannerPageState extends State<ScannerPage> {
                   onDetect: _seen,
                   errorBuilder: (context, e) => Center(
                     child: Empty(
-                      icon: Icons.no_photography_outlined,
+                      icon: Ic.noPhoto,
                       title:
                           e.errorCode == MobileScannerErrorCode.permissionDenied
                           ? l.scanCameraDenied
@@ -156,7 +157,7 @@ class _ScannerPageState extends State<ScannerPage> {
                         errorText: _error,
                         errorMaxLines: 2,
                         suffixIcon: IconButton(
-                          icon: const Icon(Icons.arrow_forward),
+                          icon: const Icon(Ic.arrowRight),
                           tooltip: l.lookUp,
                           onPressed: _typed,
                         ),

@@ -23,7 +23,7 @@ class Photo extends StatelessWidget {
       color: context.colors.primaryContainer,
       child: Center(
         child: Icon(
-          Icons.restaurant,
+          Ic.utensils,
           color: context.colors.primary.withValues(alpha: 0.5),
         ),
       ),

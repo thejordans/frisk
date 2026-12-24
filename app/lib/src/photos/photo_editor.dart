@@ -12,13 +12,7 @@ typedef PhotoEdit = ({int turns, CropBox? crop});
 /// Turning and cropping a photo; always from the untouched one, so "Original" undoes
 /// it however long ago it was done. Null when nothing was chosen.
 Future<PhotoEdit?> editPhoto(BuildContext context, DraftPhoto p) =>
-    Navigator.push<PhotoEdit>(
-      context,
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => _PhotoEditor(p),
-      ),
-    );
+    pushFull<PhotoEdit>(context, (_) => _PhotoEditor(p));
 
 class _PhotoEditor extends StatefulWidget {
   const _PhotoEditor(this.p);
@@ -220,12 +214,12 @@ class _PhotoEditorState extends State<_PhotoEditor> {
                   runSpacing: 8,
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.rotate_left),
+                      icon: const Icon(Ic.rotateLeft),
                       tooltip: l.turnLeft,
                       onPressed: () => _turn(false),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.rotate_right),
+                      icon: const Icon(Ic.rotateRight),
                       tooltip: l.turnRight,
                       onPressed: () => _turn(true),
                     ),
@@ -234,11 +228,10 @@ class _PhotoEditorState extends State<_PhotoEditor> {
                       ('4:3', '4:3', 4 / 3),
                       ('1:1', '1:1', 1.0),
                     ])
-                      ChoiceChip(
-                        label: Text(name),
-                        selected: shape == key,
-                        showCheckmark: false,
-                        onSelected: (_) => _setShape(value),
+                      Pick(
+                        name,
+                        on: shape == key,
+                        onTap: () => _setShape(value),
                       ),
                     TextButton.icon(
                       onPressed: untouched
@@ -248,7 +241,7 @@ class _PhotoEditorState extends State<_PhotoEditor> {
                               _box = wholePhoto;
                               _shape = null;
                             }),
-                      icon: const Icon(Icons.undo),
+                      icon: const Icon(Ic.undo),
                       label: Text(l.originalPhoto),
                     ),
                   ],

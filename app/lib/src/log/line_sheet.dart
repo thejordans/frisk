@@ -70,14 +70,14 @@ class EntryLinesList extends StatelessWidget {
             children: [
               TextButton.icon(
                 onPressed: () => _add(context),
-                icon: const Icon(Icons.add),
+                icon: const Icon(Ic.plus),
                 label: Text(l.addIngredient),
               ),
               if (v.changed)
                 TextButton.icon(
                   onPressed: () async =>
                       onPicks(await core.resetLine(picks: picks)),
-                  icon: const Icon(Icons.undo),
+                  icon: const Icon(Ic.undo),
                   label: Text(l.asRecipe),
                 ),
             ],
@@ -136,7 +136,7 @@ class _Row extends StatelessWidget {
               const SizedBox(width: 12),
               if (x.kcal != null)
                 Text(l.kcalValue(n0(x.kcal!)), style: context.small),
-              Icon(Icons.chevron_right, color: context.frisk.muted),
+              Icon(Ic.chevronRight, color: context.frisk.muted),
             ],
           ),
         ),
@@ -156,18 +156,23 @@ Future<void> openLine(
   int? at,
   String? grocery,
   bool choosing = false,
-}) => showAppSheet<void>(
-  context,
-  (_) => _LineSheet(
-    made: made,
-    eaten: eaten,
-    picks: picks,
-    onPicks: onPicks,
-    at: at,
-    grocery: grocery,
-    choosing: choosing,
-  ),
-);
+}) {
+  final title = ValueNotifier('');
+  return showAppSheet<void>(
+    context,
+    (_) => _LineSheet(
+      made: made,
+      eaten: eaten,
+      picks: picks,
+      onPicks: onPicks,
+      at: at,
+      grocery: grocery,
+      choosing: choosing,
+      title: title,
+    ),
+    live: title,
+  );
+}
 
 class _LineSheet extends StatefulWidget {
   const _LineSheet({
@@ -178,6 +183,7 @@ class _LineSheet extends StatefulWidget {
     required this.at,
     required this.grocery,
     required this.choosing,
+    required this.title,
   });
 
   final Made made;
@@ -187,6 +193,7 @@ class _LineSheet extends StatefulWidget {
   final int? at;
   final String? grocery;
   final bool choosing;
+  final ValueNotifier<String> title;
 
   @override
   State<_LineSheet> createState() => _LineSheetState();
@@ -226,6 +233,7 @@ class _LineSheetState extends State<_LineSheet> {
         grocery: grocery,
       );
       if (!mounted) return;
+      widget.title.value = d.name;
       setState(() {
         _d = d;
         _unit = d.unit;
@@ -318,18 +326,21 @@ class _LineSheetState extends State<_LineSheet> {
     }
   }
 
-  Widget _chips(List<LineChoice> choices) => Wrap(
-    spacing: 8,
-    runSpacing: 4,
-    children: [
-      for (final c in choices)
-        ChoiceChip(
-          label: Text(c.name),
-          selected: c.selected,
-          showCheckmark: false,
-          onSelected: (_) => _choose(c),
+  Widget _chips(String title, List<LineChoice> choices) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: context.small),
+        const SizedBox(height: 8),
+        Chips(
+          children: [
+            for (final c in choices)
+              Pick(c.name, on: c.selected, onTap: () => _choose(c)),
+          ],
         ),
-    ],
+      ],
+    ),
   );
 
   @override
@@ -338,71 +349,68 @@ class _LineSheetState extends State<_LineSheet> {
     final d = _d;
     if (d == null) return const SizedBox(height: 120);
     final at = widget.at;
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(d.name, style: context.text.titleLarge),
-          if (d.alternatives.isNotEmpty) ...[
-            Heading(l.recipeOffers),
-            _chips(d.alternatives),
-          ],
-          if (d.kinds.isNotEmpty) ...[Heading(l.kinds), _chips(d.kinds)],
-          if (!widget.choosing) ...[
-            const SizedBox(height: 14),
-            if (d.groceryId != null) ...[
-              NumberField(
-                controller: _amount,
-                label: l.amount,
-                onChanged: (_) => setState(() {
-                  _touched = true;
-                  _error = null;
-                }),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (d.alternatives.isNotEmpty) _chips(l.recipeOffers, d.alternatives),
+        if (d.kinds.isNotEmpty) _chips(l.kinds, d.kinds),
+        if (!widget.choosing) ...[
+          if (d.groceryId != null) ...[
+            AmountRow(
+              controller: _amount,
+              onChanged: () => setState(() {
+                _touched = true;
+                _error = null;
+              }),
+              onStep: (dir) => setState(() {
+                _amount.text = core.stepAmount(
+                  text: _amount.text,
+                  unit: _unit,
+                  dir: dir,
+                );
+                _touched = true;
+                _error = null;
+              }),
+              unit: _unit,
+              units: [for (final u in d.units) (u, core.unitName(unit: u))],
+              onUnit: (u) => setState(() {
+                _unit = u!;
+                _touched = true;
+              }),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Notice(_error!, error: true),
               ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    _error!,
-                    style: TextStyle(color: context.colors.error),
-                  ),
+          ] else
+            Text(l.lineIsText, style: context.small),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 16,
+            children: [
+              TextButton.icon(
+                onPressed: _swap,
+                icon: const Icon(Ic.swap),
+                label: Text(l.swapIngredient),
+              ),
+              if (at != null && d.changed)
+                TextButton.icon(
+                  onPressed: () =>
+                      _run(() => core.resetLine(picks: _picks, at: at)),
+                  icon: const Icon(Ic.undo),
+                  label: Text(l.asRecipe),
                 ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final u in d.units)
-                    ChoiceChip(
-                      label: Text(core.unitName(unit: u)),
-                      selected: u == _unit,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() {
-                        _unit = u;
-                        _touched = true;
-                      }),
-                    ),
-                ],
-              ),
-            ] else
-              Text(l.lineIsText, style: context.small),
-            const SizedBox(height: 16),
-            FilledButton(
+            ],
+          ),
+          SheetActions(
+            main: FilledButton(
               onPressed: _done,
               child: Text(at == null ? l.add : l.ready),
             ),
-            const SizedBox(height: 4),
-            Wrap(
-              alignment: WrapAlignment.center,
-              children: [
-                TextButton.icon(
-                  onPressed: _swap,
-                  icon: const Icon(Icons.swap_horiz),
-                  label: Text(l.swapIngredient),
-                ),
-                if (at != null && !d.removed)
-                  TextButton.icon(
+            other: at == null || d.removed
+                ? null
+                : OutlinedButton(
                     onPressed: () => _run(
                       () => core.dropLine(
                         kind: widget.made.kind,
@@ -411,21 +419,11 @@ class _LineSheetState extends State<_LineSheet> {
                         at: at,
                       ),
                     ),
-                    icon: const Icon(Icons.remove_circle_outline),
-                    label: Text(l.leaveOut),
+                    child: Text(l.leaveOut),
                   ),
-                if (at != null && d.changed)
-                  TextButton.icon(
-                    onPressed: () =>
-                        _run(() => core.resetLine(picks: _picks, at: at)),
-                    icon: const Icon(Icons.undo),
-                    label: Text(l.asRecipe),
-                  ),
-              ],
-            ),
-          ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }

@@ -67,7 +67,7 @@ class _DataSectionState extends State<DataSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Heading(l.data),
+        Heading(l.data, top: 0),
         Text(l.dataHelp, style: context.small),
         Loader<DataCounts>(
           load: core.counts,
@@ -84,12 +84,12 @@ class _DataSectionState extends State<DataSection> {
           children: [
             OutlinedButton.icon(
               onPressed: _busy ? null : () => _run(_import),
-              icon: const Icon(Icons.file_open_outlined),
+              icon: const Icon(Ic.upload),
               label: Text(l.importFile),
             ),
             OutlinedButton.icon(
               onPressed: _busy ? null : () => _run(_export),
-              icon: const Icon(Icons.save_alt),
+              icon: const Icon(Ic.download),
               label: Text(l.exportFile),
             ),
           ],

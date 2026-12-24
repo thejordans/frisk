@@ -7,7 +7,7 @@ use std::sync::{Arc, LazyLock, Mutex};
 
 use anyhow::{Context, Result};
 pub use frisk_core::app::view::*;
-use frisk_core::app::App;
+use frisk_core::app::{editor, App};
 
 static APP: LazyLock<Arc<Mutex<Option<App>>>> = LazyLock::new(Default::default);
 /// Where the database is; the device's key is beside it.
@@ -81,6 +81,10 @@ pub fn set_weight(day: String, kg: Option<f64>) -> Result<()> {
 pub fn recipes(q: String) -> Result<Vec<RecipeCard>> {
     with(|a| a.recipes(&q))
 }
+/// Any recipe, or one in a category.
+pub fn random_recipe(tag: Option<String>) -> Result<Option<String>> {
+    with(|a| a.random_recipe(tag.as_deref()))
+}
 pub fn browse(filters: RecipeFilters) -> Result<Browse> {
     with(|a| a.browse(&filters))
 }
@@ -104,6 +108,10 @@ pub fn draft_photo(rgba: Vec<u8>, width: u32, height: u32) -> Result<DraftPhoto>
 #[flutter_rust_bridge::frb(sync)]
 pub fn photo_max() -> u32 {
     frisk_core::app::photos::MAX_PX
+}
+/// The categories in use, most recipes first.
+pub fn recipe_tags() -> Result<Vec<TagCount>> {
+    with(|a| a.recipe_tags())
 }
 pub fn recipe_draft(id: Option<String>) -> Result<RecipeDraft> {
     with(|a| a.recipe_draft(id.as_deref()))
@@ -132,6 +140,7 @@ pub fn save_grocery(draft: GroceryDraft) -> Result<String> {
     with(|a| a.save_grocery(&draft))
 }
 /// Every kind of food an ingredient can be: (key, name) pairs for the editor.
+#[flutter_rust_bridge::frb(sync)]
 pub fn all_categories() -> Vec<CategoryView> {
     frisk_core::food::categories::CATEGORIES
         .iter()
@@ -154,6 +163,17 @@ pub fn speak(lang: String) {
 /// The language chosen on this device; none: the device's own.
 pub fn language() -> Result<Option<String>> {
     with(|a| a.language())
+}
+/// What is chosen on this device only (`App::choice`).
+pub fn choice(key: String) -> Result<Option<String>> {
+    with(|a| a.choice(&key))
+}
+pub fn set_choice(key: String, value: Option<String>) -> Result<()> {
+    with(|a| a.set_choice(&key, value.as_deref()))
+}
+/// What the menu shows besides the sections.
+pub fn nav() -> Result<NavView> {
+    with(|a| a.nav())
 }
 pub fn set_language(lang: Option<String>) -> Result<()> {
     with(|a| a.set_language(lang.as_deref()))
@@ -498,7 +518,8 @@ pub fn save_list(id: Option<String>, name: String) -> Result<String> {
 pub fn delete_list(id: String) -> Result<()> {
     with(|a| a.delete_list(&id))
 }
-pub fn add_list_item(list: String, text: String) -> Result<()> {
+/// Returns its id.
+pub fn add_list_item(list: String, text: String) -> Result<String> {
     with(|a| a.add_list_item(&list, &text))
 }
 pub fn check_list_item(id: String, checked: bool) -> Result<()> {
@@ -518,8 +539,8 @@ pub fn add_recipe_to_list(
 ) -> Result<()> {
     with(|a| a.add_recipe_to_list(&list, &recipe, servings, picks.as_deref()))
 }
-pub fn pick_choice(choice: String, option: Option<i64>) -> Result<()> {
-    with(|a| a.pick_choice(&choice, option))
+pub fn pick_choice(choice: String, option: Option<i64>, all: bool) -> Result<()> {
+    with(|a| a.pick_choice(&choice, option, all))
 }
 
 // ---- profile and data
@@ -636,4 +657,99 @@ pub fn own_product_draft(code: String) -> Result<GroceryDraft> {
 }
 pub fn product_hits(answer: String) -> Vec<ProductHit> {
     frisk_core::app::library::product_hits(&answer)
+}
+
+// ---- one thing on a shopping list
+pub fn list_item(id: String) -> Result<ListItemDraft> {
+    with(|a| a.list_item(&id))
+}
+/// The same as another entry of the library, or only a name.
+pub fn list_item_as(item: ListItemDraft, grocery: Option<String>) -> Result<ListItemDraft> {
+    with(|a| {
+        a.item_draft(ListItemDraft {
+            grocery_id: grocery,
+            ..item
+        })
+    })
+}
+pub fn save_list_item(item: ListItemDraft) -> Result<()> {
+    with(|a| a.save_list_item(&item))
+}
+pub fn restore_list_item(id: String) -> Result<()> {
+    with(|a| a.restore_list_item(&id))
+}
+pub fn clear_list(list: String) -> Result<()> {
+    with(|a| a.clear_list(&list))
+}
+/// Names from the library for what is being typed on a list.
+pub fn item_hints(typed: String) -> Result<Vec<LineHint>> {
+    with(|a| a.item_hints(&typed))
+}
+
+// ---- amounts
+/// What an amount can be in.
+#[flutter_rust_bridge::frb(sync)]
+pub fn unit_choices() -> Vec<LinkView> {
+    editor::unit_choices()
+}
+/// The next amount up (1) or down (-1).
+#[flutter_rust_bridge::frb(sync)]
+pub fn step_amount(text: String, unit: Option<String>, dir: i64) -> String {
+    editor::step_amount(&text, unit.as_deref(), dir)
+}
+#[flutter_rust_bridge::frb(sync)]
+pub fn change_unit(text: String, from: Option<String>, to: Option<String>) -> String {
+    editor::change_unit(&text, from.as_deref(), to.as_deref())
+}
+
+// ---- the recipe editor
+pub fn check_line(line: DraftLine) -> Result<DraftLine> {
+    with(|a| a.check_line(line))
+}
+pub fn line_hints(q: String, recipe: Option<String>) -> Result<Vec<LineHint>> {
+    with(|a| a.line_hints(&q, recipe.as_deref()))
+}
+pub fn choose_line(line: DraftLine, hint: LineHint) -> Result<DraftLine> {
+    with(|a| a.choose_line(line, hint))
+}
+/// Where in a kind of food a new entry can go.
+pub fn parents_in(category: String) -> Result<Vec<IngredientChoice>> {
+    with(|a| a.parents_in(&category))
+}
+/// The method with its written amounts following the ingredients, and how many.
+#[flutter_rust_bridge::frb(sync)]
+pub fn link_amounts(method: String, lines: Vec<DraftLine>, tools: Vec<DraftTool>) -> (String, i64) {
+    editor::link_amounts(&method, &lines, &tools)
+}
+#[flutter_rust_bridge::frb(sync)]
+pub fn insert_text(
+    lines: Vec<DraftLine>,
+    tools: Vec<DraftTool>,
+    picked: Vec<i32>,
+    heads: Vec<String>,
+) -> InsertText {
+    let picked: Vec<i64> = picked.into_iter().map(i64::from).collect();
+    editor::insert_text(&lines, &tools, &picked, &heads)
+}
+#[flutter_rust_bridge::frb(sync)]
+pub fn preview_method(
+    method: String,
+    lines: Vec<DraftLine>,
+    tools: Vec<DraftTool>,
+) -> Vec<MethodSection> {
+    editor::preview_method(&method, &lines, &tools)
+}
+
+// ---- the library as a tree
+pub fn library_tree(q: String) -> Result<Vec<LibraryGroup>> {
+    with(|a| a.library_tree(&q))
+}
+pub fn library_rank(
+    nutrient: String,
+    least: bool,
+    per_kcal: bool,
+    category: Option<String>,
+    q: String,
+) -> Result<Vec<RankRow>> {
+    with(|a| a.library_rank(&nutrient, least, per_kcal, category.as_deref(), &q))
 }

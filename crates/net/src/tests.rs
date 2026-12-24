@@ -32,8 +32,11 @@ impl Device {
                 let mut items: Vec<String> = v
                     .sections
                     .iter()
-                    .flat_map(|s| s.items.iter().map(|i| format!("{} {}", i.name, i.amount)))
-                    .chain(v.done.iter().map(|i| format!("[{}]", i.name)))
+                    .flat_map(|s| &s.items)
+                    .map(|i| match i.checked {
+                        true => format!("[{}]", i.name),
+                        false => format!("{} {}", i.name, i.amount),
+                    })
                     .map(|s| s.trim().to_string())
                     .collect();
                 items.sort();
@@ -90,6 +93,7 @@ fn recipe(a: &mut App, title: &str) -> frisk_core::store::Result<String> {
     a.save_recipe(&RecipeDraft {
         title: title.into(),
         ingredients: "2 dl mjölk".into(),
+        lines: None,
         photos: vec![photo],
         ..d
     })

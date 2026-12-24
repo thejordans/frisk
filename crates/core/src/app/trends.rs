@@ -222,8 +222,8 @@ impl App {
             .flatten();
         let macros = [
             ("protein", sum.protein, profile.protein),
-            ("carbs", sum.carbs, profile.carbs),
             ("fat", sum.fat, profile.fat),
+            ("carbs", sum.carbs, profile.carbs),
         ]
         .into_iter()
         .filter_map(|(k, grams, goal)| {
@@ -235,7 +235,23 @@ impl App {
         })
         .collect();
         let rows = if weekly(n) { per_week(&days) } else { days };
+        let macro_days = rows
+            .iter()
+            .map(|d| MacroDay {
+                day: d.day.clone(),
+                protein: d.kcal.map(|_| d.protein),
+                fat: d.kcal.map(|_| d.fat),
+                carbs: d.kcal.map(|_| d.carbs),
+            })
+            .collect();
+        let (workdays, weekend_days) = match weekdays.len() {
+            7 => (average(&weekdays[..5]), average(&weekdays[5..])),
+            _ => (None, None),
+        };
         Ok(TrendsView {
+            macro_days,
+            workdays,
+            weekend_days,
             streak: streak as u32,
             best_streak: best as u32,
             days: in_span.days as u32,

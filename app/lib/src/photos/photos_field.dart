@@ -29,20 +29,22 @@ class _PhotosFieldState extends State<PhotosField> {
       final what = await showAppSheet<bool>(
         context,
         (context) => Column(
-          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
           children: [
-            ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
-              title: Text(l.takePhoto),
-              onTap: () => Navigator.pop(context, true),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.pop(context, true),
+              icon: const Icon(Ic.camera),
+              label: Text(l.takePhoto),
             ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: Text(l.choosePhotos),
-              onTap: () => Navigator.pop(context, false),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.pop(context, false),
+              icon: const Icon(Ic.folder),
+              label: Text(l.choosePhotos),
             ),
           ],
         ),
+        title: l.addPhoto,
       );
       if (what == null || !mounted) return;
       camera = what;
@@ -68,142 +70,133 @@ class _PhotosFieldState extends State<PhotosField> {
     if (added.isNotEmpty) widget.onChanged([...widget.photos, ...added]);
   }
 
-  Future<void> _open(int i) async {
-    final l = context.l10n;
+  Future<void> _crop(int i) async {
     final p = widget.photos[i];
-    final rest = [...widget.photos]..removeAt(i);
-    final what = await showAppSheet<String>(
-      context,
-      (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final (key, icon, name) in [
-            if (p.path != null) ('crop', Icons.crop_rotate, l.cropPhoto),
-            if (i > 0) ('cover', Icons.star_outline, l.makeCover),
-            ('remove', Icons.delete_outline, l.removePhoto),
-          ])
-            ListTile(
-              leading: Icon(icon),
-              title: Text(name),
-              onTap: () => Navigator.pop(context, key),
-            ),
-        ],
+    final e = await editPhoto(context, p);
+    if (e == null || !mounted) return;
+    widget.onChanged([
+      ...widget.photos.take(i),
+      DraftPhoto(
+        id: p.id,
+        blob: p.blob,
+        path: p.path,
+        quarterTurns: e.turns,
+        crop: e.crop,
       ),
-    );
-    if (!mounted) return;
-    switch (what) {
-      case 'cover':
-        widget.onChanged([p, ...rest]);
-      case 'remove':
-        widget.onChanged(rest);
-      case 'crop':
-        final e = await editPhoto(context, p);
-        if (e == null || !mounted) return;
-        widget.onChanged([
-          ...widget.photos.take(i),
-          DraftPhoto(
-            id: p.id,
-            blob: p.blob,
-            path: p.path,
-            quarterTurns: e.turns,
-            crop: e.crop,
-          ),
-          ...widget.photos.skip(i + 1),
-        ]);
-    }
+      ...widget.photos.skip(i + 1),
+    ]);
   }
+
+  List<DraftPhoto> _without(int i) => [...widget.photos]..removeAt(i);
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    Widget tile({required String name, VoidCallback? onTap, Widget? child}) =>
-        Semantics(
-          container: true,
-          button: true,
-          label: name,
-          child: SizedBox(
-            width: 132,
-            height: 99,
-            child: Material(
-              color: context.colors.primaryContainer,
-              borderRadius: BorderRadius.circular(12),
-              clipBehavior: Clip.antiAlias,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ExcludeSemantics(child: child),
-                  Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(onTap: onTap),
-                  ),
-                ],
-              ),
-            ),
+    Widget link(String text, VoidCallback onTap, {bool danger = false}) =>
+        TextButton(
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            minimumSize: const Size(0, 32),
+            foregroundColor: danger ? context.frisk.danger : null,
+            textStyle: context.small.copyWith(fontWeight: FontWeight.w600),
           ),
+          onPressed: onTap,
+          child: Text(text),
         );
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: [
-        for (final (i, p) in widget.photos.indexed)
-          tile(
-            name: i == 0 ? l.coverPhoto : l.photoN('${i + 1}'),
-            onTap: () => _open(i),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Photo(
-                  p.path == null
-                      ? null
-                      : PhotoView(
-                          path: p.path!,
-                          quarterTurns: p.quarterTurns,
-                          crop: p.crop,
+    return LayoutBuilder(
+      builder: (context, box) {
+        final n = (box.maxWidth / 190).floor().clamp(2, 4);
+        final w = (box.maxWidth - 12 * (n - 1)) / n;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 14,
+          children: [
+            for (final (i, p) in widget.photos.indexed)
+              SizedBox(
+                width: w,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 6,
+                  children: [
+                    Semantics(
+                      image: true,
+                      label: i == 0 ? l.coverPhoto : l.photoN('${i + 1}'),
+                      child: ClipRRect(
+                        borderRadius: radius,
+                        child: SizedBox(
+                          width: w,
+                          height: w * 0.75,
+                          child: Photo(
+                            p.path == null
+                                ? null
+                                : PhotoView(
+                                    path: p.path!,
+                                    quarterTurns: p.quarterTurns,
+                                    crop: p.crop,
+                                  ),
+                            pixels: 500,
+                          ),
                         ),
-                  pixels: 400,
-                ),
-                if (i == 0 && widget.photos.length > 1)
-                  Align(
-                    alignment: Alignment.bottomLeft,
-                    child: Container(
-                      margin: const EdgeInsets.all(6),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.6),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        l.coverPhoto,
-                        style: context.small.copyWith(color: Colors.white),
                       ),
                     ),
+                    Wrap(
+                      spacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (i == 0)
+                          Tag(l.coverPhoto)
+                        else
+                          link(
+                            l.makeCover,
+                            () => widget.onChanged([p, ..._without(i)]),
+                          ),
+                        if (p.path != null) link(l.editPhoto, () => _crop(i)),
+                        link(
+                          l.remove,
+                          () => widget.onChanged(_without(i)),
+                          danger: true,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            Semantics(
+              button: true,
+              label: l.addPhoto,
+              excludeSemantics: true,
+              onTap: _busy ? null : _add,
+              child: Material(
+                color: context.frisk.soft,
+                shape: RoundedRectangleBorder(
+                  borderRadius: radius,
+                  side: BorderSide(color: context.frisk.line, width: 1.5),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: _busy ? null : _add,
+                  child: SizedBox(
+                    width: w,
+                    height: w * 0.75,
+                    child: Center(
+                      child: _busy
+                          ? const CircularProgressIndicator()
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 6,
+                              children: [
+                                Icon(Ic.camera, color: context.colors.primary),
+                                Text(l.addPhoto, style: context.small),
+                              ],
+                            ),
+                    ),
                   ),
-              ],
+                ),
+              ),
             ),
-          ),
-        tile(
-          name: l.addPhoto,
-          onTap: _busy ? null : _add,
-          child: Center(
-            child: _busy
-                ? const CircularProgressIndicator()
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.add_a_photo_outlined,
-                        color: context.colors.primary,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(l.addPhoto, style: context.small),
-                    ],
-                  ),
-          ),
-        ),
-      ],
+          ],
+        );
+      },
     );
   }
 }

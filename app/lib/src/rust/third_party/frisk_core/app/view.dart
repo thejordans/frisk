@@ -7,7 +7,7 @@ import '../../../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// A piece of Livsmedelsverket's advice.
 class AdviceView {
@@ -53,6 +53,21 @@ class BalanceBar {
   final double target;
   final bool over;
 
+  /// Has something to try.
+  final bool more;
+
+  /// What is counted over the week: its days.
+  final List<BarDay> days;
+  final List<ColorView> colors;
+  final PlatformInt64? plants;
+  final PlatformInt64? plantsOf;
+
+  /// Grams of it that are processed meat.
+  final double? processed;
+
+  /// g | mg | µg
+  final String unit;
+
   const BalanceBar({
     required this.key,
     required this.name,
@@ -60,6 +75,13 @@ class BalanceBar {
     required this.value,
     required this.target,
     required this.over,
+    required this.more,
+    required this.days,
+    required this.colors,
+    this.plants,
+    this.plantsOf,
+    this.processed,
+    required this.unit,
   });
 
   @override
@@ -69,7 +91,14 @@ class BalanceBar {
       limit.hashCode ^
       value.hashCode ^
       target.hashCode ^
-      over.hashCode;
+      over.hashCode ^
+      more.hashCode ^
+      days.hashCode ^
+      colors.hashCode ^
+      plants.hashCode ^
+      plantsOf.hashCode ^
+      processed.hashCode ^
+      unit.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -81,7 +110,14 @@ class BalanceBar {
           limit == other.limit &&
           value == other.value &&
           target == other.target &&
-          over == other.over;
+          over == other.over &&
+          more == other.more &&
+          days == other.days &&
+          colors == other.colors &&
+          plants == other.plants &&
+          plantsOf == other.plantsOf &&
+          processed == other.processed &&
+          unit == other.unit;
 }
 
 class BalanceSection {
@@ -247,14 +283,40 @@ class BarcodeHit {
           groceryId == other.groceryId;
 }
 
+/// What a serving brings to Balans.
+class BringsView {
+  /// Grams of vegetables and fruit.
+  final double greens;
+  final List<String> colors;
+  final PlatformInt64 plants;
+
+  const BringsView({
+    required this.greens,
+    required this.colors,
+    required this.plants,
+  });
+
+  @override
+  int get hashCode => greens.hashCode ^ colors.hashCode ^ plants.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BringsView &&
+          runtimeType == other.runtimeType &&
+          greens == other.greens &&
+          colors == other.colors &&
+          plants == other.plants;
+}
+
 class Browse {
   final List<RecipeCard> cards;
 
   /// Those picked, and those that still leave some recipe.
   final List<TagCount> tags;
 
-  /// Ingredients called what is typed, to filter on instead.
-  final List<FilterChoice> hints;
+  /// What is called what is typed: categories, ingredients, recipes.
+  final List<SearchHint> hints;
 
   /// The ingredients picked.
   final List<FilterChoice> ingredients;
@@ -265,6 +327,9 @@ class Browse {
   /// The nutrient sorted by ("järn").
   final String? sortName;
 
+  /// The first page's pictures and rows; none while something is searched or filtered.
+  final Home? home;
+
   const Browse({
     required this.cards,
     required this.tags,
@@ -272,6 +337,7 @@ class Browse {
     required this.ingredients,
     this.collection,
     this.sortName,
+    this.home,
   });
 
   @override
@@ -281,7 +347,8 @@ class Browse {
       hints.hashCode ^
       ingredients.hashCode ^
       collection.hashCode ^
-      sortName.hashCode;
+      sortName.hashCode ^
+      home.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -293,7 +360,40 @@ class Browse {
           hints == other.hints &&
           ingredients == other.ingredients &&
           collection == other.collection &&
-          sortName == other.sortName;
+          sortName == other.sortName &&
+          home == other.home;
+}
+
+/// A round picture that filters.
+class Bubble {
+  /// quick | new | fav | tag
+  final String kind;
+
+  /// The category.
+  final String tag;
+  final PlatformInt64 count;
+  final PhotoView? photo;
+
+  const Bubble({
+    required this.kind,
+    required this.tag,
+    required this.count,
+    this.photo,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^ tag.hashCode ^ count.hashCode ^ photo.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Bubble &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          tag == other.tag &&
+          count == other.count &&
+          photo == other.photo;
 }
 
 /// What was eaten a day against what the scale says was burned.
@@ -884,7 +984,7 @@ class DayView {
 
   /// Some entry couldn't be fully counted.
   final bool partly;
-  final List<NutrientRow> nutrition;
+  final NutritionView? nutrition;
 
   const DayView({
     required this.day,
@@ -899,7 +999,7 @@ class DayView {
     this.balance,
     this.weight,
     required this.partly,
-    required this.nutrition,
+    this.nutrition,
   });
 
   @override
@@ -1101,7 +1201,7 @@ class DishView {
   final double? kcal;
 
   /// Per portion.
-  final List<NutrientRow> nutrition;
+  final NutritionView? nutrition;
 
   /// Built: with what a restaurant adds.
   final bool restaurantExtra;
@@ -1115,7 +1215,7 @@ class DishView {
     required this.source,
     required this.note,
     this.kcal,
-    required this.nutrition,
+    this.nutrition,
     required this.restaurantExtra,
     required this.parts,
   });
@@ -1148,6 +1248,95 @@ class DishView {
           nutrition == other.nutrition &&
           restaurantExtra == other.restaurantExtra &&
           parts == other.parts;
+}
+
+/// A recipe's ingredient in the editor.
+class DraftLine {
+  /// None: a new one.
+  final String? id;
+
+  /// The heading it is under.
+  final String? section;
+
+  /// "2", "2,5" or "2-3"; empty is no amount.
+  final String amount;
+  final String? unit;
+  final String name;
+  final String plural;
+  final String note;
+
+  /// The library entry it is, or the recipe; neither: just words.
+  final String? groceryId;
+  final String? recipeId;
+
+  /// A library entry to make when the recipe is saved.
+  final FreshGrocery? fresh;
+
+  /// Can be used instead of the last line above that isn't an alternative.
+  final bool alternative;
+  final String? shopSection;
+  final String shownAmount;
+  final String shownName;
+
+  /// Where it is in the library.
+  final String path;
+
+  const DraftLine({
+    this.id,
+    this.section,
+    required this.amount,
+    this.unit,
+    required this.name,
+    required this.plural,
+    required this.note,
+    this.groceryId,
+    this.recipeId,
+    this.fresh,
+    required this.alternative,
+    this.shopSection,
+    required this.shownAmount,
+    required this.shownName,
+    required this.path,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      section.hashCode ^
+      amount.hashCode ^
+      unit.hashCode ^
+      name.hashCode ^
+      plural.hashCode ^
+      note.hashCode ^
+      groceryId.hashCode ^
+      recipeId.hashCode ^
+      fresh.hashCode ^
+      alternative.hashCode ^
+      shopSection.hashCode ^
+      shownAmount.hashCode ^
+      shownName.hashCode ^
+      path.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DraftLine &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          section == other.section &&
+          amount == other.amount &&
+          unit == other.unit &&
+          name == other.name &&
+          plural == other.plural &&
+          note == other.note &&
+          groceryId == other.groceryId &&
+          recipeId == other.recipeId &&
+          fresh == other.fresh &&
+          alternative == other.alternative &&
+          shopSection == other.shopSection &&
+          shownAmount == other.shownAmount &&
+          shownName == other.shownName &&
+          path == other.path;
 }
 
 /// A photo in the recipe editor. `id` None: picked now (`draft_photo`), kept only if
@@ -1211,6 +1400,35 @@ class DraftTool {
           id == other.id &&
           name == other.name &&
           quantity == other.quantity;
+}
+
+/// Where the energy comes from, in %.
+class EnergyShares {
+  final double protein;
+  final double fat;
+  final double carbs;
+  final double alcohol;
+
+  const EnergyShares({
+    required this.protein,
+    required this.fat,
+    required this.carbs,
+    required this.alcohol,
+  });
+
+  @override
+  int get hashCode =>
+      protein.hashCode ^ fat.hashCode ^ carbs.hashCode ^ alcohol.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EnergyShares &&
+          runtimeType == other.runtimeType &&
+          protein == other.protein &&
+          fat == other.fat &&
+          carbs == other.carbs &&
+          alcohol == other.alcohol;
 }
 
 class EntryLine {
@@ -1336,6 +1554,9 @@ class EntryView {
   final bool complete;
   final bool treat;
 
+  /// Colours of the plants in it.
+  final List<String> colors;
+
   /// Ingredients were changed for this entry.
   final bool changed;
 
@@ -1358,6 +1579,7 @@ class EntryView {
     required this.points,
     required this.complete,
     required this.treat,
+    required this.colors,
     required this.changed,
     this.picks,
   });
@@ -1379,6 +1601,7 @@ class EntryView {
       points.hashCode ^
       complete.hashCode ^
       treat.hashCode ^
+      colors.hashCode ^
       changed.hashCode ^
       picks.hashCode;
 
@@ -1402,6 +1625,7 @@ class EntryView {
           points == other.points &&
           complete == other.complete &&
           treat == other.treat &&
+          colors == other.colors &&
           changed == other.changed &&
           picks == other.picks;
 }
@@ -1438,8 +1662,11 @@ class FilterChoices {
   final List<FilterChoice> tags;
   final List<TimeChoice> minutes;
 
-  /// Recipes in any collection.
-  final PlatformInt64 saved;
+  /// Whatever the time and collection.
+  final PlatformInt64 all;
+
+  /// new | top | fav
+  final List<FilterChoice> special;
   final List<FilterChoice> collections;
   final List<ChoiceSection> ingredients;
 
@@ -1447,7 +1674,8 @@ class FilterChoices {
     required this.shown,
     required this.tags,
     required this.minutes,
-    required this.saved,
+    required this.all,
+    required this.special,
     required this.collections,
     required this.ingredients,
   });
@@ -1457,7 +1685,8 @@ class FilterChoices {
       shown.hashCode ^
       tags.hashCode ^
       minutes.hashCode ^
-      saved.hashCode ^
+      all.hashCode ^
+      special.hashCode ^
       collections.hashCode ^
       ingredients.hashCode;
 
@@ -1469,7 +1698,8 @@ class FilterChoices {
           shown == other.shown &&
           tags == other.tags &&
           minutes == other.minutes &&
-          saved == other.saved &&
+          all == other.all &&
+          special == other.special &&
           collections == other.collections &&
           ingredients == other.ingredients;
 }
@@ -1504,6 +1734,43 @@ class FoodTip {
           name == other.name &&
           color == other.color &&
           why == other.why;
+}
+
+class FreshGrocery {
+  final String name;
+  final String plural;
+
+  /// food::categories key
+  final String category;
+  final LinkView? parent;
+  final String? color;
+
+  const FreshGrocery({
+    required this.name,
+    required this.plural,
+    required this.category,
+    this.parent,
+    this.color,
+  });
+
+  @override
+  int get hashCode =>
+      name.hashCode ^
+      plural.hashCode ^
+      category.hashCode ^
+      parent.hashCode ^
+      color.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is FreshGrocery &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          plural == other.plural &&
+          category == other.category &&
+          parent == other.parent &&
+          color == other.color;
 }
 
 class FriendView {
@@ -1745,12 +2012,23 @@ class GroceryRow {
 class GroceryView {
   final String id;
   final String name;
+  final String? plural;
   final String path;
+
+  /// What it is under, from the top.
+  final List<LinkView> above;
   final String category;
+
+  /// food::categories key
+  final String categoryKey;
+
+  /// In Balans: veg | fruit | … ; none when it isn't counted.
+  final String? color;
+  final bool treat;
   final String? brand;
 
   /// Per 100 g.
-  final List<NutrientRow> nutrition;
+  final NutritionView? nutrition;
 
   /// lmv | label | zero, or none
   final String? source;
@@ -1799,10 +2077,15 @@ class GroceryView {
   const GroceryView({
     required this.id,
     required this.name,
+    this.plural,
     required this.path,
+    required this.above,
     required this.category,
+    required this.categoryKey,
+    this.color,
+    required this.treat,
     this.brand,
-    required this.nutrition,
+    this.nutrition,
     this.source,
     this.inheritedFrom,
     this.sourceName,
@@ -1827,8 +2110,13 @@ class GroceryView {
   int get hashCode =>
       id.hashCode ^
       name.hashCode ^
+      plural.hashCode ^
       path.hashCode ^
+      above.hashCode ^
       category.hashCode ^
+      categoryKey.hashCode ^
+      color.hashCode ^
+      treat.hashCode ^
       brand.hashCode ^
       nutrition.hashCode ^
       source.hashCode ^
@@ -1857,8 +2145,13 @@ class GroceryView {
           runtimeType == other.runtimeType &&
           id == other.id &&
           name == other.name &&
+          plural == other.plural &&
           path == other.path &&
+          above == other.above &&
           category == other.category &&
+          categoryKey == other.categoryKey &&
+          color == other.color &&
+          treat == other.treat &&
           brand == other.brand &&
           nutrition == other.nutrition &&
           source == other.source &&
@@ -1879,6 +2172,24 @@ class GroceryView {
           kinds == other.kinds &&
           usual == other.usual &&
           recipes == other.recipes;
+}
+
+class Home {
+  final List<Bubble> bubbles;
+  final List<Shelf> shelves;
+
+  const Home({required this.bubbles, required this.shelves});
+
+  @override
+  int get hashCode => bubbles.hashCode ^ shelves.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Home &&
+          runtimeType == other.runtimeType &&
+          bubbles == other.bubbles &&
+          shelves == other.shelves;
 }
 
 class IngredientChoice {
@@ -1936,6 +2247,20 @@ class IngredientLine {
   /// The kind it is counted as, when that isn't what the recipe says ("Lättmjölk").
   final String? kind;
 
+  /// There are kinds to choose between.
+  final bool kinds;
+
+  /// For the servings shown.
+  final double? kcal;
+
+  /// An alternative not used: `pick_line`'s word for using it, and what a serving
+  /// changes by ("−120 kcal").
+  final String? pick;
+  final String delta;
+
+  /// What the recipe used here is made of.
+  final List<IngredientLine> sub;
+
   const IngredientLine({
     required this.id,
     required this.amount,
@@ -1948,6 +2273,11 @@ class IngredientLine {
     required this.choices,
     required this.used,
     this.kind,
+    required this.kinds,
+    this.kcal,
+    this.pick,
+    required this.delta,
+    required this.sub,
   });
 
   @override
@@ -1962,7 +2292,12 @@ class IngredientLine {
       at.hashCode ^
       choices.hashCode ^
       used.hashCode ^
-      kind.hashCode;
+      kind.hashCode ^
+      kinds.hashCode ^
+      kcal.hashCode ^
+      pick.hashCode ^
+      delta.hashCode ^
+      sub.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -1979,7 +2314,12 @@ class IngredientLine {
           at == other.at &&
           choices == other.choices &&
           used == other.used &&
-          kind == other.kind;
+          kind == other.kind &&
+          kinds == other.kinds &&
+          kcal == other.kcal &&
+          pick == other.pick &&
+          delta == other.delta &&
+          sub == other.sub;
 }
 
 class IngredientSection {
@@ -2000,20 +2340,119 @@ class IngredientSection {
           lines == other.lines;
 }
 
+class InsertText {
+  final String text;
+
+  /// Not in the middle of a sentence.
+  final bool ownLines;
+
+  const InsertText({required this.text, required this.ownLines});
+
+  @override
+  int get hashCode => text.hashCode ^ ownLines.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is InsertText &&
+          runtimeType == other.runtimeType &&
+          text == other.text &&
+          ownLines == other.ownLines;
+}
+
+/// A kind of food in the library, with what is in it as a tree.
+class LibraryGroup {
+  final String key;
+  final String name;
+  final PlatformInt64 count;
+  final List<LibraryItem> items;
+
+  const LibraryGroup({
+    required this.key,
+    required this.name,
+    required this.count,
+    required this.items,
+  });
+
+  @override
+  int get hashCode =>
+      key.hashCode ^ name.hashCode ^ count.hashCode ^ items.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LibraryGroup &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          name == other.name &&
+          count == other.count &&
+          items == other.items;
+}
+
+class LibraryItem {
+  final String id;
+  final String name;
+  final String? brand;
+
+  /// How far down in the tree.
+  final PlatformInt64 depth;
+
+  /// How many recipes use it.
+  final PlatformInt64 uses;
+
+  /// It is what is searched for, and not only on the way there.
+  final bool hit;
+
+  const LibraryItem({
+    required this.id,
+    required this.name,
+    this.brand,
+    required this.depth,
+    required this.uses,
+    required this.hit,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      brand.hashCode ^
+      depth.hashCode ^
+      uses.hashCode ^
+      hit.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LibraryItem &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          brand == other.brand &&
+          depth == other.depth &&
+          uses == other.uses &&
+          hit == other.hit;
+}
+
 class LineChoice {
   /// For `pick_line`.
   final String key;
   final String name;
   final bool selected;
 
+  /// What a serving changes by with it ("−120 kcal"); empty when nothing to speak of.
+  final String delta;
+
   const LineChoice({
     required this.key,
     required this.name,
     required this.selected,
+    required this.delta,
   });
 
   @override
-  int get hashCode => key.hashCode ^ name.hashCode ^ selected.hashCode;
+  int get hashCode =>
+      key.hashCode ^ name.hashCode ^ selected.hashCode ^ delta.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2022,7 +2461,8 @@ class LineChoice {
           runtimeType == other.runtimeType &&
           key == other.key &&
           name == other.name &&
-          selected == other.selected;
+          selected == other.selected &&
+          delta == other.delta;
 }
 
 /// A line being changed, or an ingredient being added (`at` None).
@@ -2089,6 +2529,44 @@ class LineDraft {
           kinds == other.kinds;
 }
 
+class LineHint {
+  /// grocery | recipe | new | text
+  final String kind;
+  final String id;
+  final String name;
+  final String detail;
+
+  /// A recipe that uses this one.
+  final bool blocked;
+
+  const LineHint({
+    required this.kind,
+    required this.id,
+    required this.name,
+    required this.detail,
+    required this.blocked,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^
+      id.hashCode ^
+      name.hashCode ^
+      detail.hashCode ^
+      blocked.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is LineHint &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          id == other.id &&
+          name == other.name &&
+          detail == other.detail &&
+          blocked == other.blocked;
+}
+
 class LinkView {
   final String id;
   final String title;
@@ -2113,14 +2591,19 @@ class ListChoiceView {
   final String recipe;
   final List<String> options;
 
+  /// Other recipes waiting for the same choice.
+  final List<String> same;
+
   const ListChoiceView({
     required this.id,
     required this.recipe,
     required this.options,
+    required this.same,
   });
 
   @override
-  int get hashCode => id.hashCode ^ recipe.hashCode ^ options.hashCode;
+  int get hashCode =>
+      id.hashCode ^ recipe.hashCode ^ options.hashCode ^ same.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2129,22 +2612,78 @@ class ListChoiceView {
           runtimeType == other.runtimeType &&
           id == other.id &&
           recipe == other.recipe &&
-          options == other.options;
+          options == other.options &&
+          same == other.same;
+}
+
+/// Something on a shopping list, to change.
+class ListItemDraft {
+  final String id;
+  final String name;
+  final String? groceryId;
+  final String path;
+  final String amount;
+  final String? unit;
+
+  /// Its place in the shop; the library says for what is in it.
+  final String section;
+
+  /// The kinds it can be instead, itself among them.
+  final List<LinkView> family;
+
+  const ListItemDraft({
+    required this.id,
+    required this.name,
+    this.groceryId,
+    required this.path,
+    required this.amount,
+    this.unit,
+    required this.section,
+    required this.family,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      groceryId.hashCode ^
+      path.hashCode ^
+      amount.hashCode ^
+      unit.hashCode ^
+      section.hashCode ^
+      family.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ListItemDraft &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          groceryId == other.groceryId &&
+          path == other.path &&
+          amount == other.amount &&
+          unit == other.unit &&
+          section == other.section &&
+          family == other.family;
 }
 
 class ListItemView {
   final String id;
   final String name;
   final String amount;
+  final bool checked;
 
   const ListItemView({
     required this.id,
     required this.name,
     required this.amount,
+    required this.checked,
   });
 
   @override
-  int get hashCode => id.hashCode ^ name.hashCode ^ amount.hashCode;
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ amount.hashCode ^ checked.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2153,7 +2692,8 @@ class ListItemView {
           runtimeType == other.runtimeType &&
           id == other.id &&
           name == other.name &&
-          amount == other.amount;
+          amount == other.amount &&
+          checked == other.checked;
 }
 
 class ListSection {
@@ -2180,6 +2720,9 @@ class ListSummary {
   final PlatformInt64 left;
   final PlatformInt64 total;
 
+  /// When it was changed last, in seconds since 1970.
+  final PlatformInt64? edited;
+
   /// The names of those it is shared with.
   final List<String> shared;
 
@@ -2188,6 +2731,7 @@ class ListSummary {
     required this.name,
     required this.left,
     required this.total,
+    this.edited,
     required this.shared,
   });
 
@@ -2197,6 +2741,7 @@ class ListSummary {
       name.hashCode ^
       left.hashCode ^
       total.hashCode ^
+      edited.hashCode ^
       shared.hashCode;
 
   @override
@@ -2208,6 +2753,7 @@ class ListSummary {
           name == other.name &&
           left == other.left &&
           total == other.total &&
+          edited == other.edited &&
           shared == other.shared;
 }
 
@@ -2318,6 +2864,10 @@ class LogOptions {
   /// Its ingredients can be changed for one entry (`entry_lines`).
   final bool hasLines;
 
+  /// The kinds beside it (Mjölk, Lättmjölk …), itself among them; empty when there
+  /// is only one.
+  final List<LinkView> family;
+
   const LogOptions({
     required this.title,
     required this.amount,
@@ -2325,6 +2875,7 @@ class LogOptions {
     required this.units,
     required this.hasValues,
     required this.hasLines,
+    required this.family,
   });
 
   @override
@@ -2334,7 +2885,8 @@ class LogOptions {
       unit.hashCode ^
       units.hashCode ^
       hasValues.hashCode ^
-      hasLines.hashCode;
+      hasLines.hashCode ^
+      family.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2346,7 +2898,8 @@ class LogOptions {
           unit == other.unit &&
           units == other.units &&
           hasValues == other.hasValues &&
-          hasLines == other.hasLines;
+          hasLines == other.hasLines &&
+          family == other.family;
 }
 
 class LogTips {
@@ -2365,6 +2918,30 @@ class LogTips {
           runtimeType == other.runtimeType &&
           recipes == other.recipes &&
           foods == other.foods;
+}
+
+/// Grams in a day; None when nothing was logged.
+class MacroDay {
+  final String day;
+  final double? protein;
+  final double? fat;
+  final double? carbs;
+
+  const MacroDay({required this.day, this.protein, this.fat, this.carbs});
+
+  @override
+  int get hashCode =>
+      day.hashCode ^ protein.hashCode ^ fat.hashCode ^ carbs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MacroDay &&
+          runtimeType == other.runtimeType &&
+          day == other.day &&
+          protein == other.protein &&
+          fat == other.fat &&
+          carbs == other.carbs;
 }
 
 class MacroView {
@@ -2513,10 +3090,30 @@ class MethodPart {
   /// Stands for an ingredient or a tool: shown emphasised.
   final bool reference;
 
-  const MethodPart({required this.text, required this.reference});
+  /// The ingredient's line.
+  final String? line;
+
+  /// A recipe used here, whose method there is (`sub_methods`).
+  final String? recipeId;
+
+  /// Points at nothing there is (only while editing).
+  final bool unknown;
+
+  const MethodPart({
+    required this.text,
+    required this.reference,
+    this.line,
+    this.recipeId,
+    required this.unknown,
+  });
 
   @override
-  int get hashCode => text.hashCode ^ reference.hashCode;
+  int get hashCode =>
+      text.hashCode ^
+      reference.hashCode ^
+      line.hashCode ^
+      recipeId.hashCode ^
+      unknown.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2524,7 +3121,10 @@ class MethodPart {
       other is MethodPart &&
           runtimeType == other.runtimeType &&
           text == other.text &&
-          reference == other.reference;
+          reference == other.reference &&
+          line == other.line &&
+          recipeId == other.recipeId &&
+          unknown == other.unknown;
 }
 
 class MethodSection {
@@ -2562,6 +3162,84 @@ class MethodStep {
           runtimeType == other.runtimeType &&
           number == other.number &&
           parts == other.parts;
+}
+
+class MissingLine {
+  final String? groceryId;
+  final String name;
+
+  /// Values are missing; else a weight for the unit.
+  final bool values;
+
+  const MissingLine({this.groceryId, required this.name, required this.values});
+
+  @override
+  int get hashCode => groceryId.hashCode ^ name.hashCode ^ values.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MissingLine &&
+          runtimeType == other.runtimeType &&
+          groceryId == other.groceryId &&
+          name == other.name &&
+          values == other.values;
+}
+
+class NavItem {
+  final String id;
+  final String name;
+  final bool byDay;
+
+  /// Things left to buy.
+  final PlatformInt64 left;
+
+  const NavItem({
+    required this.id,
+    required this.name,
+    required this.byDay,
+    required this.left,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^ name.hashCode ^ byDay.hashCode ^ left.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NavItem &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          byDay == other.byDay &&
+          left == other.left;
+}
+
+/// What the menu shows besides the sections.
+class NavView {
+  /// Mine, as others see it; empty when not said.
+  final String name;
+  final List<NavItem> lists;
+  final List<NavItem> collections;
+
+  const NavView({
+    required this.name,
+    required this.lists,
+    required this.collections,
+  });
+
+  @override
+  int get hashCode => name.hashCode ^ lists.hashCode ^ collections.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NavView &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          lists == other.lists &&
+          collections == other.collections;
 }
 
 /// Something to log: a recipe, an ingredient or a dish by amount, or a quick entry.
@@ -2639,16 +3317,24 @@ class NutrientRow {
   /// Shown indented under the one above ("varav mättat fett").
   final bool sub;
 
+  /// Of what an adult needs in a day ("12 %"); empty when that isn't said.
+  final String ri;
+
   const NutrientRow({
     required this.key,
     required this.name,
     required this.amount,
     required this.sub,
+    required this.ri,
   });
 
   @override
   int get hashCode =>
-      key.hashCode ^ name.hashCode ^ amount.hashCode ^ sub.hashCode;
+      key.hashCode ^
+      name.hashCode ^
+      amount.hashCode ^
+      sub.hashCode ^
+      ri.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2658,7 +3344,68 @@ class NutrientRow {
           key == other.key &&
           name == other.name &&
           amount == other.amount &&
-          sub == other.sub;
+          sub == other.sub &&
+          ri == other.ri;
+}
+
+/// Nutrition values as a package shows them, and what they are good for.
+class NutritionView {
+  final double kcal;
+  final double? kj;
+  final EnergyShares? split;
+  final List<NutrientRow> main;
+  final List<NutrientRow> more;
+
+  /// Vitamins and minerals.
+  final List<NutrientRow> micro;
+
+  /// How nourishing for its energy: rich | good | fair | poor
+  final String? grade;
+  final bool treat;
+  final List<String> richIn;
+  final List<String> much;
+
+  const NutritionView({
+    required this.kcal,
+    this.kj,
+    this.split,
+    required this.main,
+    required this.more,
+    required this.micro,
+    this.grade,
+    required this.treat,
+    required this.richIn,
+    required this.much,
+  });
+
+  @override
+  int get hashCode =>
+      kcal.hashCode ^
+      kj.hashCode ^
+      split.hashCode ^
+      main.hashCode ^
+      more.hashCode ^
+      micro.hashCode ^
+      grade.hashCode ^
+      treat.hashCode ^
+      richIn.hashCode ^
+      much.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is NutritionView &&
+          runtimeType == other.runtimeType &&
+          kcal == other.kcal &&
+          kj == other.kj &&
+          split == other.split &&
+          main == other.main &&
+          more == other.more &&
+          micro == other.micro &&
+          grade == other.grade &&
+          treat == other.treat &&
+          richIn == other.richIn &&
+          much == other.much;
 }
 
 class OutView {
@@ -2958,6 +3705,9 @@ class ProfileView {
   final double? goalWeight;
   final WeightView? weight;
 
+  /// Over the month up to the last weighing.
+  final WeightChange? weightChange;
+
   /// What's missing before goals can be worked out: sex, height, birth_date, weight.
   final List<String> missing;
 
@@ -2986,6 +3736,7 @@ class ProfileView {
     this.fat,
     this.goalWeight,
     this.weight,
+    this.weightChange,
     required this.missing,
     this.burn,
     this.measuredBurn,
@@ -3011,6 +3762,7 @@ class ProfileView {
       fat.hashCode ^
       goalWeight.hashCode ^
       weight.hashCode ^
+      weightChange.hashCode ^
       missing.hashCode ^
       burn.hashCode ^
       measuredBurn.hashCode ^
@@ -3038,10 +3790,54 @@ class ProfileView {
           fat == other.fat &&
           goalWeight == other.goalWeight &&
           weight == other.weight &&
+          weightChange == other.weightChange &&
           missing == other.missing &&
           burn == other.burn &&
           measuredBurn == other.measuredBurn &&
           floored == other.floored;
+}
+
+class RankRow {
+  final String id;
+  final String name;
+
+  /// "12,4 mg"
+  final String value;
+
+  /// Of the most there is, 0-1.
+  final double share;
+  final String category;
+  final double? kcal;
+
+  const RankRow({
+    required this.id,
+    required this.name,
+    required this.value,
+    required this.share,
+    required this.category,
+    this.kcal,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      value.hashCode ^
+      share.hashCode ^
+      category.hashCode ^
+      kcal.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RankRow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          value == other.value &&
+          share == other.share &&
+          category == other.category &&
+          kcal == other.kcal;
 }
 
 class RecipeCard {
@@ -3055,6 +3851,19 @@ class RecipeCard {
   /// What the recipes are sorted by, per serving ("12,4 mg järn").
   final String? value;
 
+  /// For those who count points.
+  final double? points;
+
+  /// Colours of the plants in it, for those who count Balans.
+  final List<String> colors;
+  final bool treat;
+
+  /// Nourishing for its energy: rich | good; else empty.
+  final String grade;
+
+  /// In any collection.
+  final bool saved;
+
   /// The cover.
   final PhotoView? photo;
 
@@ -3066,6 +3875,11 @@ class RecipeCard {
     this.kcal,
     this.stars,
     this.value,
+    this.points,
+    required this.colors,
+    required this.treat,
+    required this.grade,
+    required this.saved,
     this.photo,
   });
 
@@ -3078,6 +3892,11 @@ class RecipeCard {
       kcal.hashCode ^
       stars.hashCode ^
       value.hashCode ^
+      points.hashCode ^
+      colors.hashCode ^
+      treat.hashCode ^
+      grade.hashCode ^
+      saved.hashCode ^
       photo.hashCode;
 
   @override
@@ -3092,6 +3911,11 @@ class RecipeCard {
           kcal == other.kcal &&
           stars == other.stars &&
           value == other.value &&
+          points == other.points &&
+          colors == other.colors &&
+          treat == other.treat &&
+          grade == other.grade &&
+          saved == other.saved &&
           photo == other.photo;
 }
 
@@ -3108,7 +3932,10 @@ class RecipeDraft {
   final String yieldUnit;
   final PlatformInt64? minutes;
   final List<String> tags;
+
+  /// As text, one a line; or as `lines`, which then are what is saved.
   final String ingredients;
+  final List<DraftLine>? lines;
   final String method;
   final List<DraftTool> tools;
 
@@ -3124,6 +3951,7 @@ class RecipeDraft {
     this.minutes,
     required this.tags,
     required this.ingredients,
+    this.lines,
     required this.method,
     required this.tools,
     required this.photos,
@@ -3139,6 +3967,7 @@ class RecipeDraft {
       minutes.hashCode ^
       tags.hashCode ^
       ingredients.hashCode ^
+      lines.hashCode ^
       method.hashCode ^
       tools.hashCode ^
       photos.hashCode;
@@ -3156,6 +3985,7 @@ class RecipeDraft {
           minutes == other.minutes &&
           tags == other.tags &&
           ingredients == other.ingredients &&
+          lines == other.lines &&
           method == other.method &&
           tools == other.tools &&
           photos == other.photos;
@@ -3172,7 +4002,8 @@ class RecipeFilters {
   /// At most.
   final PlatformInt64? minutes;
 
-  /// A collection's id, or "fav" for any of them.
+  /// A collection's id, or "fav" for any of them, "new" (the ten latest), "top" (the ten
+  /// best).
   final String? collection;
 
   /// az | rating | new | quick | most:iron | least:salt; "" is az.
@@ -3279,9 +4110,29 @@ class RecipeView {
 
   /// Per serving.
   final double? kcal;
-  final List<NutrientRow> nutrition;
-  final List<String> richIn;
-  final List<String> much;
+  final NutritionView? nutrition;
+
+  /// For those who count points.
+  final double? points;
+
+  /// What a serving brings to Balans, for those who count that.
+  final BringsView? brings;
+  final bool treat;
+
+  /// Grams of alcohol in a serving, of a drink.
+  final double? alcohol;
+
+  /// The whole recipe's kcal, when it is for several.
+  final double? totalKcal;
+
+  /// Lines that should count and couldn't.
+  final List<MissingLine> missing;
+
+  /// "kokosmjölk i stället för grädde"
+  final List<String> swapped;
+
+  /// The method of the recipes used in it.
+  final List<SubMethod> subMethods;
 
   /// How many of the lines could be counted.
   final PlatformInt64 counted;
@@ -3307,9 +4158,15 @@ class RecipeView {
     required this.method,
     required this.tools,
     this.kcal,
-    required this.nutrition,
-    required this.richIn,
-    required this.much,
+    this.nutrition,
+    this.points,
+    this.brings,
+    required this.treat,
+    this.alcohol,
+    this.totalKcal,
+    required this.missing,
+    required this.swapped,
+    required this.subMethods,
     required this.counted,
     required this.countable,
     required this.usedIn,
@@ -3334,8 +4191,14 @@ class RecipeView {
       tools.hashCode ^
       kcal.hashCode ^
       nutrition.hashCode ^
-      richIn.hashCode ^
-      much.hashCode ^
+      points.hashCode ^
+      brings.hashCode ^
+      treat.hashCode ^
+      alcohol.hashCode ^
+      totalKcal.hashCode ^
+      missing.hashCode ^
+      swapped.hashCode ^
+      subMethods.hashCode ^
       counted.hashCode ^
       countable.hashCode ^
       usedIn.hashCode ^
@@ -3362,12 +4225,49 @@ class RecipeView {
           tools == other.tools &&
           kcal == other.kcal &&
           nutrition == other.nutrition &&
-          richIn == other.richIn &&
-          much == other.much &&
+          points == other.points &&
+          brings == other.brings &&
+          treat == other.treat &&
+          alcohol == other.alcohol &&
+          totalKcal == other.totalKcal &&
+          missing == other.missing &&
+          swapped == other.swapped &&
+          subMethods == other.subMethods &&
           counted == other.counted &&
           countable == other.countable &&
           usedIn == other.usedIn &&
           saved == other.saved;
+}
+
+class SearchHint {
+  /// tag | grocery | recipe
+  final String kind;
+  final String id;
+  final String name;
+
+  /// Where an ingredient is in the library.
+  final String path;
+
+  const SearchHint({
+    required this.kind,
+    required this.id,
+    required this.name,
+    required this.path,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^ id.hashCode ^ name.hashCode ^ path.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SearchHint &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          id == other.id &&
+          name == other.name &&
+          path == other.path;
 }
 
 /// A recipe in a file someone sent, before it is added.
@@ -3436,13 +4336,37 @@ class SharedRecipe {
           state == other.state;
 }
 
+/// A row of recipes.
+class Shelf {
+  /// fav | quick | top | new
+  final String kind;
+  final List<RecipeCard> cards;
+
+  const Shelf({required this.kind, required this.cards});
+
+  @override
+  int get hashCode => kind.hashCode ^ cards.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Shelf &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          cards == other.cards;
+}
+
 class ShoppingList {
   final String id;
   final String name;
 
-  /// What is left to buy, by store section in walking order.
+  /// By store section in walking order, what is ticked among the rest.
   final List<ListSection> sections;
-  final List<ListItemView> done;
+  final PlatformInt64 left;
+  final PlatformInt64 ticked;
+
+  /// When it was changed last, in seconds since 1970.
+  final PlatformInt64? edited;
   final List<ListChoiceView> choices;
 
   /// The friends it is shared with.
@@ -3452,7 +4376,9 @@ class ShoppingList {
     required this.id,
     required this.name,
     required this.sections,
-    required this.done,
+    required this.left,
+    required this.ticked,
+    this.edited,
     required this.choices,
     required this.shared,
   });
@@ -3462,7 +4388,9 @@ class ShoppingList {
       id.hashCode ^
       name.hashCode ^
       sections.hashCode ^
-      done.hashCode ^
+      left.hashCode ^
+      ticked.hashCode ^
+      edited.hashCode ^
       choices.hashCode ^
       shared.hashCode;
 
@@ -3474,7 +4402,9 @@ class ShoppingList {
           id == other.id &&
           name == other.name &&
           sections == other.sections &&
-          done == other.done &&
+          left == other.left &&
+          ticked == other.ticked &&
+          edited == other.edited &&
           choices == other.choices &&
           shared == other.shared;
 }
@@ -3572,6 +4502,46 @@ class SourcesView {
           runtimeType == other.runtimeType &&
           total == other.total &&
           top == other.top;
+}
+
+/// A recipe used in another: how it is made, for the amount used.
+class SubMethod {
+  final String id;
+  final String title;
+
+  /// How much of it is used, in its own servings.
+  final double? servings;
+  final List<MethodSection> sections;
+
+  /// A step of the recipe points at it: it is shown there, not first.
+  final bool inSteps;
+
+  const SubMethod({
+    required this.id,
+    required this.title,
+    this.servings,
+    required this.sections,
+    required this.inSteps,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      title.hashCode ^
+      servings.hashCode ^
+      sections.hashCode ^
+      inSteps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SubMethod &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title &&
+          servings == other.servings &&
+          sections == other.sections &&
+          inSteps == other.inSteps;
 }
 
 class SyncDevice {
@@ -3932,11 +4902,18 @@ class TrendsView {
   final double? goalKcal;
   final int? withinGoal;
   final List<MacroView> macros;
+
+  /// Day by day, or week by week as `energy`.
+  final List<MacroDay> macroDays;
   final WeightTrend? weight;
   final BurnView? burn;
 
   /// Average kcal Monday to Sunday; empty for less than two weeks.
   final List<double?> weekdays;
+
+  /// Average kcal on a weekday and on a weekend day.
+  final double? workdays;
+  final double? weekendDays;
 
   /// How much more a weekend day has than a weekday.
   final double? weekend;
@@ -3953,9 +4930,12 @@ class TrendsView {
     this.goalKcal,
     this.withinGoal,
     required this.macros,
+    required this.macroDays,
     this.weight,
     this.burn,
     required this.weekdays,
+    this.workdays,
+    this.weekendDays,
     this.weekend,
   });
 
@@ -3972,9 +4952,12 @@ class TrendsView {
       goalKcal.hashCode ^
       withinGoal.hashCode ^
       macros.hashCode ^
+      macroDays.hashCode ^
       weight.hashCode ^
       burn.hashCode ^
       weekdays.hashCode ^
+      workdays.hashCode ^
+      weekendDays.hashCode ^
       weekend.hashCode;
 
   @override
@@ -3993,9 +4976,12 @@ class TrendsView {
           goalKcal == other.goalKcal &&
           withinGoal == other.withinGoal &&
           macros == other.macros &&
+          macroDays == other.macroDays &&
           weight == other.weight &&
           burn == other.burn &&
           weekdays == other.weekdays &&
+          workdays == other.workdays &&
+          weekendDays == other.weekendDays &&
           weekend == other.weekend;
 }
 
@@ -4129,6 +5115,24 @@ class WeekChoice {
           to == other.to &&
           thisWeek == other.thisWeek &&
           suggested == other.suggested;
+}
+
+class WeightChange {
+  final double kg;
+  final PlatformInt64 days;
+
+  const WeightChange({required this.kg, required this.days});
+
+  @override
+  int get hashCode => kg.hashCode ^ days.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WeightChange &&
+          runtimeType == other.runtimeType &&
+          kg == other.kg &&
+          days == other.days;
 }
 
 class WeightTrend {

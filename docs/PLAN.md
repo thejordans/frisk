@@ -50,7 +50,7 @@ Non-goals (for now)
 | Native modules | **Swift**: HealthKit, background GPS recording, widgets. **Kotlin**: Health Connect, foreground location service | These APIs aren't fully hidden by any cross-platform layer; the run recorder must be robust |
 | Website | food.thejordans.app becomes a **static, public catalog** of recipes and ingredient packs, generated from the export format, with links that open the app | No login or database to run; anyone can download into their app |
 | Language | **Swedish first**, but strings in ARB files from day one so English can be added | Friends on Android/Windows may not all read Swedish; adding i18n later is painful |
-| Look | Food's look carries over: white + deep green `#1d5b42`, copper `#c27a3d`, full dark theme, Figtree | Continuity for the family |
+| Look | **Food's design is the spec** (2026-12-24): every screen looks and works as Food's does on a phone and on a computer, unless there is a reason noted in ARCHITECTURE ("Food's design"). White + deep green `#1d5b42`, copper `#c27a3d`, full dark theme, Figtree | The family knows Food, and its design was worked out over a long time |
 | Licence and repo | **MIT**, repo **public** (2026-12-21); published as **Brallex**, bundle id `com.brallex.frisk` | Open format, open code; public repos get free macOS runners, so no Mac is needed |
 | Food (SvelteKit) | **Left alone** while the new app is built; retired only when the new one is good enough (see "Leaving Food") | No disruption for the family |
 
@@ -241,8 +241,10 @@ then sharing one recipe in a file (2026-12-23),
 then tending the ingredients: removing, merging, their place in the library, Livsmedelsverket's values
 (all of them in the app), ones made of others,
 then one's own Balans targets and points budget,
-then Redskap: the tools and which recipes need them, then English (2026-12-23). Everything Food has is here,
-with shopping lists, weekly menus and collections shared directly between people (phase 7, 2026-12-23).*
+then Redskap: the tools and which recipes need them, then English (2026-12-23). What Food can do is here,
+with shopping lists, weekly menus and collections shared directly between people (phase 7, 2026-12-23).
+Its screens were first built from Flutter's standard parts, not from Food's design; on 2026-12-24 all of them were
+compared with Food side by side and rebuilt (docs/ARCHITECTURE.md, "Food's design").*
 - Food log (day view, add sheet, calendar), recipes (browse, read, scale, edit), ingredient library,
   barcode scanning + Open Food Facts, shopping lists, collections and weekly menus, profile and
   goals, trends. Backups to a folder; export/import of single items.

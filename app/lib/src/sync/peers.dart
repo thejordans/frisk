@@ -63,12 +63,11 @@ Future<bool> invite(BuildContext context, {required bool own}) async {
       }
     }
   }
-  return await Navigator.push<bool>(
+  return await showAppSheet<bool>(
         context,
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => _InvitePage(own: own),
-        ),
+        (_) => _Invite(own: own),
+        title: own ? l.peerOwn : l.peerFriend,
+        width: 440,
       ) ??
       false;
 }
@@ -76,15 +75,15 @@ Future<bool> invite(BuildContext context, {required bool own}) async {
 int _known(net.PeersNow p) =>
     p.view.devices.length + p.view.friends.fold(0, (n, _) => n + 1);
 
-class _InvitePage extends StatefulWidget {
-  const _InvitePage({required this.own});
+class _Invite extends StatefulWidget {
+  const _Invite({required this.own});
   final bool own;
 
   @override
-  State<_InvitePage> createState() => _InvitePageState();
+  State<_Invite> createState() => _InviteState();
 }
 
-class _InvitePageState extends State<_InvitePage> {
+class _InviteState extends State<_Invite> {
   late final Future<net.Invitation> _code = _make();
   int _before = 0;
   bool _done = false;
@@ -119,57 +118,54 @@ class _InvitePageState extends State<_InvitePage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.own ? l.peerOwn : l.peerFriend)),
-      body: FutureBuilder(
-        future: _code,
-        builder: (context, s) {
-          if (s.hasError) {
-            return Empty(
-              icon: Icons.wifi_off,
-              title: l.errorTitle,
-              help: problem(l, s.error!),
-            );
-          }
-          final code = s.data;
-          if (code == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          return PageList(
-            maxWidth: 420,
-            children: [
-              Text(widget.own ? l.peerOwnHelp : l.peerFriendHelp),
-              const SizedBox(height: 16),
-              Semantics(
-                image: true,
-                label: l.peerCode,
-                child: AspectRatio(
-                  aspectRatio: 1,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: CustomPaint(painter: _Square(code.size, code.dots)),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(l.peerHow, style: context.small),
-              const SizedBox(height: 10),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    final messenger = ScaffoldMessenger.of(context);
-                    await Clipboard.setData(ClipboardData(text: code.code));
-                    say(messenger, l.peerCopied);
-                  },
-                  icon: const Icon(Icons.copy),
-                  label: Text(l.peerCopy),
-                ),
-              ),
-            ],
+    return FutureBuilder(
+      future: _code,
+      builder: (context, s) {
+        if (s.hasError) {
+          return Empty(
+            icon: Ic.offline,
+            title: l.errorTitle,
+            help: problem(l, s.error!),
           );
-        },
-      ),
+        }
+        final code = s.data;
+        if (code == null) {
+          return const SizedBox(
+            height: 240,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.own ? l.peerOwnHelp : l.peerFriendHelp),
+            const SizedBox(height: 16),
+            Semantics(
+              image: true,
+              label: l.peerCode,
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: ClipRRect(
+                  borderRadius: radius,
+                  child: CustomPaint(painter: _Square(code.size, code.dots)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(l.peerHow, style: context.small),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.of(context);
+                await Clipboard.setData(ClipboardData(text: code.code));
+                say(messenger, l.peerCopied);
+              },
+              icon: const Icon(Ic.copy),
+              label: Text(l.peerCopy),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -203,10 +199,8 @@ class _Square extends CustomPainter {
 }
 
 /// Reads another device's invitation, with the camera or as text, and accepts it.
-Future<void> readInvitation(BuildContext context) => Navigator.push<void>(
-  context,
-  MaterialPageRoute(fullscreenDialog: true, builder: (_) => const ReadCode()),
-);
+Future<void> readInvitation(BuildContext context) =>
+    pushFull<void>(context, (_) => const ReadCode());
 
 class ReadCode extends StatefulWidget {
   const ReadCode({super.key});
@@ -284,10 +278,7 @@ class _ReadCodeState extends State<ReadCode> {
                     if (code != null && _wrong == null) _read(code);
                   },
                   errorBuilder: (context, e) => Center(
-                    child: Empty(
-                      icon: Icons.no_photography_outlined,
-                      title: l.peerNoCamera,
-                    ),
+                    child: Empty(icon: Ic.noPhoto, title: l.peerNoCamera),
                   ),
                 ),
               ),
@@ -336,26 +327,42 @@ class PeersSection extends StatelessWidget {
 
   Widget _row(
     BuildContext context, {
+    required IconData icon,
     required String name,
     required String detail,
     required bool near,
     required List<PopupMenuItem<void>> menu,
-  }) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: Icon(
-      near ? Icons.check_circle_outline : Icons.circle_outlined,
-      color: near ? context.colors.primary : context.frisk.muted,
+  }) => Container(
+    constraints: const BoxConstraints(minHeight: 58),
+    decoration: BoxDecoration(
+      border: Border(bottom: BorderSide(color: context.frisk.line)),
     ),
-    title: Text(name),
-    subtitle: Text(detail, style: context.small),
-    trailing: PopupMenuButton<void>(itemBuilder: (_) => menu),
+    child: Row(
+      spacing: 12,
+      children: [
+        Icon(icon, color: near ? context.colors.primary : context.frisk.muted),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: context.text.labelLarge),
+              Text(detail, style: context.small),
+            ],
+          ),
+        ),
+        PopupMenuButton<void>(
+          icon: const Icon(Ic.more),
+          itemBuilder: (_) => menu,
+        ),
+      ],
+    ),
   );
 
   String _met(L10n l, bool near, String? met) => near
       ? l.peerNear
       : met == null
       ? l.peerNotMet
-      : l.peerMet(whenText(l, met));
+      : l.peerMet(whenUtc(l, met));
 
   Future<void> _rename(BuildContext context, FriendView f) async {
     final name = await askText(
@@ -394,7 +401,7 @@ class PeersSection extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Heading(l.syncTitle),
+              Heading(l.syncTitle, top: 0),
               Text(
                 v.removed ? l.peerRemoved : l.peersHelp,
                 style: v.removed
@@ -404,6 +411,7 @@ class PeersSection extends StatelessWidget {
               for (final d in v.devices)
                 _row(
                   context,
+                  icon: Ic.devices,
                   name: d.name,
                   detail: _met(l, near(d.node), d.met),
                   near: near(d.node),
@@ -425,12 +433,12 @@ class PeersSection extends StatelessWidget {
                 children: [
                   OutlinedButton.icon(
                     onPressed: () => invite(context, own: true),
-                    icon: const Icon(Icons.devices),
+                    icon: const Icon(Ic.devices),
                     label: Text(l.peerOwn),
                   ),
                   OutlinedButton.icon(
                     onPressed: () => readInvitation(context),
-                    icon: const Icon(Icons.qr_code_scanner),
+                    icon: const Icon(Ic.qr),
                     label: Text(l.peerRead),
                   ),
                   if (v.devices.isNotEmpty)
@@ -446,6 +454,7 @@ class PeersSection extends StatelessWidget {
               for (final f in v.friends)
                 _row(
                   context,
+                  icon: Ic.user,
                   name: f.name,
                   detail: f.shares.isEmpty
                       ? _met(l, false, f.met)
@@ -471,7 +480,7 @@ class PeersSection extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
                   onPressed: () => invite(context, own: false),
-                  icon: const Icon(Icons.person_add_alt),
+                  icon: const Icon(Ic.personAdd),
                   label: Text(l.peerFriend),
                 ),
               ),
@@ -483,15 +492,10 @@ class PeersSection extends StatelessWidget {
   }
 }
 
-/// Whom a shopping list, or else a collection, is shared with.
-Future<void> shareSheet(
-  BuildContext context,
-  String id, {
-  bool collection = false,
-}) => showAppSheet<void>(context, (_) => _ShareSheet(id, collection));
-
-class _ShareSheet extends StatelessWidget {
-  const _ShareSheet(this.id, this.collection);
+/// "Dela": whom a shopping list, or else a collection, is shared with. Said at once,
+/// not with the rest of the settings around it.
+class ShareWith extends StatelessWidget {
+  const ShareWith(this.id, {super.key, this.collection = false});
   final String id;
   final bool collection;
 
@@ -502,31 +506,21 @@ class _ShareSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Loader<(net.PeersNow, List<LinkView>)>(
-      load: () async => (await net.peers(), await _shared()),
-      builder: (context, v) {
-        final friends = v.$1.view.friends;
-        final with_ = v.$2.map((f) => f.id).toSet();
-        return SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Field(
+      l.shareTitle,
+      child: Loader<(net.PeersNow, List<LinkView>)>(
+        load: () async => (await net.peers(), await _shared()),
+        loading: const SizedBox(height: 60),
+        builder: (context, v) {
+          final friends = v.$1.view.friends;
+          final with_ = v.$2.map((f) => f.id).toSet();
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.shareWith, style: context.text.titleLarge),
-              const SizedBox(height: 4),
-              Text(
-                friends.isEmpty
-                    ? l.shareNobody
-                    : collection
-                    ? l.shareCollectionHelp
-                    : l.shareListHelp,
-                style: context.small,
-              ),
               for (final f in friends)
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(f.name),
-                  value: with_.contains(f.id),
+                CheckRow(
+                  f.name,
+                  on: with_.contains(f.id),
                   onChanged: (on) => change(
                     context,
                     () => core.shareWith(
@@ -537,19 +531,24 @@ class _ShareSheet extends StatelessWidget {
                     ),
                   ),
                 ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: () => invite(context, own: false),
-                  icon: const Icon(Icons.person_add_alt),
-                  label: Text(l.peerFriend),
-                ),
+              Text(
+                friends.isEmpty
+                    ? l.shareNobody
+                    : collection
+                    ? l.shareCollectionHelp
+                    : l.shareCan,
+                style: context.small,
+              ),
+              TextButton.icon(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                onPressed: () => invite(context, own: false),
+                icon: const Icon(Ic.personAdd),
+                label: Text(l.peerFriend),
               ),
             ],
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

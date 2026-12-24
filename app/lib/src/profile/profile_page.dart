@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../language.dart';
+import '../lists/list_page.dart';
+import '../lists/lists_page.dart';
 import '../rust/api/about.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
@@ -9,47 +11,229 @@ import '../sync/sync.dart';
 import '../ui/widgets.dart';
 import 'copies.dart';
 import 'data_files.dart';
-import 'targets_page.dart';
+import 'targets.dart';
 
-/// Profil: goals, body, how to track, and the data on this device.
+/// Profil: me, the shopping lists, how I count, my goals and weight, and the data on
+/// this device.
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key, required this.about});
   final About about;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.l10n.navProfile)),
-    body: Loader<ProfileView>(
-      load: () => core.profile(day: today()),
-      builder: (context, p) => PageList(
-        maxWidth: 560,
-        // all of it at once: sections that load anew when scrolled back to would make
-        // the page jump
+  Widget build(BuildContext context) => Loader<(ProfileView, NavView)>(
+    load: () async => (await core.profile(day: today()), await core.nav()),
+    builder: (context, v) => AppPage(
+      part: Part.profile,
+      maxWidth: 640,
+      floating: PageAction(context.l10n.newList, () => newListPage(context)),
+      // all of it at once: sections that load anew when scrolled back to would make
+      // the page jump
+      head: [
+        _Me(v.$2.name),
+        const SizedBox(height: 18),
+        const _Lists(),
+        _Goals(v.$1),
+        _More(about),
+      ],
+    ),
+  );
+}
+
+/// A card on the page.
+class ProfileCard extends StatelessWidget {
+  const ProfileCard({super.key, this.icon, this.title, required this.children});
+  final IconData? icon;
+  final String? title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Form(p),
-              const DataSection(),
-              const PeersSection(),
-              const SyncSection(),
-              const CopiesSection(),
-              const _LanguageChoice(),
-              const SizedBox(height: 24),
-              Text(
-                '${context.l10n.version(about.coreVersion)} · SQLite ${about.sqliteVersion}',
-                style: context.small,
+          if (title != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                spacing: 10,
+                children: [
+                  if (icon != null) Icon(icon, color: context.colors.primary),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        title!,
+                        style: context.text.titleSmall!.copyWith(fontSize: 20),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ...children,
         ],
       ),
     ),
   );
 }
 
-class _LanguageChoice extends StatelessWidget {
-  const _LanguageChoice();
+/// Who this is: seen by those I share with. Nothing to sign in to.
+class _Me extends StatelessWidget {
+  const _Me(this.name);
+  final String name;
+
+  Future<void> _rename(BuildContext context) async {
+    final l = context.l10n;
+    final to = await askText(context, l.yourName, label: l.name, initial: name);
+    if (to != null && context.mounted) {
+      await change(context, () => core.setMyName(name: to));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return InkWell(
+      borderRadius: radius,
+      onTap: () => _rename(context),
+      child: Row(
+        spacing: 18,
+        children: [
+          CircleAvatar(
+            radius: 36,
+            backgroundColor: context.colors.primary,
+            child: name.isEmpty
+                ? Icon(Ic.user, size: 28, color: context.colors.onPrimary)
+                : Text(
+                    name.characters.first.toUpperCase(),
+                    style: context.text.headlineMedium!.copyWith(
+                      color: context.colors.onPrimary,
+                    ),
+                  ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                PageTitle(name.isEmpty ? l.navProfile : name),
+                Text(
+                  name.isEmpty ? '${l.yourName} …' : l.yourNameHelp,
+                  style: context.small,
+                ),
+              ],
+            ),
+          ),
+          Icon(Ic.edit, size: 18, color: context.frisk.muted),
+        ],
+      ),
+    );
+  }
+}
+
+/// Handla: the latest lists.
+class _Lists extends StatelessWidget {
+  const _Lists();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Loader<List<ListSummary>>(
+      load: core.lists,
+      builder: (context, all) {
+        final lists = [...all]
+          ..sort((a, b) => (b.edited ?? 0).compareTo(a.edited ?? 0));
+        return ProfileCard(
+          icon: Ic.cart,
+          title: l.handla,
+          children: [
+            if (lists.isEmpty) Text(l.listsEmpty, style: context.small),
+            for (final x in lists.take(4))
+              LinkRow(
+                icon: x.total > 0 && x.left == 0 ? Ic.check : Ic.list,
+                title: x.name,
+                detail: [
+                  x.total == 0
+                      ? l.emptyList
+                      : x.left == 0
+                      ? l.listDone
+                      : l.leftOf('${x.left}', '${x.total}'),
+                  if (x.shared.isNotEmpty) x.shared.join(', '),
+                ].join(' · '),
+                onTap: () => openList(context, x.id),
+              ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: () => openLists(context),
+              child: Text(
+                lists.length > 4
+                    ? l.allNLists('${lists.length}')
+                    : l.manageLists,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// A row that leads somewhere.
+class LinkRow extends StatelessWidget {
+  const LinkRow({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.detail = '',
+  });
+  final IconData icon;
+  final String title, detail;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(8),
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 54),
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        spacing: 12,
+        children: [
+          Icon(icon, size: 19, color: context.colors.primary),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: context.text.labelLarge),
+                if (detail.isNotEmpty) Text(detail, style: context.small),
+              ],
+            ),
+          ),
+          Icon(Ic.chevronRight, size: 18, color: context.frisk.muted),
+        ],
+      ),
+    ),
+  );
+}
+
+class _More extends StatelessWidget {
+  const _More(this.about);
+  final About about;
+
+  void _page(BuildContext context, String title, List<Widget> children) =>
+      pushPage(
+        context,
+        (context) => AppPage(
+          part: Part.profile,
+          maxWidth: 640,
+          back: context.l10n.navProfile,
+          title: title,
+          head: children,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -57,36 +241,79 @@ class _LanguageChoice extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Heading(l.language),
-        Chips(
+        ProfileCard(
+          title: l.moreTitle,
           children: [
-            for (final (key, name) in [
-              (null, l.languageDevice),
-              ('sv', 'Svenska'),
-              ('en', 'English'),
-            ])
-              ChoiceChip(
-                label: Text(name),
-                selected: Language.choice.value == key,
-                showCheckmark: false,
-                onSelected: (_) => Language.choose(key),
+            LinkRow(
+              icon: Ic.download,
+              title: l.copiesAndFiles,
+              detail: l.copiesAndFilesHelp,
+              onTap: () => _page(context, l.copiesAndFiles, const [
+                DataSection(),
+                CopiesSection(),
+              ]),
+            ),
+            LinkRow(
+              icon: Ic.devices,
+              title: l.devicesAndPeople,
+              detail: l.devicesAndPeopleHelp,
+              onTap: () => _page(context, l.devicesAndPeople, const [
+                PeersSection(),
+                SyncSection(),
+              ]),
+            ),
+            LinkRow(
+              icon: Ic.globe,
+              title: l.language,
+              detail: switch (Language.choice.value) {
+                'sv' => 'Svenska',
+                'en' => 'English',
+                _ => l.languageDevice,
+              },
+              onTap: () => showAppSheet<void>(
+                context,
+                (sheet) => Chips(
+                  children: [
+                    for (final (key, name) in [
+                      (null, l.languageDevice),
+                      ('sv', 'Svenska'),
+                      ('en', 'English'),
+                    ])
+                      Pick(
+                        name,
+                        on: Language.choice.value == key,
+                        onTap: () {
+                          Navigator.pop(sheet);
+                          Language.choose(key);
+                        },
+                      ),
+                  ],
+                ),
+                title: l.language,
               ),
+            ),
           ],
+        ),
+        Text(
+          '${l.version(about.coreVersion)} · SQLite ${about.sqliteVersion}',
+          style: context.small,
+          textAlign: TextAlign.center,
         ),
       ],
     );
   }
 }
 
-class _Form extends StatefulWidget {
-  const _Form(this.p);
+/// How I count, my goals and my weight: choices are saved as they are made.
+class _Goals extends StatefulWidget {
+  const _Goals(this.p);
   final ProfileView p;
 
   @override
-  State<_Form> createState() => _FormState();
+  State<_Goals> createState() => _GoalsState();
 }
 
-class _FormState extends State<_Form> {
+class _GoalsState extends State<_Goals> {
   late ProfileView _p = widget.p;
   final _height = TextEditingController();
   final _goalWeight = TextEditingController();
@@ -94,7 +321,18 @@ class _FormState extends State<_Form> {
   final _protein = TextEditingController();
   final _carbs = TextEditingController();
   final _fat = TextEditingController();
-  late final _all = [_height, _goalWeight, _kcal, _protein, _carbs, _fat];
+  final _perKg = TextEditingController();
+  final _fatPct = TextEditingController();
+  late final _all = [
+    _height,
+    _goalWeight,
+    _kcal,
+    _protein,
+    _carbs,
+    _fat,
+    _perKg,
+    _fatPct,
+  ];
 
   @override
   void initState() {
@@ -103,7 +341,7 @@ class _FormState extends State<_Form> {
   }
 
   @override
-  void didUpdateWidget(_Form old) {
+  void didUpdateWidget(_Goals old) {
     super.didUpdateWidget(old);
     if (old.p == widget.p) return;
     _p = widget.p;
@@ -123,6 +361,8 @@ class _FormState extends State<_Form> {
     set(_protein, p.protein, was?.protein);
     set(_carbs, p.carbs, was?.carbs);
     set(_fat, p.fat, was?.fat);
+    set(_perKg, p.proteinPerKg, was?.proteinPerKg);
+    set(_fatPct, p.fatPct, was?.fatPct);
   }
 
   @override
@@ -152,8 +392,8 @@ class _FormState extends State<_Form> {
       birthDate: birthDate ?? _p.birthDate,
       activity: activity ?? _p.activity,
       pace: pace ?? _p.pace,
-      proteinPerKg: _p.proteinPerKg,
-      fatPct: _p.fatPct,
+      proteinPerKg: n(_perKg, _p.proteinPerKg) ?? _p.proteinPerKg,
+      fatPct: n(_fatPct, _p.fatPct) ?? _p.fatPct,
       auto: auto ?? _p.auto,
       adaptive: adaptive ?? _p.adaptive,
       tracking: tracking ?? _p.tracking,
@@ -169,13 +409,13 @@ class _FormState extends State<_Form> {
     await change(context, () => core.saveProfile(profile: p));
   }
 
-  Widget _number(TextEditingController c, String label) => Focus(
+  Widget _number(TextEditingController c, String label, {Color? dot}) => Focus(
     skipTraversal: true,
     canRequestFocus: false,
     onFocusChange: (on) {
       if (!on && mounted) _save();
     },
-    child: NumberField(controller: c, label: label),
+    child: NumberField(controller: c, label: label, dot: dot),
   );
 
   Future<void> _birthDate() async {
@@ -190,159 +430,317 @@ class _FormState extends State<_Form> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [_tracking(context), _goals(context), _weight(context)],
+  );
+
+  Widget _tracking(BuildContext context) {
     final l = context.l10n;
-    final paces = {
-      -0.75: l.paceLose(numText(0.75)),
-      -0.5: l.paceLose(numText(0.5)),
-      -0.25: l.paceLose(numText(0.25)),
-      0.0: l.paceKeep,
-      0.25: l.paceGain(numText(0.25)),
-    };
-    final activities = {
-      'sedentary': l.actSedentary,
-      'light': l.actLight,
-      'moderate': l.actModerate,
-      'active': l.actActive,
-      'very': l.actVery,
-    };
-    final missing = [
-      for (final m in _p.missing)
-        switch (m) {
-          'sex' => l.missSex,
-          'height' => l.missHeight,
-          'birth_date' => l.missBirth,
-          _ => l.missWeight,
-        },
-    ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ProfileCard(
+      title: l.howYouCount,
       children: [
-        Heading(l.goals),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l.goalsAuto),
-          subtitle: Text(l.goalsAutoHelp, style: context.small),
-          value: _p.auto,
-          onChanged: (on) => _save(auto: on),
-        ),
-        if (_p.auto && missing.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text(
-              l.missing(missing.join(', ')),
-              style: TextStyle(color: context.frisk.copper),
-            ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Segmented<String>(
+            value: _p.tracking,
+            options: [
+              ('kcal', l.trackKcal),
+              ('points', l.trackPoints),
+              ('balance', l.trackBalance),
+            ],
+            onChanged: (t) => _save(tracking: t),
           ),
-        if (_p.auto && missing.isEmpty)
-          Panel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  l.kcalValue(n0(_p.kcal ?? 0)),
-                  style: context.text.headlineMedium,
-                ),
-                Text(
-                  '${l.protein} ${n0(_p.protein ?? 0)} g · ${l.carbs} ${n0(_p.carbs ?? 0)} g · ${l.fat} ${n0(_p.fat ?? 0)} g',
-                ),
-                const SizedBox(height: 8),
-                Text(l.burn(n0(_p.burn ?? 0)), style: context.small),
-                if (_p.measuredBurn != null)
-                  Text(
-                    l.burnMeasured(n0(_p.measuredBurn!)),
-                    style: context.small,
-                  ),
-                if (_p.floored) Text(l.floored, style: context.small),
-              ],
-            ),
-          )
-        else
+        ),
+        const SizedBox(height: 10),
+        Text(switch (_p.tracking) {
+          'points' => l.trackPointsHelp,
+          'balance' => l.trackBalanceHelp,
+          _ => l.trackKcalHelp,
+        }, style: context.small),
+        if (_p.tracking != 'kcal') ...[
+          const SizedBox(height: 6),
+          CheckRow(
+            l.showKcal,
+            on: _p.showKcal,
+            onChanged: (on) => _save(showKcal: on),
+          ),
+        ],
+        const SizedBox(height: 6),
+        Text(l.trackHistory, style: context.small),
+        Targets(tracking: _p.tracking),
+      ],
+    );
+  }
+
+  Widget _goals(BuildContext context) {
+    final l = context.l10n;
+    const gap = SizedBox(height: 16);
+    return ProfileCard(
+      title: l.kcalAndMacros,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Segmented<bool>(
+            value: _p.auto,
+            options: [(true, l.goalAuto), (false, l.goalManual)],
+            onChanged: (on) => _save(auto: on),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(_p.auto ? l.goalAutoHelp : l.goalManualHelp, style: context.small),
+        gap,
+        if (!_p.auto)
           FieldGrid(
             children: [
               _number(_kcal, l.kcal),
-              _number(_protein, '${l.protein} (g)'),
-              _number(_carbs, '${l.carbs} (g)'),
-              _number(_fat, '${l.fat} (g)'),
+              _number(_protein, '${l.protein} (g)', dot: context.frisk.protein),
+              _number(_fat, '${l.fat} (g)', dot: context.frisk.fat),
+              _number(_carbs, '${l.carbs} (g)', dot: context.frisk.carbs),
+            ],
+          )
+        else ...[
+          Field(
+            l.goalSex,
+            child: Chips(
+              children: [
+                for (final (key, name) in [
+                  ('female', l.female),
+                  ('male', l.male),
+                ])
+                  Pick(
+                    name,
+                    on: _p.sex == key,
+                    onTap: () => _save(sex: key),
+                  ),
+              ],
+            ),
+          ),
+          gap,
+          FieldGrid(
+            children: [
+              _number(_height, l.height),
+              Field(
+                l.birthDate,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    alignment: Alignment.centerLeft,
+                    minimumSize: const Size(0, 50),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    foregroundColor: context.colors.onSurface,
+                    textStyle: context.text.bodyLarge,
+                    shape: RoundedRectangleBorder(borderRadius: radius),
+                  ),
+                  onPressed: _birthDate,
+                  icon: const Icon(Ic.calendar),
+                  label: Text(_p.birthDate ?? l.notSet),
+                ),
+              ),
             ],
           ),
-        if (_p.auto) ...[
-          const SizedBox(height: 12),
-          DropdownButtonFormField<double>(
-            key: ValueKey(('pace', _p.pace)),
-            initialValue: paces.containsKey(_p.pace) ? _p.pace : null,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: l.pace),
-            items: [
-              for (final e in paces.entries)
-                DropdownMenuItem(value: e.key, child: Text(e.value)),
-            ],
-            onChanged: (v) => _save(pace: v),
+          gap,
+          Field(
+            l.goalActivity,
+            child: Select<String>(
+              value: _p.activity,
+              options: [
+                ('sedentary', l.actSedentaryLong),
+                ('light', l.actLightLong),
+                ('moderate', l.actModerateLong),
+                ('active', l.actActiveLong),
+                ('very', l.actVeryLong),
+              ],
+              onChanged: (a) => _save(activity: a),
+            ),
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(l.adaptive),
-            subtitle: Text(l.adaptiveHelp, style: context.small),
-            value: _p.adaptive,
+          gap,
+          Field(
+            l.goalPace,
+            child: Chips(
+              children: [
+                for (final p in const [-0.75, -0.5, -0.25, 0.0, 0.25])
+                  Pick(
+                    p == 0
+                        ? l.goalKeep
+                        : '${p < 0 ? '−' : '+'}${numText(p.abs())}',
+                    on: _p.pace == p,
+                    onTap: () => _save(pace: p),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Fold(
+            size: FoldSize.small,
+            title: l.goalMacros,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 8,
+              children: [
+                FieldGrid(
+                  minWidth: 200,
+                  children: [
+                    _number(
+                      _perKg,
+                      l.goalProteinPerKg,
+                      dot: context.frisk.protein,
+                    ),
+                    _number(_fatPct, l.goalFatPct, dot: context.frisk.fat),
+                  ],
+                ),
+                Text(l.goalMacrosHelp, style: context.small),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          _result(context),
+          gap,
+          CheckRow(
+            l.goalAdaptive,
+            help: _p.measuredBurn == null
+                ? l.goalAdaptiveHelp
+                : l.goalAdaptiveReady(n0(_p.measuredBurn!)),
+            on: _p.adaptive,
             onChanged: (on) => _save(adaptive: on),
           ),
         ],
-        Heading(l.tracking),
-        SegmentedButton<String>(
-          showSelectedIcon: false,
-          segments: [
-            ButtonSegment(value: 'kcal', label: Text(l.trackKcal)),
-            ButtonSegment(value: 'points', label: Text(l.trackPoints)),
-            ButtonSegment(value: 'balance', label: Text(l.trackBalance)),
-          ],
-          selected: {_p.tracking},
-          onSelectionChanged: (s) => _save(tracking: s.first),
+      ],
+    );
+  }
+
+  /// What it came to, or what is needed first.
+  Widget _result(BuildContext context) {
+    final l = context.l10n;
+    if (_p.missing.isNotEmpty) {
+      return Notice(
+        l.missing(
+          [
+            for (final m in _p.missing)
+              switch (m) {
+                'sex' => l.missSex,
+                'height' => l.missHeight,
+                'birth_date' => l.missBirth,
+                _ => l.missWeight,
+              },
+          ].join(', '),
         ),
-        if (_p.tracking != 'kcal')
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(l.showKcal),
-            value: _p.showKcal,
-            onChanged: (on) => _save(showKcal: on),
+        action: _p.missing.contains('weight')
+            ? TextButton(
+                onPressed: () => Frame.instance.go(Part.log),
+                child: Text('${l.openLog} →'),
+              )
+            : null,
+      );
+    }
+    final measured = _p.adaptive ? _p.measuredBurn : null;
+    final pace = (_p.pace.abs() * 7700 / 7).round();
+    Widget macro(Color color, double? grams, String name) => Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 6,
+      children: [
+        Dot(color),
+        Text(l.macroG(n0(grams ?? 0), name.toLowerCase())),
+      ],
+    );
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: context.frisk.surface,
+        borderRadius: radius,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 8,
+        children: [
+          Text.rich(
+            TextSpan(
+              text: n0(_p.kcal ?? 0),
+              style: context.text.headlineMedium!.copyWith(fontSize: 30),
+              children: [
+                TextSpan(text: ' ${l.goalPerDay}', style: context.muted),
+              ],
+            ),
           ),
-        TargetsTile(tracking: _p.tracking),
-        Heading(l.body),
-        SegmentedButton<String>(
-          showSelectedIcon: false,
-          emptySelectionAllowed: true,
-          segments: [
-            ButtonSegment(value: 'female', label: Text(l.female)),
-            ButtonSegment(value: 'male', label: Text(l.male)),
-          ],
-          selected: {?_p.sex},
-          onSelectionChanged: (s) => _save(sex: s.firstOrNull),
-        ),
-        const SizedBox(height: 12),
-        FieldGrid(
-          children: [
-            _number(_height, l.height),
-            _number(_goalWeight, l.goalWeight),
-          ],
-        ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(l.birthDate),
-          trailing: Text(_p.birthDate ?? l.notSet),
-          onTap: _birthDate,
-        ),
-        DropdownButtonFormField<String>(
-          key: ValueKey(('activity', _p.activity)),
-          initialValue: activities.containsKey(_p.activity)
-              ? _p.activity
-              : null,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: l.activity),
-          items: [
-            for (final e in activities.entries)
-              DropdownMenuItem(value: e.key, child: Text(e.value)),
-          ],
-          onChanged: (v) => _save(activity: v),
-        ),
+          Wrap(
+            spacing: 16,
+            runSpacing: 6,
+            children: [
+              macro(context.frisk.protein, _p.protein, l.protein),
+              macro(context.frisk.fat, _p.fat, l.fat),
+              macro(context.frisk.carbs, _p.carbs, l.carbs),
+            ],
+          ),
+          Text(
+            [
+              measured != null
+                  ? l.goalFromMeasured(n0(measured))
+                  : l.goalFromFormula(n0(_p.burn ?? 0), numText(_p.weight?.kg)),
+              if (_p.pace < 0) l.goalPaceLose('$pace'),
+              if (_p.pace > 0) l.goalPaceGain('$pace'),
+            ].join(' '),
+            style: context.small,
+          ),
+          if (_p.floored) Notice(l.floored),
+        ],
+      ),
+    );
+  }
+
+  Widget _weight(BuildContext context) {
+    final l = context.l10n;
+    final w = _p.weight;
+    final moved = _p.weightChange;
+    final goal = _p.goalWeight;
+    final left = w == null || goal == null ? null : (w.kg - goal).abs();
+    String kg(double v) => numText((v * 10).round() / 10);
+    return ProfileCard(
+      icon: Ic.scale,
+      title: l.weight,
+      children: [
+        if (w == null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(l.weightNone, style: context.small),
+                TextButton(
+                  onPressed: () => Frame.instance.go(Part.log),
+                  child: Text('${l.openLog} →'),
+                ),
+              ],
+            ),
+          )
+        else ...[
+          Text.rich(
+            TextSpan(
+              text: '${kg(w.kg)} kg',
+              style: context.text.headlineMedium!.copyWith(fontSize: 28),
+              children: [
+                TextSpan(text: ' ${shortDay(w.day)}', style: context.muted),
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            [
+              if (moved != null)
+                l.weightChange(
+                  '${moved.kg > 0
+                      ? '+'
+                      : moved.kg < 0
+                      ? '−'
+                      : '±'}${kg(moved.kg.abs())}',
+                  '${moved.days}',
+                ),
+              if (left != null)
+                left < 0.1 ? l.weightReached : l.weightLeft(kg(left)),
+            ].join(' · '),
+            style: context.small,
+          ),
+        ],
+        const SizedBox(height: 14),
+        FieldGrid(children: [_number(_goalWeight, l.goalWeight)]),
       ],
     );
   }

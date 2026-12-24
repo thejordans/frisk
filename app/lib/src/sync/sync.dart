@@ -138,7 +138,7 @@ class Syncing extends ChangeNotifier {
 }
 
 /// "2026-12-23 14:05:00" (UTC) as here and now: "idag 15:05".
-String whenText(L10n l, String utc) {
+String whenUtc(L10n l, String utc) {
   final t = DateTime.parse('${utc.replaceFirst(' ', 'T')}Z').toLocal();
   return '${dayName(l, dayText(t)).toLowerCase()} ${DateFormat('HH:mm').format(t)}';
 }
@@ -173,7 +173,7 @@ class SyncSection extends StatelessWidget {
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
                   onPressed: () => s.choose(context),
-                  icon: const Icon(Icons.sync),
+                  icon: const Icon(Ic.sync),
                   label: Text(l.syncStart),
                 ),
               ),
@@ -187,7 +187,7 @@ class SyncSection extends StatelessWidget {
                 Text(
                   v.at == null
                       ? (s.busy ? l.syncing : l.syncNever)
-                      : l.syncAt(whenText(l, v.at!)),
+                      : l.syncAt(whenUtc(l, v.at!)),
                 ),
               if (s.last?.newer ?? false)
                 Text(l.syncNewer, style: TextStyle(color: context.frisk.copper))
@@ -206,7 +206,7 @@ class SyncSection extends StatelessWidget {
                       children: [
                         Expanded(child: Text(d.name)),
                         Text(
-                          d.here ? l.syncHere : whenText(l, d.at),
+                          d.here ? l.syncHere : whenUtc(l, d.at),
                           style: context.small,
                         ),
                       ],
@@ -220,7 +220,7 @@ class SyncSection extends StatelessWidget {
                 children: [
                   OutlinedButton.icon(
                     onPressed: s.busy ? null : s.run,
-                    icon: const Icon(Icons.sync),
+                    icon: const Icon(Ic.sync),
                     label: Text(l.syncNow),
                   ),
                   TextButton(

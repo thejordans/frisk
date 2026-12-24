@@ -12,10 +12,11 @@ use serde_json::Value;
 use super::log::picks_of;
 use super::view::*;
 use super::{App, Usual};
+use crate::food::balance::{points, recipe_facts};
 use crate::food::dishes::{PARTS_ID, Part, with_parts};
-use crate::food::format::{lang, quantity, unit_label};
+use crate::food::format::{lang, quantity, say, unit_label};
 use crate::food::log::{LogPicks, changed_lines, default_amount, log_units};
-use crate::food::nutrients::{Units, grams_of, is_mass, is_volume, resolve};
+use crate::food::nutrients::{Units, fmt_amount, grams_of, is_mass, is_volume, resolve};
 use crate::food::recipe_nutrition::{
     EXTRA_AT, LineOverride, LineResult, LineStatus, NData, NLine, RecipeResult, counted_as,
     kinds_of, recipe_nutrition,
@@ -149,6 +150,83 @@ impl Made {
                 }
             }
         }
+    }
+
+    /// The picks with one of a line's alternatives ("alt:3") or kinds ("kind:<id>").
+    pub fn picked(&self, p: &LogPicks, at: i64, key: &str) -> Result<LogPicks> {
+        let made = self;
+        let mut p = p.clone();
+        let bad = || Error::Bad("no such choice".into());
+        match key.split_once(':').ok_or_else(bad)? {
+            ("alt", n) => {
+                let n: i64 = n.parse().map_err(|_| bad())?;
+                let l = made.line(n).ok_or_else(bad)?;
+                if n != at && l.alternative_of != Some(at) {
+                    return Err(bad());
+                }
+                // the first one is kept as a pick too: the shopping list needn't ask
+                p.alt_at.insert(at, n);
+                p.kind_at.remove(&at);
+                p.line_at.remove(&at);
+            }
+            ("kind", g) => {
+                let used = made.result(at, &p)?.used;
+                let own = made
+                    .line(used)
+                    .and_then(|l| l.grocery_id.clone())
+                    .ok_or_else(bad)?;
+                if !made.kinds(Some(&own)).iter().any(|(k, _)| k == g) {
+                    return Err(bad());
+                }
+                if let Some(o) = p.line_at.get_mut(&at).filter(|o| o.grams > 0.0) {
+                    o.grocery_id = Some(g.into());
+                } else {
+                    p.line_at.remove(&at);
+                    if counted_as(&made.data, &own, None, &made.usual) == g {
+                        p.kind_at.remove(&at);
+                    } else {
+                        p.kind_at.insert(at, g.into());
+                    }
+                }
+            }
+            _ => return Err(bad()),
+        }
+        Ok(p)
+    }
+
+    /// What a serving changes by with other picks: "−120 kcal", and points for those who
+    /// count them. Empty when it is nothing to speak of.
+    pub fn delta(
+        &self,
+        (now, p): (&RecipeResult, &LogPicks),
+        other: &LogPicks,
+        points_too: bool,
+    ) -> String {
+        if now.counted == 0 {
+            return String::new();
+        }
+        let n = self.count(other);
+        let kcal = |r: &RecipeResult| r.per_serving.get("kcal").copied().unwrap_or(0.0);
+        let sign = |x: f64| {
+            let sign = if x > 0.0 { '+' } else { '−' };
+            format!("{sign}{}", fmt_amount(x.abs(), lang()))
+        };
+        let mut out = vec![];
+        let d = (kcal(&n) - kcal(now)).round();
+        if d.abs() >= 5.0 {
+            out.push(format!("{} kcal", sign(d)));
+        }
+        if points_too {
+            let of = |r: &RecipeResult, p: &LogPicks| {
+                let f = recipe_facts(&self.data, &self.id, 1.0, &picks_of(&self.usual, Some(p)));
+                points(&r.per_serving, &f.zero)
+            };
+            let d = of(&n, other) - of(now, p);
+            if d != 0.0 {
+                out.push(format!("{} {}", sign(d), say("p", "pts")));
+            }
+        }
+        out.join(" · ")
     }
 
     fn result(&self, at: i64, p: &LogPicks) -> Result<LineResult> {
@@ -359,8 +437,15 @@ impl App {
                 kinds: vec![],
             });
         };
+        let points_too = self.track()?.points;
+        let counted = made.count(&p);
         let r = made.result(at, &p)?;
         let s = made.state(&r, &p);
+        let delta = |key: &str| {
+            made.picked(&p, at, key).map_or(String::new(), |q| {
+                made.delta((&counted, &p), &q, points_too)
+            })
+        };
         let own = made.line(r.used);
         let written = own.and_then(|l| l.grocery_id.as_deref());
         let now = grocery.map(str::to_string).or(s.grocery.clone());
@@ -401,6 +486,7 @@ impl App {
             .iter()
             .filter(|l| l.position == at || l.alternative_of == Some(at))
             .map(|l| LineChoice {
+                delta: delta(&format!("alt:{}", l.position)),
                 key: format!("alt:{}", l.position),
                 name: match &l.grocery_id {
                     Some(g) => made.name(g),
@@ -429,6 +515,7 @@ impl App {
                 .into_iter()
                 .map(|(id, name)| LineChoice {
                     selected: now.as_ref() == Some(&id),
+                    delta: delta(&format!("kind:{id}")),
                     key: format!("kind:{id}"),
                     name,
                 })
@@ -448,42 +535,7 @@ impl App {
         key: &str,
     ) -> Result<Option<String>> {
         let made = self.made(kind, id)?;
-        let mut p = read_picks(picks)?;
-        let bad = || Error::Bad("no such choice".into());
-        match key.split_once(':').ok_or_else(bad)? {
-            ("alt", n) => {
-                let n: i64 = n.parse().map_err(|_| bad())?;
-                let l = made.line(n).ok_or_else(bad)?;
-                if n != at && l.alternative_of != Some(at) {
-                    return Err(bad());
-                }
-                // the first one is kept as a pick too: the shopping list needn't ask
-                p.alt_at.insert(at, n);
-                p.kind_at.remove(&at);
-                p.line_at.remove(&at);
-            }
-            ("kind", g) => {
-                let used = made.result(at, &p)?.used;
-                let own = made
-                    .line(used)
-                    .and_then(|l| l.grocery_id.clone())
-                    .ok_or_else(bad)?;
-                if !made.kinds(Some(&own)).iter().any(|(k, _)| k == g) {
-                    return Err(bad());
-                }
-                if let Some(o) = p.line_at.get_mut(&at).filter(|o| o.grams > 0.0) {
-                    o.grocery_id = Some(g.into());
-                } else {
-                    p.line_at.remove(&at);
-                    if counted_as(&made.data, &own, None, &made.usual) == g {
-                        p.kind_at.remove(&at);
-                    } else {
-                        p.kind_at.insert(at, g.into());
-                    }
-                }
-            }
-            _ => return Err(bad()),
-        }
+        let p = made.picked(&read_picks(picks)?, at, key)?;
         Ok(picks_text(&p))
     }
 

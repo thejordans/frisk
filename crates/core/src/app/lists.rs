@@ -17,6 +17,8 @@ use crate::food::shopping::{
     Dish, DishIngredient, ListItem, ListRow, RecipeLine, expand_recipe, is_section, merge_dishes,
     merge_into, name_key, section_name, section_of, section_order,
 };
+use crate::food::sv;
+use crate::store::hlc::Hlc;
 use crate::store::{Error, Fields, Result, new_id};
 
 /// One way to go for a line with alternatives (stored as JSON, Food's shape).
@@ -44,6 +46,16 @@ fn amount(q: Option<f64>, unit: Option<&str>) -> String {
     }
 }
 
+/// The same things to choose between, whatever the amounts.
+fn alike(a: &[String], b: &[String]) -> bool {
+    let names = |v: &[String]| -> Vec<String> {
+        v.iter()
+            .map(|o| name_key(&parse_ingredient(o).name))
+            .collect()
+    };
+    names(a) == names(b)
+}
+
 impl App {
     pub fn lists(&self) -> Result<Vec<ListSummary>> {
         let mut st = self.store.conn().prepare_cached(
@@ -60,10 +72,12 @@ impl App {
                     name: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
                     left: r.get(2)?,
                     total: r.get(3)?,
+                    edited: None,
                 })
             })?
             .collect::<std::result::Result<_, _>>()?;
         for l in &mut v {
+            l.edited = self.edited(&l.id)?;
             l.shared = self
                 .shared_with("list", &l.id)?
                 .into_iter()
@@ -71,6 +85,51 @@ impl App {
                 .collect();
         }
         Ok(v)
+    }
+
+    /// When a list or anything on it was changed last.
+    fn edited(&self, list: &str) -> Result<Option<i64>> {
+        let last: Option<String> = self.one(
+            "SELECT max(hlc) FROM (SELECT hlc FROM crdt_clock WHERE tbl = 'list' AND row = ?1
+               UNION ALL SELECT c.hlc FROM list_item i JOIN crdt_clock c ON c.tbl = 'list_item' AND c.row = i.id WHERE i.list_id = ?1)",
+            [list],
+        )?;
+        Ok(last
+            .and_then(|h| Hlc::parse(&h))
+            .map(|h| (h.ms / 1000) as i64))
+    }
+
+    /// For the menu: my name, and the latest lists and collections.
+    pub fn nav(&self) -> Result<NavView> {
+        const LATEST: usize = 3;
+        let mut lists: Vec<NavItem> = vec![];
+        for l in self.lists()?.into_iter().take(LATEST) {
+            lists.push(NavItem {
+                id: l.id,
+                name: l.name,
+                by_day: false,
+                left: l.left,
+            });
+        }
+        let mut st = self.store.conn().prepare_cached(
+            "SELECT id, name, by_day FROM collection WHERE deleted = 0 ORDER BY coalesce(week, '') DESC, id DESC LIMIT ?1",
+        )?;
+        let collections = st
+            .query_map([LATEST as i64], |r| {
+                Ok(NavItem {
+                    id: r.get(0)?,
+                    name: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
+                    by_day: r.get::<_, i64>(2)? != 0,
+                    left: 0,
+                })
+            })?
+            .collect::<std::result::Result<_, _>>()?;
+        let name: Option<String> = self.one("SELECT name FROM profile WHERE id = 'profile'", [])?;
+        Ok(NavView {
+            name: name.unwrap_or_default(),
+            lists,
+            collections,
+        })
     }
 
     /// Makes a list, or renames one.
@@ -121,31 +180,34 @@ impl App {
         self.must_exist("list", id)?;
         let name: Option<String> = self.one("SELECT name FROM list WHERE id = ?1", [id])?;
         let mut sections: Vec<ListSection> = vec![];
-        let mut done = vec![];
+        let (mut left, mut ticked) = (0, 0);
         for (r, section) in self.rows(id)? {
             let item = ListItemView {
                 amount: amount(r.quantity, r.unit.as_deref()),
                 id: r.id,
                 name: r.name,
+                checked: r.checked,
             };
-            if r.checked {
-                done.push(item);
+            if item.checked {
+                ticked += 1;
             } else {
-                match sections.iter_mut().find(|s| s.name == section) {
-                    Some(s) => s.items.push(item),
-                    None => sections.push(ListSection {
-                        name: section,
-                        items: vec![item],
-                    }),
-                }
+                left += 1;
+            }
+            match sections.iter_mut().find(|s| s.name == section) {
+                Some(s) => s.items.push(item),
+                None => sections.push(ListSection {
+                    name: section,
+                    items: vec![item],
+                }),
             }
         }
         sections.sort_by_key(|s| section_order(Some(&s.name)));
         for s in &mut sections {
+            s.items.sort_by(|a, b| sv::cmp(&a.name, &b.name));
             s.name = section_name(&s.name).into();
         }
         let mut st = self.store.conn().prepare_cached("SELECT id, recipe, options FROM list_choice WHERE list_id = ?1 AND deleted = 0 ORDER BY id")?;
-        let choices = st
+        let mut choices: Vec<ListChoiceView> = st
             .query_map([id], |r| {
                 Ok((
                     r.get::<_, String>(0)?,
@@ -171,14 +233,24 @@ impl App {
                         .to_string()
                     })
                     .collect(),
+                same: vec![],
             })
             .collect();
+        for i in 0..choices.len() {
+            choices[i].same = choices
+                .iter()
+                .filter(|c| c.id != choices[i].id && alike(&c.options, &choices[i].options))
+                .map(|c| c.recipe.clone())
+                .collect();
+        }
         Ok(ShoppingList {
             shared: self.shared_with("list", id)?,
             id: id.into(),
             name: name.unwrap_or_default(),
             sections,
-            done,
+            left,
+            ticked,
+            edited: self.edited(id)?,
             choices,
         })
     }
@@ -194,8 +266,8 @@ impl App {
         Ok(v)
     }
 
-    /// Puts items on a list: added on top of the same thing still to buy, else a new line.
-    fn put(&mut self, list: &str, wanted: &[ListItem]) -> Result<usize> {
+    /// Puts items on a list, and says which lines they are on: added on top of the same thing still to buy, else a new line.
+    fn put(&mut self, list: &str, wanted: &[ListItem]) -> Result<Vec<String>> {
         let existing: Vec<ListRow> = self.rows(list)?.into_iter().map(|(r, _)| r).collect();
         let merged = merge_into(&existing, wanted);
         let groceries = self.groceries()?;
@@ -232,11 +304,12 @@ impl App {
             ));
         }
         self.store.write_changed(&rows)?;
-        Ok(rows.len())
+        Ok(rows.into_iter().map(|r| r.1).collect())
     }
 
     /// Adds what is typed: "mjölk", "2 dl grädde", "Kyckling 600 g".
-    pub fn add_list_item(&mut self, list: &str, typed: &str) -> Result<()> {
+    /// Returns its id, to change it straight away.
+    pub fn add_list_item(&mut self, list: &str, typed: &str) -> Result<String> {
         self.must_exist("list", list)?;
         let p = parse_ingredient(typed);
         if p.name.is_empty() {
@@ -253,7 +326,7 @@ impl App {
             Some(n) => format!("{} ({n})", p.name),
             None => p.name,
         };
-        self.put(
+        let ids = self.put(
             list,
             &[ListItem {
                 name,
@@ -262,7 +335,7 @@ impl App {
                 section,
             }],
         )?;
-        Ok(())
+        Ok(ids.into_iter().next().unwrap_or_default())
     }
 
     pub fn check_list_item(&mut self, id: &str, checked: bool) -> Result<()> {
@@ -274,6 +347,25 @@ impl App {
     pub fn remove_list_item(&mut self, id: &str) -> Result<()> {
         self.must_exist("list_item", id)?;
         self.store.delete("list_item", id)
+    }
+
+    /// Empties a list.
+    pub fn clear_list(&mut self, list: &str) -> Result<()> {
+        self.must_exist("list", list)?;
+        let mut rows: Vec<Fields> = self
+            .rows(list)?
+            .into_iter()
+            .map(|(r, _)| ("list_item", r.id, vec![("deleted", json!(1))]))
+            .collect();
+        for c in self.list(list)?.choices {
+            rows.push(("list_choice", c.id, vec![("deleted", json!(1))]));
+        }
+        self.store.write_changed(&rows)
+    }
+
+    /// Puts back what was just taken away ("Ångra").
+    pub fn restore_list_item(&mut self, id: &str) -> Result<()> {
+        self.store.write("list_item", id, &[("deleted", json!(0))])
     }
 
     /// Takes away what is ticked.
@@ -429,7 +521,20 @@ impl App {
     }
 
     /// Picks an option of a waiting choice (its items go on the list), or none.
-    pub fn pick_choice(&mut self, choice: &str, option: Option<i64>) -> Result<()> {
+    /// `all`: also for the other recipes on the list waiting for the same choice.
+    pub fn pick_choice(&mut self, choice: &str, option: Option<i64>, all: bool) -> Result<()> {
+        if all {
+            let list: Option<String> =
+                self.one("SELECT list_id FROM list_choice WHERE id = ?1", [choice])?;
+            let choices = self.list(&list.unwrap_or_default())?.choices;
+            if let Some(own) = choices.iter().find(|c| c.id == choice) {
+                for c in &choices {
+                    if c.id != choice && alike(&c.options, &own.options) {
+                        self.pick_choice(&c.id, option, false)?;
+                    }
+                }
+            }
+        }
         self.must_exist("list_choice", choice)?;
         if let Some(n) = option {
             let list: String = self

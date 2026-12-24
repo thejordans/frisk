@@ -121,25 +121,23 @@ stored: on the backup of 2026-12-17 all 54 recipes agree.
   (`ShoppingList`, not `ListView`).
 - **Logging** counts an entry when it is logged and freezes its values and facts on it, as Food did.
   A new amount scales the frozen values; only a new unit counts it again.
-- **Editing a recipe as text** (`app/recipes.rs`): "eller …" is an alternative to the line above. A
-  line that is unchanged, or about the same ingredient, keeps its id and what the text doesn't show
-  (the library entry, a recipe used there, the store section); new lines are linked by name.
+- **Editing a recipe**: its ingredients are rows (`app/editor.rs`, see "The recipe editor"). `save_recipe` also
+  takes them as text (`app/recipes.rs`): "eller …" is an alternative to the line above. A line that is
+  unchanged, or about the same ingredient, keeps its id and what the text doesn't show; new lines are
+  linked by name.
 - **`Store::write_changed`** writes only fields that differ, so saving a form can't undo a change to
   another field made on another device.
 - **One file with everything** (`app/backup.rs`, `.frisk`): a zip with the database and the photos.
   Opening one *merges its changes*, like a sync. The database file is never copied in as it is: two
   devices with the same device id would number their changes alike and lose some. Photos are checked
   against the hash that names them.
-- **The screens** (`app/lib/src/`, a folder per section; `shell.dart` has the bar or the rail):
-  `ui/widgets.dart` has the shared pieces. `Loader` shows what a query gives and reads again when
-  `Changes` says something changed; `change()` runs a command and says what was wrong in Swedish;
-  `say()` replaces the message showing, so "Ångra" never waits. Texts are in `lib/l10n/app_sv.arb`
-  (the Dart is made by `flutter pub get`). Figtree is bundled (Open Font License).
+- **The screens** (`app/lib/src/`, a folder per section) and what they are made of are described in "Food's
+  design". Texts are in `lib/l10n/` (the Dart is made by `flutter pub get`). Figtree is bundled (Open Font
+  License).
 - **Data** is in the app's support folder (`frisk.db`, `blobs/`), or `FRISK_DIR`.
 - **Tests**: the rules in `crates/core/src/app/tests.rs`; `integration_test/core_test.dart` goes
   through the real app with the real database (an ingredient, a recipe, logging, a list, undo, a
   copy) on Linux and macOS (also in the size of a small phone) and on the iOS Simulator.
-- **Known**: a photo's crop from Food isn't applied yet (its turn is).
 
 ## Barcodes and products (phase 2, 2026-12-22)
 
@@ -153,7 +151,7 @@ leads to one entry (`grocery_barcode`; a new link moves it).
 - **What it is**: our library first; else Open Food Facts, asked by the phone itself as they want apps
   to (`products.dart`: the app's name in the User-Agent, no login, a search by name only on submit).
   The core makes the address and reads the answer; Dart only fetches, so tests put in their own answer.
-- **The form is the ingredient editor**, filled in (`App::product_draft`): the name with the brand once,
+- **The form is the ingredient's**, filled in (`App::product_draft`): the name with the brand once,
   the plain entry it seems to be a kind of, the label's values, pack weight. Everything they know
   (vitamins too) is saved, except what is changed by hand. With % vol, a drink's energy may be left
   out. Nobody knows the code, or there is no network: type it in from the package, or link the code
@@ -173,16 +171,16 @@ nothing is stored. The rules are in `food::trends`, what the screens get in `app
 
 - **Calendar** (`log/calendar.dart`): under the day's name in Logg, with a dot for each day logged, judged
   the way the profile counts (kcal, points, Balans); over the goal is a ring, so colour isn't all that
-  tells. The same sheet picks a span of days (two taps, a year at most) for the trends.
+  tells. It drops down from the day; in Trender the same picks a span of days (two taps, a year at most) for the trends.
 - **Trender** (from Logg): 7, 30 or 90 days, a year, or the days picked. Streak, weight (pace, weeks left,
   the way to the goal), energy, intake against burn, weekdays, macros, "Var kommer det ifrån?", and Balans
   for those who count that way. One call gives it all; Food's "Räkna ut" buttons are gone, as a year takes
   some tens of milliseconds here. Over 91 days a column is a week.
 - **Averages are only drawn on days with something logged** (Food draws them through empty days, where they
   drift: an unlogged week looked like eating more).
-- **`ui/trend_chart.dart`** is the one chart: columns or dots, a line that smooths them, the goal dashed,
-  a day read by tap, drag or hover, and the same numbers as a table.
-- Not carried over: switching a card between lines, columns and averages, and the macros day by day.
+- **`ui/trend_chart.dart`** is the one chart. As in Food each card is shown as Snitt (averages against their
+  goals), Linje, Staplar or Tabell, remembered on the device (`chart_…`), and the macros can be seen day by day
+  on top of each other. A day is read by tap, drag or hover.
 
 ## Collections and weekly menus (phase 2, 2026-12-22)
 
@@ -197,14 +195,14 @@ As Food's ("Collections, shopping lists…" in its ARCHITECTURE), reached from R
 - **Order** is a number per item, and moving one writes only that item's row (halfway between its new
   neighbours), so two devices sorting the same menu both keep their changes. Only when there is no room
   left is the day numbered again.
-- **Moving**: drag with a mouse, press and hold then drag with a finger (the page scrolls at its edges), or
-  the dish's sheet, which also works with a keyboard or a screen reader.
+- **Moving**: drag with a mouse, press and hold then drag with a finger (`ui/movable.dart`; the page scrolls at
+  its edges), or without dragging: a right click, or a screen reader's "Flytta".
 - **"Spara"** on a recipe opens "Spara i …"; a menu asks for the day, and the servings shown come along. A
   recipe opened from a menu shows the servings planned.
 - **Everything on a shopping list** at once: `add_dishes_to_list` merges all recipes before they go on.
 - **"Föreslå"** fills a day, or every empty day that hasn't been, with `food::suggest::plan_days`: what is
   planned counts as eaten on top of the last 7 days. Meals only (by category), no treats.
-- Not carried over: making a recipe from a line of text.
+- **A line of text** can become a recipe ("Skapa recept"), with its words as the name.
 
 ## What a recipe is made with (phase 2, 2026-12-22)
 
@@ -217,7 +215,7 @@ ARCHITECTURE). Rules in `app/picks.rs`, screens in `lib/src/log/line_sheet.dart`
   in the recipe and are stored as JSON on the entry, in Food's shape.
 - **The app holds picks as text it never looks into.** Each change (`pick_line`, `set_line`, `drop_line`,
   `reset_line`) takes the text and gives a new one; nothing is saved until the entry is.
-- **On a recipe's page** ⇄ on a line picks an alternative or a kind, for this visit: the values follow, what
+- **On a recipe's page** the arrow on a line picks a kind and "Använd" an alternative (with what it changes in kcal), for this visit: the values follow, what
   isn't used is dimmed, and the pick goes along to the log and to a shopping list (which then has nothing
   to ask about that line). Editing the recipe clears the picks, as its lines may have moved.
 - **"Ändra ingredienser"** in the log sheet lists the lines for the portions eaten, to change the amount,
@@ -250,7 +248,7 @@ Rules in `app/photos.rs`, screens in `lib/src/photos/`.
 ## Eating out (phase 2, 2026-12-22)
 
 As Food's ("Restaurant meals" and "Built from ingredients"). Rules in `app/out.rs`, screens in `lib/src/out/`,
-reached from Ingredienser and from the log's search (there a dish tapped, or just made, is logged).
+a page beside Ingredienser, and a step in the log's sheet (there a dish tapped, or just made, is logged).
 
 - **A place** is one per name in any case, however many restaurants it has; a dish's name is its own within its
   place. A dish typed for a new place makes it. Removing a place takes its dishes with it. What was
@@ -291,13 +289,14 @@ screens in `lib/src/tips/`.
 
 - **"Förslag för dig"** while finding something to log (folded): four recipes that would do the day good, each
   with why, and vegetables and fruit in the colours not eaten that day. No treats.
-- **A bar in Balans opens** to how it stands (colours, plants, which of the 7 days), recipes and foods that
-  would fill it, and Livsmedelsverket's advice behind it with a link. All the advice is a page of its own.
-- **"Bra att ha hemma"** under a shopping list: fish and legumes when the week lacks them, colours it hasn't
-  had, then other plants not eaten in it. Not shown when nothing was logged in the week.
-- **"Föreslå en rätt"** in Recept: a lunch or dinner among the five best, the best most often; its page says why.
+- **A bar in Balans folds out** in its place: today's colours and the week's plants, recipes and foods that would
+  fill it, and Livsmedelsverket's advice behind it ("Varför?"). All the advice is a page of its own.
+- **"Bra att ha hemma"** over a shopping list: fish and legumes when the week lacks them, colours it hasn't
+  had, then other plants not eaten in it.
+- **"Föreslå ett recept"** in Recept: a lunch or dinner among the five best, the best most often; its page says why.
+  It is the other half of "Slumpa ett recept" (any recipe): the button does the one chosen last, by holding it.
 - **By lot, but steady**: what is picked among the good ones follows the day (`luck`, a hash), so a page read
-  again after every change shows the same. Only "Andra förslag" and "Föreslå en rätt" give others.
+  again after every change shows the same. Only "Andra förslag" and "Föreslå ett recept" give others.
 
 ## Filtering and sorting recipes (phase 2, 2026-12-22)
 
@@ -308,12 +307,12 @@ gives them the recipes, the sheets are in `lib/src/recipes/filters.dart`.
   and the words typed. All must hold. An ingredient also finds what is under it in the library (Bönor:
   Kidneybönor), and recipes that use a recipe it is in.
 - **Only what leads somewhere**: each choice says how many recipes it would show together with the filters
-  there are; the page leaves out categories, and "Filtrera" ingredients, that would leave none. Menus of weeks
-  gone by aren't offered.
+  there are; one that would leave none can't be picked.
 - **Typing "bön" offers the ingredient Bönor**, which finds more than the word does.
 - **Order**: A–Ö, rating, newest, quickest, or most or least of a nutrient per serving, which the cards then
   show. A recipe that doesn't say how many it is for comes last there (Food took all of it as one serving).
-- Food's "Nya recept" and "Högst betyg" as filters are gone: the order does the same.
+- **The first page** (`Browse.home`) is Food's: categories as round pictures, then rows of saved, quick, new and
+  best liked recipes, then all of them.
 
 ## Sharing a recipe (phase 2, 2026-12-23)
 
@@ -350,8 +349,9 @@ sheet on a phone, a file to save on a computer. Rules in `crates/core/src/app/sh
 
 ## Tending the library (phase 2, 2026-12-23)
 
-The pencil on an ingredient's page changes what it is (names, kind of food, place, colour, store section,
-weights, label values); the menu beside it does the rest. Rules in `crates/core/src/app/library.rs` (the
+The library is a tree by kind of food (`library_tree`), or sorted by what is in it, per 100 g or 100 kcal
+(`library_rank`: only entries with values of their own). "Hantera" on an ingredient's page changes it, a part at a
+time: what it is, its values, its weights, what it is made of; merging, removing. Rules in `crates/core/src/app/library.rs` (the
 form) and `tending.rs` (the menu), screens in `app/lib/src/library/`.
 
 - **Names**: two entries can't share a name (or plural) unless their brands differ. A recipe's method
@@ -379,7 +379,7 @@ form) and `tending.rs` (the menu), screens in `app/lib/src/library/`.
 ## Targets of one's own (phase 2, 2026-12-23)
 
 Profil › Balansmål (or Poängbudget), shown for the chosen way of tracking. Rules in
-`crates/core/src/app/targets.rs`, screen in `app/lib/src/profile/targets_page.dart`.
+`crates/core/src/app/targets.rs`, screen in `app/lib/src/profile/targets.dart` (folded out in the profile's card).
 
 - Every target has a **suggestion**: Livsmedelsverket's, NNR's for one's sex and age, the kcal goal / 35 for
   points. `profile.targets` keeps **only what differs** (Food stores them all), so the rest follows a new
@@ -393,8 +393,8 @@ Ingredienser › Redskap: what we cook with, by type (`food::tools::TOOL_TYPES`)
 recipes that need it. Rules in `crates/core/src/app/toolbox.rs`, screens in
 `app/lib/src/library/tools_page.dart` (the pages, and the field in the recipe editor).
 
-- A recipe's tools are rows of `recipe_tool`, in order, with how many. In the editor they are chosen from
-  Redskap, where a new one can be added on the way; ingredients stay text.
+- A recipe's tools are rows of `recipe_tool`, in order, with how many. In the editor one is written: one
+  there is, or a new one.
 - Steps point at a tool by name like at an ingredient (`{Springform|formen}`), so renaming one rewrites
   the steps of the recipes that have it. An ingredient with the same name comes first.
 - Removing a tool leaves the recipes' rows, which are not shown without it: "Ångra" brings all of it back.
@@ -409,7 +409,7 @@ wrote it, and what is stored is the same in both languages (units `msk`, store s
 - Flutter's words are in `app_sv.arb` and `app_en.arb`; the core's (nutrients, units, categories, sections,
   tool types, the dietary advice) follow `food::format::lang()`, one setting for the whole core (per thread
   in tests). New words need both: `say(sv, en)`.
-- The recipe editor's text keeps the stored units, but both languages' spellings are read (`2 tbsp`, `or …`).
+- What is written in fields keeps the stored units, but both languages' spellings are read (`2 tbsp`, `or …`).
 - Livsmedelsverket's foods are found by either name. Guessing an item's store section only knows Swedish.
 
 ## Syncing through a folder (phase 3, 2026-12-23)
@@ -470,3 +470,54 @@ there), the connections in `crates/net`, the app's part in `app/lib/src/sync/pee
 - Going back to an old copy (`become_like`) leaves people and devices as they are.
 - Android reads its name servers from the system only if told how (`iroh::dns::install_android_jni_context`);
   without it fallbacks are used, which is what we do.
+
+## Food's design (2026-12-24)
+
+Frisk's screens were first made of Flutter's standard parts and never compared with Food's. On 2026-12-24 all of
+them were photographed beside Food, on a phone and on a computer, and rebuilt: **Food's screens are the spec**
+(`thejordans/food`: `src/lib/ui/README.md`, `app.css`, the pages in `src/routes`).
+
+**The parts** (`app/lib/src/ui/`):
+
+- **`frame.dart`**: what is around the pages. `Frame` knows the section and the page showing; the pages open in
+  a navigator inside it, so the menu stays (`shell.dart`: always at the side on a wide screen and foldable to
+  icons, a drawer on a phone). A page is an **`AppPage`**: the way back, title, tools, main action, contents. On
+  a phone its tools and action float (`FloatingButtons`), on a wide screen they are buttons at the top. `pushPage`
+  opens one, `pushFull` something that takes the screen (the camera). A page with changes to lose sets
+  `Frame.guard`, which the menu asks first. Narrow is under 900 (`context.narrow`), as in Food.
+- **`widgets.dart`**: Food's components by what they do. `showAppSheet` is every window: from the bottom on a
+  phone, in the middle on a computer; `form: true` when much may be written in it (then it isn't dragged away).
+  `Fold` in three sizes, `Segmented`, `Select`, `AmountRow` (− number + unit), `Counter`, `Pick`, `Hit`, `Tag`,
+  `ChoiceRow`, `CheckRow`, `AddField`. `Loader` shows what a query gives and reads again when `Changes` says
+  something changed; `change()` runs a command and says what was wrong; `say()` replaces the message showing.
+- **`icons.dart`** (`Ic`): Food's own icons as a font, made from its SVG paths by `app/art/make-font.py`
+  (`pip install fonttools skia-pathops`; a new one is a line in `app/art/icons.txt`).
+- **`theme.dart`**: Food's colours as `context.frisk` and the colour scheme; light, dark or as the device.
+- What a device remembers of how things are shown (theme, folded menu, shop sections, charts, dice or
+  suggestion) is `choice`/`set_choice` in the core: a store note, never synced.
+
+**The recipe editor** (`crates/core/src/app/editor.rs`, `lib/src/recipes/`): each ingredient is a row, tapped to
+change it in a sheet: an entry of the library, another recipe (not one that uses this), a new entry made when the
+recipe is saved, or just words. Rows are dragged, or moved with Alt and the arrows; alternatives follow their
+line. "Infoga" writes references into the steps, "Länka mängder" turns written amounts into them, and the
+preview marks what points at nothing.
+
+**Shopping lists**: what is ticked stays in its place, struck through. A thing is changed in a sheet (another
+entry, amount, unit, its section when it is only words); recipes asking the same question are answered at once.
+
+**Different from Food on purpose**:
+
+- No sign-in, so no e-mail or sign-out: the name in the menu and Profil is only what others see when sharing.
+- The first page is Logg, as the app will hold more than food.
+- Windows come from the bottom on a phone.
+- The profile saves each choice as it is made. Leaving a form with changes asks first. Taking away something
+  logged, listed or planned can be undone.
+- Only one's own stars; a button to share a recipe; "Logga" on an ingredient and a dish eaten out.
+- Counts on every filter; kcal on a menu's dishes; the menus in groups (this week on, others, weeks gone by).
+- Trends draw averages only on days with something logged, and need no "Räkna ut".
+- A recipe without a photo has a green tile: Food's picture isn't known to be free to publish.
+- Copies, syncing, people and language, which Food doesn't have, are under "Mer" in Profil.
+
+**Comparing**: run Food (`npx vite dev`, with a copy of the backup in its local D1 and R2) and Frisk with the same
+data (`frisk import-food`), photograph the same steps of both with Playwright and an integration test that draws a
+`RepaintBoundary` to a file, at 393 × 852 and 1440 × 900, and put them in pairs. Never commit the photos or the data.

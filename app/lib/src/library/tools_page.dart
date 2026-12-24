@@ -4,23 +4,15 @@ import '../recipes/recipe_page.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
+import 'library_page.dart';
+import 'manage.dart';
 
-Future<void> openTools(BuildContext context) => Navigator.push<void>(
-  context,
-  MaterialPageRoute(builder: (_) => const ToolsPage()),
-);
-
-Future<void> openTool(BuildContext context, String id) => Navigator.push<void>(
-  context,
-  MaterialPageRoute(builder: (_) => ToolPage(id: id)),
-);
+Future<void> openTool(BuildContext context, String id) =>
+    pushPage(context, (_) => ToolPage(id: id));
 
 /// Redskap: what we cook with, by type.
 class ToolsPage extends StatefulWidget {
-  const ToolsPage({super.key, this.picking = false});
-
-  /// Chooses one for a recipe instead of opening it.
-  final bool picking;
+  const ToolsPage({super.key});
 
   @override
   State<ToolsPage> createState() => _ToolsPageState();
@@ -28,68 +20,86 @@ class ToolsPage extends StatefulWidget {
 
 class _ToolsPageState extends State<ToolsPage> {
   final _q = TextEditingController();
+  final _focus = FocusNode();
+  final _open = <String>{};
 
   @override
   void dispose() {
     _q.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
-  void _open(String id) =>
-      widget.picking ? Navigator.pop(context, id) : openTool(context, id);
-
   Future<void> _new() async {
     final id = await editTool(context, name: _q.text.trim());
-    if (id != null && mounted) _open(id);
+    if (id != null && mounted) openTool(context, id);
   }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(widget.picking ? l.addTool : l.tools)),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: null,
-        onPressed: _new,
-        icon: const Icon(Icons.add),
-        label: Text(l.newTool),
-      ),
-      body: Loader<List<ToolGroup>>(
-        watch: _q.text,
-        load: () => core.tools(q: _q.text),
-        builder: (context, groups) => PageList(
-          maxWidth: 560,
-          children: [
-            SearchField(
-              controller: _q,
-              hint: l.toolSearch,
-              onChanged: (_) => setState(() {}),
+    final q = _q.text.trim();
+    return Loader<List<ToolGroup>>(
+      watch: q,
+      load: () => core.tools(q: q),
+      builder: (context, groups) => AppPage(
+        part: Part.library,
+        tabs: libraryTabs(l),
+        title: l.tools,
+        search: _focus,
+        action: PageAction(l.newTool, _new),
+        wide: [
+          FilledButton.icon(
+            onPressed: _new,
+            icon: const Icon(Ic.plus),
+            label: Text(l.newTool),
+          ),
+        ],
+        head: [
+          if (q.isEmpty)
+            Text(
+              l.toolsLede('${groups.fold(0, (n, g) => n + g.tools.length)}'),
+              style: context.muted,
             ),
-            if (groups.isEmpty)
-              _q.text.trim().isEmpty
-                  ? Empty(
-                      icon: Icons.blender_outlined,
-                      title: l.noTools,
-                      help: l.noToolsHelp,
-                    )
-                  : Empty(
-                      icon: Icons.search_off,
-                      title: l.nothingFound(_q.text.trim()),
+          const SizedBox(height: 14),
+          SearchField(
+            controller: _q,
+            focusNode: _focus,
+            hint: l.toolSearch,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 18),
+          const Divider(height: 1),
+        ],
+        children: [
+          if (groups.isEmpty)
+            q.isEmpty
+                ? Empty(
+                    icon: Ic.utensils,
+                    title: l.noTools,
+                    help: l.noToolsHelp,
+                  )
+                : Empty(icon: Ic.search, title: l.nothingFound(q)),
+          for (final g in groups)
+            Fold(
+              key: ValueKey('${g.key} ${q.isEmpty}'),
+              size: FoldSize.large,
+              title: g.name,
+              trailing: '${g.tools.length}',
+              open: q.isNotEmpty || _open.contains(g.key),
+              onToggle: (on) => on ? _open.add(g.key) : _open.remove(g.key),
+              child: Column(
+                children: [
+                  for (final t in g.tools)
+                    LibraryRow(
+                      name: t.name,
+                      count: t.uses,
+                      onTap: () => openTool(context, t.id),
                     ),
-            for (final g in groups) ...[
-              Heading(g.name),
-              for (final t in g.tools)
-                ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-                  title: Text(t.name),
-                  trailing: t.uses == 0
-                      ? null
-                      : Text(l.nRecipes(t.uses), style: context.small),
-                  onTap: () => _open(t.id),
-                ),
-            ],
-          ],
-        ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -123,47 +133,40 @@ class ToolPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Scaffold(
-      appBar: AppBar(
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.edit_outlined),
-            tooltip: l.edit,
-            onPressed: () => editTool(context, id: id),
-          ),
-          PopupMenuButton<void>(
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                onTap: () => _delete(context),
-                child: Text(l.remove),
-              ),
-            ],
+    return Loader<ToolView>(
+      load: () => core.tool(id: id),
+      builder: (context, t) => AppPage(
+        part: Part.library,
+        maxWidth: 720,
+        back: l.tools,
+        onBack: () => Frame.instance.go(Part.library, tab: 1),
+        tools: [
+          PageTool(
+            Ic.settings,
+            l.manage,
+            () => openManage(
+              context,
+              t.name,
+              [(Ic.edit, l.edit, () => editTool(context, id: id))],
+              remove: (l.removeToolLong, () => _delete(context)),
+            ),
           ),
         ],
-      ),
-      body: Loader<ToolView>(
-        load: () => core.tool(id: id),
-        builder: (context, t) => PageList(
-          maxWidth: 560,
-          children: [
-            Text(
-              t.typeName,
-              style: context.text.labelLarge!.copyWith(
-                color: context.colors.primary,
-              ),
-            ),
-            Semantics(
-              header: true,
-              child: Text(t.name, style: context.text.headlineMedium),
-            ),
-            if (t.note.isNotEmpty) ...[const SizedBox(height: 8), Text(t.note)],
-            Heading(l.usedIn),
-            if (t.recipes.isEmpty)
-              Text(l.toolUnused, style: context.small)
-            else
-              Links(t.recipes, onTap: (id) => openRecipe(context, id)),
+        head: [
+          Align(alignment: Alignment.centerLeft, child: Tag(t.typeName)),
+          const SizedBox(height: 8),
+          PageTitle(t.name),
+          if (t.note.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(t.note, style: context.muted),
           ],
-        ),
+        ],
+        children: [
+          Heading('${l.usedIn} (${t.recipes.length})'),
+          if (t.recipes.isEmpty) Text(l.toolUnused, style: context.muted),
+          for (final r in t.recipes)
+            Hit(title: r.title, onTap: () => openRecipe(context, r.id)),
+        ],
       ),
     );
   }
@@ -175,18 +178,22 @@ Future<String?> editTool(
   String? id,
   String name = '',
 }) async {
-  final t = id == null
-      ? ToolView(
-          name: name,
-          toolType: 'utensils',
-          typeName: '',
-          note: '',
-          recipes: const [],
-        )
-      : await core.tool(id: id);
+  final t = id == null ? _tool(name) : await core.tool(id: id);
   if (!context.mounted) return null;
-  return showAppSheet<String>(context, (_) => _ToolSheet(t));
+  return showAppSheet<String>(
+    context,
+    (_) => _ToolSheet(t),
+    title: id == null ? context.l10n.newTool : context.l10n.editTool,
+  );
 }
+
+ToolView _tool(String name) => ToolView(
+  name: name,
+  toolType: 'utensils',
+  typeName: '',
+  note: '',
+  recipes: const [],
+);
 
 class _ToolSheet extends StatefulWidget {
   const _ToolSheet(this.t);
@@ -236,75 +243,114 @@ class _ToolSheetState extends State<_ToolSheet> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            widget.t.id == null ? l.newTool : l.editTool,
-            style: context.text.titleLarge,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextBox(
+          controller: _name,
+          label: l.name,
+          autofocus: widget.t.id == null,
+        ),
+        const SizedBox(height: 16),
+        Field(
+          l.toolType,
+          child: Select<String>(
+            value: _type,
+            options: [for (final g in core.toolTypes()) (g.key, g.name)],
+            onChanged: (v) => setState(() => _type = v),
           ),
+        ),
+        const SizedBox(height: 16),
+        TextBox(
+          controller: _note,
+          label: l.noteLabel,
+          hint: l.toolNoteHint,
+          maxLines: null,
+        ),
+        if (_wrong != null) ...[
           const SizedBox(height: 14),
-          TextField(
-            controller: _name,
-            autofocus: widget.t.id == null,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: l.name, errorText: _wrong),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _type,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: l.toolType),
-            items: [
-              for (final g in core.toolTypes())
-                DropdownMenuItem(value: g.key, child: Text(g.name)),
-            ],
-            onChanged: (v) => setState(() => _type = v!),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _note,
-            maxLines: null,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: l.noteLabel,
-              hintText: l.toolNoteHint,
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(onPressed: _save, child: Text(l.save)),
+          Notice(_wrong!, error: true),
         ],
-      ),
+        SheetActions(
+          main: FilledButton(onPressed: _save, child: Text(l.save)),
+        ),
+      ],
     );
   }
 }
 
 /// In the recipe editor: the tools it needs, and how many of each.
-class ToolsField extends StatelessWidget {
+class ToolsField extends StatefulWidget {
   const ToolsField({super.key, required this.tools, required this.onChanged});
   final List<DraftTool> tools;
   final ValueChanged<List<DraftTool>> onChanged;
 
-  Future<void> _add(BuildContext context) async {
-    final id = await Navigator.push<String>(
-      context,
-      MaterialPageRoute(builder: (_) => const ToolsPage(picking: true)),
-    );
-    if (id == null || tools.any((t) => t.id == id)) return;
-    final t = await core.tool(id: id);
-    onChanged([...tools, DraftTool(id: id, name: t.name)]);
+  @override
+  State<ToolsField> createState() => _ToolsFieldState();
+}
+
+class _ToolsFieldState extends State<ToolsField> {
+  final _q = TextEditingController();
+  final _counts = <String, TextEditingController>{};
+  List<ToolRow> _hits = const [];
+
+  @override
+  void dispose() {
+    _q.dispose();
+    for (final c in _counts.values) {
+      c.dispose();
+    }
+    super.dispose();
   }
 
-  Future<void> _howMany(BuildContext context, int i) async {
-    final t = tools[i];
-    final n = await showAppSheet<double>(context, (_) => _HowMany(t));
-    if (n == null) return;
-    onChanged([
-      ...tools.take(i),
-      DraftTool(id: t.id, name: t.name, quantity: n == 1 ? null : n),
-      ...tools.skip(i + 1),
+  Future<void> _search(String q) async {
+    final groups = q.trim().isEmpty
+        ? const <ToolGroup>[]
+        : await core.tools(q: q);
+    if (!mounted || _q.text != q) return;
+    setState(
+      () => _hits = [
+        for (final g in groups)
+          for (final t in g.tools)
+            if (!widget.tools.any((x) => x.id == t.id)) t,
+      ].take(8).toList(),
+    );
+  }
+
+  void _add(String id, String name) {
+    _q.clear();
+    setState(() => _hits = const []);
+    if (widget.tools.any((t) => t.id == id)) return;
+    widget.onChanged([...widget.tools, DraftTool(id: id, name: name)]);
+  }
+
+  /// What is written: the one called that, else a new one.
+  Future<void> _written() async {
+    final name = _q.text.trim();
+    if (name.isEmpty) return;
+    final same = _hits.where((t) => t.name.toLowerCase() == name.toLowerCase());
+    if (same.isNotEmpty) return _add(same.first.id, same.first.name);
+    String? id;
+    await change(
+      context,
+      () async => id = await core.saveTool(tool: _tool(name)),
+    );
+    if (id == null || !mounted) return;
+    final t = await core.tool(id: id!);
+    if (mounted) _add(id!, t.name);
+  }
+
+  void _count(DraftTool t, String text) {
+    final n = core.readNumber(text: text);
+    widget.onChanged([
+      for (final x in widget.tools)
+        x.id != t.id
+            ? x
+            : DraftTool(
+                id: t.id,
+                name: t.name,
+                quantity: n == null || n <= 0 || n == 1 ? null : n,
+              ),
     ]);
   }
 
@@ -314,79 +360,74 @@ class ToolsField extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l.tools, style: context.text.titleMedium),
-        const SizedBox(height: 8),
-        Chips(
-          children: [
-            for (final (i, t) in tools.indexed)
-              InputChip(
-                label: Text(
-                  t.quantity == null
-                      ? t.name
-                      : '${t.name} ×${numText(t.quantity)}',
+        Text(l.toolsHelp, style: context.small),
+        const SizedBox(height: 10),
+        for (final t in widget.tools)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              spacing: 8,
+              children: [
+                Expanded(child: Text(t.name, style: context.text.labelLarge)),
+                SizedBox(
+                  width: 72,
+                  child: Semantics(
+                    label: l.toolHowMany(t.name),
+                    child: TextBox(
+                      controller: _counts[t.id] ??= TextEditingController(
+                        text: numText(t.quantity),
+                      ),
+                      hint: '1',
+                      keyboard: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      onChanged: (v) => _count(t, v),
+                    ),
+                  ),
                 ),
-                onPressed: () => _howMany(context, i),
-                deleteButtonTooltipMessage: l.remove,
-                onDeleted: () =>
-                    onChanged([...tools.take(i), ...tools.skip(i + 1)]),
+                IconButton(
+                  icon: const Icon(Ic.close),
+                  tooltip: '${l.remove}: ${t.name}',
+                  onPressed: () => widget.onChanged([
+                    for (final x in widget.tools)
+                      if (x.id != t.id) x,
+                  ]),
+                ),
+              ],
+            ),
+          ),
+        Row(
+          spacing: 8,
+          children: [
+            Expanded(
+              child: TextBox(
+                controller: _q,
+                hint: l.toolAdd,
+                onChanged: _search,
+                onSubmitted: (_) => _written(),
               ),
-            ActionChip(
-              avatar: const Icon(Icons.add, size: 18),
-              label: Text(l.addTool),
-              onPressed: () => _add(context),
+            ),
+            OutlinedButton.icon(
+              onPressed: _written,
+              icon: const Icon(Ic.plus),
+              label: Text(l.add),
             ),
           ],
         ),
-        const SizedBox(height: 6),
-        Text(l.toolsHelp, style: context.small),
+        if (_hits.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Chips(
+              children: [
+                for (final t in _hits)
+                  ActionChip(
+                    label: Text(t.name),
+                    onPressed: () => _add(t.id, t.name),
+                  ),
+              ],
+            ),
+          ),
       ],
-    );
-  }
-}
-
-class _HowMany extends StatefulWidget {
-  const _HowMany(this.t);
-  final DraftTool t;
-
-  @override
-  State<_HowMany> createState() => _HowManyState();
-}
-
-class _HowManyState extends State<_HowMany> {
-  late final _c = TextEditingController(text: numText(widget.t.quantity ?? 1));
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final n = core.readNumber(text: _c.text);
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(widget.t.name, style: context.text.titleLarge),
-          const SizedBox(height: 14),
-          NumberField(
-            controller: _c,
-            label: l.howMany,
-            autofocus: true,
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: n == null || n <= 0
-                ? null
-                : () => Navigator.pop(context, n),
-            child: Text(l.ready),
-          ),
-        ],
-      ),
     );
   }
 }

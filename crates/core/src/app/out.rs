@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use serde_json::{Value, json};
 
-use super::log::nutrient_rows;
+use super::log::nutrition_view;
 use super::picks::amount_text;
 use super::view::*;
 use super::{App, json as parse_json, text};
@@ -260,7 +260,7 @@ impl App {
             place: d.place,
             note: d.note,
             kcal: n.get("kcal").copied(),
-            nutrition: nutrient_rows(&n),
+            nutrition: nutrition_view(&n, false),
             restaurant_extra: d.source == "built" && d.restaurant_extra,
             source: d.source,
             parts: d

@@ -1,10 +1,11 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 
+import '../library/grocery_page.dart';
+import '../out/dish_editor.dart';
+import '../out/dish_page.dart';
+import '../recipes/recipe_page.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
-import '../out/out_page.dart';
 import '../products/products.dart';
 import '../tips/tips.dart';
 import '../ui/widgets.dart';
@@ -19,14 +20,25 @@ String entryAmount(L10n l, EntryView e) => e.kind == 'grocery'
     ? l.onePortion
     : l.portions(e.amountText);
 
-/// Finding something to log for a meal.
-Future<void> openLogSearch(BuildContext context, String day, String meal) =>
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => LogSearchPage(day: day, meal: meal),
-      ),
-    );
+/// "Lägg till i lunch": finding something to log, and how much of it.
+Future<void> openLogSearch(
+  BuildContext context,
+  String day,
+  String meal,
+) async {
+  final l = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
+  final title = ValueNotifier(l.addTo(mealName(l, meal).toLowerCase()));
+  final to = await showAppSheet<String>(
+    context,
+    (_) => _AddSheet(day: day, meal: meal, title: title),
+    live: title,
+    scroll: false,
+    tall: true,
+    width: 560,
+  );
+  if (to != null) say(messenger, l.logged(mealName(l, to).toLowerCase()));
+}
 
 /// The amount sheet for something found (or a recipe from its page).
 /// `picks`: alternatives and kinds picked there. Returns the meal it was logged to.
@@ -36,8 +48,6 @@ Future<String?> openAmount(
   required String meal,
   required String kind,
   required String id,
-  double? amount,
-  String? unit,
   String? picks,
 }) async {
   final LogOptions o;
@@ -50,21 +60,19 @@ Future<String?> openAmount(
     return null;
   }
   if (!context.mounted) return null;
+  final title = ValueNotifier(o.title);
   return showAppSheet<String>(
     context,
-    (_) => _AmountSheet(
+    (_) => _AmountForm(
       day: day,
       meal: meal,
       kind: kind,
       id: id,
-      title: o.title,
-      amount: amount ?? o.amount,
-      unit: amount == null ? o.unit : unit,
-      units: o.units,
-      hasValues: o.hasValues,
-      hasLines: o.hasLines,
+      options: o,
       picks: picks,
+      title: title,
     ),
+    live: title,
   );
 }
 
@@ -73,48 +81,79 @@ Future<void> openEntry(BuildContext context, String day, EntryView e) async {
   if (e.kind == 'quick' || e.of == null) {
     await showAppSheet<String>(
       context,
-      (_) => _QuickSheet(day: day, meal: e.meal, entry: e),
+      (_) => _QuickForm(day: day, meal: e.meal, entry: e),
+      title: e.title,
     );
     return;
   }
-  var units = const <String>[];
-  var hasLines = false;
   // what it is may be gone since: then only its amount can change
+  LogOptions? o;
   try {
-    final o = await core.logOptions(kind: e.kind, id: e.of!);
-    units = o.units;
-    hasLines = o.hasLines;
+    o = await core.logOptions(kind: e.kind, id: e.of!);
   } catch (_) {}
   if (!context.mounted) return;
   await showAppSheet<String>(
     context,
-    (_) => _AmountSheet(
+    (_) => _AmountForm(
       day: day,
       meal: e.meal,
       kind: e.kind,
       id: e.of!,
-      title: e.title,
-      amount: e.amount ?? 1,
-      unit: e.unit,
-      units: units,
-      hasValues: true,
-      hasLines: hasLines,
+      options:
+          o ??
+          LogOptions(
+            title: e.title,
+            amount: e.amount ?? 1,
+            unit: e.unit,
+            units: const [],
+            hasValues: true,
+            hasLines: false,
+            family: const [],
+          ),
       picks: e.picks,
       entry: e,
+      gone: o == null,
     ),
+    title: e.title,
   );
 }
 
-class LogSearchPage extends StatefulWidget {
-  const LogSearchPage({super.key, required this.day, required this.meal});
-  final String day, meal;
+/// What the sheet shows: the search, the places to eat at, or what was chosen.
+sealed class _Step {}
 
-  @override
-  State<LogSearchPage> createState() => _LogSearchPageState();
+class _Search extends _Step {}
+
+class _Out extends _Step {
+  _Out([this.place]);
+  final PlaceView? place;
 }
 
-class _LogSearchPageState extends State<LogSearchPage> {
+class _Amount extends _Step {
+  _Amount(this.kind, this.id, this.options, {this.amount, this.unit});
+  final String kind, id;
+  final LogOptions options;
+  final double? amount;
+  final String? unit;
+}
+
+class _Quick extends _Step {
+  _Quick({this.like, this.title = ''});
+  final LogHit? like;
+  final String title;
+}
+
+class _AddSheet extends StatefulWidget {
+  const _AddSheet({required this.day, required this.meal, required this.title});
+  final String day, meal;
+  final ValueNotifier<String> title;
+
+  @override
+  State<_AddSheet> createState() => _AddSheetState();
+}
+
+class _AddSheetState extends State<_AddSheet> {
   final _q = TextEditingController();
+  final List<_Step> _steps = [_Search()];
 
   @override
   void dispose() {
@@ -122,168 +161,311 @@ class _LogSearchPageState extends State<LogSearchPage> {
     super.dispose();
   }
 
-  Future<void> _done(Future<String?> sheet) async {
-    final meal = await sheet;
-    if (meal == null || !mounted) return;
+  String _titleOf(_Step s) {
     final l = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    Navigator.pop(context);
-    say(messenger, l.logged(mealName(l, meal).toLowerCase()));
+    return switch (s) {
+      _Search() => l.addTo(mealName(l, widget.meal).toLowerCase()),
+      _Out(:final place) => place?.name ?? l.eatingOut,
+      _Amount(:final options) => options.title,
+      _Quick() => l.quickAdd,
+    };
+  }
+
+  void _to(_Step s) {
+    // what was typed is for the step it was typed in
+    if (s is _Out) _q.clear();
+    setState(() => _steps.add(s));
+    widget.title.value = _titleOf(s);
+  }
+
+  void _back() {
+    if (_steps.last is _Out) _q.clear();
+    setState(_steps.removeLast);
+    widget.title.value = _titleOf(_steps.last);
+  }
+
+  Future<void> _choose(
+    String kind,
+    String id, {
+    double? amount,
+    String? unit,
+  }) async {
+    try {
+      final o = await core.logOptions(kind: kind, id: id);
+      if (mounted) _to(_Amount(kind, id, o, amount: amount, unit: unit));
+    } catch (e) {
+      if (mounted) say(ScaffoldMessenger.of(context), problem(context.l10n, e));
+    }
   }
 
   /// A product scanned or found in the shops goes straight to its amount.
   Future<void> _product(Future<String?> found) async {
     final id = await found;
-    if (id == null || !mounted) return;
-    await _done(
-      openAmount(
-        context,
-        day: widget.day,
-        meal: widget.meal,
-        kind: 'grocery',
-        id: id,
+    if (id != null && mounted) await _choose('grocery', id);
+  }
+
+  Future<void> _newDish([String? place]) async {
+    final id = await openDishEditor(context, place: place);
+    if (id != null && mounted) await _choose('dish', id);
+  }
+
+  void _pick(LogHit h) => h.kind == 'quick' || h.id == null
+      ? _to(_Quick(like: h))
+      : _choose(h.kind, h.id!, amount: h.amount, unit: h.unit);
+
+  @override
+  Widget build(BuildContext context) {
+    final step = _steps.last;
+    return PopScope(
+      canPop: _steps.length == 1,
+      onPopInvokedWithResult: (done, _) {
+        if (!done) _back();
+      },
+      child: switch (step) {
+        _Search() => _search(context),
+        _Out(place: null) => _places(context),
+        _Out(:final place!) => _dishes(context, place),
+        _Amount() => SingleChildScrollView(
+          child: _AmountForm(
+            day: widget.day,
+            meal: widget.meal,
+            kind: step.kind,
+            id: step.id,
+            options: step.options,
+            amount: step.amount,
+            unit: step.unit,
+            title: widget.title,
+            onBack: _back,
+          ),
+        ),
+        _Quick() => SingleChildScrollView(
+          child: _QuickForm(
+            day: widget.day,
+            meal: widget.meal,
+            like: step.like,
+            title: step.title,
+            onBack: _back,
+          ),
+        ),
+      },
+    );
+  }
+
+  /// A search field, and what it finds under it.
+  Widget _list(String hint, List<Widget> children, {bool autofocus = false}) =>
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SearchField(
+            controller: _q,
+            hint: hint,
+            autofocus: autofocus,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              children: children,
+            ),
+          ),
+        ],
+      );
+
+  Widget _hit(LogHit h) {
+    final l = context.l10n;
+    return Hit(
+      title: h.title,
+      detail: h.detail,
+      value: h.kcal == null
+          ? ''
+          : switch (h.per) {
+              'portion' => l.perPortion(n0(h.kcal!)),
+              '100g' => l.per100(n0(h.kcal!)),
+              _ => l.kcalValue(n0(h.kcal!)),
+            },
+      onTap: () => _pick(h),
+    );
+  }
+
+  Widget _search(BuildContext context) {
+    final l = context.l10n;
+    final q = _q.text.trim();
+    Widget button(IconData icon, String text, VoidCallback onTap) =>
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+          ),
+          onPressed: onTap,
+          icon: Icon(icon),
+          label: FittedBox(fit: BoxFit.scaleDown, child: Text(text)),
+        );
+    return Loader<List<LogHit>>(
+      watch: q,
+      load: () => core.searchLog(q: q),
+      builder: (context, hits) => _list(
+        l.logSearch,
+        // a phone keeps its keyboard down: the latest are what is wanted most
+        autofocus: !context.narrow,
+        q.isEmpty
+            ? [
+                LayoutBuilder(
+                  builder: (context, box) {
+                    final three = box.maxWidth > 460;
+                    final w =
+                        (box.maxWidth - (three ? 16 : 8)) / (three ? 3 : 2);
+                    return Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        SizedBox(
+                          width: w,
+                          child: button(
+                            Ic.edit,
+                            l.quickAdd,
+                            () => _to(_Quick()),
+                          ),
+                        ),
+                        SizedBox(
+                          width: w,
+                          child: button(Ic.pin, l.eatOut, () => _to(_Out())),
+                        ),
+                        SizedBox(
+                          width: three ? w : box.maxWidth,
+                          child: button(
+                            Ic.barcode,
+                            l.scan,
+                            () => _product(scanProduct(context)),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 8),
+                LogSuggestions(
+                  day: widget.day,
+                  onRecipe: (id) => _choose('recipe', id),
+                  onFood: (id) => _choose('grocery', id),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  hits.isEmpty ? l.nothingLogged : l.latest,
+                  style: context.small,
+                ),
+                for (final h in hits) _hit(h),
+              ]
+            : [
+                for (final (kind, name) in [
+                  ('recipe', l.sectionRecipes),
+                  ('grocery', l.sectionIngredients),
+                  ('dish', l.eatOut),
+                ])
+                  if (hits.any((h) => h.kind == kind)) ...[
+                    Text(name, style: context.small),
+                    for (final h in hits.where((h) => h.kind == kind)) _hit(h),
+                    const SizedBox(height: 14),
+                  ],
+                Hit(
+                  icon: Ic.cart,
+                  accent: true,
+                  title: l.prodSearchFor(q),
+                  onTap: () => _product(searchProducts(context, q)),
+                ),
+                Hit(
+                  icon: Ic.edit,
+                  accent: true,
+                  title: l.quickNamed(q),
+                  onTap: () => _to(_Quick(title: q)),
+                ),
+              ],
       ),
     );
   }
 
-  void _suggested(String kind, String id) => _done(
-    openAmount(context, day: widget.day, meal: widget.meal, kind: kind, id: id),
+  Widget _place(PlaceRow p) => Hit(
+    icon: Ic.pin,
+    title: p.name,
+    value: '${p.dishes}',
+    onTap: () async {
+      try {
+        final v = await core.place(id: p.id, q: '');
+        if (mounted) _to(_Out(v));
+      } catch (e) {
+        if (mounted) {
+          say(ScaffoldMessenger.of(context), problem(context.l10n, e));
+        }
+      }
+    },
   );
 
-  void _pick(LogHit h) => _done(
-    h.kind == 'quick' || h.id == null
-        ? showAppSheet<String>(
-            context,
-            (_) => _QuickSheet(day: widget.day, meal: widget.meal, like: h),
-          )
-        : openAmount(
-            context,
-            day: widget.day,
-            meal: widget.meal,
-            kind: h.kind,
-            id: h.id!,
-            amount: h.amount,
-            unit: h.unit,
-          ),
+  Widget _dish(DishRow d, {bool place = false}) => Hit(
+    title: d.name,
+    detail: place ? d.place : '',
+    value: d.kcal == null ? '' : context.l10n.kcalValue(n0(d.kcal!)),
+    onTap: () => _choose('dish', d.id),
   );
 
-  @override
-  Widget build(BuildContext context) {
+  /// Eating out: the places, those visited lately first.
+  Widget _places(BuildContext context) {
     final l = context.l10n;
-    final q = _q.text;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l.addTo(mealName(l, widget.meal).toLowerCase())),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.barcode_reader),
-            tooltip: l.scan,
-            onPressed: () => _product(scanProduct(context)),
-          ),
-        ],
+    final q = _q.text.trim();
+    return Loader<OutView>(
+      watch: q,
+      load: () => core.out(q: q),
+      builder: (context, v) => _withBack(
+        _list(l.outSearch, [
+          for (final d in v.dishes) _dish(d, place: true),
+          if (q.isEmpty)
+            Hit(icon: Ic.plus, accent: true, title: l.newDish, onTap: _newDish),
+          if (v.lately.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(l.latest, style: context.small),
+            for (final p in v.lately) _place(p),
+            const SizedBox(height: 12),
+            Text(l.allPlaces, style: context.small),
+          ],
+          for (final p in v.places) _place(p),
+          if (q.isNotEmpty)
+            Hit(icon: Ic.plus, accent: true, title: l.newDish, onTap: _newDish),
+          if (q.isEmpty && v.places.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Text(l.noPlacesHelp, style: context.small),
+            ),
+        ]),
       ),
-      body: Loader<List<LogHit>>(
-        watch: q,
-        load: () => core.searchLog(q: q),
-        builder: (context, hits) => PageList(
-          maxWidth: 560,
+    );
+  }
+
+  Widget _dishes(BuildContext context, PlaceView p) {
+    final l = context.l10n;
+    return Loader<PlaceView>(
+      watch: p.id,
+      load: () => core.place(id: p.id, q: ''),
+      builder: (context, p) => _withBack(
+        ListView(
           children: [
-            SearchField(
-              controller: _q,
-              hint: l.logSearch,
-              autofocus: true,
-              onChanged: (_) => setState(() {}),
+            for (final d in p.dishes) _dish(d),
+            Hit(
+              icon: Ic.plus,
+              accent: true,
+              title: l.newDishAt(p.name),
+              onTap: () => _newDish(p.id),
             ),
-            const SizedBox(height: 8),
-            _Row(
-              icon: Icons.bolt,
-              title: l.quickEntry,
-              onTap: () => _done(
-                showAppSheet<String>(
-                  context,
-                  (_) => _QuickSheet(
-                    day: widget.day,
-                    meal: widget.meal,
-                    title: q.trim(),
-                  ),
-                ),
-              ),
-            ),
-            _Row(
-              icon: Icons.storefront_outlined,
-              title: l.eatingOut,
-              onTap: () => _done(
-                openOut(context, log: (day: widget.day, meal: widget.meal)),
-              ),
-            ),
-            if (q.trim().isEmpty)
-              LogSuggestions(
-                day: widget.day,
-                onRecipe: (id) => _suggested('recipe', id),
-                onFood: (id) => _suggested('grocery', id),
-              ),
-            if (hits.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(20),
-                child: Text(
-                  q.trim().isEmpty ? l.nothingLogged : l.nothingFound(q.trim()),
-                  style: context.small,
-                  textAlign: TextAlign.center,
-                ),
-              )
-            else if (q.trim().isEmpty)
-              Heading(l.recent),
-            for (final h in hits)
-              _Row(
-                icon: switch (h.kind) {
-                  'recipe' => Icons.menu_book_outlined,
-                  'grocery' => Icons.eco_outlined,
-                  'dish' => Icons.storefront_outlined,
-                  _ => Icons.bolt,
-                },
-                title: h.title,
-                detail: h.detail,
-                value: h.kcal == null
-                    ? ''
-                    : switch (h.per) {
-                        'portion' => l.perPortion(n0(h.kcal!)),
-                        '100g' => l.per100(n0(h.kcal!)),
-                        _ => l.kcalValue(n0(h.kcal!)),
-                      },
-                onTap: () => _pick(h),
-              ),
-            if (q.trim().isNotEmpty)
-              ShopSearchTile(
-                q: q.trim(),
-                onTap: () => _product(searchProducts(context, q.trim())),
-              ),
           ],
         ),
       ),
     );
   }
-}
 
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-    this.detail = '',
-    this.value = '',
-  });
-  final IconData icon;
-  final String title, detail, value;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-    leading: Icon(icon, color: context.colors.primary),
-    title: Text(title),
-    subtitle: detail.isEmpty ? null : Text(detail, style: context.small),
-    trailing: value.isEmpty ? null : Text(value, style: context.small),
-    onTap: onTap,
+  Widget _withBack(Widget child) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(child: child),
+      const SizedBox(height: 10),
+      OutlinedButton(onPressed: _back, child: Text('← ${context.l10n.back}')),
+    ],
   );
 }
 
@@ -293,17 +475,22 @@ class _MealPicker extends StatelessWidget {
   final ValueChanged<String> onChanged;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 4,
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      for (final m in _meals)
-        ChoiceChip(
-          label: Text(mealName(context.l10n, m)),
-          selected: m == meal,
-          showCheckmark: false,
-          onSelected: (_) => onChanged(m),
-        ),
+      const SizedBox(height: 16),
+      Text(context.l10n.meal, style: context.small),
+      const SizedBox(height: 8),
+      Chips(
+        children: [
+          for (final m in _meals)
+            Pick(
+              mealName(context.l10n, m),
+              on: m == meal,
+              onTap: () => onChanged(m),
+            ),
+        ],
+      ),
     ],
   );
 }
@@ -327,39 +514,55 @@ Future<void> _remove(BuildContext context, String id) async {
   );
 }
 
-class _AmountSheet extends StatefulWidget {
-  const _AmountSheet({
+class _AmountForm extends StatefulWidget {
+  const _AmountForm({
     required this.day,
     required this.meal,
     required this.kind,
     required this.id,
-    required this.title,
-    required this.amount,
-    required this.unit,
-    required this.units,
-    required this.hasValues,
-    required this.hasLines,
+    required this.options,
+    this.amount,
+    this.unit,
     this.picks,
     this.entry,
+    this.gone = false,
+    this.title,
+    this.onBack,
   });
 
-  final String day, meal, kind, id, title;
-  final double amount;
+  final String day, meal, kind, id;
+  final LogOptions options;
+
+  /// As it was logged last; none: what it starts with.
+  final double? amount;
   final String? unit;
-  final List<String> units;
-  final bool hasValues, hasLines;
   final String? picks;
 
   /// Set when changing something already logged.
   final EntryView? entry;
 
+  /// What was logged is no longer there.
+  final bool gone;
+
+  /// The sheet's, when another kind can be chosen.
+  final ValueNotifier<String>? title;
+  final VoidCallback? onBack;
+
   @override
-  State<_AmountSheet> createState() => _AmountSheetState();
+  State<_AmountForm> createState() => _AmountFormState();
 }
 
-class _AmountSheetState extends State<_AmountSheet> {
-  late final _amount = TextEditingController(text: numText(widget.amount));
-  late String? _unit = widget.unit;
+class _AmountFormState extends State<_AmountForm> {
+  late String _id = widget.id;
+  late LogOptions _o = widget.options;
+  late final _amount = TextEditingController(
+    text: numText(widget.entry?.amount ?? widget.amount ?? _o.amount),
+  );
+  late String? _unit = widget.entry != null
+      ? widget.entry!.unit
+      : widget.amount != null
+      ? widget.unit
+      : _o.unit;
   late String _meal = widget.meal;
   late String? _picks = widget.picks;
   EntryPreview? _preview;
@@ -382,9 +585,24 @@ class _AmountSheetState extends State<_AmountSheet> {
     return n != null && n > 0 ? n : null;
   }
 
+  /// Portions by the half, grams by 25.
+  double get _by => switch (_unit) {
+    'g' => 25,
+    'dl' => 0.5,
+    null => 0.5,
+    _ => 1,
+  };
+
+  void _step(int dir) {
+    final by = _by;
+    final next = (((_n ?? 0) + dir * by) / by).roundToDouble() * by;
+    _amount.text = numText(next < by ? by : next);
+    _count();
+  }
+
   NewEntry _entry(double amount) => NewEntry(
     kind: widget.kind,
-    id: widget.id,
+    id: _id,
     amount: amount,
     unit: _unit,
     title: '',
@@ -398,7 +616,7 @@ class _AmountSheetState extends State<_AmountSheet> {
     final turn = ++_turn;
     final e = widget.entry;
     EntryPreview? p;
-    if (n != null && widget.hasValues) {
+    if (n != null && _o.hasValues) {
       if (e != null &&
           e.unit == _unit &&
           e.picks == _picks &&
@@ -420,6 +638,26 @@ class _AmountSheetState extends State<_AmountSheet> {
     if (mounted && turn == _turn) setState(() => _preview = p);
   }
 
+  /// Another kind of the same (Lättmjölk for Mjölk): the amount stays.
+  Future<void> _kind(LinkView k) async {
+    try {
+      final o = await core.logOptions(kind: 'grocery', id: k.id);
+      if (!mounted) return;
+      setState(() {
+        _id = k.id;
+        _o = o;
+        if (!o.units.contains(_unit)) {
+          _unit = o.unit;
+          _amount.text = numText(o.amount);
+        }
+      });
+      widget.title?.value = o.title;
+      await _count();
+    } catch (e) {
+      if (mounted) say(ScaffoldMessenger.of(context), problem(context.l10n, e));
+    }
+  }
+
   Future<void> _save() async {
     final n = _n;
     if (n == null) return;
@@ -437,101 +675,132 @@ class _AmountSheetState extends State<_AmountSheet> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final p = _preview;
-    final units = {...widget.units, ?_unit};
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(widget.title, style: context.text.titleLarge),
-          const SizedBox(height: 14),
-          if (!widget.hasValues)
-            Text(l.errNoValues)
-          else ...[
-            NumberField(
-              controller: _amount,
-              label: _unit == null ? l.portionsLabel : l.amount,
-              autofocus: true,
-              onChanged: (_) => _count(),
-            ),
-            if (_unit != null) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  for (final u in units)
-                    ChoiceChip(
-                      label: Text(core.unitName(unit: u)),
-                      selected: u == _unit,
-                      showCheckmark: false,
-                      onSelected: (_) {
-                        setState(() => _unit = u);
-                        _count();
-                      },
-                    ),
-                ],
-              ),
+    final e = widget.entry;
+    final units = {..._o.units, ?_unit};
+    final back = widget.onBack;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (e == null && _o.family.length > 1) ...[
+          Text(l.chooseKind, style: context.small),
+          const SizedBox(height: 8),
+          Chips(
+            children: [
+              for (final k in _o.family)
+                Pick(k.title, on: k.id == _id, onTap: () => _kind(k)),
             ],
-            const SizedBox(height: 14),
-            Semantics(
-              liveRegion: true,
-              child: Text(
-                p == null
-                    ? ' '
-                    : '${p.kcal == null ? '–' : l.kcalValue(n0(p.kcal!))}${p.complete ? '' : ' *'}',
-                style: context.text.headlineMedium,
-              ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (!_o.hasValues)
+          Notice(
+            l.errNoValues,
+            action: TextButton(
+              onPressed: () {
+                Navigator.of(context).popUntil((r) => r is! PopupRoute);
+                openGrocery(Frame.instance.navigator.currentContext!, _id);
+              },
+              child: Text(l.fixValues),
             ),
-            Text(
+          )
+        else ...[
+          AmountRow(
+            controller: _amount,
+            label: _unit == null ? l.portionsLabel : l.amount,
+            onChanged: _count,
+            onStep: _step,
+            unit: _unit,
+            units: [
+              if (_unit != null)
+                for (final u in units) (u, core.unitName(unit: u)),
+            ],
+            onUnit: (u) {
+              setState(() => _unit = u);
+              _count();
+            },
+          ),
+          if (widget.picks != null && e == null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(l.withPicks, style: context.small),
+            ),
+          const SizedBox(height: 16),
+          const Divider(height: 1),
+          const SizedBox(height: 16),
+          Semantics(
+            liveRegion: true,
+            child: Text(
               p == null
                   ? ' '
-                  : '${l.protein} ${n0(p.protein)} g · ${l.carbs} ${n0(p.carbs)} g · ${l.fat} ${n0(p.fat)} g',
-              style: context.small,
+                  : '${p.kcal == null ? '–' : l.kcalValue(n0(p.kcal!))}${p.complete ? '' : ' *'}',
+              style: context.text.titleSmall!.copyWith(fontSize: 19),
             ),
-            if (widget.hasLines)
-              Fold(
-                title: l.changeIngredients,
-                child: EntryLinesList(
-                  made: (kind: widget.kind, id: widget.id),
-                  eaten: _n ?? widget.amount,
-                  picks: _picks,
-                  onPicks: (p) {
-                    setState(() => _picks = p);
-                    _count();
-                  },
-                ),
-              )
-            else
-              const SizedBox(height: 14),
-            _MealPicker(
-              meal: _meal,
-              onChanged: (m) => setState(() => _meal = m),
+          ),
+          Text(
+            p == null
+                ? ' '
+                : '${l.protein} ${n0(p.protein)} g · ${l.fat} ${n0(p.fat)} g · ${l.carbs} ${n0(p.carbs)} g',
+            style: context.small,
+          ),
+          if (_o.hasLines)
+            Fold(
+              size: FoldSize.small,
+              title: l.changeIngredients,
+              child: EntryLinesList(
+                made: (kind: widget.kind, id: _id),
+                eaten: _n ?? _o.amount,
+                picks: _picks,
+                onPicks: (p) {
+                  setState(() => _picks = p);
+                  _count();
+                },
+              ),
             ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _n == null ? null : _save,
-              child: Text(widget.entry == null ? l.log : l.save),
+          if (e != null && e.kind != 'quick' && !widget.gone)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                onPressed: () {
+                  Navigator.pop(context);
+                  final at = Frame.instance.navigator.currentContext!;
+                  switch (e.kind) {
+                    case 'recipe':
+                      openRecipe(at, _id);
+                    case 'dish':
+                      openDish(at, _id);
+                    default:
+                      openGrocery(at, _id);
+                  }
+                },
+                child: Text('${l.openNamed(e.title)} →'),
+              ),
             ),
-          ],
-          if (widget.entry != null)
-            TextButton(
-              onPressed: () => _remove(context, widget.entry!.id),
-              child: Text(l.remove),
-            ),
+          _MealPicker(meal: _meal, onChanged: (m) => setState(() => _meal = m)),
         ],
-      ),
+        SheetActions(
+          main: FilledButton(
+            onPressed: _n == null || !_o.hasValues ? null : _save,
+            child: Text(e == null ? l.log : l.save),
+          ),
+          other: back == null
+              ? null
+              : OutlinedButton(onPressed: back, child: Text('← ${l.back}')),
+          onRemove: e == null ? null : () => _remove(context, e.id),
+        ),
+      ],
     );
   }
 }
 
-class _QuickSheet extends StatefulWidget {
-  const _QuickSheet({
+class _QuickForm extends StatefulWidget {
+  const _QuickForm({
     required this.day,
     required this.meal,
     this.entry,
     this.like,
     this.title = '',
+    this.onBack,
   });
 
   final String day, meal, title;
@@ -539,12 +808,13 @@ class _QuickSheet extends StatefulWidget {
 
   /// Something logged before, to log again.
   final LogHit? like;
+  final VoidCallback? onBack;
 
   @override
-  State<_QuickSheet> createState() => _QuickSheetState();
+  State<_QuickForm> createState() => _QuickFormState();
 }
 
-class _QuickSheetState extends State<_QuickSheet> {
+class _QuickFormState extends State<_QuickForm> {
   late final _title = TextEditingController(
     text: widget.entry?.title ?? widget.like?.title ?? widget.title,
   );
@@ -592,66 +862,76 @@ class _QuickSheetState extends State<_QuickSheet> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: _title,
-            autofocus: _title.text.isEmpty,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: l.name),
-          ),
-          const SizedBox(height: 10),
-          FieldGrid(
-            children: [
-              NumberField(controller: _kcal, label: l.kcal),
-              NumberField(controller: _protein, label: '${l.protein} (g)'),
-              NumberField(controller: _carbs, label: '${l.carbs} (g)'),
-              NumberField(controller: _fat, label: '${l.fat} (g)'),
-            ],
-          ),
-          if (widget.entry == null) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final (key, name) in [
-                  ('home', l.tagHome),
-                  ('out', l.tagOut),
-                  ('sweet', l.tagSweet),
-                ])
-                  ChoiceChip(
-                    label: Text(name),
-                    selected: _tag == key,
-                    showCheckmark: false,
-                    onSelected: (on) => setState(() => _tag = on ? key : null),
-                  ),
-              ],
+    final back = widget.onBack;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.entry == null) ...[
+          Text(l.quickHelp, style: context.small),
+          const SizedBox(height: 14),
+        ],
+        TextBox(
+          controller: _title,
+          label: l.whatWasIt,
+          autofocus: _title.text.isEmpty,
+        ),
+        const SizedBox(height: 14),
+        FieldGrid(
+          children: [
+            NumberField(controller: _kcal, label: l.kcal),
+            NumberField(
+              controller: _protein,
+              label: '${l.protein} (g)',
+              dot: context.frisk.protein,
+            ),
+            NumberField(
+              controller: _fat,
+              label: '${l.fat} (g)',
+              dot: context.frisk.fat,
+            ),
+            NumberField(
+              controller: _carbs,
+              label: '${l.carbs} (g)',
+              dot: context.frisk.carbs,
             ),
           ],
-          const SizedBox(height: 14),
-          Text(l.meal, style: context.small),
-          const SizedBox(height: 4),
-          _MealPicker(meal: _meal, onChanged: (m) => setState(() => _meal = m)),
+        ),
+        if (widget.entry == null) ...[
           const SizedBox(height: 16),
-          ListenableBuilder(
-            listenable: Listenable.merge([_title, _kcal]),
-            builder: (context, _) => FilledButton(
+          Chips(
+            children: [
+              for (final (key, name) in [
+                ('home', l.tagHome),
+                ('out', l.tagOut),
+                ('sweet', l.tagSweet),
+              ])
+                Pick(
+                  name,
+                  on: _tag == key,
+                  onTap: () => setState(() => _tag = _tag == key ? null : key),
+                ),
+            ],
+          ),
+        ],
+        _MealPicker(meal: _meal, onChanged: (m) => setState(() => _meal = m)),
+        ListenableBuilder(
+          listenable: Listenable.merge([_title, _kcal]),
+          builder: (context, _) => SheetActions(
+            main: FilledButton(
               onPressed: _title.text.trim().isEmpty || _read(_kcal) == null
                   ? null
                   : _save,
               child: Text(widget.entry == null ? l.log : l.save),
             ),
+            other: back == null
+                ? null
+                : OutlinedButton(onPressed: back, child: Text('← ${l.back}')),
+            onRemove: widget.entry == null
+                ? null
+                : () => _remove(context, widget.entry!.id),
           ),
-          if (widget.entry != null)
-            TextButton(
-              onPressed: () => _remove(context, widget.entry!.id),
-              child: Text(l.remove),
-            ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

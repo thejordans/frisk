@@ -4,6 +4,7 @@
 
 // ---------------------------------------------------------------- the log
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct DayView {
     pub day: String,
     pub meals: Vec<MealView>,
@@ -23,9 +24,10 @@ pub struct DayView {
     pub weight: Option<WeightView>,
     /// Some entry couldn't be fully counted.
     pub partly: bool,
-    pub nutrition: Vec<NutrientRow>,
+    pub nutrition: Option<NutritionView>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct MealView {
     /// breakfast | lunch | dinner | snack
     pub key: String,
@@ -34,6 +36,7 @@ pub struct MealView {
     pub entries: Vec<EntryView>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct EntryView {
     pub id: String,
     pub meal: String,
@@ -53,28 +56,34 @@ pub struct EntryView {
     pub points: f64,
     pub complete: bool,
     pub treat: bool,
+    /// Colours of the plants in it.
+    pub colors: Vec<String>,
     /// Ingredients were changed for this entry.
     pub changed: bool,
     /// What it was made with, as `NewEntry::picks`.
     pub picks: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct MacroView {
     pub key: String,
     pub grams: f64,
     pub goal: Option<f64>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct WeightView {
     pub day: String,
     pub kg: f64,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct BalanceView {
     pub score: f64,
     pub sections: Vec<BalanceSection>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct BalanceSection {
     /// more | less | nutrients
     pub key: String,
@@ -83,6 +92,7 @@ pub struct BalanceSection {
     pub bars: Vec<BalanceBar>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct BalanceBar {
     /// greens, wholegrain, sugar …, or "n:<nutrient>"
     pub key: String,
@@ -93,17 +103,58 @@ pub struct BalanceBar {
     pub value: f64,
     pub target: f64,
     pub over: bool,
+    /// Has something to try.
+    pub more: bool,
+    /// What is counted over the week: its days.
+    pub days: Vec<BarDay>,
+    pub colors: Vec<ColorView>,
+    pub plants: Option<i64>,
+    pub plants_of: Option<i64>,
+    /// Grams of it that are processed meat.
+    pub processed: Option<f64>,
+    /// g | mg | µg
+    pub unit: String,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct NutrientRow {
     pub key: String,
     pub name: String,
     pub amount: String,
     /// Shown indented under the one above ("varav mättat fett").
     pub sub: bool,
+    /// Of what an adult needs in a day ("12 %"); empty when that isn't said.
+    pub ri: String,
+}
+
+/// Nutrition values as a package shows them, and what they are good for.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NutritionView {
+    pub kcal: f64,
+    pub kj: Option<f64>,
+    pub split: Option<EnergyShares>,
+    pub main: Vec<NutrientRow>,
+    pub more: Vec<NutrientRow>,
+    /// Vitamins and minerals.
+    pub micro: Vec<NutrientRow>,
+    /// How nourishing for its energy: rich | good | fair | poor
+    pub grade: Option<String>,
+    pub treat: bool,
+    pub rich_in: Vec<String>,
+    pub much: Vec<String>,
+}
+
+/// Where the energy comes from, in %.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EnergyShares {
+    pub protein: f64,
+    pub fat: f64,
+    pub carbs: f64,
+    pub alcohol: f64,
 }
 
 /// Something that can be logged, in a search or among the recent.
+#[derive(Clone, Debug, PartialEq)]
 pub struct LogHit {
     /// recipe | grocery | dish | quick
     pub kind: String,
@@ -123,6 +174,7 @@ pub struct LogHit {
 }
 
 /// What the amount sheet starts with.
+#[derive(Clone, Debug, PartialEq)]
 pub struct LogOptions {
     pub title: String,
     pub amount: f64,
@@ -134,15 +186,20 @@ pub struct LogOptions {
     pub has_values: bool,
     /// Its ingredients can be changed for one entry (`entry_lines`).
     pub has_lines: bool,
+    /// The kinds beside it (Mjölk, Lättmjölk …), itself among them; empty when there
+    /// is only one.
+    pub family: Vec<LinkView>,
 }
 
 /// What a recipe or a dish was made of, for the servings eaten.
+#[derive(Clone, Debug, PartialEq)]
 pub struct EntryLines {
     pub lines: Vec<EntryLine>,
     /// Something differs from the recipe.
     pub changed: bool,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct EntryLine {
     /// Which line it is (`line_draft`, `drop_line` …).
     pub at: i64,
@@ -156,6 +213,7 @@ pub struct EntryLine {
 }
 
 /// A line being changed, or an ingredient being added (`at` None).
+#[derive(Clone, Debug, PartialEq)]
 pub struct LineDraft {
     pub at: Option<i64>,
     /// None: only words, or another recipe.
@@ -173,14 +231,18 @@ pub struct LineDraft {
     pub kinds: Vec<LineChoice>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct LineChoice {
     /// For `pick_line`.
     pub key: String,
     pub name: String,
     pub selected: bool,
+    /// What a serving changes by with it ("−120 kcal"); empty when nothing to speak of.
+    pub delta: String,
 }
 
 /// Something to log: a recipe, an ingredient or a dish by amount, or a quick entry.
+#[derive(Clone, Debug, PartialEq)]
 pub struct NewEntry {
     /// recipe | grocery | dish | quick
     pub kind: String,
@@ -199,6 +261,7 @@ pub struct NewEntry {
     pub picks: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct EntryPreview {
     pub kcal: Option<f64>,
     pub protein: f64,
@@ -209,6 +272,7 @@ pub struct EntryPreview {
 
 // ---------------------------------------------------------------- recipes
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct RecipeCard {
     pub id: String,
     pub title: String,
@@ -218,6 +282,15 @@ pub struct RecipeCard {
     pub stars: Option<i64>,
     /// What the recipes are sorted by, per serving ("12,4 mg järn").
     pub value: Option<String>,
+    /// For those who count points.
+    pub points: Option<f64>,
+    /// Colours of the plants in it, for those who count Balans.
+    pub colors: Vec<String>,
+    pub treat: bool,
+    /// Nourishing for its energy: rich | good; else empty.
+    pub grade: String,
+    /// In any collection.
+    pub saved: bool,
     /// The cover.
     pub photo: Option<PhotoView>,
 }
@@ -231,26 +304,66 @@ pub struct RecipeFilters {
     pub ingredients: Vec<String>,
     /// At most.
     pub minutes: Option<i64>,
-    /// A collection's id, or "fav" for any of them.
+    /// A collection's id, or "fav" for any of them, "new" (the ten latest), "top" (the ten
+    /// best).
     pub collection: Option<String>,
     /// az | rating | new | quick | most:iron | least:salt; "" is az.
     pub sort: String,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct Browse {
     pub cards: Vec<RecipeCard>,
     /// Those picked, and those that still leave some recipe.
     pub tags: Vec<TagCount>,
-    /// Ingredients called what is typed, to filter on instead.
-    pub hints: Vec<FilterChoice>,
+    /// What is called what is typed: categories, ingredients, recipes.
+    pub hints: Vec<SearchHint>,
     /// The ingredients picked.
     pub ingredients: Vec<FilterChoice>,
     /// The name of the collection picked; None for "fav".
     pub collection: Option<String>,
     /// The nutrient sorted by ("järn").
     pub sort_name: Option<String>,
+    /// The first page's pictures and rows; none while something is searched or filtered.
+    pub home: Option<Home>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct SearchHint {
+    /// tag | grocery | recipe
+    pub kind: String,
+    pub id: String,
+    pub name: String,
+    /// Where an ingredient is in the library.
+    pub path: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Home {
+    pub bubbles: Vec<Bubble>,
+    pub shelves: Vec<Shelf>,
+}
+
+/// A round picture that filters.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Bubble {
+    /// quick | new | fav | tag
+    pub kind: String,
+    /// The category.
+    pub tag: String,
+    pub count: i64,
+    pub photo: Option<PhotoView>,
+}
+
+/// A row of recipes.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Shelf {
+    /// fav | quick | top | new
+    pub kind: String,
+    pub cards: Vec<RecipeCard>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
 pub struct FilterChoice {
     pub id: String,
     pub name: String,
@@ -258,11 +371,13 @@ pub struct FilterChoice {
     pub count: i64,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct TimeChoice {
     pub minutes: i64,
     pub count: i64,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct IngredientChoice {
     pub id: String,
     pub name: String,
@@ -272,34 +387,40 @@ pub struct IngredientChoice {
 }
 
 /// A store section; without a name when searched.
+#[derive(Clone, Debug, PartialEq)]
 pub struct ChoiceSection {
     pub name: String,
     pub choices: Vec<IngredientChoice>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct FilterChoices {
     /// With the filters as they are.
     pub shown: i64,
     pub tags: Vec<FilterChoice>,
     pub minutes: Vec<TimeChoice>,
-    /// Recipes in any collection.
-    pub saved: i64,
+    /// Whatever the time and collection.
+    pub all: i64,
+    /// new | top | fav
+    pub special: Vec<FilterChoice>,
     pub collections: Vec<FilterChoice>,
     pub ingredients: Vec<ChoiceSection>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct SortChoice {
     /// A nutrient: "most:" or "least:" goes before it.
     pub key: String,
     pub name: String,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct SortChoices {
     pub most: Vec<SortChoice>,
     pub least: Vec<SortChoice>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PhotoView {
     pub path: String,
     /// Clockwise.
@@ -318,7 +439,7 @@ pub struct CropBox {
 
 /// A photo in the recipe editor. `id` None: picked now (`draft_photo`), kept only if
 /// the recipe is saved.
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct DraftPhoto {
     pub id: Option<String>,
     /// The file's hash.
@@ -329,6 +450,7 @@ pub struct DraftPhoto {
     pub crop: Option<CropBox>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct RecipeView {
     pub id: String,
     pub title: String,
@@ -350,9 +472,22 @@ pub struct RecipeView {
     pub tools: Vec<LinkView>,
     /// Per serving.
     pub kcal: Option<f64>,
-    pub nutrition: Vec<NutrientRow>,
-    pub rich_in: Vec<String>,
-    pub much: Vec<String>,
+    pub nutrition: Option<NutritionView>,
+    /// For those who count points.
+    pub points: Option<f64>,
+    /// What a serving brings to Balans, for those who count that.
+    pub brings: Option<BringsView>,
+    pub treat: bool,
+    /// Grams of alcohol in a serving, of a drink.
+    pub alcohol: Option<f64>,
+    /// The whole recipe's kcal, when it is for several.
+    pub total_kcal: Option<f64>,
+    /// Lines that should count and couldn't.
+    pub missing: Vec<MissingLine>,
+    /// "kokosmjölk i stället för grädde"
+    pub swapped: Vec<String>,
+    /// The method of the recipes used in it.
+    pub sub_methods: Vec<SubMethod>,
     /// How many of the lines could be counted.
     pub counted: i64,
     pub countable: i64,
@@ -361,16 +496,19 @@ pub struct RecipeView {
     pub saved: bool,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct LinkView {
     pub id: String,
     pub title: String,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct IngredientSection {
     pub name: Option<String>,
     pub lines: Vec<IngredientLine>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct IngredientLine {
     pub id: String,
     pub amount: String,
@@ -389,31 +527,52 @@ pub struct IngredientLine {
     pub used: bool,
     /// The kind it is counted as, when that isn't what the recipe says ("Lättmjölk").
     pub kind: Option<String>,
+    /// There are kinds to choose between.
+    pub kinds: bool,
+    /// For the servings shown.
+    pub kcal: Option<f64>,
+    /// An alternative not used: `pick_line`'s word for using it, and what a serving
+    /// changes by ("−120 kcal").
+    pub pick: Option<String>,
+    pub delta: String,
+    /// What the recipe used here is made of.
+    pub sub: Vec<IngredientLine>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct MethodSection {
     pub name: Option<String>,
     pub steps: Vec<MethodStep>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct MethodStep {
     /// None = a tip.
     pub number: Option<i64>,
     pub parts: Vec<MethodPart>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct MethodPart {
     pub text: String,
     /// Stands for an ingredient or a tool: shown emphasised.
     pub reference: bool,
+    /// The ingredient's line.
+    pub line: Option<String>,
+    /// A recipe used here, whose method there is (`sub_methods`).
+    pub recipe_id: Option<String>,
+    /// Points at nothing there is (only while editing).
+    pub unknown: bool,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct TagCount {
     pub tag: String,
     pub count: i64,
 }
 
 /// A recipe as text, for the editor. `id` None = a new one.
+#[derive(Clone, Debug, PartialEq)]
 pub struct RecipeDraft {
     pub id: Option<String>,
     pub title: String,
@@ -424,13 +583,16 @@ pub struct RecipeDraft {
     pub yield_unit: String,
     pub minutes: Option<i64>,
     pub tags: Vec<String>,
+    /// As text, one a line; or as `lines`, which then are what is saved.
     pub ingredients: String,
+    pub lines: Option<Vec<DraftLine>>,
     pub method: String,
     pub tools: Vec<DraftTool>,
     /// All of them, the cover first: one left out is taken away when saved.
     pub photos: Vec<DraftPhoto>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct DraftTool {
     pub id: String,
     pub name: String,
@@ -440,6 +602,7 @@ pub struct DraftTool {
 
 // ---------------------------------------------------------------- tools
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct ToolGroup {
     /// food::tools::TOOL_TYPES key
     pub key: String,
@@ -447,6 +610,7 @@ pub struct ToolGroup {
     pub tools: Vec<ToolRow>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct ToolRow {
     pub id: String,
     pub name: String,
@@ -455,6 +619,7 @@ pub struct ToolRow {
 }
 
 /// A tool, for its page and its form.
+#[derive(Clone, Debug, PartialEq)]
 pub struct ToolView {
     /// None: a new one.
     pub id: Option<String>,
@@ -467,6 +632,7 @@ pub struct ToolView {
 
 // ---------------------------------------------------------------- the library
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct GroceryRow {
     pub id: String,
     pub name: String,
@@ -474,6 +640,7 @@ pub struct GroceryRow {
     pub kcal: Option<f64>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct CategoryView {
     pub key: String,
     pub name: String,
@@ -484,14 +651,23 @@ pub struct CategoryView {
     pub color: bool,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct GroceryView {
     pub id: String,
     pub name: String,
+    pub plural: Option<String>,
     pub path: String,
+    /// What it is under, from the top.
+    pub above: Vec<LinkView>,
     pub category: String,
+    /// food::categories key
+    pub category_key: String,
+    /// In Balans: veg | fruit | … ; none when it isn't counted.
+    pub color: Option<String>,
+    pub treat: bool,
     pub brand: Option<String>,
     /// Per 100 g.
-    pub nutrition: Vec<NutrientRow>,
+    pub nutrition: Option<NutritionView>,
     /// lmv | label | zero, or none
     pub source: Option<String>,
     /// The entry its values come from, when they aren't its own.
@@ -526,6 +702,7 @@ pub struct GroceryView {
 }
 
 /// An ingredient's own values, for its editor. `id` None = a new one.
+#[derive(Clone, Debug, PartialEq)]
 pub struct GroceryDraft {
     pub id: Option<String>,
     pub name: String,
@@ -570,12 +747,14 @@ pub struct GroceryDraft {
     pub lmv_id: Option<i64>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct UnitWeight {
     pub unit: String,
     pub grams: Option<f64>,
 }
 
 /// A food in Livsmedelsverket's database.
+#[derive(Clone, Debug, PartialEq)]
 pub struct LmvFood {
     pub nr: i64,
     pub name: String,
@@ -584,6 +763,7 @@ pub struct LmvFood {
 }
 
 /// Values for an ingredient from elsewhere, to look at before they are taken.
+#[derive(Clone, Debug, PartialEq)]
 pub struct ValuesOffer {
     /// Livsmedelsverket's food and its name, or the barcode the values are found by.
     pub lmv_id: Option<i64>,
@@ -595,6 +775,7 @@ pub struct ValuesOffer {
     pub ends_parts: bool,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct ValueChange {
     pub name: String,
     /// "–" when there is none.
@@ -605,6 +786,7 @@ pub struct ValueChange {
 }
 
 /// What an ingredient is made of ("Gjord av").
+#[derive(Clone, Debug, PartialEq)]
 pub struct MadeOf {
     pub id: String,
     pub name: String,
@@ -613,6 +795,7 @@ pub struct MadeOf {
     pub weight: Option<f64>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct MadeOfCount {
     /// Per 100 g. None: it can't be counted.
     pub kcal: Option<f64>,
@@ -625,12 +808,14 @@ pub struct MadeOfCount {
 }
 
 /// A barcode read or typed, and the library entry it leads to.
+#[derive(Clone, Debug, PartialEq)]
 pub struct BarcodeHit {
     pub code: String,
     pub grocery_id: Option<String>,
 }
 
 /// A product found by name in Open Food Facts.
+#[derive(Clone, Debug, PartialEq)]
 pub struct ProductHit {
     pub code: String,
     pub name: String,
@@ -641,6 +826,7 @@ pub struct ProductHit {
 
 // ---------------------------------------------------------------- eating out
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct OutView {
     /// Where I ate last; empty while searching.
     pub lately: Vec<PlaceRow>,
@@ -649,12 +835,14 @@ pub struct OutView {
     pub dishes: Vec<DishRow>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct PlaceRow {
     pub id: String,
     pub name: String,
     pub dishes: i64,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct DishRow {
     pub id: String,
     pub name: String,
@@ -663,6 +851,7 @@ pub struct DishRow {
     pub kcal: Option<f64>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct PlaceView {
     pub id: String,
     pub name: String,
@@ -672,6 +861,7 @@ pub struct PlaceView {
     pub dishes: Vec<DishRow>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct DishView {
     pub id: String,
     pub name: String,
@@ -682,12 +872,13 @@ pub struct DishView {
     pub note: String,
     pub kcal: Option<f64>,
     /// Per portion.
-    pub nutrition: Vec<NutrientRow>,
+    pub nutrition: Option<NutritionView>,
     /// Built: with what a restaurant adds.
     pub restaurant_extra: bool,
     pub parts: Vec<PartLine>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct PartLine {
     pub name: String,
     pub amount: String,
@@ -696,6 +887,7 @@ pub struct PartLine {
     pub kcal: Option<f64>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct DishDraft {
     pub id: Option<String>,
     /// The place's name; made if there is none.
@@ -719,6 +911,7 @@ pub struct DishDraft {
 }
 
 /// Something on the plate: an ingredient, or one of our recipes in portions.
+#[derive(Clone, Debug, PartialEq)]
 pub struct PartDraft {
     pub grocery_id: Option<String>,
     pub recipe_id: Option<String>,
@@ -729,6 +922,7 @@ pub struct PartDraft {
     pub units: Vec<String>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct DishCount {
     /// None: nothing on the plate counts yet.
     pub kcal: Option<f64>,
@@ -739,6 +933,7 @@ pub struct DishCount {
     pub parts: Vec<PartCount>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct PartCount {
     pub amount: String,
     pub kcal: Option<f64>,
@@ -747,6 +942,7 @@ pub struct PartCount {
 
 // ---------------------------------------------------------------- collections
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct CollectionSummary {
     pub id: String,
     pub name: String,
@@ -766,6 +962,7 @@ pub struct CollectionSummary {
     pub shared: Vec<String>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct CollectionView {
     pub id: String,
     pub name: String,
@@ -782,6 +979,7 @@ pub struct CollectionView {
     pub shared: Vec<LinkView>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct CollectionDay {
     /// 1 = Monday; null = no day.
     pub weekday: Option<i64>,
@@ -791,6 +989,7 @@ pub struct CollectionDay {
     pub items: Vec<CollectionItemView>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct CollectionItemView {
     pub id: String,
     /// Null for a line of text ("Takeaway").
@@ -809,6 +1008,7 @@ pub struct CollectionItemView {
     pub servings_label: String,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct WeekChoice {
     pub week: String,
     pub number: i64,
@@ -821,46 +1021,60 @@ pub struct WeekChoice {
 
 // ---------------------------------------------------------------- shopping lists
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct ListSummary {
     pub id: String,
     pub name: String,
     pub left: i64,
     pub total: i64,
+    /// When it was changed last, in seconds since 1970.
+    pub edited: Option<i64>,
     /// The names of those it is shared with.
     pub shared: Vec<String>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct ShoppingList {
     pub id: String,
     pub name: String,
-    /// What is left to buy, by store section in walking order.
+    /// By store section in walking order, what is ticked among the rest.
     pub sections: Vec<ListSection>,
-    pub done: Vec<ListItemView>,
+    pub left: i64,
+    pub ticked: i64,
+    /// When it was changed last, in seconds since 1970.
+    pub edited: Option<i64>,
     pub choices: Vec<ListChoiceView>,
     /// The friends it is shared with.
     pub shared: Vec<LinkView>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct ListSection {
     pub name: String,
     pub items: Vec<ListItemView>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct ListItemView {
     pub id: String,
     pub name: String,
     pub amount: String,
+    pub checked: bool,
 }
 
 /// A recipe line with alternatives, waiting for one to be picked.
+#[derive(Clone, Debug, PartialEq)]
 pub struct ListChoiceView {
     pub id: String,
     pub recipe: String,
     pub options: Vec<String>,
+    /// Other recipes waiting for the same choice.
+    pub same: Vec<String>,
 }
 
 // ---------------------------------------------------------------- profile
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct ProfileView {
     /// female | male
     pub sex: Option<String>,
@@ -886,6 +1100,8 @@ pub struct ProfileView {
     pub fat: Option<f64>,
     pub goal_weight: Option<f64>,
     pub weight: Option<WeightView>,
+    /// Over the month up to the last weighing.
+    pub weight_change: Option<WeightChange>,
     /// What's missing before goals can be worked out: sex, height, birth_date, weight.
     pub missing: Vec<String>,
     /// kcal a day by the formula, and measured from the log and weight.
@@ -896,17 +1112,20 @@ pub struct ProfileView {
 }
 
 /// What Balans counts against, in its sections, and the points budget.
+#[derive(Clone, Debug, PartialEq)]
 pub struct TargetChoices {
     pub groups: Vec<TargetGroup>,
     pub points: TargetRow,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct TargetGroup {
     /// more | less | nutrients
     pub key: String,
     pub rows: Vec<TargetRow>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct TargetRow {
     /// greens, fish, sugarPct …, "n:iron", points
     pub key: String,
@@ -926,6 +1145,7 @@ pub struct TargetRow {
 
 // ---------------------------------------------------------------- the data
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct DataCounts {
     pub recipes: i64,
     pub groceries: i64,
@@ -934,6 +1154,7 @@ pub struct DataCounts {
 }
 
 /// What a sync brought here.
+#[derive(Clone, Debug, PartialEq)]
 pub struct SyncReport {
     pub changes: i64,
     pub photos: i64,
@@ -943,6 +1164,7 @@ pub struct SyncReport {
     pub newer: bool,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct SyncView {
     pub folder: String,
     /// When it last went well, UTC: "2026-12-23 14:05:00".
@@ -951,6 +1173,7 @@ pub struct SyncView {
     pub devices: Vec<SyncDevice>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct SyncDevice {
     pub name: String,
     /// When it was last here, about; UTC.
@@ -960,7 +1183,7 @@ pub struct SyncDevice {
 }
 
 /// A device to talk to directly.
-#[derive(Debug, Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Contact {
     /// Its key.
     pub node: String,
@@ -973,6 +1196,7 @@ pub struct Contact {
     pub met: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct PeersView {
     /// What friends see me as.
     pub my_name: String,
@@ -982,6 +1206,7 @@ pub struct PeersView {
     pub friends: Vec<FriendView>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct FriendView {
     pub id: String,
     pub name: String,
@@ -991,17 +1216,20 @@ pub struct FriendView {
 }
 
 /// The folder synced through, and on Apple's systems the leave to open it.
+#[derive(Clone, Debug, PartialEq)]
 pub struct SyncFolder {
     pub path: String,
     pub bookmark: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct MergeReport {
     pub changes: i64,
     pub photos: i64,
 }
 
 /// A recipe in a file someone sent, before it is added.
+#[derive(Clone, Debug, PartialEq)]
 pub struct SharedRecipe {
     pub id: String,
     pub title: String,
@@ -1022,6 +1250,7 @@ pub struct SharedRecipe {
 // ---------------------------------------------------------------- calendar and trends
 
 /// A month's whole weeks, Monday first.
+#[derive(Clone, Debug, PartialEq)]
 pub struct CalendarView {
     pub tracking: String,
     /// What a day is judged by: the kcal goal, or the points budget.
@@ -1029,6 +1258,7 @@ pub struct CalendarView {
     pub days: Vec<CalendarDay>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct CalendarDay {
     pub day: String,
     /// Not a day of the weeks before or after.
@@ -1039,6 +1269,7 @@ pub struct CalendarDay {
     pub dot: Option<String>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct TrendsView {
     /// Days in a row with something logged, up to today, and the best ever.
     pub streak: u32,
@@ -1055,21 +1286,28 @@ pub struct TrendsView {
     pub goal_kcal: Option<f64>,
     pub within_goal: Option<u32>,
     pub macros: Vec<MacroView>,
+    /// Day by day, or week by week as `energy`.
+    pub macro_days: Vec<MacroDay>,
     pub weight: Option<WeightTrend>,
     pub burn: Option<BurnView>,
     /// Average kcal Monday to Sunday; empty for less than two weeks.
     pub weekdays: Vec<Option<f64>>,
+    /// Average kcal on a weekday and on a weekend day.
+    pub workdays: Option<f64>,
+    pub weekend_days: Option<f64>,
     /// How much more a weekend day has than a weekday.
     pub weekend: Option<f64>,
 }
 
 /// One slot of a chart: what was measured, and what smooths it.
+#[derive(Clone, Debug, PartialEq)]
 pub struct TrendColumn {
     pub day: String,
     pub value: Option<f64>,
     pub smooth: Option<f64>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct WeightTrend {
     /// Every day picked.
     pub days: Vec<TrendColumn>,
@@ -1090,6 +1328,7 @@ pub struct WeightTrend {
 }
 
 /// The way to the goal weight since the days picked began.
+#[derive(Clone, Debug, PartialEq)]
 pub struct GoalWay {
     pub from: f64,
     pub total: f64,
@@ -1099,6 +1338,7 @@ pub struct GoalWay {
 }
 
 /// What was eaten a day against what the scale says was burned.
+#[derive(Clone, Debug, PartialEq)]
 pub struct BurnView {
     pub eaten: f64,
     pub burned: f64,
@@ -1106,6 +1346,7 @@ pub struct BurnView {
     pub weeks: Vec<BurnWeek>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct BurnWeek {
     pub day: String,
     pub eaten: f64,
@@ -1113,11 +1354,13 @@ pub struct BurnWeek {
 }
 
 /// What gave the most of something.
+#[derive(Clone, Debug, PartialEq)]
 pub struct SourcesView {
     pub total: String,
     pub top: Vec<SourceRow>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct SourceRow {
     pub kind: String,
     pub id: Option<String>,
@@ -1127,12 +1370,14 @@ pub struct SourceRow {
     pub share: f64,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct BalanceTrend {
     pub average: Option<f64>,
     pub days: Vec<TrendColumn>,
 }
 
 /// The copies made by themselves on this device.
+#[derive(Clone, Debug, PartialEq)]
 pub struct CopiesView {
     /// The newest first.
     pub copies: Vec<CopyView>,
@@ -1142,6 +1387,7 @@ pub struct CopiesView {
     pub remind: bool,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct CopyView {
     pub file: String,
     /// None: made just before going back to another.
@@ -1150,6 +1396,7 @@ pub struct CopyView {
 
 // ---------------------------------------------------------------- tips
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct RecipeTip {
     pub id: String,
     pub title: String,
@@ -1161,6 +1408,7 @@ pub struct RecipeTip {
     pub new_plants: i64,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct FoodTip {
     pub id: String,
     pub name: String,
@@ -1170,12 +1418,14 @@ pub struct FoodTip {
     pub why: String,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct LogTips {
     pub recipes: Vec<RecipeTip>,
     pub foods: Vec<FoodTip>,
 }
 
 /// More about one of Balans' bars.
+#[derive(Clone, Debug, PartialEq)]
 pub struct BarTips {
     /// g, mg, µg … or days
     pub unit: String,
@@ -1193,21 +1443,191 @@ pub struct BarTips {
     pub advice: Option<AdviceView>,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct ColorView {
     pub key: String,
     pub eaten: bool,
 }
 
+#[derive(Clone, Debug, PartialEq)]
 pub struct BarDay {
     pub day: String,
     pub had: bool,
 }
 
 /// A piece of Livsmedelsverket's advice.
+#[derive(Clone, Debug, PartialEq)]
 pub struct AdviceView {
     pub title: String,
     pub text: String,
     /// How Balans follows it.
     pub measure: String,
     pub url: String,
+}
+
+/// What the menu shows besides the sections.
+#[derive(Clone, Debug, PartialEq)]
+pub struct NavView {
+    /// Mine, as others see it; empty when not said.
+    pub name: String,
+    pub lists: Vec<NavItem>,
+    pub collections: Vec<NavItem>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct NavItem {
+    pub id: String,
+    pub name: String,
+    pub by_day: bool,
+    /// Things left to buy.
+    pub left: i64,
+}
+
+/// What a serving brings to Balans.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BringsView {
+    /// Grams of vegetables and fruit.
+    pub greens: f64,
+    pub colors: Vec<String>,
+    pub plants: i64,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct MissingLine {
+    pub grocery_id: Option<String>,
+    pub name: String,
+    /// Values are missing; else a weight for the unit.
+    pub values: bool,
+}
+
+/// A recipe used in another: how it is made, for the amount used.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SubMethod {
+    pub id: String,
+    pub title: String,
+    /// How much of it is used, in its own servings.
+    pub servings: Option<f64>,
+    pub sections: Vec<MethodSection>,
+    /// A step of the recipe points at it: it is shown there, not first.
+    pub in_steps: bool,
+}
+
+/// A recipe's ingredient in the editor.
+#[derive(Clone, Debug, PartialEq)]
+pub struct DraftLine {
+    /// None: a new one.
+    pub id: Option<String>,
+    /// The heading it is under.
+    pub section: Option<String>,
+    /// "2", "2,5" or "2-3"; empty is no amount.
+    pub amount: String,
+    pub unit: Option<String>,
+    pub name: String,
+    pub plural: String,
+    pub note: String,
+    /// The library entry it is, or the recipe; neither: just words.
+    pub grocery_id: Option<String>,
+    pub recipe_id: Option<String>,
+    /// A library entry to make when the recipe is saved.
+    pub fresh: Option<FreshGrocery>,
+    /// Can be used instead of the last line above that isn't an alternative.
+    pub alternative: bool,
+    pub shop_section: Option<String>,
+    // ---- worked out (`check_line`):
+    pub shown_amount: String,
+    pub shown_name: String,
+    /// Where it is in the library.
+    pub path: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct FreshGrocery {
+    pub name: String,
+    pub plural: String,
+    /// food::categories key
+    pub category: String,
+    pub parent: Option<LinkView>,
+    pub color: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct LineHint {
+    /// grocery | recipe | new | text
+    pub kind: String,
+    pub id: String,
+    pub name: String,
+    pub detail: String,
+    /// A recipe that uses this one.
+    pub blocked: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct InsertText {
+    pub text: String,
+    /// Not in the middle of a sentence.
+    pub own_lines: bool,
+}
+
+/// Something on a shopping list, to change.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ListItemDraft {
+    pub id: String,
+    pub name: String,
+    pub grocery_id: Option<String>,
+    pub path: String,
+    pub amount: String,
+    pub unit: Option<String>,
+    /// Its place in the shop; the library says for what is in it.
+    pub section: String,
+    /// The kinds it can be instead, itself among them.
+    pub family: Vec<LinkView>,
+}
+
+/// A kind of food in the library, with what is in it as a tree.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LibraryGroup {
+    pub key: String,
+    pub name: String,
+    pub count: i64,
+    pub items: Vec<LibraryItem>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct LibraryItem {
+    pub id: String,
+    pub name: String,
+    pub brand: Option<String>,
+    /// How far down in the tree.
+    pub depth: i64,
+    /// How many recipes use it.
+    pub uses: i64,
+    /// It is what is searched for, and not only on the way there.
+    pub hit: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RankRow {
+    pub id: String,
+    pub name: String,
+    /// "12,4 mg"
+    pub value: String,
+    /// Of the most there is, 0-1.
+    pub share: f64,
+    pub category: String,
+    pub kcal: Option<f64>,
+}
+
+/// Grams in a day; None when nothing was logged.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MacroDay {
+    pub day: String,
+    pub protein: Option<f64>,
+    pub fat: Option<f64>,
+    pub carbs: Option<f64>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct WeightChange {
+    pub kg: f64,
+    pub days: i64,
 }

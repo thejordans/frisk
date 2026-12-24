@@ -2,40 +2,88 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../rust/third_party/frisk_core/app/view.dart';
+import '../rust/api/app.dart' as core;
 import 'widgets.dart';
 
-/// A chart of one thing over days: what was measured (columns or dots) in the soft
-/// green, what smooths it as a line in the deep one, and the goal dashed. Tap, drag
-/// or hover to read a day; the button shows the same numbers as a table.
+/// How a chart is shown.
+enum ChartKind { average, line, columns, table }
+
+class ChartSeries {
+  const ChartSeries(this.name, this.values, {this.color});
+  final String name;
+
+  /// One per slot; null: nothing that day.
+  final List<double?> values;
+
+  /// None: the green.
+  final Color? color;
+}
+
+/// An average against its goal, as a bar; or, without a goal, a figure alone.
+class ChartAverage {
+  const ChartAverage(
+    this.name,
+    this.value, {
+    this.goal,
+    this.unit = '',
+    this.color,
+    this.text,
+  });
+  final String name;
+  final double? value, goal;
+  final String unit;
+  final Color? color;
+
+  /// In place of "value / goal unit".
+  final String? text;
+}
+
+/// A chart of something over days. Each picks how it is shown, remembered on this device:
+/// Snitt (averages against their goals), Linje, Staplar or Tabell. The trend is dashed in
+/// a line, dotted columns over the others, a column of its own in the table. Tap, drag or
+/// hover to read a day.
 class TrendChart extends StatefulWidget {
   const TrendChart({
     super.key,
+    required this.id,
     required this.name,
-    required this.data,
-    required this.valueName,
+    required this.days,
+    required this.series,
     required this.format,
     required this.dayLabel,
-    this.smoothName,
+    this.trend,
+    this.averages = const [],
+    this.kind = ChartKind.columns,
+    this.stacked = false,
     this.goal,
     this.goalLabel,
-    this.dots = false,
+    this.fitted = false,
     this.allLabels = false,
-    this.height = 170,
+    this.height = 180,
   });
+
+  /// Its choice is remembered under this.
+  final String id;
 
   /// What it shows, for screen readers.
   final String name;
-  final List<TrendColumn> data;
-  final String valueName;
-  final String? smoothName;
+  final List<String> days;
+  final List<ChartSeries> series;
+  final ChartSeries? trend;
+  final List<ChartAverage> averages;
+
+  /// Before one is picked.
+  final ChartKind kind;
+
+  /// The series make a whole together: columns are put on top of each other.
+  final bool stacked;
   final String Function(double) format;
   final String Function(String day) dayLabel;
   final double? goal;
   final String? goalLabel;
 
-  /// Dots on an axis that fits them, instead of columns from zero.
-  final bool dots;
+  /// An axis that fits what there is, instead of one from zero.
+  final bool fitted;
 
   /// A label under every slot (weekdays), not just some.
   final bool allLabels;
@@ -47,42 +95,87 @@ class TrendChart extends StatefulWidget {
 
 class _TrendChartState extends State<TrendChart> {
   int? _at;
-  bool _table = false;
+  ChartKind? _picked;
+
+  String get _key => 'chart_${widget.id}';
+
+  ChartKind get _kind {
+    final k = _picked ?? widget.kind;
+    return k == ChartKind.average && widget.averages.isEmpty
+        ? ChartKind.columns
+        : k;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    core.choice(key: _key).then((v) {
+      final k = ChartKind.values.where((k) => k.name == v).firstOrNull;
+      if (mounted && k != null) setState(() => _picked = k);
+    });
+  }
 
   @override
   void didUpdateWidget(TrendChart old) {
     super.didUpdateWidget(old);
-    if (old.data != widget.data) _at = null;
+    if (old.days.length != widget.days.length) _at = null;
+  }
+
+  void _pick(ChartKind k) {
+    setState(() {
+      _picked = k;
+      _at = null;
+    });
+    core.setChoice(key: _key, value: k.name);
   }
 
   void _point(double x, double width) {
-    final n = widget.data.length;
+    final n = widget.days.length;
     final plot = width - _Painter.left;
     final i = ((x - _Painter.left) / plot * n).floor().clamp(0, n - 1);
     if (i != _at) setState(() => _at = i);
   }
 
-  String _say(TrendColumn d) => [
-    widget.dayLabel(d.day),
-    '${widget.valueName.toLowerCase()} ${d.value == null ? '–' : widget.format(d.value!)}',
-    if (widget.smoothName != null && d.smooth != null)
-      '${widget.smoothName!.toLowerCase()} ${widget.format(d.smooth!)}',
+  String _say(int i) => [
+    widget.dayLabel(widget.days[i]),
+    for (final s in widget.series)
+      '${s.name.toLowerCase()} ${s.values[i] == null ? '–' : widget.format(s.values[i]!)}',
+    if (widget.trend?.values[i] != null)
+      '${widget.trend!.name.toLowerCase()} ${widget.format(widget.trend!.values[i]!)}',
   ].join(' · ');
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final kind = _kind;
     final at = _at;
-    final smooth = widget.smoothName;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: at != null && !_table
+        Semantics(
+          label: l.showAs(widget.name),
+          child: Segmented<ChartKind>(
+            value: kind,
+            options: [
+              if (widget.averages.isNotEmpty)
+                (ChartKind.average, l.viewAverage),
+              (ChartKind.line, l.viewLine),
+              (ChartKind.columns, l.viewColumns),
+              (ChartKind.table, l.viewTable),
+            ],
+            onChanged: _pick,
+          ),
+        ),
+        const SizedBox(height: 10),
+        switch (kind) {
+          ChartKind.average => _Averages(widget.averages, widget.format),
+          ChartKind.table => _Table(widget),
+          _ => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              at != null
                   ? Text(
-                      _say(widget.data[at]),
+                      _say(at),
                       style: context.small.copyWith(
                         color: context.colors.onSurface,
                         fontWeight: FontWeight.w600,
@@ -92,53 +185,60 @@ class _TrendChartState extends State<TrendChart> {
                       spacing: 14,
                       runSpacing: 2,
                       children: [
-                        _Key(widget.valueName, context.frisk.carbs),
-                        if (smooth != null)
-                          _Key(smooth, context.colors.primary, line: true),
+                        for (final s in widget.series)
+                          _Key(
+                            s.name,
+                            s.color ?? context.colors.primary,
+                            line: kind == ChartKind.line,
+                          ),
+                        if (widget.trend != null)
+                          _Key(
+                            widget.trend!.name,
+                            context.frisk.muted,
+                            line: true,
+                          ),
+                        if (widget.goalLabel != null)
+                          _Key(
+                            widget.goalLabel!,
+                            context.frisk.copper,
+                            line: true,
+                          ),
                       ],
                     ),
-            ),
-            IconButton(
-              icon: Icon(_table ? Icons.bar_chart : Icons.table_rows_outlined),
-              iconSize: 20,
-              color: context.frisk.muted,
-              tooltip: _table ? l.asChart : l.asTable,
-              onPressed: () => setState(() => _table = !_table),
-            ),
-          ],
-        ),
-        if (_table)
-          _Table(widget)
-        else
-          LayoutBuilder(
-            builder: (context, box) => Semantics(
-              label: '${widget.name}. ${l.trChartHelp}',
-              child: MouseRegion(
-                onHover: (e) => _point(e.localPosition.dx, box.maxWidth),
-                onExit: (_) => setState(() => _at = null),
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTapDown: (e) => _point(e.localPosition.dx, box.maxWidth),
-                  onHorizontalDragUpdate: (e) =>
-                      _point(e.localPosition.dx, box.maxWidth),
-                  child: CustomPaint(
-                    size: Size(box.maxWidth, widget.height),
-                    painter: _Painter(
-                      widget,
-                      at: at,
-                      soft: context.frisk.carbs,
-                      strong: context.colors.primary,
-                      line: context.frisk.line,
-                      ink: context.frisk.muted,
-                      surface: context.frisk.soft,
-                      text: context.small.copyWith(fontSize: 11),
-                      scaler: MediaQuery.textScalerOf(context),
+              LayoutBuilder(
+                builder: (context, box) => Semantics(
+                  label: '${widget.name}. ${l.trChartHelp}',
+                  child: MouseRegion(
+                    onHover: (e) => _point(e.localPosition.dx, box.maxWidth),
+                    onExit: (_) => setState(() => _at = null),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (e) =>
+                          _point(e.localPosition.dx, box.maxWidth),
+                      onHorizontalDragUpdate: (e) =>
+                          _point(e.localPosition.dx, box.maxWidth),
+                      child: CustomPaint(
+                        size: Size(box.maxWidth, widget.height),
+                        painter: _Painter(
+                          widget,
+                          lines: kind == ChartKind.line,
+                          at: at,
+                          green: context.colors.primary,
+                          copper: context.frisk.copper,
+                          line: context.frisk.line,
+                          ink: context.frisk.muted,
+                          surface: context.frisk.soft,
+                          text: context.small.copyWith(fontSize: 11),
+                          scaler: MediaQuery.textScalerOf(context),
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
+        },
       ],
     );
   }
@@ -153,17 +253,55 @@ class _Key extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
+    spacing: 6,
     children: [
       Container(
-        width: line ? 14 : 9,
-        height: line ? 2.5 : 9,
+        width: line ? 14 : 10,
+        height: line ? 2.5 : 10,
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(2),
+          borderRadius: BorderRadius.circular(line ? 2 : 3),
         ),
       ),
-      const SizedBox(width: 6),
       Flexible(child: Text(name, style: context.small)),
+    ],
+  );
+}
+
+class _Averages extends StatelessWidget {
+  const _Averages(this.rows, this.format);
+  final List<ChartAverage> rows;
+  final String Function(double) format;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final r in rows)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 6,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: Text(r.name)),
+                  Text(
+                    r.text ??
+                        (r.value == null
+                            ? '–'
+                            : '${format(r.value!)}${r.goal == null ? '' : ' / ${format(r.goal!)}'} ${r.unit}'
+                                  .trim()),
+                    style: context.text.titleSmall!.copyWith(fontSize: 16),
+                  ),
+                ],
+              ),
+              if ((r.goal ?? 0) > 0)
+                Meter((r.value ?? 0) / r.goal!, color: r.color),
+            ],
+          ),
+        ),
     ],
   );
 }
@@ -175,17 +313,25 @@ class _Table extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = c.data.where((d) => d.value != null).toList();
-    if (!c.allLabels) rows.setAll(0, rows.reversed.toList());
+    var rows = [
+      for (var i = 0; i < c.days.length; i++)
+        if (c.series.any((s) => s.values[i] != null)) i,
+    ];
+    if (!c.allLabels) rows = rows.reversed.toList();
     TableRow row(List<String> cells, {bool head = false}) => TableRow(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: context.frisk.line)),
+      ),
       children: [
         for (final (i, t) in cells.indexed)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.symmetric(vertical: 6),
             child: Text(
               t,
               textAlign: i == 0 ? TextAlign.start : TextAlign.end,
-              style: head ? context.small : context.text.bodyMedium,
+              style: head
+                  ? context.small.copyWith(fontWeight: FontWeight.w600)
+                  : context.text.bodyMedium!.copyWith(fontSize: 15),
             ),
           ),
       ],
@@ -201,21 +347,28 @@ class _Table extends StatelessWidget {
               children: [
                 row([
                   context.l10n.trDayCol,
-                  c.valueName,
-                  ?c.smoothName,
+                  for (final s in c.series) s.name,
+                  ?c.trend?.name,
                 ], head: true),
-                for (final d in rows)
+                for (final i in rows)
                   row([
-                    c.dayLabel(d.day),
-                    c.format(d.value!),
-                    if (c.smoothName != null)
-                      d.smooth == null ? '' : c.format(d.smooth!),
+                    c.dayLabel(c.days[i]),
+                    for (final s in c.series)
+                      s.values[i] == null ? '' : c.format(s.values[i]!),
+                    if (c.trend != null)
+                      c.trend!.values[i] == null
+                          ? ''
+                          : c.format(c.trend!.values[i]!),
                   ]),
               ],
             ),
           ),
         ),
-        if (c.goalLabel != null) Text(c.goalLabel!, style: context.small),
+        if (c.goalLabel != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(c.goalLabel!, style: context.small),
+          ),
       ],
     );
   }
@@ -224,9 +377,10 @@ class _Table extends StatelessWidget {
 class _Painter extends CustomPainter {
   _Painter(
     this.c, {
+    required this.lines,
     required this.at,
-    required this.soft,
-    required this.strong,
+    required this.green,
+    required this.copper,
     required this.line,
     required this.ink,
     required this.surface,
@@ -235,14 +389,17 @@ class _Painter extends CustomPainter {
   });
 
   final TrendChart c;
+
+  /// Lines, or columns.
+  final bool lines;
   final int? at;
-  final Color soft, strong, line, ink, surface;
+  final Color green, copper, line, ink, surface;
   final TextStyle text;
   final TextScaler scaler;
 
   /// Room for the numbers beside, and the days under.
   static const left = 42.0;
-  static const _under = 20.0, _over = 14.0;
+  static const _under = 20.0, _over = 12.0;
 
   TextPainter _text(String s) => TextPainter(
     text: TextSpan(text: s, style: text),
@@ -253,7 +410,7 @@ class _Painter extends CustomPainter {
 
   /// 1, 2, 2,5 or 5 times a power of ten.
   static double _step(double range) {
-    final raw = range / 3;
+    final raw = range / 4;
     final p = math.pow(10, (math.log(raw) / math.ln10).floor()).toDouble();
     for (final m in [1, 2, 2.5, 5]) {
       if (raw <= m * p) return m * p;
@@ -263,31 +420,38 @@ class _Painter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final data = c.data;
-    final all = [
-      for (final d in data) ...[?d.value, if (c.smoothName != null) ?d.smooth],
+    final n = c.days.length;
+    final trend = c.trend;
+    final stacked = c.stacked && !lines;
+    final all = <double>[
+      if (stacked)
+        for (var i = 0; i < n; i++)
+          c.series.fold(0.0, (a, s) => a + (s.values[i] ?? 0))
+      else
+        for (final s in c.series) ...s.values.nonNulls,
+      if (trend != null) ...trend.values.nonNulls,
     ];
     if (all.isEmpty) return;
     final goal = c.goal;
-    var low = c.dots ? all.reduce(math.min) : 0.0;
+    var low = c.fitted ? all.reduce(math.min) : 0.0;
     var high = all.reduce(math.max);
     // the goal belongs in the picture, unless it would flatten everything else
     if (goal != null) {
-      if (!c.dots || (goal >= low - 1 && goal <= high + 1)) {
+      if (!c.fitted || (goal >= low - 1 && goal <= high + 1)) {
         low = math.min(low, goal);
         high = math.max(high, goal);
       }
     }
     if (high - low < 1) {
       final mid = (high + low) / 2;
-      (low, high) = c.dots ? (mid - 0.5, mid + 0.5) : (0, math.max(high, 1));
+      (low, high) = c.fitted ? (mid - 0.5, mid + 0.5) : (0, math.max(high, 1));
     }
     final step = _step(high - low);
     low = (low / step).floor() * step;
     high = (high / step).ceil() * step;
 
     final bottom = size.height - _under;
-    final slot = (size.width - left) / data.length;
+    final slot = (size.width - left) / n;
     double x(int i) => left + slot * (i + 0.5);
     double y(double v) => bottom - (v - low) / (high - low) * (bottom - _over);
 
@@ -301,15 +465,15 @@ class _Painter extends CustomPainter {
     }
 
     // the days under, from the newest back, as many as fit
-    final widest = data.fold<double>(
+    final widest = c.days.fold<double>(
       0,
-      (w, d) => c.allLabels ? 0 : math.max(w, _text(c.dayLabel(d.day)).width),
+      (w, d) => c.allLabels ? 0 : math.max(w, _text(c.dayLabel(d)).width),
     );
     final every = c.allLabels ? 1 : math.max(1, ((widest + 18) / slot).ceil());
-    for (var i = data.length - 1; i >= 0; i -= every) {
-      final t = _text(c.dayLabel(data[i].day));
+    for (var i = n - 1; i >= 0; i -= every) {
+      final t = _text(c.dayLabel(c.days[i]));
       final dx = (x(i) - t.width / 2).clamp(left - 8, size.width - t.width);
-      if (i < data.length - 1 && !c.allLabels && dx < left) continue;
+      if (i < n - 1 && !c.allLabels && dx < left) continue;
       t.paint(canvas, Offset(dx.toDouble(), bottom + 5));
     }
 
@@ -325,86 +489,127 @@ class _Painter extends CustomPainter {
       );
     }
 
-    if (!c.dots) {
-      final w = math.min(24.0, slot - (slot > 6 ? 2 : slot * 0.2));
-      for (final (i, d) in data.indexed) {
-        if (d.value == null || d.value! <= 0) continue;
-        final top = y(d.value!);
-        final r = Radius.circular(math.min(4, w / 3));
-        canvas.drawRRect(
-          RRect.fromRectAndCorners(
-            Rect.fromLTRB(x(i) - w / 2, top, x(i) + w / 2, bottom),
-            topLeft: r,
-            topRight: r,
-          ),
-          Paint()..color = soft,
-        );
+    if (!lines) {
+      final w = math.min(26.0, slot - (slot > 6 ? 2 : slot * 0.2));
+      final r = Radius.circular(math.min(4, w / 3));
+      for (var i = 0; i < n; i++) {
+        var from = 0.0;
+        for (final (k, s) in c.series.indexed) {
+          final v = s.values[i];
+          if (v == null || v <= 0) continue;
+          final to = stacked ? from + v : v;
+          final last = !stacked || k == c.series.length - 1;
+          canvas.drawRRect(
+            RRect.fromRectAndCorners(
+              Rect.fromLTRB(
+                x(i) - w / 2,
+                y(math.max(to, low)),
+                x(i) + w / 2,
+                y(math.max(from, low)) - (from > 0 ? 1 : 0),
+              ),
+              topLeft: last ? r : Radius.zero,
+              topRight: last ? r : Radius.zero,
+            ),
+            Paint()..color = s.color ?? green.withValues(alpha: 0.85),
+          );
+          if (stacked) from = to;
+        }
+        // the average over the days before, drawn around them
+        final t = trend?.values[i];
+        if (t != null && t > low) {
+          _dashed(
+            canvas,
+            Path()..addRRect(
+              RRect.fromRectAndCorners(
+                Rect.fromLTRB(x(i) - w / 2, y(t), x(i) + w / 2, bottom),
+                topLeft: r,
+                topRight: r,
+              ),
+            ),
+            Paint()
+              ..color = ink
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 1,
+            2.5,
+          );
+        }
       }
     }
 
     if (goal != null && goal >= low && goal <= high) {
-      final p = Paint()
-        ..color = ink
-        ..strokeWidth = 1.5;
-      for (var dx = left; dx < size.width; dx += 10) {
-        canvas.drawLine(
-          Offset(dx, y(goal)),
-          Offset(math.min(dx + 6, size.width), y(goal)),
-          p,
-        );
-      }
-      if (c.goalLabel != null) {
-        final t = _text(c.goalLabel!);
-        final at = Offset(size.width - t.width - 2, y(goal) - t.height - 2);
-        // readable over the columns too
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            (at & t.size).inflate(2),
-            const Radius.circular(4),
-          ),
-          Paint()..color = surface.withValues(alpha: 0.85),
-        );
-        t.paint(canvas, at);
-      }
-    }
-
-    if (c.smoothName != null) {
-      final path = Path();
-      var started = false;
-      Offset? only;
-      for (final (i, d) in data.indexed) {
-        if (d.smooth == null) continue;
-        final p = Offset(x(i), y(d.smooth!));
-        started ? path.lineTo(p.dx, p.dy) : path.moveTo(p.dx, p.dy);
-        only = started ? null : p;
-        started = true;
-      }
-      if (only != null) {
-        canvas.drawCircle(only, 3, Paint()..color = strong);
-      }
-      canvas.drawPath(
-        path,
+      canvas.drawLine(
+        Offset(left, y(goal)),
+        Offset(size.width, y(goal)),
         Paint()
-          ..color = strong
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round,
+          ..color = copper
+          ..strokeWidth = 1.6,
       );
     }
 
-    if (c.dots) {
-      final r = slot < 5 ? 2.5 : 4.0;
-      for (final (i, d) in data.indexed) {
-        if (d.value == null) continue;
-        final p = Offset(x(i), y(d.value!));
-        canvas.drawCircle(p, r + 1.5, Paint()..color = surface);
-        canvas.drawCircle(p, r, Paint()..color = soft);
+    if (lines) {
+      if (trend != null) {
+        final (path, _) = _path(trend.values, x, y);
+        _dashed(
+          canvas,
+          path,
+          Paint()
+            ..color = ink
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.8,
+          5,
+        );
+      }
+      for (final s in c.series) {
+        final color = s.color ?? green;
+        final (path, points) = _path(s.values, x, y);
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.2
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round,
+        );
+        final r = slot < 5 ? 0.0 : 3.2;
+        for (final p in points) {
+          if (r == 0 && points.length > 1) break;
+          canvas.drawCircle(p, r + 1.6, Paint()..color = surface);
+          canvas.drawCircle(p, math.max(r, 3), Paint()..color = color);
+        }
+      }
+    }
+  }
+
+  (Path, List<Offset>) _path(
+    List<double?> values,
+    double Function(int) x,
+    double Function(double) y,
+  ) {
+    final points = [
+      for (final (i, v) in values.indexed)
+        if (v != null) Offset(x(i), y(v)),
+    ];
+    final path = Path();
+    for (final (i, p) in points.indexed) {
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    }
+    return (path, points);
+  }
+
+  void _dashed(Canvas canvas, Path path, Paint paint, double dash) {
+    for (final m in path.computeMetrics()) {
+      for (var d = 0.0; d < m.length; d += dash * 2) {
+        canvas.drawPath(m.extractPath(d, d + dash), paint);
       }
     }
   }
 
   @override
   bool shouldRepaint(_Painter old) =>
-      old.c != c || old.at != at || old.soft != soft || old.scaler != scaler;
+      old.c != c ||
+      old.at != at ||
+      old.lines != lines ||
+      old.green != green ||
+      old.scaler != scaler;
 }

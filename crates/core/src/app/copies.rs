@@ -56,6 +56,17 @@ impl App {
         self.store.note("language")
     }
 
+    /// What is chosen on this device only: "theme" (light, dark), "menu" (folded),
+    /// "random" (smart), "aisles" (the shopping list's folded sections), "chart_…" (how a chart is
+    /// shown).
+    pub fn choice(&self, key: &str) -> Result<Option<String>> {
+        self.store.note(&choice_key(key)?)
+    }
+
+    pub fn set_choice(&mut self, key: &str, value: Option<&str>) -> Result<()> {
+        self.store.set_note(&choice_key(key)?, value)
+    }
+
     pub fn set_language(&mut self, lang: Option<&str>) -> Result<()> {
         self.store.set_note("language", lang)
     }
@@ -230,6 +241,13 @@ impl Drop for Taken {
             let _ = std::fs::remove_file(format!("{}{ext}", self.path.display()));
         }
     }
+}
+
+fn choice_key(key: &str) -> Result<String> {
+    if !["theme", "menu", "random", "aisles"].contains(&key) && !key.starts_with("chart_") {
+        return Err(Error::Bad("choice".into()));
+    }
+    Ok(format!("choice_{key}"))
 }
 
 #[cfg(test)]

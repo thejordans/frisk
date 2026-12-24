@@ -40,6 +40,7 @@ Future<void> main(List<String> args) async {
         (await getApplicationSupportDirectory()).path;
     await core.openApp(dir: dir);
     await Language.read();
+    await Look.read();
     started = await about();
   } catch (e, st) {
     FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
@@ -71,7 +72,7 @@ class FriskApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Language.choice,
+    listenable: Listenable.merge([Language.choice, Look.mode]),
     builder: (context, _) => _app(context),
   );
 
@@ -80,6 +81,7 @@ class FriskApp extends StatelessWidget {
     debugShowCheckedModeBanner: false,
     theme: friskTheme(Brightness.light),
     darkTheme: friskTheme(Brightness.dark),
+    themeMode: Look.mode.value,
     localizationsDelegates: [
       L10n.delegate,
       ...GlobalMaterialLocalizations.delegates,
@@ -90,10 +92,7 @@ class FriskApp extends StatelessWidget {
         ? Builder(
             builder: (context) => Scaffold(
               body: Center(
-                child: Empty(
-                  icon: Icons.error_outline,
-                  title: context.l10n.startFailed,
-                ),
+                child: Empty(icon: Ic.alert, title: context.l10n.startFailed),
               ),
             ),
           )

@@ -48,6 +48,7 @@ dependencies:
   mobile_scanner: ^7.5.1
   image_picker: ^1.2.4
   url_launcher: ^6.3.3
+  wakelock_plus: ^1.8.2
 
 dev_dependencies:
   flutter_test:
@@ -77,6 +78,9 @@ flutter:
     - family: Figtree # SIL Open Font License, assets/fonts/OFL.txt
       fonts:
         - asset: assets/fonts/Figtree.ttf
+    - family: FriskIcons # made by art/make-font.py
+      fonts:
+        - asset: assets/fonts/FriskIcons.ttf
   assets:
     - assets/fonts/OFL.txt
     - assets/icon.png # the window on Linux; made by art/make-icons.py

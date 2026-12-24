@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../lists/item_sheet.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/num_value.dart';
@@ -7,38 +8,52 @@ import '../ui/widgets.dart';
 import 'pick_grocery.dart';
 import 'values_page.dart';
 
-/// Edits an ingredient (null: a new one), or fills in a new product from `draft`.
-/// Returns its id when saved.
+/// What of an ingredient a form is about.
+enum GroceryPart { details, nutrition, weights }
+
+/// Edits an ingredient (null: a new one): one part of it, or all; or fills in a new
+/// product from `draft`. Returns its id when saved.
 Future<String?> openGroceryEditor(
   BuildContext context,
   String? id, {
   GroceryDraft? draft,
+  GroceryPart? part,
 }) async {
+  final l = context.l10n;
   final GroceryDraft d;
-  final List<CategoryView> categories;
   try {
     d = draft ?? await core.groceryDraft(id: id);
-    categories = await core.allCategories();
   } catch (e) {
     if (context.mounted) {
-      say(ScaffoldMessenger.of(context), problem(context.l10n, e));
+      say(ScaffoldMessenger.of(context), problem(l, e));
     }
     return null;
   }
   if (!context.mounted) return null;
-  return Navigator.push<String>(
+  return showAppSheet<String>(
     context,
-    MaterialPageRoute(
-      fullscreenDialog: true,
-      builder: (_) => _GroceryEditor(d, categories),
-    ),
+    (_) => _GroceryEditor(d, core.allCategories(), part),
+    title: d.barcode != null
+        ? l.prodNew
+        : d.id == null
+        ? l.newGrocery
+        : switch (part) {
+            GroceryPart.details => l.detailsMenu,
+            GroceryPart.nutrition => l.valuesPer100,
+            GroceryPart.weights => l.weightsMenu,
+            null => l.editGrocery,
+          },
+    sub: d.id == null ? null : d.name,
+    form: true,
+    width: 560,
   );
 }
 
 class _GroceryEditor extends StatefulWidget {
-  const _GroceryEditor(this.d, this.categories);
+  const _GroceryEditor(this.d, this.categories, this.part);
   final GroceryDraft d;
   final List<CategoryView> categories;
+  final GroceryPart? part;
 
   @override
   State<_GroceryEditor> createState() => _GroceryEditorState();
@@ -107,12 +122,7 @@ class _GroceryEditorState extends State<_GroceryEditor> {
     final navigator = Navigator.of(context);
     final d = await core.fillFromLmv(draft: _draft, nr: nr);
     if (!mounted) return;
-    final id = await navigator.push<String>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => _GroceryEditor(d, widget.categories),
-      ),
-    );
+    final id = await openGroceryEditor(context, null, draft: d);
     if (id != null && mounted) navigator.pop(id);
   }
 
@@ -123,27 +133,19 @@ class _GroceryEditorState extends State<_GroceryEditor> {
         .toList();
     showAppSheet<void>(
       context,
-      (sheet) => SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(sheet.l10n.otherWeight, style: sheet.text.titleLarge),
-            const SizedBox(height: 12),
-            Chips(
-              children: [
-                for (final u in left)
-                  ActionChip(
-                    label: Text(core.unitName(unit: u)),
-                    onPressed: () {
-                      Navigator.pop(sheet);
-                      setState(() => _others.add((u, NumValue(null))));
-                    },
-                  ),
-              ],
+      (sheet) => Chips(
+        children: [
+          for (final u in left)
+            ActionChip(
+              label: Text(core.unitName(unit: u)),
+              onPressed: () {
+                Navigator.pop(sheet);
+                setState(() => _others.add((u, NumValue(null))));
+              },
             ),
-          ],
-        ),
+        ],
       ),
+      title: context.l10n.otherWeight,
     );
   }
 
@@ -204,194 +206,243 @@ class _GroceryEditorState extends State<_GroceryEditor> {
     if (id != null && mounted) Navigator.pop(context, id);
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    NumberField field(NumValue n, String label) =>
-        NumberField(controller: n.c, label: label);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.d.barcode != null
-              ? l.prodNew
-              : widget.d.id == null
-              ? l.newGrocery
-              : l.editGrocery,
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: FilledButton(onPressed: _save, child: Text(l.save)),
-          ),
-        ],
+  /// The values from somewhere else in place of these, seen before they are taken.
+  void _fetch(Future<void> Function(BuildContext at) get) {
+    Navigator.pop(context);
+    get(Frame.instance.navigator.currentContext!);
+  }
+
+  Widget _num(NumValue n, String label, {Color? dot}) =>
+      NumberField(controller: n.c, label: label, dot: dot);
+
+  List<Widget> _details(L10n l) => [
+    TextBox(
+      controller: _name,
+      label: l.name,
+      autofocus: widget.d.id == null && widget.d.name.isEmpty,
+    ),
+    const SizedBox(height: 16),
+    TextBox(controller: _plural, label: l.plural, hint: l.pluralHint),
+    if (_brand.text.isNotEmpty ||
+        widget.d.barcode != null ||
+        widget.d.id != null) ...[
+      const SizedBox(height: 16),
+      TextBox(
+        controller: _brand,
+        label: l.brand,
+        capitals: TextCapitalization.words,
       ),
-      body: PageList(
-        maxWidth: 560,
+    ],
+    const SizedBox(height: 16),
+    Field(
+      l.category,
+      child: Select<String>(
+        value: _category,
+        options: [for (final c in widget.categories) (c.key, c.name)],
+        onChanged: (v) => setState(() {
+          // a section chosen by hand stays
+          if (_section == _of(_category).section) {
+            _section = _of(v).section;
+          }
+          _category = v;
+        }),
+      ),
+    ),
+    if (_of(_category).color) ...[
+      const SizedBox(height: 16),
+      ColorPick(value: _color, onChanged: (c) => setState(() => _color = c)),
+    ],
+    const SizedBox(height: 16),
+    Field(
+      l.pickParent,
+      hint: l.parentHelp,
+      child: Picked(
+        icon: _parent == null ? Ic.minus : Ic.leaf,
+        title: _parent?.title ?? l.noParent,
+        detail: '',
+        onChange: _pickParent,
+      ),
+    ),
+    if (_parent != null) ...[
+      const SizedBox(height: 10),
+      CheckRow(
+        l.prodKindOf(_parent!.title.toLowerCase()),
+        help: l.prodKindOfHelp(_parent!.title.toLowerCase()),
+        on: _isKind,
+        onChanged: (on) => setState(() => _isKind = on),
+      ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          style: TextButton.styleFrom(padding: EdgeInsets.zero),
+          onPressed: () => setState(() => _parent = null),
+          child: Text(l.noParent),
+        ),
+      ),
+    ],
+    const SizedBox(height: 6),
+    Fold(
+      size: FoldSize.small,
+      title: l.shopSection,
+      child: Field(
+        l.shopSection,
+        hint: l.shopSectionHelp,
+        child: Select<String>(
+          value: _section,
+          options: [for (final s in core.shopSections()) (s.id, s.title)],
+          onChanged: (v) => setState(() => _section = v),
+        ),
+      ),
+    ),
+  ];
+
+  List<Widget> _values(L10n l) => [
+    FieldGrid(
+      children: [
+        _num(_kcal, l.kcal),
+        _num(_protein, '${l.protein} (g)', dot: context.frisk.protein),
+        _num(_fat, '${l.fat} (g)', dot: context.frisk.fat),
+        _num(_satfat, '${l.satfat} (g)'),
+        _num(_carbs, '${l.carbs} (g)', dot: context.frisk.carbs),
+        _num(_sugars, '${l.sugars} (g)'),
+        _num(_fiber, '${l.fiber} (g)'),
+        _num(_salt, '${l.salt} (g)'),
+        if (_category == 'drink' || (widget.d.alcoholVol ?? 0) > 0)
+          _num(_vol, l.alcoholVol),
+      ],
+    ),
+  ];
+
+  /// Where values can be had, instead of typing them.
+  Widget _sources(L10n l) {
+    final d = widget.d;
+    final id = d.id;
+    final small = OutlinedButton.styleFrom(
+      minimumSize: const Size(0, 40),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Chips(
         children: [
-          if (widget.d.barcode != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(
-                [
-                  widget.d.barcode!,
-                  ?widget.d.printedSize,
-                  if (widget.d.knownValues != null && widget.d.lmvId == null)
-                    l.prodCredit,
-                ].join(' · '),
-                style: context.small,
+          OutlinedButton.icon(
+            style: small,
+            onPressed: id == null
+                ? _lmv
+                : () => _fetch((at) => valuesFromLmv(at, id, d.name)),
+            icon: const Icon(Ic.search),
+            label: Text(l.valuesLmv),
+          ),
+          if (id != null) ...[
+            OutlinedButton(
+              style: small,
+              onPressed: () => _fetch((at) async {
+                if (await confirm(
+                      at,
+                      l.countZero,
+                      help: l.countZeroHelp,
+                      yes: l.countZeroYes,
+                    ) &&
+                    at.mounted) {
+                  await change(at, () => core.countAsZero(id: id));
+                }
+              }),
+              child: Text(l.countZeroMenu),
+            ),
+            if (_nums.any((n) => n.was != null))
+              OutlinedButton(
+                style: small,
+                onPressed: () => _fetch((at) async {
+                  if (await confirm(
+                        at,
+                        l.clearValues,
+                        help: l.clearValuesHelp,
+                      ) &&
+                      at.mounted) {
+                    await change(at, () => core.clearValues(id: id));
+                  }
+                }),
+                child: Text(l.clearValuesMenu),
               ),
-            ),
-          if (widget.d.id == null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: widget.d.lmvId != null
-                  ? Text(l.srcLmv, style: context.small)
-                  : Align(
-                      alignment: Alignment.centerLeft,
-                      child: OutlinedButton.icon(
-                        onPressed: _lmv,
-                        icon: const Icon(Icons.search),
-                        label: Text(l.valuesLmv),
-                      ),
-                    ),
-            ),
-          TextField(
-            controller: _name,
-            autofocus: widget.d.id == null && widget.d.name.isEmpty,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: l.name),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _plural,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: l.plural,
-              hintText: l.pluralHint,
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _brand,
-            textCapitalization: TextCapitalization.words,
-            decoration: InputDecoration(labelText: l.brand),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _category,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: l.category),
-            items: [
-              for (final c in widget.categories)
-                DropdownMenuItem(value: c.key, child: Text(c.name)),
-            ],
-            onChanged: (v) => setState(() {
-              // a section chosen by hand stays
-              if (_section == _of(_category).section) {
-                _section = _of(v!).section;
-              }
-              _category = v!;
-            }),
-          ),
-          if (_of(_category).color) ...[
-            const SizedBox(height: 12),
-            Text(l.colorTitle, style: context.small),
-            const SizedBox(height: 6),
-            Chips(
-              children: [
-                for (final (key, name) in [
-                  ('red', l.colorRed),
-                  ('orange', l.colorOrange),
-                  ('green', l.colorGreen),
-                  ('purple', l.colorPurple),
-                  ('white', l.colorWhite),
-                ])
-                  ChoiceChip(
-                    label: Text(name),
-                    selected: _color == key,
-                    showCheckmark: false,
-                    onSelected: (on) =>
-                        setState(() => _color = on ? key : null),
-                  ),
-              ],
-            ),
           ],
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            key: ValueKey(_section),
-            initialValue: _section,
-            isExpanded: true,
-            decoration: InputDecoration(labelText: l.shopSection),
-            items: [
-              for (final s in core.shopSections())
-                DropdownMenuItem(value: s.id, child: Text(s.title)),
-            ],
-            onChanged: (v) => setState(() => _section = v!),
-          ),
-          const SizedBox(height: 4),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              _parent == null
-                  ? l.noParent
-                  : l.underOf(_parent!.title.toLowerCase()),
-            ),
-            subtitle: Text(l.parentHelp, style: context.small),
-            trailing: _parent == null
-                ? const Icon(Icons.chevron_right)
-                : IconButton(
-                    icon: const Icon(Icons.close),
-                    tooltip: l.noParent,
-                    onPressed: () => setState(() => _parent = null),
-                  ),
-            onTap: _pickParent,
-          ),
-          if (_parent != null)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l.prodKindOf(_parent!.title.toLowerCase())),
-              subtitle: Text(
-                l.prodKindOfHelp(_parent!.title.toLowerCase()),
-                style: context.small,
-              ),
-              value: _isKind,
-              onChanged: (on) => setState(() => _isKind = on),
-            ),
-          Heading(l.valuesPer100),
-          FieldGrid(
-            children: [
-              field(_kcal, l.kcal),
-              field(_fat, '${l.fat} (g)'),
-              field(_satfat, '${l.satfat} (g)'),
-              field(_carbs, '${l.carbs} (g)'),
-              field(_sugars, '${l.sugars} (g)'),
-              field(_fiber, '${l.fiber} (g)'),
-              field(_protein, '${l.protein} (g)'),
-              field(_salt, '${l.salt} (g)'),
-              if (_category == 'drink' || (widget.d.alcoholVol ?? 0) > 0)
-                field(_vol, l.alcoholVol),
-            ],
-          ),
-          Heading(l.weights),
-          FieldGrid(
-            children: [
-              field(_dl, l.gramsPerDl),
-              field(_piece, l.gramsPerPiece),
-              field(_pack, l.gramsPerPack),
-              for (final (unit, n) in _others)
-                field(n, l.gramsPerUnit(core.unitName(unit: unit))),
-            ],
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _addWeight,
-              icon: const Icon(Icons.add),
-              label: Text(l.otherWeight),
-            ),
-          ),
         ],
       ),
     );
+  }
+
+  List<Widget> _weights(L10n l) => [
+    FieldGrid(
+      children: [
+        _num(_dl, l.gramsPerDl),
+        _num(_piece, l.gramsPerPiece),
+        _num(_pack, l.gramsPerPack),
+        for (final (unit, n) in _others)
+          _num(n, l.gramsPerUnit(core.unitName(unit: unit))),
+      ],
+    ),
+    Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+        onPressed: _addWeight,
+        icon: const Icon(Ic.plus),
+        label: Text(l.otherWeight),
+      ),
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final d = widget.d;
+    final part = widget.part;
+    final filled = d.barcode != null || d.lmvId != null;
+    Widget column(List<Widget> children) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+    return column([
+      if (d.barcode != null && d.id == null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Text(
+            [
+              d.barcode!,
+              ?d.printedSize,
+              if (d.knownValues != null && d.lmvId == null) l.prodCredit,
+            ].join(' · '),
+            style: context.small,
+          ),
+        ),
+      if (part == null || part == GroceryPart.details) ..._details(l),
+      if (part == GroceryPart.nutrition) ...[_sources(l), ..._values(l)],
+      if (part == GroceryPart.weights) ..._weights(l),
+      if (part == null) ...[
+        Fold(
+          size: FoldSize.small,
+          title: l.valuesPer100,
+          open: filled,
+          child: column([
+            if (d.lmvId != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text(l.srcLmv, style: context.small),
+              )
+            else
+              _sources(l),
+            ..._values(l),
+          ]),
+        ),
+        Fold(
+          size: FoldSize.small,
+          title: l.weightsMenu,
+          open: filled,
+          child: column(_weights(l)),
+        ),
+      ],
+      SheetActions(
+        main: FilledButton(onPressed: _save, child: Text(l.save)),
+      ),
+    ]);
   }
 }

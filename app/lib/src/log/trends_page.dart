@@ -8,11 +8,7 @@ import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/trend_chart.dart';
 import '../ui/widgets.dart';
 import 'calendar.dart';
-
-Future<void> openTrends(BuildContext context) => Navigator.push(
-  context,
-  MaterialPageRoute(builder: (_) => const TrendsPage()),
-);
+import 'log_page.dart';
 
 /// "+0,3", "−120", "±0"
 String signed(double v, {int digits = 0}) {
@@ -22,14 +18,17 @@ String signed(double v, {int digits = 0}) {
   return '${v > 0 ? '+' : '−'}$s';
 }
 
-String _n1(double v) => NumberFormat('#,##0.0').format(v);
+String _n1(double v) => NumberFormat('#,##0.#').format(v);
 
 /// To the nearest ten: more would claim too much.
 double _tens(double v) => (v / 10).round() * 10;
 
 /// Trender: how it goes over the days picked. Seven unless asked for more.
 class TrendsPage extends StatefulWidget {
-  const TrendsPage({super.key});
+  const TrendsPage({super.key, required this.onDay});
+
+  /// Opens a day in the log.
+  final ValueChanged<String> onDay;
 
   @override
   State<TrendsPage> createState() => _TrendsPageState();
@@ -58,66 +57,90 @@ class _TrendsPageState extends State<TrendsPage> {
     _to = today();
   });
 
-  Future<void> _pick() async {
-    final days = await pickDays(context, _from, _to);
-    if (days == null || !mounted) return;
-    setState(() {
-      _period = null;
-      _from = days.$1;
-      _to = days.$2;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Scaffold(
-      appBar: AppBar(title: Text(l.trends)),
-      body: Loader<TrendsView>(
-        watch: (_from, _to),
-        load: () => core.trends(from: _from, to: _to, today: today()),
-        builder: (context, t) => PageList(
-          maxWidth: 620,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                for (final (days, name) in [
-                  (7, l.period7),
-                  (30, l.period30),
-                  (90, l.period90),
-                  (365, l.periodYear),
-                ])
-                  ChoiceChip(
-                    label: Text(name),
-                    showCheckmark: false,
-                    selected: _period == days,
-                    onSelected: (_) => _last(days),
-                  ),
-                ActionChip(
-                  avatar: const Icon(Icons.calendar_month, size: 18),
-                  label: Text(_span, semanticsLabel: '${l.pickDays}: $_span'),
-                  tooltip: l.pickDays,
-                  onPressed: _pick,
-                ),
-              ],
-            ),
-            _Streak(t),
-            _Weight(t.weight),
-            if (t.kcal == null)
-              Empty(icon: Icons.insights, title: l.trNothing)
-            else ...[
-              _Energy(t),
-              _Burn(t.burn),
-              if (t.weekdays.isNotEmpty) _Weekdays(t),
-              _Macros(t),
-              _Sources(from: _from, to: _to),
-              _Balance(from: _from, to: _to),
-            ],
-          ],
+    final days = dayOf(_to).difference(dayOf(_from)).inDays + 1;
+    return AppPage(
+      part: Part.log,
+      maxWidth: 640,
+      tools: [
+        PageTool(
+          Ic.scale,
+          l.addWeight,
+          () => weigh(context, today()),
+          inMenu: true,
         ),
-      ),
+      ],
+      wide: const [],
+      action: PageAction(l.logFood, () => logFood(context)),
+      head: [
+        const LogHead(),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Segmented<int?>(
+            value: _period,
+            options: [
+              (7, l.period7),
+              (30, l.period30),
+              (90, l.period90),
+              (365, l.periodYear),
+            ],
+            onChanged: (d) => _last(d!),
+          ),
+        ),
+        const SizedBox(height: 4),
+        CalendarButton(
+          label: _span,
+          from: _from,
+          to: _to,
+          onDays: (from, to) => setState(() {
+            _period = null;
+            _from = from;
+            _to = to;
+          }),
+        ),
+        // days picked in the calendar: how many; one day leads to its own page
+        if (_period == null)
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                days == 1 ? l.oneDay : l.nDaysPicked('$days'),
+                style: context.small,
+              ),
+              if (days == 1)
+                TextButton(
+                  onPressed: () => widget.onDay(_from),
+                  child: Text('${l.openDay} →'),
+                ),
+            ],
+          ),
+      ],
+      children: [
+        Loader<TrendsView>(
+          watch: (_from, _to),
+          load: () => core.trends(from: _from, to: _to, today: today()),
+          builder: (context, t) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Streak(t),
+              _Weight(t.weight),
+              if (t.kcal == null)
+                Empty(icon: Ic.chart, title: l.trNothing)
+              else ...[
+                _Energy(t),
+                _Burn(t.burn),
+                if (t.weekdays.isNotEmpty) _Weekdays(t),
+                _Macros(t),
+                _Sources(from: _from, to: _to),
+                _Balance(from: _from, to: _to, weekly: t.weekly),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -150,9 +173,16 @@ class _Card extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(title, style: context.text.titleMedium),
+                child: Text(
+                  title,
+                  style: context.text.titleSmall!.copyWith(fontSize: 19),
+                ),
               ),
-              if (figure != null) Text(figure!, style: context.text.titleLarge),
+              if (figure != null)
+                Text(
+                  figure!,
+                  style: context.text.titleSmall!.copyWith(fontSize: 21),
+                ),
               const SizedBox(width: double.infinity),
             ],
           ),
@@ -161,7 +191,7 @@ class _Card extends StatelessWidget {
               padding: const EdgeInsets.only(top: 2),
               child: Text(line, style: context.small),
             ),
-          if (children.isNotEmpty) const SizedBox(height: 6),
+          if (children.isNotEmpty) const SizedBox(height: 12),
           ...children,
         ],
       ),
@@ -184,16 +214,29 @@ class _Streak extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(
-                  Icons.local_fire_department,
-                  color: t.streak > 0
-                      ? context.frisk.copper
-                      : context.frisk.muted,
+                CircleAvatar(
+                  radius: 27,
+                  backgroundColor: context.colors.primaryContainer,
+                  child: Icon(Ic.flame, color: context.colors.primary),
                 ),
-                const SizedBox(width: 8),
-                Text('${t.streak}', style: context.text.headlineMedium),
-                const SizedBox(width: 8),
-                Expanded(child: Text(l.trStreak(t.streak))),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: MergeSemantics(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${t.streak}',
+                          style: context.text.headlineMedium!.copyWith(
+                            fontSize: 32,
+                            height: 1.1,
+                          ),
+                        ),
+                        Text(l.trStreak(t.streak), style: context.muted),
+                      ],
+                    ),
+                  ),
+                ),
                 if (t.bestStreak > 0)
                   Text(l.trBest('${t.bestStreak}'), style: context.small),
               ],
@@ -244,36 +287,33 @@ class _Weight extends StatelessWidget {
       ],
       children: [
         TrendChart(
+          id: 'weight',
           name: l.trWeight,
-          data: w.days,
-          dots: true,
-          valueName: l.trWeighing,
-          smoothName: l.trTrend,
+          days: [for (final d in w.days) d.day],
+          series: [
+            ChartSeries(l.trWeighing, [for (final d in w.days) d.value]),
+          ],
+          trend: ChartSeries(l.trTrend, [for (final d in w.days) d.smooth]),
+          averages: [
+            if (way != null && goal != null)
+              ChartAverage(
+                l.trWay(_n1(way.from), _n1(goal)),
+                way.done < 0 ? 0 : way.share,
+                goal: 1,
+                text: way.done < 0
+                    ? l.trWayAway(_n1(-way.done))
+                    : l.trWayDone(_n1(way.done), _n1(way.total)),
+              ),
+            ChartAverage(l.viewAverage, w.average, unit: 'kg'),
+            ChartAverage(l.trLowest, w.lowest, unit: 'kg'),
+            ChartAverage(l.trHighest, w.highest, unit: 'kg'),
+          ],
+          kind: ChartKind.line,
+          fitted: true,
           format: _n1,
           dayLabel: shortDay,
           goal: goal,
           goalLabel: goal == null ? null : l.trGoalAt('${_n1(goal)} kg'),
-        ),
-        const SizedBox(height: 8),
-        if (way != null && goal != null) ...[
-          Text(
-            l.trWay(_n1(way.from), _n1(goal)),
-            style: context.text.labelLarge,
-          ),
-          const SizedBox(height: 4),
-          Meter(way.share),
-          const SizedBox(height: 4),
-          Text(
-            way.done < 0
-                ? l.trWayAway(_n1(-way.done))
-                : l.trWayDone(_n1(way.done), _n1(way.total)),
-            style: context.small,
-          ),
-          const SizedBox(height: 6),
-        ],
-        Text(
-          l.trWeightRange(_n1(w.average), _n1(w.lowest), _n1(w.highest)),
-          style: context.small,
         ),
       ],
     );
@@ -301,14 +341,27 @@ class _Energy extends StatelessWidget {
       ],
       children: [
         TrendChart(
+          id: 'energy',
           name: l.trEnergy,
-          data: t.energy,
-          valueName: t.weekly ? l.trKcalWeek : l.trKcalDay,
-          smoothName: t.weekly ? l.trSmoothWeeks : l.trSmoothDays,
+          days: [for (final d in t.energy) d.day],
+          series: [
+            ChartSeries(l.kcal, [for (final d in t.energy) d.value]),
+          ],
+          trend: ChartSeries(t.weekly ? l.trSmoothWeeks : l.trSmoothDays, [
+            for (final d in t.energy) d.smooth,
+          ]),
+          averages: [
+            ChartAverage(
+              t.weekly ? l.averageWeek : l.averageDay,
+              t.kcal,
+              goal: goal,
+              unit: 'kcal',
+            ),
+          ],
           format: n0,
           dayLabel: shortDay,
           goal: goal,
-          goalLabel: goal == null ? null : l.trGoalAt(n0(goal)),
+          goalLabel: goal == null ? null : l.trGoalAt('${n0(goal)} kcal'),
         ),
       ],
     );
@@ -387,18 +440,25 @@ class _Weekdays extends StatelessWidget {
       ],
       children: [
         TrendChart(
+          id: 'weekdays',
           name: l.trWeekday,
-          data: [
-            for (final (i, v) in t.weekdays.indexed)
-              TrendColumn(day: '$i', value: v),
+          days: [for (var i = 0; i < 7; i++) '$i'],
+          series: [ChartSeries(l.kcal, t.weekdays)],
+          averages: [
+            ChartAverage(l.workdays, t.workdays, goal: goal, unit: 'kcal'),
+            ChartAverage(
+              l.weekendDays,
+              t.weekendDays,
+              goal: goal,
+              unit: 'kcal',
+            ),
           ],
-          valueName: l.kcal,
           format: n0,
           dayLabel: (d) => names[int.parse(d)],
           allLabels: true,
           goal: goal,
-          goalLabel: goal == null ? null : l.trGoalAt(n0(goal)),
-          height: 150,
+          goalLabel: goal == null ? null : l.trGoalAt('${n0(goal)} kcal'),
+          height: 160,
         ),
       ],
     );
@@ -412,44 +472,43 @@ class _Macros extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final days = t.macroDays;
+    (String, Color, List<double?>) of(String key) => switch (key) {
+      'protein' => (
+        l.protein,
+        context.frisk.protein,
+        [for (final d in days) d.protein],
+      ),
+      'fat' => (l.fat, context.frisk.fat, [for (final d in days) d.fat]),
+      _ => (l.carbs, context.frisk.carbs, [for (final d in days) d.carbs]),
+    };
     return _Card(
       title: l.trMacros,
       lines: [l.trPerDay],
       children: [
-        for (final m in t.macros)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(switch (m.key) {
-                        'protein' => l.protein,
-                        'carbs' => l.carbs,
-                        _ => l.fat,
-                      }),
-                    ),
-                    Text(
-                      '${n0(m.grams)}${m.goal == null ? '' : '/${n0(m.goal!)}'} g',
-                      style: context.text.labelLarge,
-                    ),
-                  ],
-                ),
-                if ((m.goal ?? 0) > 0) ...[
-                  const SizedBox(height: 4),
-                  Meter(
-                    m.grams / m.goal!,
-                    color: switch (m.key) {
-                      'protein' => context.colors.primary,
-                      'carbs' => context.frisk.carbs,
-                      _ => context.frisk.copper,
-                    },
-                  ),
-                ],
-              ],
-            ),
-          ),
+        TrendChart(
+          id: 'macros',
+          name: l.trMacros,
+          days: [for (final d in days) d.day],
+          series: [
+            for (final (name, color, values) in t.macros.map((m) => of(m.key)))
+              ChartSeries(name, values, color: color),
+          ],
+          stacked: true,
+          averages: [
+            for (final m in t.macros)
+              ChartAverage(
+                of(m.key).$1,
+                m.grams,
+                goal: m.goal,
+                unit: 'g',
+                color: of(m.key).$2,
+              ),
+          ],
+          kind: ChartKind.average,
+          format: n0,
+          dayLabel: shortDay,
+        ),
       ],
     );
   }
@@ -473,9 +532,7 @@ class _SourcesState extends State<_Sources> {
     return _Card(
       title: l.trSources,
       children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
+        Chips(
           children: [
             for (final (key, name) in [
               ('kcal', 'Kcal'),
@@ -485,11 +542,10 @@ class _SourcesState extends State<_Sources> {
               ('protein', l.protein),
               ('fiber', l.trFiber),
             ])
-              ChoiceChip(
-                label: Text(name),
-                showCheckmark: false,
-                selected: _of == key,
-                onSelected: (_) => setState(() => _of = key),
+              Pick(
+                name,
+                on: _of == key,
+                onTap: () => setState(() => _of = key),
               ),
           ],
         ),
@@ -569,8 +625,9 @@ class _SourcesState extends State<_Sources> {
 
 /// Balans over the days, for those who count that way.
 class _Balance extends StatelessWidget {
-  const _Balance({required this.from, required this.to});
+  const _Balance({required this.from, required this.to, required this.weekly});
   final String from, to;
+  final bool weekly;
 
   @override
   Widget build(BuildContext context) {
@@ -592,21 +649,22 @@ class _Balance extends StatelessWidget {
               lines: [l.trBalanceHelp],
               children: [
                 TrendChart(
+                  id: 'balance',
                   name: l.balance,
-                  data: b.days,
-                  valueName: l.balance,
-                  smoothName:
-                      from.compareTo(
-                            dayText(
-                              dayOf(to).subtract(const Duration(days: 90)),
-                            ),
-                          ) <
-                          0
-                      ? l.trSmoothWeeks
-                      : l.trSmoothDays,
+                  days: [for (final d in b.days) d.day],
+                  series: [
+                    ChartSeries(l.balance, [for (final d in b.days) d.value]),
+                  ],
+                  trend: ChartSeries(
+                    weekly ? l.trSmoothWeeks : l.trSmoothDays,
+                    [for (final d in b.days) d.smooth],
+                  ),
+                  averages: [
+                    ChartAverage(l.trBalanceAverage, b.average, goal: 100),
+                  ],
                   format: n0,
                   dayLabel: shortDay,
-                  height: 150,
+                  height: 160,
                 ),
               ],
             ),

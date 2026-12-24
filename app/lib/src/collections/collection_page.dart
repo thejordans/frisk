@@ -1,20 +1,19 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../lists/list_page.dart';
 import '../recipes/recipe_page.dart';
+import '../recipes/recipes_page.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
-import '../sync/peers.dart';
+import '../ui/movable.dart';
 import '../ui/widgets.dart';
-import 'add_dish_page.dart';
+import 'add_dish.dart';
 import 'collection_sheets.dart';
 
-Future<void> openCollection(BuildContext context, String id) => Navigator.push(
-  context,
-  MaterialPageRoute(builder: (_) => CollectionPage(id: id)),
-);
+Future<void> openCollection(BuildContext context, String id) =>
+    pushPage(context, (_) => CollectionPage(id: id));
 
 /// Says what was suggested for a menu, after adding it.
 Future<void> suggestFor(BuildContext context, String id, int? weekday) async {
@@ -43,115 +42,114 @@ class CollectionPage extends StatelessWidget {
   const CollectionPage({super.key, required this.id});
   final String id;
 
-  Future<void> _delete(BuildContext context, CollectionView c) async {
-    final l = context.l10n;
-    if (!await confirm(
-          context,
-          l.removeCollection,
-          help: [
-            l.removeCollectionHelp,
-            if (c.shared.isNotEmpty) l.removeShared,
-          ].join(' '),
-        ) ||
-        !context.mounted) {
-      return;
-    }
-    Navigator.pop(context);
-    await core.deleteCollection(id: id);
-    Changes.instance.bump();
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Loader<CollectionView>(
       load: () => core.collectionView(id: id, today: today()),
       builder: (context, c) {
-        final empty = c.days.every((d) => d.items.isEmpty);
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(c.name),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.shopping_cart_outlined),
-                tooltip: l.allToList,
-                onPressed: empty
-                    ? null
-                    : () => addToList(
-                        context,
-                        (list) => core.addCollectionToList(
-                          list: list,
-                          collection: id,
-                        ),
+        final count = c.days.fold(0, (n, d) => n + d.items.length);
+        return AppPage(
+          part: Part.recipes,
+          id: 'collection/$id',
+          back: l.allCollections,
+          onBack: () => Frame.instance.go(Part.recipes, tab: 1),
+          title: c.name,
+          sub: !c.byDay && c.shared.isEmpty
+              ? null
+              : Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    if (c.byDay)
+                      Tag(
+                        c.weekNumber == null
+                            ? l.weeklyMenu
+                            : l.menuOfWeek('${c.weekNumber}'),
+                        icon: Ic.calendar,
+                        plain: true,
                       ),
-              ),
-              PopupMenuButton<void>(
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    onTap: () => editCollection(context, now: c),
-                    child: Text(l.edit),
-                  ),
-                  PopupMenuItem(
-                    onTap: () => shareSheet(context, id, collection: true),
-                    child: Text(l.shareWith),
-                  ),
-                  PopupMenuItem(
-                    onTap: () => _delete(context, c),
-                    child: Text(l.remove),
-                  ),
-                ],
-              ),
-            ],
+                    if (c.shared.isNotEmpty)
+                      Tag(
+                        l.sharedWith(c.shared.map((f) => f.title).join(', ')),
+                        icon: Ic.people,
+                        soft: true,
+                        plain: true,
+                      ),
+                  ],
+                ),
+          tools: [
+            PageTool(
+              Ic.cart,
+              l.toShoppingList,
+              () => count == 0
+                  ? say(ScaffoldMessenger.of(context), l.emptyCollection)
+                  : addToList(
+                      context,
+                      (list) =>
+                          core.addCollectionToList(list: list, collection: id),
+                      name: c.name,
+                    ),
+            ),
+            PageTool(
+              Ic.settings,
+              l.settings,
+              () => editCollection(context, now: c),
+              quiet: true,
+            ),
+          ],
+          action: PageAction(
+            c.byDay ? l.addDish : l.addRecipeTo,
+            () => openAddDish(context, c, c.nextDay),
           ),
-          floatingActionButton: FloatingActionButton.extended(
-            heroTag: null,
-            onPressed: () => openAddDish(context, c, c.nextDay),
-            icon: const Icon(Icons.add),
-            label: Text(l.add),
-          ),
-          body: PageList(
-            maxWidth: 640,
-            children: [
-              if (c.shared.isNotEmpty)
+          children: [
+            if (count > 1)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  hasMouse ? l.dragHintMouse : l.dragHint,
+                  style: context.small,
+                ),
+              ),
+            if (c.byDay) ...[
+              if (c.emptyDays > 0)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    l.sharedWith(c.shared.map((f) => f.title).join(', ')),
-                    style: context.small,
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: () => suggestFor(context, id, null),
+                      icon: const Icon(Ic.sparkle),
+                      label: Text(l.suggestDays(c.emptyDays)),
+                    ),
                   ),
                 ),
-              ...c.byDay
-                  ? [
-                      if (c.weekNumber != null &&
-                          !c.name.contains('${c.weekNumber}'))
-                        Text(l.weekN('${c.weekNumber}'), style: context.small),
-                      if (c.emptyDays > 0)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: OutlinedButton.icon(
-                            onPressed: () => suggestFor(context, id, null),
-                            icon: const Icon(Icons.auto_awesome_outlined),
-                            label: Text(l.suggestDays(c.emptyDays)),
-                          ),
-                        ),
-                      for (final d in c.days)
-                        if (d.weekday != null || d.items.isNotEmpty)
-                          _Day(c, d, key: ValueKey(d.weekday)),
-                    ]
-                  : empty
-                  ? [
-                      Empty(
-                        icon: Icons.bookmark_border,
-                        title: l.emptyCollection,
-                        help: l.emptyCollectionHelp,
-                      ),
-                    ]
-                  : [
-                      for (final i in c.days.first.items)
-                        _Item(c, c.days.first, i, key: ValueKey(i.id)),
-                    ],
+              for (final d in c.days)
+                if (d.weekday != null || d.items.isNotEmpty)
+                  _Day(c, d, key: ValueKey(d.weekday)),
+            ] else ...[
+              if (!context.narrow)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      onPressed: () => openAddDish(context, c, null),
+                      icon: const Icon(Ic.plus),
+                      label: Text(l.addRecipeTo),
+                    ),
+                  ),
+                ),
+              if (count == 0)
+                Empty(
+                  icon: Ic.bookmark,
+                  title: l.emptyCollection,
+                  help: l.emptyCollectionHelp,
+                ),
+              for (final i in c.days.first.items)
+                _Item(c, c.days.first, i, key: ValueKey(i.id)),
             ],
-          ),
+          ],
         );
       },
     );
@@ -168,75 +166,82 @@ class _Day extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final day = d.weekday;
-    final name = day == null
-        ? l.noDayYet
-        : toBeginningOfSentenceCase(weekdayName(day));
+    final name = dayTitle(l, day, d.date);
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(bottom: 12),
       child: DragTarget<CollectionItemView>(
         onAcceptWithDetails: (x) => change(
           context,
           () => core.moveCollectionItem(id: x.data.id, weekday: day),
         ),
-        builder: (context, over, _) => AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          padding: const EdgeInsets.fromLTRB(14, 4, 4, 6),
-          decoration: BoxDecoration(
-            color: over.isNotEmpty
-                ? context.colors.primaryContainer
-                : context.frisk.soft,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: d.today ? context.colors.primary : Colors.transparent,
-              width: 1.5,
+        builder: (context, over, _) => Opacity(
+          opacity: d.past ? 0.7 : 1,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 120),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            decoration: BoxDecoration(
+              color: over.isNotEmpty
+                  ? context.colors.primaryContainer
+                  : context.frisk.soft,
+              borderRadius: radius,
+              border: Border.all(
+                color: d.today ? context.colors.primary : Colors.transparent,
+                width: 1.5,
+              ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text.rich(
-                        TextSpan(
-                          text: name,
-                          style: context.text.titleMedium!.copyWith(
-                            color: d.past ? context.frisk.muted : null,
-                          ),
-                          children: [
-                            if (d.date != null)
-                              TextSpan(
-                                text:
-                                    '  ${d.today ? l.today.toLowerCase() : shortDay(d.date!)}',
-                                style: context.small.copyWith(
-                                  color: d.today
-                                      ? context.colors.primary
-                                      : null,
-                                  letterSpacing: 0,
-                                ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  spacing: 10,
+                  children: [
+                    Expanded(
+                      child: Wrap(
+                        spacing: 10,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              name,
+                              style: context.text.titleSmall!.copyWith(
+                                fontSize: 18,
                               ),
-                          ],
-                        ),
+                            ),
+                          ),
+                          if (d.today) Tag(l.today, plain: true),
+                        ],
                       ),
                     ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.add),
-                    color: context.colors.primary,
-                    tooltip: l.addOn(name.toLowerCase()),
-                    onPressed: () => openAddDish(context, c, day),
-                  ),
-                ],
-              ),
-              if (d.items.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(l.nothingPlanned, style: context.small),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 38),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        textStyle: context.text.labelMedium,
+                      ),
+                      onPressed: () => openAddDish(context, c, day),
+                      icon: const Icon(Ic.plus, size: 16),
+                      label: Text(
+                        l.add,
+                        semanticsLabel: l.addOn(name.toLowerCase()),
+                      ),
+                    ),
+                  ],
                 ),
-              for (final i in d.items) _Item(c, d, i, key: ValueKey(i.id)),
-            ],
+                if (d.items.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(l.nothingPlanned, style: context.small),
+                  )
+                else
+                  const SizedBox(height: 10),
+                for (final (n, i) in d.items.indexed)
+                  Padding(
+                    padding: EdgeInsets.only(top: n > 0 ? 2 : 0),
+                    child: _Item(c, d, i, key: ValueKey(i.id)),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -244,207 +249,66 @@ class _Day extends StatelessWidget {
   }
 }
 
+/// "Måndag 14 dec.", or "Ingen dag än".
+String dayTitle(L10n l, int? weekday, String? date) => weekday == null
+    ? l.noDayYet
+    : toBeginningOfSentenceCase(
+        [weekdayName(weekday), if (date != null) shortDay(date)].join(' '),
+      );
+
 /// A dish: tapped to open its recipe, dragged to another place (press and hold on a
-/// touch screen), or moved and changed from its menu.
-class _Item extends StatefulWidget {
+/// touch screen), or moved by the keyboard and screen readers from its own sheet.
+class _Item extends StatelessWidget {
   const _Item(this.c, this.d, this.i, {super.key});
   final CollectionView c;
   final CollectionDay d;
   final CollectionItemView i;
 
-  @override
-  State<_Item> createState() => _ItemState();
-}
-
-class _ItemState extends State<_Item> with AutomaticKeepAliveClientMixin {
-  /// Something is held over this one: above its middle or below.
-  bool? _above;
-  bool _dragging = false;
-  EdgeDraggingAutoScroller? _scroller;
-
-  // the page may scroll far from where the drag began
-  @override
-  bool get wantKeepAlive => _dragging;
-
-  bool _isAbove(Offset at) {
-    final box = context.findRenderObject()! as RenderBox;
-    return box.globalToLocal(at).dy < box.size.height / 2;
-  }
-
-  void _drop(CollectionItemView x, bool above) {
-    final items = widget.d.items;
-    final at = items.indexWhere((i) => i.id == widget.i.id);
-    var before = above ? widget.i : items.elementAtOrNull(at + 1);
+  void _drop(BuildContext context, CollectionItemView x, bool above) {
+    final items = d.items;
+    final at = items.indexWhere((y) => y.id == i.id);
+    var before = above ? i : items.elementAtOrNull(at + 1);
     // just below its own place: stays before the one after it
     if (before?.id == x.id) before = items.elementAtOrNull(at + 2);
     change(
       context,
       () => core.moveCollectionItem(
         id: x.id,
-        weekday: widget.d.weekday,
+        weekday: d.weekday,
         before: before?.id,
       ),
     );
   }
 
-  void _drag(bool on) {
-    _dragging = on;
-    updateKeepAlive();
-    if (on) {
-      _scroller = EdgeDraggingAutoScroller(
-        Scrollable.of(context),
-        velocityScalar: 30,
-      );
-    } else {
-      _scroller?.stopAutoScroll();
-    }
-  }
-
-  void _moved(DragUpdateDetails u) => _scroller?.startAutoScrollIfNecessary(
-    Rect.fromCenter(center: u.globalPosition, width: 1, height: 140),
-  );
-
   @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    // its own material: a ripple would end up under the day's colour
-    final row = Material(type: MaterialType.transparency, child: _row(context));
-    final held = Transform.translate(
-      offset: const Offset(-28, -28),
-      child: Material(
-        elevation: 6,
-        borderRadius: BorderRadius.circular(12),
-        color: context.colors.surface,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 260),
-            child: Text(widget.i.title, style: context.text.titleSmall),
-          ),
-        ),
+  Widget build(BuildContext context) => Semantics(
+    customSemanticsActions: {
+      CustomSemanticsAction(label: context.l10n.moveDish): () => _move(context),
+    },
+    child: GestureDetector(
+      onSecondaryTap: () => _move(context),
+      child: Movable<CollectionItemView>(
+        data: i,
+        label: i.title,
+        accepts: (x) => x.id != i.id,
+        onDrop: (x, {required above}) => _drop(context, x, above),
+        child: _row(context),
       ),
-    );
-    final left = Opacity(opacity: 0.35, child: row);
-    // a mouse drags at once; a finger scrolls, unless it is held still first
-    final mouse = switch (defaultTargetPlatform) {
-      TargetPlatform.linux ||
-      TargetPlatform.macOS ||
-      TargetPlatform.windows => true,
-      _ => false,
-    };
-    return DragTarget<CollectionItemView>(
-      onWillAcceptWithDetails: (x) => x.data.id != widget.i.id,
-      onMove: (x) {
-        final above = _isAbove(x.offset);
-        if (above != _above) setState(() => _above = above);
-      },
-      onLeave: (_) => setState(() => _above = null),
-      onAcceptWithDetails: (x) {
-        final above = _isAbove(x.offset);
-        setState(() => _above = null);
-        _drop(x.data, above);
-      },
-      builder: (context, _, _) => DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          border: Border(
-            top: _line(context, _above == true),
-            bottom: _line(context, _above == false),
-          ),
-        ),
-        child: mouse
-            ? Draggable(
-                data: widget.i,
-                dragAnchorStrategy: pointerDragAnchorStrategy,
-                feedback: held,
-                childWhenDragging: left,
-                onDragStarted: () => _drag(true),
-                onDragUpdate: _moved,
-                onDragEnd: (_) => _drag(false),
-                child: row,
-              )
-            : LongPressDraggable(
-                data: widget.i,
-                delay: const Duration(milliseconds: 350),
-                dragAnchorStrategy: pointerDragAnchorStrategy,
-                feedback: held,
-                childWhenDragging: left,
-                onDragStarted: () => _drag(true),
-                onDragUpdate: _moved,
-                onDragEnd: (_) => _drag(false),
-                child: row,
-              ),
-      ),
-    );
-  }
-
-  BorderSide _line(BuildContext context, bool on) => BorderSide(
-    color: on ? context.colors.primary : Colors.transparent,
-    width: 2,
+    ),
   );
 
-  Widget _row(BuildContext context) {
-    final l = context.l10n;
-    final i = widget.i;
-    final recipe = i.recipeId;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: SizedBox.square(
-        dimension: 52,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(10),
-          child: recipe == null
-              ? ColoredBox(
-                  color: context.colors.primaryContainer,
-                  child: Icon(
-                    Icons.notes,
-                    color: context.colors.primary.withValues(alpha: 0.6),
-                  ),
-                )
-              : Photo(i.photo, pixels: 200),
-        ),
-      ),
-      title: Text(i.title),
-      subtitle: recipe == null
-          ? null
-          : Text(
-              [
-                if (i.servings > 0 && (widget.c.byDay || i.ownServings != null))
-                  '${numText(i.servings)} ${i.servingsLabel}',
-                if (i.minutes != null) l.minutes('${i.minutes}'),
-                if (i.kcal != null) l.kcalValue(n0(i.kcal!)),
-              ].join(' · '),
-              style: context.small,
-            ),
-      trailing: IconButton(
-        icon: const Icon(Icons.more_vert),
-        color: context.frisk.muted,
-        tooltip: l.changeDish(i.title),
-        onPressed: () => showAppSheet<void>(
-          context,
-          (_) => _ItemSheet(collection: widget.c.id, id: i.id),
-        ),
-      ),
-      onTap: recipe == null
-          ? null
-          : () => openRecipe(context, recipe, servings: i.ownServings),
-    );
-  }
-}
+  void _servings(BuildContext context, double n) =>
+      change(context, () => core.setItemServings(id: i.id, servings: n));
 
-/// A dish's servings, day and place, and taking it away.
-class _ItemSheet extends StatelessWidget {
-  const _ItemSheet({required this.collection, required this.id});
-  final String collection, id;
-
-  Future<void> _remove(BuildContext context, CollectionItemView i) async {
+  Future<void> _remove(BuildContext context) async {
     final l = context.l10n;
+    final id = i.id;
+    final title = i.title;
     final messenger = ScaffoldMessenger.of(context);
     if (!await change(context, () => core.removeCollectionItem(id: id))) return;
-    if (context.mounted) Navigator.pop(context);
     say(
       messenger,
-      l.removedDish(i.title),
+      l.removedDish(title),
       action: SnackBarAction(
         label: l.undo,
         onPressed: () async {
@@ -454,6 +318,122 @@ class _ItemSheet extends StatelessWidget {
       ),
     );
   }
+
+  void _move(BuildContext context) => showAppSheet<void>(
+    context,
+    (_) => _MoveSheet(collection: c.id, id: i.id),
+    title: i.title,
+  );
+
+  Widget _row(BuildContext context) {
+    final l = context.l10n;
+    final recipe = i.recipeId;
+    final about = [
+      if (i.minutes != null) l.minutes('${i.minutes}'),
+      if (i.kcal != null) l.kcalValue(n0(i.kcal!)),
+    ].join(' · ');
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Material(
+        color: context.frisk.surface,
+        borderRadius: BorderRadius.circular(10),
+        elevation: Theme.brightnessOf(context) == Brightness.light ? 1 : 0,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: recipe == null
+              ? () => _move(context)
+              : () => openRecipe(context, recipe, servings: i.ownServings),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 0, 8),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox.square(
+                    dimension: 64,
+                    child: recipe == null
+                        ? ColoredBox(
+                            color: context.colors.primaryContainer,
+                            child: Icon(
+                              Ic.list,
+                              size: 20,
+                              color: context.colors.primary,
+                            ),
+                          )
+                        : Photo(i.photo, pixels: 200),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 5,
+                    children: [
+                      Text(
+                        i.title,
+                        style: context.text.titleSmall!.copyWith(fontSize: 16),
+                      ),
+                      if (recipe == null)
+                        TextButton.icon(
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.zero,
+                            minimumSize: const Size(0, 30),
+                            textStyle: context.small.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          onPressed: () => newRecipe(context, title: i.title),
+                          icon: const Icon(Ic.plus, size: 15),
+                          label: Text(l.createRecipe),
+                        )
+                      else
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (about.isNotEmpty)
+                              Text(about, style: context.small),
+                            if (i.servings > 0 &&
+                                (c.byDay || i.ownServings != null))
+                              Counter(
+                                small: true,
+                                value: numText(i.servings),
+                                label: i.servingsLabel,
+                                onLess: i.servings <= i.step
+                                    ? null
+                                    : () => _servings(
+                                        context,
+                                        i.servings - i.step,
+                                      ),
+                                onMore: () =>
+                                    _servings(context, i.servings + i.step),
+                              ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Ic.close),
+                  color: context.frisk.muted,
+                  tooltip: '${l.remove}: ${i.title}',
+                  onPressed: () => _remove(context),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A dish's day and place, without dragging: a right click, a screen reader's action, or
+/// a tap on what isn't a recipe.
+class _MoveSheet extends StatelessWidget {
+  const _MoveSheet({required this.collection, required this.id});
+  final String collection, id;
 
   @override
   Widget build(BuildContext context) {
@@ -467,86 +447,48 @@ class _ItemSheet extends StatelessWidget {
         // just taken away
         if (day == null) return const SizedBox(height: 120);
         final at = day.items.indexWhere((i) => i.id == id);
-        final i = day.items[at];
         void place(int? weekday, String? before) => change(
           context,
           () =>
               core.moveCollectionItem(id: id, weekday: weekday, before: before),
         );
-        void servings(double n) =>
-            change(context, () => core.setItemServings(id: id, servings: n));
-        return SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(i.title, style: context.text.titleLarge),
-              if (i.servings > 0)
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        '${numText(i.servings)} ${i.servingsLabel}',
-                        style: context.text.labelLarge,
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.remove_circle_outline),
-                      tooltip: l.less,
-                      onPressed: i.servings <= i.step
-                          ? null
-                          : () => servings(i.servings - i.step),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.add_circle_outline),
-                      tooltip: l.more,
-                      onPressed: () => servings(i.servings + i.step),
-                    ),
-                  ],
-                ),
-              if (day.items.length > 1)
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(l.order, style: context.text.labelLarge),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.arrow_upward),
-                      tooltip: l.moveUp,
-                      onPressed: at == 0
-                          ? null
-                          : () => place(day.weekday, day.items[at - 1].id),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.arrow_downward),
-                      tooltip: l.moveDown,
-                      onPressed: at == day.items.length - 1
-                          ? null
-                          : () => place(
-                              day.weekday,
-                              day.items.elementAtOrNull(at + 2)?.id,
-                            ),
-                    ),
-                  ],
-                ),
-              if (c.byDay) ...[
-                const SizedBox(height: 8),
-                DayChips(
-                  selected: day.weekday,
-                  none: day.weekday == null,
-                  onPicked: (d) {
-                    if (d != day.weekday) place(d, null);
-                  },
-                ),
-              ],
-              const SizedBox(height: 12),
-              TextButton.icon(
-                onPressed: () => _remove(context, i),
-                icon: const Icon(Icons.delete_outline),
-                label: Text(l.remove),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 14,
+          children: [
+            if (c.byDay)
+              DayChips(
+                c,
+                selected: day.weekday,
+                onPicked: (d) {
+                  if (d != day.weekday) place(d, null);
+                },
               ),
-            ],
-          ),
+            if (day.items.length > 1)
+              Row(
+                spacing: 8,
+                children: [
+                  Expanded(child: Text(l.order)),
+                  IconButton(
+                    icon: const Icon(Ic.arrowUp),
+                    tooltip: l.moveUp,
+                    onPressed: at == 0
+                        ? null
+                        : () => place(day.weekday, day.items[at - 1].id),
+                  ),
+                  IconButton(
+                    icon: const Icon(Ic.arrowDown),
+                    tooltip: l.moveDown,
+                    onPressed: at == day.items.length - 1
+                        ? null
+                        : () => place(
+                            day.weekday,
+                            day.items.elementAtOrNull(at + 2)?.id,
+                          ),
+                  ),
+                ],
+              ),
+          ],
         );
       },
     );

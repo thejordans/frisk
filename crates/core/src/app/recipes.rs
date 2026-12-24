@@ -3,21 +3,24 @@
 
 use std::collections::{HashMap, HashSet};
 
+use rusqlite::OptionalExtension;
 use serde_json::json;
 
-use super::log::nutrient_rows;
+use super::log::{nutrition_view, picks_of};
 use super::picks::read_picks;
+use super::tips::color_key;
 use super::view::*;
 use super::{App, now, text};
 use crate::food::alternatives::{AltRow, order_alternatives};
+use crate::food::balance::{brings, points, recipe_facts};
 use crate::food::editor::{
     IngredientRow, StepRow, ingredient_line, parse_ingredients, parse_steps, to_text,
 };
 use crate::food::format::{Lang, js_number, lang, quantity, say, servings_step, unit_label};
-use crate::food::groceries::{find_grocery, shown_name};
-use crate::food::quality::{highlights, short_name};
-use crate::food::recipe_nutrition::summary;
-use crate::food::refs::{RefIngredient, Segment, in_sentence, ref_shown, split_refs};
+use crate::food::groceries::{Grocery, find_grocery, shown_name};
+use crate::food::quality::is_treat;
+use crate::food::recipe_nutrition::{LineResult, LineStatus, summary};
+use crate::food::refs::{RefIngredient, Segment, follow_pick, in_sentence, ref_shown, split_refs};
 use crate::food::shopping::name_key;
 use crate::food::slug::{free_slug, slugify};
 use crate::food::sv;
@@ -72,6 +75,58 @@ pub(super) fn kind_for(tags: &[&String]) -> &'static str {
     } else {
         "food"
     }
+}
+
+/// Lines as a recipe's page shows them, `f` times as much; nothing picked or counted.
+fn sections_of(lines: &[Line], f: f64) -> Vec<IngredientSection> {
+    let mut out: Vec<IngredientSection> = vec![];
+    for (i, l) in lines.iter().enumerate() {
+        let g = &l.row;
+        if out.last().is_none_or(|s| s.name != g.section) {
+            out.push(IngredientSection {
+                name: g.section.clone(),
+                lines: vec![],
+            });
+        }
+        let (min, max) = (g.quantity_min.map(|q| q * f), g.quantity_max.map(|q| q * f));
+        let many = max.or(min).is_some_and(|q| q > 1.0);
+        let amount = min.map_or(String::new(), |q| {
+            let n = quantity(q, max, g.unit.as_deref(), lang());
+            match &g.unit {
+                Some(u) => format!("{n} {}", unit_label(u, lang(), many)),
+                None => n,
+            }
+        });
+        let alternative = g.alternative_of.is_some();
+        let name = if g.sub_recipe.is_some() {
+            g.name.clone()
+        } else {
+            shown_name(&g.name, g.plural.as_deref(), max.or(min), g.unit.as_deref())
+        };
+        out.last_mut().unwrap().lines.push(IngredientLine {
+            id: l.id.clone(),
+            name: if alternative {
+                in_sentence(&name, false)
+            } else {
+                name
+            },
+            amount,
+            note: g.note.clone(),
+            alternative,
+            recipe_id: g.sub_recipe.clone(),
+            grocery_id: g.grocery_id.clone(),
+            at: g.alternative_of.unwrap_or(i) as i64,
+            choices: false,
+            used: true,
+            kind: None,
+            kinds: false,
+            kcal: None,
+            pick: None,
+            delta: String::new(),
+            sub: vec![],
+        });
+    }
+    out
 }
 
 impl App {
@@ -129,6 +184,11 @@ impl App {
                 kcal: None,
                 stars,
                 value: None,
+                points: None,
+                colors: vec![],
+                treat: false,
+                grade: String::new(),
+                saved: false,
                 photo: self.photo_view(blob, rotation, crop),
             });
         }
@@ -137,7 +197,7 @@ impl App {
     }
 
     /// The categories in use, most recipes first.
-    pub(super) fn recipe_tags(&self) -> Result<Vec<TagCount>> {
+    pub fn recipe_tags(&self) -> Result<Vec<TagCount>> {
         let mut st = self.store.conn().prepare_cached(
             "SELECT t.tag, count(*) AS n FROM recipe_tag t JOIN recipe r ON r.id = t.recipe_id
              WHERE t.deleted = 0 AND r.deleted = 0 AND t.tag IS NOT NULL GROUP BY t.tag ORDER BY n DESC, t.tag",
@@ -211,24 +271,16 @@ impl App {
         Ok(v)
     }
 
-    /// A recipe's page, its amounts for `servings` (None = as written), counted with
-    /// the alternatives and kinds in `picks`.
-    pub fn recipe(
-        &mut self,
+    /// How it is made: the steps in their sections, their references `f` times as much,
+    /// and pointing at what `used` says a line is made with.
+    fn method(
+        &self,
         id: &str,
-        servings: Option<f64>,
-        picks: Option<&str>,
-    ) -> Result<RecipeView> {
-        self.must_exist("recipe", id)?;
-        let (title, description, base, max, unit, minutes) = self.store.conn().query_row("SELECT title, description, servings, servings_max, yield_unit, minutes FROM recipe WHERE id = ?1", [id], |r| {
-            Ok((r.get::<_, Option<String>>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, Option<f64>>(2)?, r.get::<_, Option<f64>>(3)?, r.get::<_, Option<String>>(4)?, r.get::<_, Option<i64>>(5)?))
-        })?;
-        let base_n = base.filter(|b| *b > 0.0).unwrap_or(0.0);
-        let shown = servings
-            .filter(|s| *s > 0.0 && base_n > 0.0)
-            .unwrap_or(base_n);
-        let f = if base_n > 0.0 { shown / base_n } else { 1.0 };
-        let lines = self.lines(id)?;
+        lines: &[Line],
+        tools: &[DraftTool],
+        f: f64,
+        used: &dyn Fn(usize) -> usize,
+    ) -> Result<Vec<MethodSection>> {
         let refs: Vec<RefIngredient> = lines
             .iter()
             .map(|l| RefIngredient {
@@ -240,62 +292,6 @@ impl App {
                 alternative_of: l.row.alternative_of,
             })
             .collect();
-
-        let made = self.made("recipe", id)?;
-        let n = made.count(&read_picks(picks)?);
-
-        let mut ingredients: Vec<IngredientSection> = vec![];
-        for (i, l) in lines.iter().enumerate() {
-            let g = &l.row;
-            if ingredients.last().is_none_or(|s| s.name != g.section) {
-                ingredients.push(IngredientSection {
-                    name: g.section.clone(),
-                    lines: vec![],
-                });
-            }
-            let (min, max) = (g.quantity_min.map(|q| q * f), g.quantity_max.map(|q| q * f));
-            let many = max.or(min).is_some_and(|q| q > 1.0);
-            let amount = min.map_or(String::new(), |q| {
-                let n = quantity(q, max, g.unit.as_deref(), lang());
-                match &g.unit {
-                    Some(u) => format!("{n} {}", unit_label(u, lang(), many)),
-                    None => n,
-                }
-            });
-            let alternative = g.alternative_of.is_some();
-            let at = g.alternative_of.unwrap_or(i) as i64;
-            let counted = n.lines.iter().find(|c| c.position == at);
-            let used = counted.is_none_or(|c| c.used == i as i64);
-            let name = if g.sub_recipe.is_some() {
-                g.name.clone()
-            } else {
-                shown_name(&g.name, g.plural.as_deref(), max.or(min), g.unit.as_deref())
-            };
-            ingredients.last_mut().unwrap().lines.push(IngredientLine {
-                id: l.id.clone(),
-                name: if alternative {
-                    in_sentence(&name, false)
-                } else {
-                    name
-                },
-                amount,
-                note: g.note.clone(),
-                alternative,
-                recipe_id: g.sub_recipe.clone(),
-                grocery_id: g.grocery_id.clone(),
-                at,
-                choices: !alternative
-                    && (lines.iter().any(|x| x.row.alternative_of == Some(i))
-                        || !made.kinds(g.grocery_id.as_deref()).is_empty()),
-                used,
-                kind: counted
-                    .filter(|c| used && c.grocery_id != g.grocery_id)
-                    .and_then(|c| made.data.groceries.get(c.grocery_id.as_ref()?))
-                    .map(|k| k.name.clone()),
-            });
-        }
-
-        let tools = self.recipe_tools(id)?;
         let mut method: Vec<MethodSection> = vec![];
         for (_, s) in self.steps(id)? {
             if method.last().is_none_or(|m| m.name != s.section) {
@@ -308,18 +304,28 @@ impl App {
             let number = s
                 .numbered
                 .then(|| sec.steps.iter().filter(|x| x.number.is_some()).count() as i64 + 1);
+            let plain = |text: String, reference: bool| MethodPart {
+                text,
+                reference,
+                line: None,
+                recipe_id: None,
+                unknown: false,
+            };
             let parts = split_refs(&s.text, &refs)
                 .into_iter()
                 .map(|p| match p {
-                    Segment::Text(text) => MethodPart {
-                        text,
-                        reference: false,
-                    },
+                    Segment::Text(text) => plain(text, false),
                     Segment::Ref(r) => match r.i {
-                        Some(i) => MethodPart {
-                            text: ref_shown(&refs, i, &r, f, lang()),
-                            reference: true,
-                        },
+                        Some(i) => {
+                            let to = follow_pick(&r, used);
+                            MethodPart {
+                                text: ref_shown(&refs, to.i.unwrap_or(i), &to, f, lang()),
+                                reference: true,
+                                line: Some(lines[i].id.clone()),
+                                recipe_id: lines[i].row.sub_recipe.clone(),
+                                unknown: false,
+                            }
+                        }
                         // not an ingredient: one of the tools, or just its words
                         None => {
                             let name = r
@@ -330,21 +336,177 @@ impl App {
                                 .trim()
                                 .to_string();
                             let tool = tools.iter().any(|t| name_key(&t.name) == name_key(&name));
-                            MethodPart {
-                                text: r.label.unwrap_or_else(|| in_sentence(&name, r.start)),
-                                reference: tool,
-                            }
+                            plain(r.label.unwrap_or_else(|| in_sentence(&name, r.start)), tool)
                         }
                     },
                 })
                 .collect();
             sec.steps.push(MethodStep { number, parts });
         }
+        Ok(method)
+    }
 
-        let high = highlights(&n.per_serving, 4);
-        let words = |v: &[crate::food::quality::Share]| {
-            v.iter().map(|s| short_name(&s.key).to_string()).collect()
+    /// A recipe's page, its amounts for `servings` (None = as written), counted with
+    /// the alternatives and kinds in `picks`.
+    pub fn recipe(
+        &mut self,
+        id: &str,
+        servings: Option<f64>,
+        picks: Option<&str>,
+    ) -> Result<RecipeView> {
+        self.must_exist("recipe", id)?;
+        let track = self.track()?;
+        let (title, description, base, max, unit, minutes) = self.store.conn().query_row("SELECT title, description, servings, servings_max, yield_unit, minutes FROM recipe WHERE id = ?1", [id], |r| {
+            Ok((r.get::<_, Option<String>>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, Option<f64>>(2)?, r.get::<_, Option<f64>>(3)?, r.get::<_, Option<String>>(4)?, r.get::<_, Option<i64>>(5)?))
+        })?;
+        let base_n = base.filter(|b| *b > 0.0).unwrap_or(0.0);
+        let shown = servings
+            .filter(|s| *s > 0.0 && base_n > 0.0)
+            .unwrap_or(base_n);
+        let f = if base_n > 0.0 { shown / base_n } else { 1.0 };
+        let lines = self.lines(id)?;
+        let made = self.made("recipe", id)?;
+        let p = read_picks(picks)?;
+        let n = made.count(&p);
+        let tools = self.recipe_tools(id)?;
+
+        // the recipes used in it: their lines fold out under this one's, their method too
+        let mut subs: HashMap<String, SubMethod> = HashMap::new();
+        let mut order: Vec<String> = vec![];
+        let mut sub_lines: HashMap<usize, Vec<IngredientLine>> = HashMap::new();
+        for (i, l) in lines.iter().enumerate() {
+            let Some(sub) = l.row.sub_recipe.clone().filter(|s| s != id) else {
+                continue;
+            };
+            let row: Option<(Option<String>, Option<f64>)> = self
+                .store
+                .conn()
+                .prepare_cached("SELECT title, servings FROM recipe WHERE id = ?1 AND deleted = 0")?
+                .query_row([&sub], |r| Ok((r.get(0)?, r.get(1)?)))
+                .optional()?;
+            let Some((title, servings)) = row else {
+                continue;
+            };
+            let used = l.row.quantity_min.map(|q| q * f);
+            let of = servings.filter(|s| *s > 0.0);
+            let sf = used.map_or(f, |u| of.map_or(u, |s| u / s));
+            let theirs = self.lines(&sub)?;
+            sub_lines.insert(
+                i,
+                sections_of(&theirs, sf)
+                    .into_iter()
+                    .flat_map(|s| s.lines)
+                    .collect(),
+            );
+            if !subs.contains_key(&sub) {
+                let sections = self.method(&sub, &theirs, &[], sf, &|i| i)?;
+                if !sections.is_empty() {
+                    order.push(sub.clone());
+                    subs.insert(
+                        sub.clone(),
+                        SubMethod {
+                            id: sub,
+                            title: title.unwrap_or_default(),
+                            servings: used,
+                            sections,
+                            in_steps: false,
+                        },
+                    );
+                }
+            }
+        }
+
+        // what a serving would change by with another pick
+        let delta = |key: &str, at: i64| -> String {
+            made.picked(&p, at, key)
+                .map_or(String::new(), |q| made.delta((&n, &p), &q, track.points))
         };
+        let mut ingredients = sections_of(&lines, f);
+        let every = ingredients.iter_mut().flat_map(|s| &mut s.lines);
+        for (i, x) in every.enumerate() {
+            let g = &lines[i].row;
+            let counted = n.lines.iter().find(|c| c.position == x.at);
+            x.used = counted.is_none_or(|c| c.used == i as i64);
+            x.kinds = !made.kinds(g.grocery_id.as_deref()).is_empty();
+            x.choices = !x.alternative
+                && (lines.iter().any(|y| y.row.alternative_of == Some(i)) || x.kinds);
+            x.kind = counted
+                .filter(|c| x.used && c.grocery_id != g.grocery_id)
+                .and_then(|c| made.data.groceries.get(c.grocery_id.as_ref()?))
+                .map(|k| k.name.clone());
+            x.kcal = counted
+                .filter(|c| x.used && matches!(c.status, LineStatus::Counted | LineStatus::Sub))
+                .and_then(|c| c.kcal)
+                .map(|k| k * f)
+                .filter(|_| track.kcal);
+            if !x.used {
+                let key = format!("alt:{i}");
+                x.delta = delta(&key, x.at);
+                x.pick = Some(key);
+            }
+            x.sub = sub_lines.remove(&i).unwrap_or_default();
+        }
+
+        // the method follows what is picked: {grädde} is "1 burk kokosmjölk"
+        let used = |i: usize| {
+            if lines.get(i).is_none_or(|l| l.row.alternative_of.is_some()) {
+                return i;
+            }
+            n.lines
+                .iter()
+                .find(|c| c.position == i as i64)
+                .map_or(i, |c| c.used as usize)
+        };
+        let mut method = self.method(id, &lines, &tools, f, &used)?;
+        for part in method
+            .iter_mut()
+            .flat_map(|s| &mut s.steps)
+            .flat_map(|s| &mut s.parts)
+        {
+            match part.recipe_id.as_ref().and_then(|r| subs.get_mut(r)) {
+                Some(m) => m.in_steps = true,
+                None => part.recipe_id = None,
+            }
+        }
+        let sub_methods = order.into_iter().filter_map(|r| subs.remove(&r)).collect();
+
+        let name_of = |c: &LineResult| {
+            c.grocery_id
+                .as_ref()
+                .and_then(|g| made.data.groceries.get(g))
+                .map(|g| g.name.clone())
+                .or_else(|| lines.get(c.used as usize).map(|l| l.row.name.clone()))
+                .map_or(String::new(), |n| in_sentence(&n, false))
+        };
+        let missing = n
+            .lines
+            .iter()
+            .filter(|c| matches!(c.status, LineStatus::NoValues | LineStatus::NoWeight))
+            .map(|c| MissingLine {
+                grocery_id: c.grocery_id.clone(),
+                name: name_of(c),
+                values: c.status == LineStatus::NoValues,
+            })
+            .collect();
+        let swapped = n
+            .lines
+            .iter()
+            .filter(|c| c.used != c.position)
+            .filter_map(|c| {
+                let name = |i: i64| Some(in_sentence(&lines.get(i as usize)?.row.name, false));
+                let (now, was) = (name(c.used)?, name(c.position)?);
+                Some(
+                    say("%1 i stället för %2", "%1 instead of %2")
+                        .replace("%1", &now)
+                        .replace("%2", &was),
+                )
+            })
+            .collect();
+        let sum = summary(&n);
+        let facts = (sum.is_some() && (track.points || track.balance))
+            .then(|| recipe_facts(&made.data, id, 1.0, &picks_of(&made.usual, Some(&p))));
+        let tags = self.tags_by_recipe()?.remove(id).unwrap_or_default();
+        let drink = kind_for(&tags.iter().collect::<Vec<_>>()) == "drink";
         let photos = {
             let mut st = self.store.conn().prepare_cached("SELECT blob, rotation, crop FROM recipe_image WHERE recipe_id = ?1 AND deleted = 0 ORDER BY position, id")?;
             let v: Vec<(Option<String>, Option<i64>, Option<String>)> = st
@@ -371,7 +533,7 @@ impl App {
             id: id.into(),
             title: title.unwrap_or_default(),
             description: description.unwrap_or_default(),
-            tags: self.tags_by_recipe()?.remove(id).unwrap_or_default(),
+            tags,
             minutes,
             yield_text: yield_text(base, max, unit.as_deref(), lang()),
             servings: shown,
@@ -393,10 +555,33 @@ impl App {
                     title: tool_line(&t.name, t.quantity),
                 })
                 .collect(),
-            kcal: summary(&n).map(|s| s.kcal),
-            nutrition: nutrient_rows(&n.per_serving),
-            rich_in: words(&high.rich),
-            much: words(&high.much),
+            kcal: sum.as_ref().map(|s| s.kcal).filter(|_| track.kcal),
+            nutrition: sum
+                .as_ref()
+                .and_then(|_| nutrition_view(&n.per_serving, false)),
+            points: facts
+                .as_ref()
+                .filter(|_| track.points)
+                .map(|x| points(&n.per_serving, &x.zero)),
+            brings: facts.as_ref().filter(|_| track.balance).map(|x| {
+                let b = brings(x, &n.per_serving);
+                BringsView {
+                    greens: b.greens,
+                    colors: b.colors.into_iter().map(color_key).collect(),
+                    plants: b.plants as i64,
+                }
+            }),
+            treat: sum.is_some() && is_treat(&n.per_serving),
+            alcohol: (drink && sum.is_some())
+                .then(|| n.per_serving.get("alcohol").copied().unwrap_or(0.0)),
+            total_kcal: n
+                .total
+                .get("kcal")
+                .copied()
+                .filter(|_| base_n > 0.0 && sum.is_some()),
+            missing,
+            swapped,
+            sub_methods,
             counted: n.counted as i64,
             countable: n.of as i64,
             used_in,
@@ -432,6 +617,7 @@ impl App {
                 minutes: None,
                 tags: vec![],
                 ingredients: String::new(),
+                lines: Some(vec![]),
                 method: String::new(),
                 tools: vec![],
                 photos: vec![],
@@ -463,6 +649,7 @@ impl App {
                 minutes: r.get(5)?,
                 tags: vec![],
                 ingredients: t.ingredients.clone(),
+                lines: None,
                 method: t.steps.clone(),
                 tools: vec![],
                 photos: vec![],
@@ -472,11 +659,17 @@ impl App {
             d.tags = self.tags_by_recipe()?.remove(id).unwrap_or_default();
             d.tools = self.recipe_tools(id)?;
             d.photos = self.draft_photos(id)?;
+            d.lines = Some(
+                self.lines(id)?
+                    .into_iter()
+                    .map(|l| self.draft_line(l.id, &l.row))
+                    .collect::<Result<_>>()?,
+            );
             Ok(d)
         })
     }
 
-    /// Saves a recipe from its text; returns its id. Lines that are the same, or are
+    /// Saves a recipe; returns its id. In ingredients as text, lines that are the same, or are
     /// about the same ingredient, keep their id and everything the text doesn't show
     /// (the library entry, a recipe used here, the store section); a new line is
     /// linked to the library entry with its name.
@@ -549,71 +742,11 @@ impl App {
             ));
         }
 
-        // ---- ingredients: "eller …" is an alternative to the last line that isn't one
-        let plain: String = d
-            .ingredients
-            .lines()
-            .map(|l| l.trim_start())
-            .map(|l| strip_or(l).unwrap_or(l).to_string() + "\n")
-            .collect();
-        let is_alt: Vec<bool> = d
-            .ingredients
-            .lines()
-            .map(str::trim)
-            .filter(|l| !l.is_empty() && !(l.starts_with("##") && !l[2..].trim().is_empty()))
-            .map(|l| strip_or(l).is_some())
-            .collect();
-        let mut rows = parse_ingredients(&plain);
-        let mut main = None;
-        for (i, r) in rows.iter_mut().enumerate() {
-            if is_alt.get(i).copied().unwrap_or(false) && main.is_some() {
-                r.alternative_of = main;
-            } else {
-                main = Some(i);
-            }
-        }
-        let mut free: Vec<Option<&Line>> = old_lines.iter().map(Some).collect();
-        let mut take = |same: &dyn Fn(&Line) -> bool| {
-            free.iter_mut()
-                .find(|l| l.is_some_and(same))
-                .and_then(Option::take)
+        // ---- ingredients
+        let ordered = match &d.lines {
+            Some(lines) => self.rows_of(lines)?,
+            None => rows_from_text(&d.ingredients, &old_lines, &groceries),
         };
-        // exactly the same lines first, then the same ingredient with another amount
-        let mut old: Vec<Option<&Line>> = rows
-            .iter()
-            .map(|r| {
-                take(&|l| {
-                    line_text(&IngredientRow {
-                        alternative_of: None,
-                        ..l.row.clone()
-                    }) == line_text(&IngredientRow {
-                        alternative_of: None,
-                        ..r.clone()
-                    })
-                })
-            })
-            .collect();
-        for (r, o) in rows.iter().zip(old.iter_mut()) {
-            if o.is_none() {
-                *o = take(&|l| name_key(&l.row.name) == name_key(&r.name));
-            }
-        }
-        let mut with_ids: Vec<IngredientRow> = vec![];
-        for (r, o) in rows.into_iter().zip(&old) {
-            let mut r = r;
-            // the id rides along in `original` through the ordering
-            r.original = o.map_or_else(new_id, |l| l.id.clone());
-            match o {
-                Some(l) => {
-                    r.grocery_id = l.row.grocery_id.clone();
-                    r.sub_recipe = l.row.sub_recipe.clone();
-                    r.shop_section = l.row.shop_section.clone();
-                }
-                None => r.grocery_id = find_grocery(&r.name, &groceries).map(|g| g.id.clone()),
-            }
-            with_ids.push(r);
-        }
-        let ordered = order_alternatives(&with_ids);
         for (i, r) in ordered.iter().enumerate() {
             let alt = r.alternative_of.map(|a| ordered[a].original.clone());
             out.push((
@@ -706,4 +839,71 @@ fn strip_or(line: &str) -> Option<&str> {
         let (head, rest) = line.split_at_checked(or.len())?;
         (head.to_lowercase() == *or && !rest.trim().is_empty()).then(|| rest.trim())
     })
+}
+
+/// Ingredients written as text: "eller …" is an alternative to the last line that isn't
+/// one. The rows' ids are in `original`.
+fn rows_from_text(typed: &str, old_lines: &[Line], groceries: &[Grocery]) -> Vec<IngredientRow> {
+    let plain: String = typed
+        .lines()
+        .map(|l| l.trim_start())
+        .map(|l| strip_or(l).unwrap_or(l).to_string() + "\n")
+        .collect();
+    let is_alt: Vec<bool> = typed
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !(l.starts_with("##") && !l[2..].trim().is_empty()))
+        .map(|l| strip_or(l).is_some())
+        .collect();
+    let mut rows = parse_ingredients(&plain);
+    let mut main = None;
+    for (i, r) in rows.iter_mut().enumerate() {
+        if is_alt.get(i).copied().unwrap_or(false) && main.is_some() {
+            r.alternative_of = main;
+        } else {
+            main = Some(i);
+        }
+    }
+    let mut free: Vec<Option<&Line>> = old_lines.iter().map(Some).collect();
+    let mut take = |same: &dyn Fn(&Line) -> bool| {
+        free.iter_mut()
+            .find(|l| l.is_some_and(same))
+            .and_then(Option::take)
+    };
+    // exactly the same lines first, then the same ingredient with another amount
+    let mut old: Vec<Option<&Line>> = rows
+        .iter()
+        .map(|r| {
+            take(&|l| {
+                line_text(&IngredientRow {
+                    alternative_of: None,
+                    ..l.row.clone()
+                }) == line_text(&IngredientRow {
+                    alternative_of: None,
+                    ..r.clone()
+                })
+            })
+        })
+        .collect();
+    for (r, o) in rows.iter().zip(old.iter_mut()) {
+        if o.is_none() {
+            *o = take(&|l| name_key(&l.row.name) == name_key(&r.name));
+        }
+    }
+    let mut with_ids: Vec<IngredientRow> = vec![];
+    for (r, o) in rows.into_iter().zip(&old) {
+        let mut r = r;
+        // the id rides along in `original` through the ordering
+        r.original = o.map_or_else(new_id, |l| l.id.clone());
+        match o {
+            Some(l) => {
+                r.grocery_id = l.row.grocery_id.clone();
+                r.sub_recipe = l.row.sub_recipe.clone();
+                r.shop_section = l.row.shop_section.clone();
+            }
+            None => r.grocery_id = find_grocery(&r.name, groceries).map(|g| g.id.clone()),
+        }
+        with_ids.push(r);
+    }
+    order_alternatives(&with_ids)
 }

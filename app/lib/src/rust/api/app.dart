@@ -89,6 +89,10 @@ Future<void> setWeight({required String day, double? kg}) =>
 Future<List<RecipeCard>> recipes({required String q}) =>
     RustLib.instance.api.crateApiAppRecipes(q: q);
 
+/// Any recipe, or one in a category.
+Future<String?> randomRecipe({String? tag}) =>
+    RustLib.instance.api.crateApiAppRandomRecipe(tag: tag);
+
 Future<Browse> browse({required RecipeFilters filters}) =>
     RustLib.instance.api.crateApiAppBrowse(filters: filters);
 
@@ -130,6 +134,10 @@ Future<DraftPhoto> draftPhoto({
 
 int photoMax() => RustLib.instance.api.crateApiAppPhotoMax();
 
+/// The categories in use, most recipes first.
+Future<List<TagCount>> recipeTags() =>
+    RustLib.instance.api.crateApiAppRecipeTags();
+
 Future<RecipeDraft> recipeDraft({String? id}) =>
     RustLib.instance.api.crateApiAppRecipeDraft(id: id);
 
@@ -155,7 +163,7 @@ Future<String> saveGrocery({required GroceryDraft draft}) =>
     RustLib.instance.api.crateApiAppSaveGrocery(draft: draft);
 
 /// Every kind of food an ingredient can be: (key, name) pairs for the editor.
-Future<List<CategoryView>> allCategories() =>
+List<CategoryView> allCategories() =>
     RustLib.instance.api.crateApiAppAllCategories();
 
 /// What the app is worded in from now on: "en", else Swedish.
@@ -164,6 +172,16 @@ void speak({required String lang}) =>
 
 /// The language chosen on this device; none: the device's own.
 Future<String?> language() => RustLib.instance.api.crateApiAppLanguage();
+
+/// What is chosen on this device only (`App::choice`).
+Future<String?> choice({required String key}) =>
+    RustLib.instance.api.crateApiAppChoice(key: key);
+
+Future<void> setChoice({required String key, String? value}) =>
+    RustLib.instance.api.crateApiAppSetChoice(key: key, value: value);
+
+/// What the menu shows besides the sections.
+Future<NavView> nav() => RustLib.instance.api.crateApiAppNav();
 
 Future<void> setLanguage({String? lang}) =>
     RustLib.instance.api.crateApiAppSetLanguage(lang: lang);
@@ -521,7 +539,8 @@ Future<String> saveList({String? id, required String name}) =>
 Future<void> deleteList({required String id}) =>
     RustLib.instance.api.crateApiAppDeleteList(id: id);
 
-Future<void> addListItem({required String list, required String text}) =>
+/// Returns its id.
+Future<String> addListItem({required String list, required String text}) =>
     RustLib.instance.api.crateApiAppAddListItem(list: list, text: text);
 
 Future<void> checkListItem({required String id, required bool checked}) =>
@@ -545,8 +564,15 @@ Future<void> addRecipeToList({
   picks: picks,
 );
 
-Future<void> pickChoice({required String choice, PlatformInt64? option}) =>
-    RustLib.instance.api.crateApiAppPickChoice(choice: choice, option: option);
+Future<void> pickChoice({
+  required String choice,
+  PlatformInt64? option,
+  required bool all,
+}) => RustLib.instance.api.crateApiAppPickChoice(
+  choice: choice,
+  option: option,
+  all: all,
+);
 
 Future<ProfileView> profile({required String day}) =>
     RustLib.instance.api.crateApiAppProfile(day: day);
@@ -653,3 +679,107 @@ Future<GroceryDraft> ownProductDraft({required String code}) =>
 
 Future<List<ProductHit>> productHits({required String answer}) =>
     RustLib.instance.api.crateApiAppProductHits(answer: answer);
+
+Future<ListItemDraft> listItem({required String id}) =>
+    RustLib.instance.api.crateApiAppListItem(id: id);
+
+/// The same as another entry of the library, or only a name.
+Future<ListItemDraft> listItemAs({
+  required ListItemDraft item,
+  String? grocery,
+}) => RustLib.instance.api.crateApiAppListItemAs(item: item, grocery: grocery);
+
+Future<void> saveListItem({required ListItemDraft item}) =>
+    RustLib.instance.api.crateApiAppSaveListItem(item: item);
+
+Future<void> restoreListItem({required String id}) =>
+    RustLib.instance.api.crateApiAppRestoreListItem(id: id);
+
+Future<void> clearList({required String list}) =>
+    RustLib.instance.api.crateApiAppClearList(list: list);
+
+/// Names from the library for what is being typed on a list.
+Future<List<LineHint>> itemHints({required String typed}) =>
+    RustLib.instance.api.crateApiAppItemHints(typed: typed);
+
+/// What an amount can be in.
+List<LinkView> unitChoices() => RustLib.instance.api.crateApiAppUnitChoices();
+
+/// The next amount up (1) or down (-1).
+String stepAmount({
+  required String text,
+  String? unit,
+  required PlatformInt64 dir,
+}) => RustLib.instance.api.crateApiAppStepAmount(
+  text: text,
+  unit: unit,
+  dir: dir,
+);
+
+String changeUnit({required String text, String? from, String? to}) =>
+    RustLib.instance.api.crateApiAppChangeUnit(text: text, from: from, to: to);
+
+Future<DraftLine> checkLine({required DraftLine line}) =>
+    RustLib.instance.api.crateApiAppCheckLine(line: line);
+
+Future<List<LineHint>> lineHints({required String q, String? recipe}) =>
+    RustLib.instance.api.crateApiAppLineHints(q: q, recipe: recipe);
+
+Future<DraftLine> chooseLine({
+  required DraftLine line,
+  required LineHint hint,
+}) => RustLib.instance.api.crateApiAppChooseLine(line: line, hint: hint);
+
+/// Where in a kind of food a new entry can go.
+Future<List<IngredientChoice>> parentsIn({required String category}) =>
+    RustLib.instance.api.crateApiAppParentsIn(category: category);
+
+/// The method with its written amounts following the ingredients, and how many.
+(String, PlatformInt64) linkAmounts({
+  required String method,
+  required List<DraftLine> lines,
+  required List<DraftTool> tools,
+}) => RustLib.instance.api.crateApiAppLinkAmounts(
+  method: method,
+  lines: lines,
+  tools: tools,
+);
+
+InsertText insertText({
+  required List<DraftLine> lines,
+  required List<DraftTool> tools,
+  required List<int> picked,
+  required List<String> heads,
+}) => RustLib.instance.api.crateApiAppInsertText(
+  lines: lines,
+  tools: tools,
+  picked: picked,
+  heads: heads,
+);
+
+List<MethodSection> previewMethod({
+  required String method,
+  required List<DraftLine> lines,
+  required List<DraftTool> tools,
+}) => RustLib.instance.api.crateApiAppPreviewMethod(
+  method: method,
+  lines: lines,
+  tools: tools,
+);
+
+Future<List<LibraryGroup>> libraryTree({required String q}) =>
+    RustLib.instance.api.crateApiAppLibraryTree(q: q);
+
+Future<List<RankRow>> libraryRank({
+  required String nutrient,
+  required bool least,
+  required bool perKcal,
+  String? category,
+  required String q,
+}) => RustLib.instance.api.crateApiAppLibraryRank(
+  nutrient: nutrient,
+  least: least,
+  perKcal: perKcal,
+  category: category,
+  q: q,
+);

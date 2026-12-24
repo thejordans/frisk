@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../sync/peers.dart';
 import '../ui/widgets.dart';
 
 /// "måndag" or "mån"; 1 = Monday.
@@ -10,42 +11,47 @@ String weekdayName(int d, {bool short = false}) =>
     // 2024 began on a Monday
     DateFormat(short ? 'E' : 'EEEE').format(DateTime(2024, 1, d));
 
-/// A menu's days to pick from, and "no day yet".
+/// A menu's days to pick from, "no day" first.
 class DayChips extends StatelessWidget {
-  const DayChips({
+  const DayChips(
+    this.c, {
     super.key,
     this.selected,
-    this.none = false,
+    this.none = true,
     required this.onPicked,
   });
 
+  /// Whose days have dates; none: only their names.
+  final CollectionView? c;
   final int? selected;
 
-  /// "No day" is what is picked now.
+  /// "No day" shows as picked when no day is.
   final bool none;
   final ValueChanged<int?> onPicked;
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 4,
-    children: [
-      for (var d = 1; d <= 7; d++)
-        ChoiceChip(
-          label: Text(weekdayName(d, short: true)),
-          tooltip: weekdayName(d),
-          selected: d == selected,
-          showCheckmark: false,
-          onSelected: (_) => onPicked(d),
+  Widget build(BuildContext context) {
+    final dates = {
+      for (final d in c?.days ?? const <CollectionDay>[]) d.weekday: d.date,
+    };
+    return Chips(
+      children: [
+        Pick(
+          context.l10n.noDay,
+          on: none && selected == null,
+          onTap: () => onPicked(null),
         ),
-      ChoiceChip(
-        label: Text(context.l10n.noDay),
-        selected: none,
-        showCheckmark: false,
-        onSelected: (_) => onPicked(null),
-      ),
-    ],
-  );
+        for (var d = 1; d <= 7; d++)
+          Pick(
+            dates[d] == null
+                ? weekdayName(d)
+                : '${weekdayName(d)} ${shortDay(dates[d]!)}',
+            on: d == selected,
+            onTap: () => onPicked(d),
+          ),
+      ],
+    );
+  }
 }
 
 /// Makes a collection, or changes the one given; returns its id.
@@ -55,7 +61,11 @@ Future<String?> editCollection(
 }) async {
   final weeks = await core.weekChoices(today: today(), chosen: now?.week);
   if (!context.mounted) return null;
-  return showAppSheet<String>(context, (_) => _Edit(now, weeks));
+  return showAppSheet<String>(
+    context,
+    (_) => _Edit(now, weeks),
+    title: now == null ? context.l10n.newCollection : context.l10n.settings,
+  );
 }
 
 class _Edit extends StatefulWidget {
@@ -114,57 +124,77 @@ class _EditState extends State<_Edit> {
     if (ok && mounted) Navigator.pop(context, id);
   }
 
+  Future<void> _delete() async {
+    final l = context.l10n;
+    final c = widget.now!;
+    if (!await confirm(
+          context,
+          l.removeCollection,
+          help: [
+            l.removeCollectionHelp,
+            if (c.shared.isNotEmpty) l.removeShared,
+          ].join(' '),
+        ) ||
+        !mounted) {
+      return;
+    }
+    // leave first: the page must not try to show what is gone
+    Navigator.pop(context);
+    Frame.instance.navigator.currentState!.pop();
+    await core.deleteCollection(id: c.id);
+    Changes.instance.bump();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return SingleChildScrollView(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            widget.now == null ? l.newCollection : l.editCollection,
-            style: context.text.titleLarge,
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _name,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: l.collectionName),
-            onSubmitted: (_) => _save(),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(l.byDay),
-            subtitle: Text(l.byDayHelp, style: context.small),
-            value: _byDay,
-            onChanged: _plan,
-          ),
-          if (_byDay) ...[
-            const SizedBox(height: 6),
-            DropdownButtonFormField<String?>(
-              key: ValueKey(_week),
-              initialValue: _week,
-              isExpanded: true,
-              decoration: InputDecoration(labelText: l.forWeek),
-              items: [
-                DropdownMenuItem(child: Text(l.noWeek)),
+    final now = widget.now;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextBox(
+          controller: _name,
+          label: l.nameField,
+          onSubmitted: (_) => _save(),
+        ),
+        const SizedBox(height: 16),
+        CheckRow(
+          l.planByDay,
+          help: l.planByDayHelp,
+          on: _byDay,
+          onChanged: _plan,
+        ),
+        if (_byDay) ...[
+          const SizedBox(height: 16),
+          Field(
+            l.weekOptional,
+            child: Select<String?>(
+              value: _week,
+              options: [
+                (null, l.noWeek),
                 for (final w in widget.weeks)
-                  DropdownMenuItem(
-                    value: w.week,
-                    child: Text(
-                      '${l.weekN('${w.number}')} · '
-                      '${w.thisWeek ? l.thisWeek.toLowerCase() : '${shortDay(w.from)} – ${shortDay(w.to)}'}',
-                    ),
+                  (
+                    w.week,
+                    '${l.weekN('${w.number}')} · '
+                        '${w.thisWeek ? l.thisWeek.toLowerCase() : '${shortDay(w.from)} – ${shortDay(w.to)}'}',
                   ),
               ],
               onChanged: _pick,
             ),
-          ],
-          const SizedBox(height: 16),
-          FilledButton(onPressed: _save, child: Text(l.save)),
+          ),
         ],
-      ),
+        if (now != null) ...[
+          const SizedBox(height: 18),
+          ShareWith(now.id, collection: true),
+        ],
+        SheetActions(
+          main: FilledButton(onPressed: _save, child: Text(l.save)),
+        ),
+        if (now != null) ...[
+          const SizedBox(height: 10),
+          RemoveButton(onPressed: _delete, label: l.removeCollectionLong),
+        ],
+      ],
     );
   }
 }
@@ -178,12 +208,14 @@ Future<void> saveRecipeIn(
   double? servings,
 }) => showAppSheet<void>(
   context,
-  (_) => _SaveIn(recipe: recipe, title: title, servings: servings),
+  (_) => _SaveIn(recipe: recipe, servings: servings),
+  title: context.l10n.saveIn,
+  sub: title,
 );
 
 class _SaveIn extends StatefulWidget {
-  const _SaveIn({required this.recipe, required this.title, this.servings});
-  final String recipe, title;
+  const _SaveIn({required this.recipe, this.servings});
+  final String recipe;
   final double? servings;
 
   @override
@@ -235,43 +267,136 @@ class _SaveInState extends State<_SaveIn> {
     final l = context.l10n;
     return Loader<List<CollectionSummary>>(
       load: () => core.collections(today: today(), recipe: widget.recipe),
-      builder: (context, all) => SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l.saveIn, style: context.text.titleLarge),
-            Text(widget.title, style: context.small),
-            const SizedBox(height: 8),
-            for (final c in all)
-              // weeks that have been are only in the way, unless it is in them
-              if (c.group != 'past' || c.has > 0) ...[
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: c.has > 0,
-                  onChanged: (_) => _tap(c),
-                  title: Text(c.name),
-                  subtitle: c.byDay
-                      ? Text(
-                          c.thisWeek ? l.thisWeek : l.weeklyMenu,
-                          style: context.small,
+      builder: (context, all) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 6,
+        children: [
+          if (all.isEmpty) Text(l.noCollectionsYet, style: context.small),
+          for (final c in all) ...[
+            _SaveRow(c, onTap: () => _tap(c)),
+            if (_dayFor == c.id)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    Text(l.pickDayOptional, style: context.small),
+                    DayChips(null, none: false, onPicked: (d) => _add(c.id, d)),
+                  ],
+                ),
+              ),
+          ],
+          const SizedBox(height: 6),
+          OutlinedButton.icon(
+            onPressed: _new,
+            icon: const Icon(Ic.plus),
+            label: Text(l.newCollection),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                padding: EdgeInsets.zero,
+                textStyle: context.small.copyWith(fontWeight: FontWeight.w600),
+              ),
+              onPressed: () {
+                Navigator.pop(context);
+                Frame.instance.go(Part.recipes, tab: 1);
+              },
+              child: Text('${l.allCollections} →'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A collection to save in: ticked and green when it is there.
+class _SaveRow extends StatelessWidget {
+  const _SaveRow(this.c, {required this.onTap});
+  final CollectionSummary c;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final on = c.has > 0;
+    return Semantics(
+      checked: on,
+      child: Material(
+        color: on ? context.colors.primaryContainer : Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: on ? context.colors.primary : context.frisk.line,
+            width: 1.5,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 52),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            child: Row(
+              spacing: 12,
+              children: [
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: on ? context.colors.primary : null,
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: on ? context.colors.primary : context.frisk.muted,
+                      width: 2,
+                    ),
+                  ),
+                  child: on
+                      ? Icon(
+                          Ic.checkBold,
+                          size: 14,
+                          color: context.colors.onPrimary,
                         )
                       : null,
                 ),
-                if (_dayFor == c.id)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: DayChips(onPicked: (d) => _add(c.id, d)),
+                Expanded(
+                  child: Wrap(
+                    spacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        c.name,
+                        style: context.text.labelLarge!.copyWith(fontSize: 17),
+                      ),
+                      if (c.byDay)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 5,
+                          children: [
+                            Icon(
+                              Ic.calendar,
+                              size: 14,
+                              color: context.frisk.muted,
+                            ),
+                            Text(
+                              c.thisWeek ? l.thisWeek : l.weeklyMenu,
+                              style: context.small,
+                            ),
+                          ],
+                        ),
+                    ],
                   ),
+                ),
+                if (c.shared.isNotEmpty)
+                  Icon(Ic.people, color: context.frisk.muted),
+                if (c.has > 1) Tag('×${c.has}'),
               ],
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-              leading: const Icon(Icons.add),
-              title: Text(l.newCollection),
-              onTap: _new,
             ),
-          ],
+          ),
         ),
       ),
     );
