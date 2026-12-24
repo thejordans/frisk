@@ -171,11 +171,15 @@ class _AllRecipesState extends State<_AllRecipes> {
   RecipeFilters get f => _filters.value;
   void _set(RecipeFilters v) => _filters.value = v;
 
-  /// After picking a filter further down: up to what it shows.
-  void _show() => WidgetsBinding.instance.addPostFrameCallback((_) async {
-    await Future<void>.delayed(const Duration(milliseconds: 60));
+  /// A filter was picked, perhaps further down: up to what it shows, once that is on
+  /// the page. Measured before, it would be where the results began among the rows
+  /// that are about to go.
+  bool _toResults = false;
+  void _show() => setState(() => _toResults = true);
+
+  void _scrollToResults(Duration _) {
     final at = _results.currentContext;
-    if (!mounted || at == null || !at.mounted || !_scroll.hasClients) return;
+    if (!mounted || at == null || !_scroll.hasClients) return;
     final y = (at.findRenderObject()! as RenderBox)
         .localToGlobal(Offset.zero)
         .dy;
@@ -187,7 +191,7 @@ class _AllRecipesState extends State<_AllRecipes> {
         curve: Curves.easeOut,
       );
     }
-  });
+  }
 
   bool _isOn(String kind, String tag) => switch (kind) {
     'tag' => f.tags.contains(tag),
@@ -220,6 +224,7 @@ class _AllRecipesState extends State<_AllRecipes> {
 
   void _clear() {
     _q.clear();
+    _toResults = false;
     _set(f.cleared().but(q: ''));
   }
 
@@ -249,8 +254,16 @@ class _AllRecipesState extends State<_AllRecipes> {
     final narrow = context.narrow;
     return Loader(
       watch: f,
-      load: () => core.browse(filters: f),
-      builder: (context, b) {
+      load: () async {
+        final asked = f;
+        return (asked, await core.browse(filters: asked));
+      },
+      builder: (context, answer) {
+        final (asked, b) = answer;
+        if (_toResults && asked == f) {
+          _toResults = false;
+          WidgetsBinding.instance.addPostFrameCallback(_scrollToResults);
+        }
         final picked = [
           for (final t in f.tags) (t, f.flipTag(t)),
           for (final i in b.ingredients) (i.name, f.flipIngredient(i.id)),

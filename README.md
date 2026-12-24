@@ -76,7 +76,8 @@ flutter run                                  # on this machine (or -d <device>)
 FRISK_DIR=/tmp/frisk flutter run -d linux    # with its data in another folder
 flutter test                                 # widget tests (no Rust needed)
 flutter test integration_test                # against the real Rust library, at a computer's size and a phone's
-                                             # (FRISK_SIZE=desk or phone: one of them; FRISK_TRACE=1: says each step)
+                                             # (FRISK_SIZE=desk or phone: one of them, small: the low window
+                                             # a Mac opens with; FRISK_TRACE=1: says each step)
 flutter_rust_bridge_codegen generate         # after changing crates/bridge/src/api
 ```
 

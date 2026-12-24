@@ -138,7 +138,9 @@ stored: on the backup of 2026-12-17 all 54 recipes agree.
 - **Data** is in the app's support folder (`frisk.db`, `blobs/`), or `FRISK_DIR`.
 - **Tests**: the rules in `crates/core/src/app/tests.rs`; `integration_test/core_test.dart` goes
   through the real app with the real database (an ingredient, a recipe, logging, a list, undo, a
-  copy) on Linux and macOS (also in the size of a small phone) and on the iOS Simulator.
+  copy) on Linux and macOS (also in the size of a small phone) and on the iOS Simulator. The window is
+  1280 × 720 on Linux and 800 × 600 on macOS, where less is in view: what fails only there can be tried on
+  Linux with `FRISK_SIZE=small`. `test/recipes_test.dart` shows the recipe page a core that answers late.
 
 ## Barcodes and products (phase 2, 2026-12-22)
 
@@ -491,6 +493,8 @@ them were photographed beside Food, on a phone and on a computer, and rebuilt: *
   `Fold` in three sizes, `Segmented`, `Select`, `AmountRow` (− number + unit), `Counter`, `Pick`, `Hit`, `Tag`,
   `ChoiceRow`, `CheckRow`, `AddField`. `Loader` shows what a query gives and reads again when `Changes` says
   something changed; `change()` runs a command and says what was wrong; `say()` replaces the message showing.
+  What is to happen once an answer shows (going to the results of a filter) waits for that answer, never for a
+  time: `_toResults` in `recipes_page.dart`.
 - **`icons.dart`** (`Ic`): Food's own icons as a font, made from its SVG paths by `app/art/make-font.py`
   (`pip install fonttools skia-pathops`; a new one is a line in `app/art/icons.txt`). A glyph's left bearing must
   be where its drawing begins, or it is drawn beside its place: `test/icons_test.dart` draws some and measures.

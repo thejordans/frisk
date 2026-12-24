@@ -187,6 +187,18 @@ void main() {
     await press(t, f);
   }
 
+  /// A filter that is on, at the top of the page: in a low window the page goes down
+  /// to what the filter shows.
+  Future<void> chip(WidgetTester t, String name) async {
+    final f = find.widgetWithText(InputChip, name);
+    await until(t, () {
+      if (f.evaluate().isEmpty) pageScroll()?.jumpTo(0);
+      return f.evaluate().isNotEmpty;
+    });
+    expect(f, findsOneWidget);
+    await rest(t);
+  }
+
   /// A field by the words over it.
   Finder field(String label) => find.byWidgetPredicate(
     (w) =>
@@ -744,12 +756,12 @@ void main() {
       t,
       find.descendant(of: find.byType(HintBox), matching: rich('Havregryn')),
     );
-    await seen(t, find.widgetWithText(InputChip, 'Havregryn'));
+    await chip(t, 'Havregryn');
     await tool(t, 'Filtrera');
     await tapText(t, 'Samlingar');
     await tapText(t, 'Sparade');
     await press(t, find.text('Visa 1 recept'));
-    await seen(t, find.widgetWithText(InputChip, 'Sparade'));
+    await chip(t, 'Sparade');
     await tapText(t, 'Rensa filter');
     await until(
       t,
@@ -952,19 +964,27 @@ void main() {
     expect(r.changes, 0); // all of it is here already
   }
 
-  // an ingredient, a recipe, the log, a list; FRISK_SIZE runs one of the sizes alone
+  // an ingredient, a recipe, the log, a list; FRISK_SIZE runs one of the sizes alone:
+  // desk (the window as it opens), phone, or small (as low as the window on a Mac,
+  // which the others are not: to try here what failed there)
   final only = Platform.environment['FRISK_SIZE'];
-  if (only != 'phone') {
+  void sized(String name, Size size) => testWidgets(name, (t) async {
+    t.view
+      ..devicePixelRatio = 1
+      ..physicalSize = size;
+    addTearDown(t.view.reset);
+    await told(() => aDay(t));
+  });
+  if (only == null || only == 'desk') {
     testWidgets('a day with the app', (t) => told(() => aDay(t)));
   }
-  if (!Platform.isIOS && !Platform.isAndroid && only != 'desk') {
-    testWidgets('a day with the app, the size of a phone', (t) async {
-      t.view
-        ..devicePixelRatio = 1
-        ..physicalSize = const Size(375, 667);
-      addTearDown(t.view.reset);
-      await told(() => aDay(t));
-    });
+  if (only == 'small') {
+    sized('a day with the app, in a small window', const Size(800, 600));
+  }
+  if (!Platform.isIOS &&
+      !Platform.isAndroid &&
+      (only == null || only == 'phone')) {
+    sized('a day with the app, the size of a phone', const Size(375, 667));
   }
 }
 
