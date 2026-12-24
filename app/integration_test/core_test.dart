@@ -52,10 +52,28 @@ void main() {
     const Duration(seconds: 15),
   );
 
-  /// Where the test is, for when it stops: FRISK_TRACE=1.
+  /// Where the test is: each step with FRISK_TRACE=1, the last ones when it fails.
+  final steps = <String>[];
   void trace(Object what) {
-    if (Platform.environment['FRISK_TRACE'] == null) return;
-    debugPrint('· ${DateTime.now().toIso8601String().substring(14, 21)} $what');
+    final step = '${DateTime.now().toIso8601String().substring(14, 21)} $what';
+    steps.add(step);
+    if (Platform.environment['FRISK_TRACE'] != null) debugPrint('· $step');
+  }
+
+  /// Says how far it came and what was on the screen, where nobody was looking.
+  Future<void> told(Future<void> Function() run) async {
+    steps.clear();
+    try {
+      await run();
+    } catch (_) {
+      final shown = [
+        for (final e in find.byType(Text).hitTestable().evaluate())
+          (e.widget as Text).data ?? (e.widget as Text).textSpan?.toPlainText(),
+      ];
+      debugPrint('The last steps:\n${steps.reversed.take(8).join('\n')}');
+      debugPrint('On the screen: ${shown.join(' | ')}');
+      rethrow;
+    }
   }
 
   /// Waits until something is so. The core answers in its own time, which
@@ -494,6 +512,7 @@ void main() {
       await seen(t, find.textContaining('Siffrorna stämmer inte'));
       // a slow computer may not have been ready for it: then once more
       for (var i = 0; i < 3 && digits.evaluate().isNotEmpty; i++) {
+        trace('digits, time ${i + 1}');
         await t.enterText(digits, '7310865004703');
         await t.pump();
         await t.tap(find.byTooltip('Sök').last);
@@ -503,7 +522,7 @@ void main() {
     }
 
     await scan();
-    await until(t, () => asked.isNotEmpty);
+    expect(await until(t, () => asked.isNotEmpty), true);
     expect(asked.single, contains('openfoodfacts.org'));
     await seen(t, find.text('Axa Havregryn extra'));
     await reach(t, find.text('Är en sorts havregryn'));
@@ -934,14 +953,16 @@ void main() {
 
   // an ingredient, a recipe, the log, a list; FRISK_SIZE runs one of the sizes alone
   final only = Platform.environment['FRISK_SIZE'];
-  if (only != 'phone') testWidgets('a day with the app', aDay);
+  if (only != 'phone') {
+    testWidgets('a day with the app', (t) => told(() => aDay(t)));
+  }
   if (!Platform.isIOS && !Platform.isAndroid && only != 'desk') {
     testWidgets('a day with the app, the size of a phone', (t) async {
       t.view
         ..devicePixelRatio = 1
         ..physicalSize = const Size(375, 667);
       addTearDown(t.view.reset);
-      await aDay(t);
+      await told(() => aDay(t));
     });
   }
 }

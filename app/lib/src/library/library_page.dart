@@ -83,6 +83,9 @@ class _IngredientsState extends State<_Ingredients> {
     if (mounted) setState(() {});
   }
 
+  void _scan() => _open(scanProduct(context));
+  void _shops(String q) => _open(searchProducts(context, q));
+
   Future<void> _open(Future<String?> found) async {
     final id = await found;
     if (id != null && mounted) openGrocery(context, id);
@@ -112,12 +115,12 @@ class _IngredientsState extends State<_Ingredients> {
         floating: PageAction(l.newGrocery, () => newGrocery(context)),
         wide: [
           OutlinedButton.icon(
-            onPressed: () => _open(scanProduct(context)),
+            onPressed: _scan,
             icon: const Icon(Ic.barcode),
             label: Text(l.scanShort),
           ),
           OutlinedButton.icon(
-            onPressed: () => _open(searchProducts(context, q)),
+            onPressed: () => _shops(q),
             icon: const Icon(Ic.cart),
             label: Text(l.findProduct),
           ),
@@ -138,12 +141,12 @@ class _IngredientsState extends State<_Ingredients> {
             Chips(
               children: [
                 OutlinedButton.icon(
-                  onPressed: () => _open(scanProduct(context)),
+                  onPressed: _scan,
                   icon: const Icon(Ic.barcode),
                   label: Text(l.scanShort),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () => _open(searchProducts(context, q)),
+                  onPressed: () => _shops(q),
                   icon: const Icon(Ic.cart),
                   label: Text(l.findProduct),
                 ),
@@ -247,10 +250,7 @@ class _IngredientsState extends State<_Ingredients> {
               : Column(
                   children: [
                     Empty(icon: Ic.search, title: l.nothingFound(q)),
-                    ShopSearchTile(
-                      q: q,
-                      onTap: () => _open(searchProducts(context, q)),
-                    ),
+                    ShopSearchTile(q: q, onTap: () => _shops(q)),
                   ],
                 ),
         ),

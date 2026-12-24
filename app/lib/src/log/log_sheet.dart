@@ -198,11 +198,15 @@ class _AddSheetState extends State<_AddSheet> {
     }
   }
 
-  /// A product scanned or found in the shops goes straight to its amount.
+  /// A product scanned or found in the shops goes straight to its amount. Asked from
+  /// the sheet and not from the button, which may be gone when the camera closes.
   Future<void> _product(Future<String?> found) async {
     final id = await found;
     if (id != null && mounted) await _choose('grocery', id);
   }
+
+  void _scan() => _product(scanProduct(context));
+  void _shops(String q) => _product(searchProducts(context, q));
 
   Future<void> _newDish([String? place]) async {
     final id = await openDishEditor(context, place: place);
@@ -332,11 +336,7 @@ class _AddSheetState extends State<_AddSheet> {
                         ),
                         SizedBox(
                           width: three ? w : box.maxWidth,
-                          child: button(
-                            Ic.barcode,
-                            l.scan,
-                            () => _product(scanProduct(context)),
-                          ),
+                          child: button(Ic.barcode, l.scan, _scan),
                         ),
                       ],
                     );
@@ -370,7 +370,7 @@ class _AddSheetState extends State<_AddSheet> {
                   icon: Ic.cart,
                   accent: true,
                   title: l.prodSearchFor(q),
-                  onTap: () => _product(searchProducts(context, q)),
+                  onTap: () => _shops(q),
                 ),
                 Hit(
                   icon: Ic.edit,
