@@ -395,7 +395,8 @@ class Tag extends StatelessWidget {
             child: Text(
               plain ? text : text.toUpperCase(),
               semanticsLabel: text,
-              overflow: TextOverflow.ellipsis,
+              // a sentence takes the lines it needs
+              overflow: plain ? null : TextOverflow.ellipsis,
               style: context.text.labelSmall!.copyWith(
                 color: color,
                 fontSize: plain ? 13 : null,
@@ -650,10 +651,11 @@ class SearchField extends StatelessWidget {
         hintText: hint,
         enabledBorder: pill(context.frisk.line),
         focusedBorder: pill(context.colors.primary),
-        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(vertical: 13),
         prefixIcon: Padding(
-          padding: const EdgeInsets.only(left: 16, right: 10),
-          child: Icon(Ic.search, color: context.frisk.muted),
+          padding: const EdgeInsets.only(left: 17, right: 10),
+          // a field makes its icons smaller, if not told
+          child: Icon(Ic.search, size: 20, color: context.frisk.muted),
         ),
         prefixIconConstraints: const BoxConstraints(),
         suffixIcon: ValueListenableBuilder(
@@ -786,6 +788,17 @@ class Select<T> extends StatelessWidget {
             padding: const EdgeInsets.only(left: 6),
             child: Icon(Ic.chevronDown, size: 16, color: context.frisk.muted),
           ),
+          // what is chosen is never cut: a little smaller when it is long
+          selectedItemBuilder: pill
+              ? null
+              : (_) => [
+                  for (final (_, name) in options)
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(name),
+                    ),
+                ],
           items: [
             for (final (v, name) in options)
               DropdownMenuItem(
@@ -878,7 +891,7 @@ class RoundStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) => IconButton(
     icon: Icon(icon),
-    iconSize: size * 0.5,
+    iconSize: size < 40 ? size * 0.57 : size * 0.5,
     tooltip: label,
     onPressed: onTap,
     padding: EdgeInsets.zero,
@@ -908,8 +921,23 @@ class Counter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Container(
-      padding: EdgeInsets.all(small ? 2 : 4),
+    Widget step(IconData icon, String label, VoidCallback? onTap) =>
+        GestureDetector(
+          // a finger may land on the edge round it as well
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.all(small ? 3 : 5),
+            child: RoundStep(
+              icon: icon,
+              label: label,
+              onTap: onTap,
+              size: small ? 28 : 32,
+            ),
+          ),
+        );
+    return DecoratedBox(
       decoration: ShapeDecoration(
         color: context.frisk.surface,
         shape: StadiumBorder(side: BorderSide(color: context.frisk.line)),
@@ -917,31 +945,23 @@ class Counter extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          RoundStep(
-            icon: Ic.minusBold,
-            label: l.less,
-            onTap: onLess,
-            size: small ? 30 : 34,
-          ),
+          step(Ic.minusBold, l.less, onLess),
           ConstrainedBox(
-            constraints: const BoxConstraints(minWidth: 34),
+            constraints: const BoxConstraints(minWidth: 26),
             child: Text(
               value,
               textAlign: TextAlign.center,
-              style: context.text.titleSmall!.copyWith(
-                fontSize: small ? 15 : 17,
-                fontWeight: FontWeight.w800,
+              style: context.even(
+                context.text.titleSmall!.copyWith(
+                  fontSize: small ? 15 : 17,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ),
           Text(label, style: context.small.copyWith(fontSize: small ? 13 : 14)),
-          const SizedBox(width: 8),
-          RoundStep(
-            icon: Ic.plusBold,
-            label: l.more,
-            onTap: onMore,
-            size: small ? 30 : 34,
-          ),
+          const SizedBox(width: 3),
+          step(Ic.plusBold, l.more, onMore),
         ],
       ),
     );
@@ -1315,7 +1335,7 @@ class CheckRow extends StatelessWidget {
                 : CrossAxisAlignment.center,
             children: [
               SizedBox.square(
-                dimension: box ? 36 : 24,
+                dimension: box ? 36 : 18,
                 child: Checkbox(
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   visualDensity: VisualDensity.compact,
@@ -1384,11 +1404,16 @@ class AddField extends StatelessWidget {
             onEditingComplete: onAdd,
             textInputAction: TextInputAction.done,
             textCapitalization: TextCapitalization.sentences,
+            style: context.text.bodyLarge!.copyWith(height: 1.45),
             decoration: InputDecoration(
               hintText: hint,
+              hintStyle: context.text.bodyLarge!.copyWith(
+                height: 1.45,
+                color: context.frisk.muted,
+              ),
               contentPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 15,
+                horizontal: 18,
+                vertical: 14,
               ),
               border: line(context.frisk.line),
               enabledBorder: line(context.frisk.line),
@@ -1398,11 +1423,11 @@ class AddField extends StatelessWidget {
         ),
         if (context.narrow)
           IconButton.filled(
-            icon: const Icon(Ic.plusBold),
+            icon: const Icon(Ic.plusBold, size: 22),
             tooltip: context.l10n.add,
             onPressed: onAdd,
             style: IconButton.styleFrom(
-              minimumSize: const Size.square(54),
+              minimumSize: const Size.square(52),
               backgroundColor: context.colors.primary,
               foregroundColor: context.colors.onPrimary,
             ),
@@ -1812,10 +1837,11 @@ class _FoldState extends State<Fold> {
     final large = widget.size == FoldSize.large;
     final style = switch (widget.size) {
       FoldSize.small => context.text.labelMedium!.copyWith(
+        fontWeight: const FontWeight(650),
         color: context.colors.primary,
       ),
       FoldSize.medium => context.text.titleSmall!.copyWith(
-        fontWeight: FontWeight.w600,
+        fontWeight: const FontWeight(650),
       ),
       FoldSize.large => context.text.titleSmall!.copyWith(
         fontSize: 17,
@@ -1835,7 +1861,9 @@ class _FoldState extends State<Fold> {
           const SizedBox(width: 10),
           Text(
             widget.trailing!,
-            style: context.small.copyWith(fontWeight: FontWeight.w600),
+            style: context.even(
+              context.small.copyWith(fontWeight: FontWeight.w600),
+            ),
           ),
         ],
         SizedBox(width: small ? 4 : 10),

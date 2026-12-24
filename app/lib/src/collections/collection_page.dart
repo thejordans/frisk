@@ -178,7 +178,9 @@ class _Day extends StatelessWidget {
           opacity: d.past ? 0.7 : 1,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 120),
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            padding: context.narrow
+                ? const EdgeInsets.fromLTRB(12, 12, 12, 8)
+                : const EdgeInsets.fromLTRB(16, 14, 16, 10),
             decoration: BoxDecoration(
               color: over.isNotEmpty
                   ? context.colors.primaryContainer
@@ -202,12 +204,7 @@ class _Day extends StatelessWidget {
                         children: [
                           Semantics(
                             header: true,
-                            child: Text(
-                              name,
-                              style: context.text.titleSmall!.copyWith(
-                                fontSize: 18,
-                              ),
-                            ),
+                            child: Text(name, style: context.text.titleMedium),
                           ),
                           if (d.today) Tag(l.today, plain: true),
                         ],
@@ -234,7 +231,7 @@ class _Day extends StatelessWidget {
                     child: Text(l.nothingPlanned, style: context.small),
                   )
                 else
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 6),
                 for (final (n, i) in d.items.indexed)
                   Padding(
                     padding: EdgeInsets.only(top: n > 0 ? 2 : 0),
@@ -350,7 +347,7 @@ class _Item extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(8),
                   child: SizedBox.square(
-                    dimension: 64,
+                    dimension: context.narrow ? 56 : 64,
                     child: recipe == null
                         ? ColoredBox(
                             color: context.colors.primaryContainer,
@@ -416,7 +413,6 @@ class _Item extends StatelessWidget {
                 ),
                 IconButton(
                   icon: const Icon(Ic.close),
-                  color: context.frisk.muted,
                   tooltip: '${l.remove}: ${i.title}',
                   onPressed: () => _remove(context),
                 ),

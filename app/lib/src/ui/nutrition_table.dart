@@ -151,7 +151,7 @@ class _Rows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = context.text.bodyMedium!.copyWith(fontSize: 15);
+    final style = context.even(context.text.bodyMedium!.copyWith(fontSize: 15));
     return Column(
       children: [
         for (final r in rows)
@@ -201,7 +201,7 @@ class GoodForYou extends StatelessWidget {
     if (n.grade == null && n.richIn.isEmpty && n.much.isEmpty) {
       return const SizedBox.shrink();
     }
-    final style = context.text.bodyMedium!.copyWith(fontSize: 15);
+    final style = context.even(context.text.bodyMedium!.copyWith(fontSize: 15));
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -271,11 +271,11 @@ class NutritionHead extends StatelessWidget {
       header: true,
       child: Text.rich(
         TextSpan(
-          text: context.l10n.nutrition,
+          text: '${context.l10n.nutrition} ',
           style: context.text.titleLarge!.copyWith(fontSize: 22),
           children: [
             TextSpan(
-              text: ' $per',
+              text: per,
               style: context.small.copyWith(fontWeight: FontWeight.w700),
             ),
           ],

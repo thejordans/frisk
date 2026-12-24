@@ -44,8 +44,9 @@ macOS and on an iOS Simulator (CI); Android builds (CI). The app showed "Kärnan
 
 The first iOS run hung: `flutter test` waited for the app on a freshly booted simulator until the
 run was cancelled. Launching the app once with `simctl` first (which the screenshot step does)
-and giving the test 15 minutes fixed it; if it hangs again, `ios-simulator.log` in the artifacts
-has the app's own log.
+and giving the test 15 minutes fixed it. On 2026-12-24 it ran out of those 15 without a word (the run
+before had needed five and a half), so the test now gives up by itself after 11 and prints its last steps and
+what was on the screen, and the step has 20. `ios-simulator.log` in the artifacts has the app's own log.
 
 ## Food's logic in Rust (phase 1, 2026-12-21)
 
@@ -491,8 +492,10 @@ them were photographed beside Food, on a phone and on a computer, and rebuilt: *
   `ChoiceRow`, `CheckRow`, `AddField`. `Loader` shows what a query gives and reads again when `Changes` says
   something changed; `change()` runs a command and says what was wrong; `say()` replaces the message showing.
 - **`icons.dart`** (`Ic`): Food's own icons as a font, made from its SVG paths by `app/art/make-font.py`
-  (`pip install fonttools skia-pathops`; a new one is a line in `app/art/icons.txt`).
+  (`pip install fonttools skia-pathops`; a new one is a line in `app/art/icons.txt`). A glyph's left bearing must
+  be where its drawing begins, or it is drawn beside its place: `test/icons_test.dart` draws some and measures.
 - **`theme.dart`**: Food's colours as `context.frisk` and the colour scheme; light, dark or as the device.
+  `context.even(style)` for amounts that change or stand in a column: digits of one width (Food's `tabular-nums`).
 - What a device remembers of how things are shown (theme, folded menu, shop sections, charts, dice or
   suggestion) is `choice`/`set_choice` in the core: a store note, never synced.
 
@@ -520,4 +523,5 @@ entry, amount, unit, its section when it is only words); recipes asking the same
 
 **Comparing**: run Food (`npx vite dev`, with a copy of the backup in its local D1 and R2) and Frisk with the same
 data (`frisk import-food`), photograph the same steps of both with Playwright and an integration test that draws a
-`RepaintBoundary` to a file, at 393 × 852 and 1440 × 900, and put them in pairs. Never commit the photos or the data.
+`RepaintBoundary` to a file, at 393 × 852 and 1440 × 900, and put them in pairs: at full size too, as small things
+(a weight, a gap, an icon beside its place) don't show in a small picture. Never commit the photos or the data.

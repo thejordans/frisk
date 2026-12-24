@@ -103,6 +103,10 @@ extension FriskTheme on BuildContext {
   /// As the text around it, muted.
   TextStyle get muted => text.bodyMedium!.copyWith(color: frisk.muted);
 
+  /// Digits of one width, so amounts stand still when they change and line up in a column.
+  TextStyle even(TextStyle style) =>
+      style.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+
   /// Phones and narrow windows: the menu is a drawer, buttons float.
   bool get narrow => MediaQuery.sizeOf(this).width <= 900;
 }
@@ -293,7 +297,7 @@ ThemeData friskTheme(Brightness brightness) {
         foregroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.disabled)
               ? ink.withValues(alpha: 0.4)
-              : null,
+              : ink,
         ),
       ),
     ),
@@ -374,7 +378,7 @@ ThemeData friskTheme(Brightness brightness) {
     drawerTheme: DrawerThemeData(
       backgroundColor: page,
       scrimColor: const Color(0x880B110E),
-      shape: const RoundedRectangleBorder(),
+      shape: Border(right: BorderSide(color: c.line)),
     ),
     switchTheme: SwitchThemeData(
       trackOutlineColor: WidgetStatePropertyAll(c.line),

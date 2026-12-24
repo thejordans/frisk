@@ -405,7 +405,7 @@ class _AllRecipesState extends State<_AllRecipes> {
     if (home != null) _bubbles = home.bubbles;
     return Builder(
       builder: (context) => SizedBox(
-        height: 100 + MediaQuery.textScalerOf(context).scale(48),
+        height: 108 + MediaQuery.textScalerOf(context).scale(48),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.symmetric(
@@ -435,7 +435,6 @@ class _AllRecipesState extends State<_AllRecipes> {
                       Container(
                         width: 88,
                         height: 88,
-                        padding: const EdgeInsets.all(3),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
@@ -454,6 +453,7 @@ class _AllRecipesState extends State<_AllRecipes> {
                         overflow: TextOverflow.ellipsis,
                         style: context.text.titleSmall,
                       ),
+                      const SizedBox(height: 4),
                       Text(
                         l.nRecipes(x.count).toUpperCase(),
                         semanticsLabel: l.nRecipes(x.count),
@@ -509,7 +509,7 @@ class _SearchPill extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([focus, controller]),
       builder: (context, _) => Container(
-        padding: const EdgeInsets.only(left: 18, right: 4),
+        padding: const EdgeInsets.only(left: 16, right: 4),
         decoration: BoxDecoration(
           color: context.frisk.surface,
           borderRadius: BorderRadius.circular(26),
@@ -662,17 +662,14 @@ class _RowState extends State<_Row> {
                   const SizedBox(width: 8),
                   arrow(Ic.chevronRight, l.later, 1),
                 ],
-                TextButton.icon(
+                TextButton(
                   onPressed: widget.onAll,
-                  iconAlignment: IconAlignment.end,
-                  icon: const Icon(Ic.arrowRight),
                   style: TextButton.styleFrom(
                     foregroundColor: ink,
-                    iconColor: ink,
                     padding: const EdgeInsets.only(left: 10),
                     minimumSize: const Size(0, 32),
                   ),
-                  label: Text(l.seeAll),
+                  child: Text('${l.seeAll} →', semanticsLabel: l.seeAll),
                 ),
               ],
             ),

@@ -71,7 +71,10 @@ fb.setupGlyphOrder(names)
 # new icons go last in icons.txt, so the others keep their numbers
 fb.setupCharacterMap({0xE000 + i: n for i, (n, _) in enumerate(icons)})
 fb.setupGlyf({".notdef": TTGlyphPen(None).glyph(), **dict(icons)})
-fb.setupHorizontalMetrics({n: (UPEM, 0) for n in names})
+# the second number is the room to the left of the drawing: with another one there, the
+# icon is drawn that much beside its place
+glyf = fb.font["glyf"]
+fb.setupHorizontalMetrics({n: (UPEM, getattr(glyf[n], "xMin", 0)) for n in names})
 fb.setupHorizontalHeader(ascent=UPEM, descent=0)
 fb.setupNameTable({"familyName": "FriskIcons", "styleName": "Regular"})
 fb.setupOS2(sTypoAscender=UPEM, sTypoDescender=0, usWinAscent=UPEM, usWinDescent=0)

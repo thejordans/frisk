@@ -273,7 +273,10 @@ class _GroceryPageState extends State<GroceryPage> {
           children: [
             NutritionHead(l.per100g),
             if (_source(l, g).isNotEmpty)
-              Text(_source(l, g), style: context.small),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Tag(_source(l, g), soft: true, plain: true),
+              ),
             if (g.byHand.isNotEmpty && (g.lmvId ?? g.offCode) != null)
               Align(
                 alignment: Alignment.centerLeft,

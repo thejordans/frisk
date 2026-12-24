@@ -276,6 +276,9 @@ class _ListPageState extends State<ListPage> {
             child: SizedBox(
               width: context.narrow ? double.infinity : null,
               child: OutlinedButton.icon(
+                style: context.narrow
+                    ? OutlinedButton.styleFrom(minimumSize: const Size(0, 52))
+                    : null,
                 onPressed: _fromCollection,
                 icon: const Icon(Ic.bookmark),
                 label: Text(l.fromCollection),
@@ -456,18 +459,18 @@ class _Item extends StatelessWidget {
                 () => core.checkListItem(id: i.id, checked: !done),
               ),
               child: Container(
-                constraints: const BoxConstraints(minHeight: 58),
+                constraints: const BoxConstraints(minHeight: 60),
                 padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
                 child: Row(
                   spacing: 14,
                   children: [
                     Container(
-                      width: 26,
-                      height: 26,
+                      width: 28,
+                      height: 28,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: done ? context.colors.primary : null,
-                        borderRadius: BorderRadius.circular(7),
+                        borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: done ? context.colors.primary : muted,
                           width: 2,
@@ -476,7 +479,7 @@ class _Item extends StatelessWidget {
                       child: done
                           ? Icon(
                               Ic.checkBold,
-                              size: 15,
+                              size: 17,
                               color: context.colors.onPrimary,
                             )
                           : null,
@@ -486,6 +489,7 @@ class _Item extends StatelessWidget {
                         i.name,
                         style: TextStyle(
                           fontSize: 18,
+                          fontWeight: FontWeight.w600,
                           color: done ? muted : null,
                           decoration: done ? TextDecoration.lineThrough : null,
                         ),
@@ -494,9 +498,12 @@ class _Item extends StatelessWidget {
                     if (i.amount.isNotEmpty)
                       Text(
                         i.amount,
-                        style: context.text.titleSmall!.copyWith(
-                          fontSize: 17,
-                          color: muted,
+                        style: context.even(
+                          context.text.titleSmall!.copyWith(
+                            fontSize: 18,
+                            height: 1.45,
+                            color: muted,
+                          ),
                         ),
                       ),
                   ],
@@ -583,7 +590,11 @@ class _ChoiceState extends State<_Choice> {
               for (final (n, o) in c.options.indexed) ...[
                 if (n > 0) Text(l.orAlt, style: context.small),
                 ActionChip(
-                  avatar: const Icon(Ic.plus, size: 16),
+                  avatar: Icon(
+                    Ic.plus,
+                    size: 16,
+                    color: context.colors.onSurface,
+                  ),
                   label: Text(o),
                   onPressed: () => _pick(n),
                 ),

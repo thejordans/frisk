@@ -65,7 +65,7 @@ class ProfileCard extends StatelessWidget {
                       header: true,
                       child: Text(
                         title!,
-                        style: context.text.titleSmall!.copyWith(fontSize: 20),
+                        style: context.text.titleMedium!.copyWith(fontSize: 20),
                       ),
                     ),
                   ),
@@ -99,10 +99,10 @@ class _Me extends StatelessWidget {
       borderRadius: radius,
       onTap: () => _rename(context),
       child: Row(
-        spacing: 18,
+        spacing: 16,
         children: [
           CircleAvatar(
-            radius: 36,
+            radius: 32,
             backgroundColor: context.colors.primary,
             child: name.isEmpty
                 ? Icon(Ic.user, size: 28, color: context.colors.onPrimary)

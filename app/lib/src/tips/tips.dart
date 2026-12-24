@@ -109,7 +109,11 @@ class ListSuggestions extends StatelessWidget {
                     children: [
                       for (final t in tips)
                         ActionChip(
-                          avatar: const Icon(Ic.plus, size: 16),
+                          avatar: Icon(
+                            Ic.plus,
+                            size: 16,
+                            color: context.colors.onSurface,
+                          ),
                           label: t.color == null
                               ? Text(t.name)
                               : Row(

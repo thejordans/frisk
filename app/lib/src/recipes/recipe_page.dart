@@ -601,7 +601,7 @@ class _RecipePageState extends State<RecipePage> {
                           children: [
                             IgnorePointer(
                               child: SizedBox.square(
-                                dimension: 22,
+                                dimension: 18,
                                 child: Checkbox(value: on, onChanged: (_) {}),
                               ),
                             ),

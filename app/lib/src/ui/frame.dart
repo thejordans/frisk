@@ -372,7 +372,7 @@ class _AppPageState extends State<AppPage> {
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   side,
-                  narrow ? safe.top + 72 : 22,
+                  narrow ? safe.top + 70 : 22,
                   side,
                   0,
                 ),
@@ -478,7 +478,10 @@ class BackLink extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: 5,
       children: [
-        const Icon(Ic.arrowLeft, size: 17),
+        // the font's own arrow: as heavy as the words, and on their line
+        const ExcludeSemantics(
+          child: Text('←', style: TextStyle(fontSize: 19, height: 1.1)),
+        ),
         Flexible(child: Text(text, overflow: TextOverflow.ellipsis)),
       ],
     ),
@@ -497,7 +500,7 @@ class PageTabs extends StatelessWidget {
     builder: (context, at, _) => SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
-        spacing: 7,
+        spacing: 6,
         children: [
           for (final (i, (icon, name)) in tabs.indexed)
             Semantics(
@@ -507,10 +510,8 @@ class PageTabs extends StatelessWidget {
                 customBorder: const StadiumBorder(),
                 onTap: () => Frame.instance.tabs[part]!.value = i,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 9,
-                  ),
+                  constraints: const BoxConstraints(minHeight: 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
                   decoration: ShapeDecoration(
                     color: i == at ? context.colors.primaryContainer : null,
                     shape: StadiumBorder(
@@ -518,7 +519,6 @@ class PageTabs extends StatelessWidget {
                         color: i == at
                             ? context.colors.primaryContainer
                             : context.frisk.line,
-                        width: 1.5,
                       ),
                     ),
                   ),
@@ -527,7 +527,7 @@ class PageTabs extends StatelessWidget {
                     children: [
                       Icon(
                         icon,
-                        size: 17,
+                        size: 18,
                         color: i == at
                             ? context.colors.primary
                             : context.frisk.muted,
@@ -709,7 +709,7 @@ class FloatingButtons extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(0, 52),
                     padding: const EdgeInsets.symmetric(horizontal: 22),
-                    iconSize: 20,
+                    iconSize: 22,
                     textStyle: context.text.titleSmall!.copyWith(fontSize: 16),
                   ),
                   onPressed: () => Frame.instance.now?.floating?.onTap(),

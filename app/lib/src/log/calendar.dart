@@ -269,7 +269,9 @@ class _CalendarState extends State<_Calendar> {
                     fontWeight: isToday ? FontWeight.w800 : FontWeight.w600,
                     color: isToday
                         ? context.colors.onPrimary
-                        : off || !d.inMonth
+                        : !d.inMonth
+                        ? context.frisk.muted.withValues(alpha: 0.6)
+                        : off
                         ? context.frisk.muted
                         : null,
                   ),

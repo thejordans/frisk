@@ -55,13 +55,13 @@ class _ToolsPageState extends State<ToolsPage> {
             label: Text(l.newTool),
           ),
         ],
+        sub: q.isEmpty
+            ? Text(
+                l.toolsLede('${groups.fold(0, (n, g) => n + g.tools.length)}'),
+                style: context.muted,
+              )
+            : null,
         head: [
-          if (q.isEmpty)
-            Text(
-              l.toolsLede('${groups.fold(0, (n, g) => n + g.tools.length)}'),
-              style: context.muted,
-            ),
-          const SizedBox(height: 14),
           SearchField(
             controller: _q,
             focusNode: _focus,

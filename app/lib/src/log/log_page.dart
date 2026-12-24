@@ -194,7 +194,9 @@ class _WeightChip extends StatelessWidget {
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
         foregroundColor: context.colors.onSurface,
-        textStyle: context.text.bodyLarge,
+        backgroundColor: context.frisk.soft,
+        side: BorderSide(color: context.frisk.line),
+        textStyle: context.text.bodyMedium,
         padding: const EdgeInsets.symmetric(horizontal: 16),
       ),
       child: Row(
@@ -270,7 +272,7 @@ class _Summary extends StatelessWidget {
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.zero,
                   textStyle: context.small.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                     decoration: TextDecoration.underline,
                   ),
                 ),
@@ -339,7 +341,9 @@ class _Side extends StatelessWidget {
           children: [
             Text(
               value!.$1,
-              style: context.text.titleSmall!.copyWith(fontSize: 20),
+              style: context.even(
+                context.text.titleSmall!.copyWith(fontSize: 20),
+              ),
             ),
             Text(value!.$2, style: context.small),
           ],
@@ -374,9 +378,14 @@ class _Ring extends StatelessWidget {
             children: [
               Text(
                 big,
-                style: context.text.headlineMedium!.copyWith(
-                  fontSize: 36,
-                  height: 1.1,
+                style: context.even(
+                  context.text.titleSmall!.copyWith(
+                    fontSize: (MediaQuery.sizeOf(context).width * 0.08).clamp(
+                      30,
+                      40,
+                    ),
+                    height: 1.05,
+                  ),
                 ),
               ),
               Text(words, style: context.small),
@@ -434,7 +443,7 @@ class _Macro extends StatelessWidget {
     };
     final goal = m.goal;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       decoration: BoxDecoration(
         color: context.frisk.surface,
         borderRadius: radius,
@@ -448,12 +457,16 @@ class _Macro extends StatelessWidget {
             children: [
               Dot(color),
               Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    name,
-                    style: context.text.labelMedium!.copyWith(fontSize: 14),
+                // as high for a long name, so the three cards stay alike
+                child: SizedBox(
+                  height: MediaQuery.textScalerOf(context).scale(19),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      name,
+                      style: context.text.labelMedium!.copyWith(fontSize: 14),
+                    ),
                   ),
                 ),
               ),
@@ -462,7 +475,7 @@ class _Macro extends StatelessWidget {
           Meter(goal == null || goal == 0 ? 0 : m.grams / goal, color: color),
           Text(
             '${n0(m.grams)}${goal == null ? '' : '/${n0(goal)}'} g',
-            style: context.text.titleSmall!.copyWith(fontSize: 15),
+            style: context.even(context.text.titleSmall!),
           ),
         ],
       ),
@@ -680,7 +693,7 @@ class _Meal extends StatelessWidget {
                 header: true,
                 child: Text(
                   mealName(l, meal.key),
-                  style: context.text.titleSmall!.copyWith(fontSize: 19),
+                  style: context.text.titleMedium!.copyWith(fontSize: 19),
                 ),
               ),
               if (meal.entries.isNotEmpty)
@@ -690,7 +703,7 @@ class _Meal extends StatelessWidget {
                       if (points) l.pointsValue(n0(meal.points)),
                       if (kcal) l.kcalValue(n0(meal.kcal)),
                     ].join(' · '),
-                    style: context.small,
+                    style: context.small.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ),
               IconButton(
@@ -767,7 +780,9 @@ class _Entry extends StatelessWidget {
                   ],
                 ),
                 textAlign: TextAlign.end,
-                style: context.text.titleSmall!.copyWith(fontSize: 16),
+                style: context.even(
+                  context.text.titleSmall!.copyWith(fontSize: 16),
+                ),
               ),
             ),
           ],

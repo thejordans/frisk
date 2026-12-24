@@ -64,7 +64,8 @@ void main() {
   Future<void> told(Future<void> Function() run) async {
     steps.clear();
     try {
-      await run();
+      // before whoever runs it gives up: then nobody would hear where it stopped
+      await run().timeout(const Duration(minutes: 11));
     } catch (_) {
       final shown = [
         for (final e in find.byType(Text).hitTestable().evaluate())

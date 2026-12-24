@@ -100,27 +100,38 @@ class RecipeTile extends StatelessWidget {
           ),
         ),
         Positioned(
-          top: narrow ? 8 : 10,
-          right: narrow ? 8 : 10,
-          child: Material(
-            color: const Color(0xEBFFFFFF),
-            shape: const CircleBorder(),
-            elevation: 2,
-            child: IconButton(
-              constraints: BoxConstraints.tightFor(
-                width: narrow ? 36 : 38,
-                height: narrow ? 36 : 38,
+          top: 0,
+          right: 0,
+          child: GestureDetector(
+            // just beside it is still it, and not the recipe under
+            behavior: HitTestBehavior.opaque,
+            excludeFromSemantics: true,
+            onTap: () => saveRecipeIn(context, recipe: c.id, title: c.title),
+            child: Padding(
+              padding: EdgeInsets.all(narrow ? 8 : 10),
+              child: Material(
+                color: const Color(0xEBFFFFFF),
+                shape: const CircleBorder(),
+                elevation: 2,
+                child: IconButton(
+                  constraints: BoxConstraints.tightFor(
+                    width: narrow ? 36 : 38,
+                    height: narrow ? 36 : 38,
+                  ),
+                  padding: EdgeInsets.zero,
+                  style: IconButton.styleFrom(
+                    minimumSize: const Size.square(34),
+                  ),
+                  icon: Icon(
+                    c.saved ? Ic.bookmarkFill : Ic.bookmark,
+                    size: 18,
+                    color: const Color(0xFF1B2420),
+                  ),
+                  tooltip: l.saveRecipe(c.title),
+                  onPressed: () =>
+                      saveRecipeIn(context, recipe: c.id, title: c.title),
+                ),
               ),
-              padding: EdgeInsets.zero,
-              style: IconButton.styleFrom(minimumSize: const Size.square(34)),
-              icon: Icon(
-                c.saved ? Ic.bookmarkFill : Ic.bookmark,
-                size: 18,
-                color: const Color(0xFF1B2420),
-              ),
-              tooltip: l.saveRecipe(c.title),
-              onPressed: () =>
-                  saveRecipeIn(context, recipe: c.id, title: c.title),
             ),
           ),
         ),

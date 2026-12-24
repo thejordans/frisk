@@ -83,9 +83,8 @@ class _OutPageState extends State<OutPage> {
             label: Text(l.newDish),
           ),
         ],
+        sub: Text(l.outLede, style: context.muted),
         head: [
-          Text(l.outLede, style: context.muted),
-          const SizedBox(height: 14),
           if (context.narrow) ...[
             Align(
               alignment: Alignment.centerLeft,

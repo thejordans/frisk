@@ -442,7 +442,7 @@ class _Item extends StatelessWidget {
               color: context.colors.primary,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 16, color: context.colors.onPrimary),
+            child: Icon(icon, size: 18, color: context.colors.onPrimary),
           )
         : Icon(
             icon,
@@ -458,8 +458,11 @@ class _Item extends StatelessWidget {
         onLongPress: onHold,
         onSecondaryTap: onHold,
         child: Container(
-          height: small ? (narrow ? 41 : 35) : (narrow ? 48 : 42),
-          padding: EdgeInsets.symmetric(horizontal: folded ? 0 : 12),
+          height: small ? (narrow ? 40 : 34) : (narrow ? 46 : 40),
+          padding: folded
+              ? EdgeInsets.zero
+              // the round is wider than an icon: the names still begin at one line
+              : EdgeInsets.only(left: main ? 10 : 12, right: 12),
           alignment: folded ? Alignment.center : null,
           child: folded
               ? mark
@@ -476,7 +479,7 @@ class _Item extends StatelessWidget {
                           fontSize: (small ? 14 : 15) + (narrow ? 1 : 0),
                           color: color,
                           fontWeight: on || main
-                              ? FontWeight.w600
+                              ? FontWeight.w700
                               : FontWeight.w500,
                         ),
                       ),
@@ -498,7 +501,7 @@ class _Item extends StatelessWidget {
       button: true,
       selected: on,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 1),
+        padding: EdgeInsets.symmetric(vertical: small ? 0.5 : 1),
         child: folded ? Tooltip(message: name, child: row) : row,
       ),
     );

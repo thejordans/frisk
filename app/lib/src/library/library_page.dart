@@ -130,13 +130,13 @@ class _IngredientsState extends State<_Ingredients> {
             label: Text(l.newGrocery),
           ),
         ],
+        sub: data is List<LibraryGroup> && q.isEmpty
+            ? Text(
+                l.libraryLede(n0(data.fold(0, (n, g) => n + g.count))),
+                style: context.muted,
+              )
+            : null,
         head: [
-          if (data is List<LibraryGroup> && q.isEmpty)
-            Text(
-              l.libraryLede(n0(data.fold(0, (n, g) => n + g.count))),
-              style: context.muted,
-            ),
-          const SizedBox(height: 14),
           if (context.narrow) ...[
             Chips(
               children: [

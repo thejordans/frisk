@@ -58,7 +58,7 @@ jobs:
           echo "::notice title=Tapped file, iOS::handed over $(grep -c 'opened file handed over' ../ios-simulator.log || true) of 2 times"
           xcrun simctl terminate "$SIM" com.brallex.frisk || true
       - name: Integration test
-        timeout-minutes: 15
+        timeout-minutes: 20 # the test itself gives up after 11, and says where
         run: flutter test integration_test -d "$SIM"
       - uses: actions/upload-artifact@v5
         if: always()
