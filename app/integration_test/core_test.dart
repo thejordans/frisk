@@ -202,9 +202,19 @@ void main() {
         (w is NumberField && w.label == label),
   );
 
+  /// Types, asking for the keyboard each time: a Mac's window can lose it, and
+  /// `enterText` doesn't ask twice for the same field, so what it types is dropped.
+  Future<void> write(WidgetTester t, Finder f, String text) async {
+    t.binding.focusedEditable = null;
+    await t.enterText(f, text);
+    await t.pump();
+  }
+
   Future<void> type(WidgetTester t, String label, String text) async {
     final f = await reach(t, field(label));
-    await t.enterText(
+    await write(
+      t,
+
       find.descendant(of: f, matching: find.byType(TextField)),
       text,
     );
@@ -212,10 +222,7 @@ void main() {
   }
 
   Future<void> amount(WidgetTester t, String text, {String? unit}) async {
-    await t.enterText(
-      await reach(t, find.byKey(const ValueKey('amount'))),
-      text,
-    );
+    await write(t, await reach(t, find.byKey(const ValueKey('amount'))), text);
     await rest(t);
     if (unit == null) return;
     await tapOn(
@@ -229,7 +236,7 @@ void main() {
   }
 
   Future<void> search(WidgetTester t, String text) async {
-    await t.enterText(await reach(t, find.byType(SearchField)), text);
+    await write(t, await reach(t, find.byType(SearchField)), text);
     await rest(t);
   }
 
@@ -340,7 +347,9 @@ void main() {
     await line('havre', 'Havregryn', '2');
     await line('vatten', 'Bara text: vatten', '4');
     // the amounts follow the portions once they are linked
-    await t.enterText(
+    await write(
+      t,
+
       await reach(
         t,
         find.byWidgetPredicate((w) => w is TextBox && w.minLines == 10),
@@ -383,7 +392,9 @@ void main() {
     // ---- its ingredients on a new list
     await quiet(t);
     await tapText(t, 'Lägg i inköpslista');
-    await t.enterText(
+    await write(
+      t,
+
       find.descendant(
         of: find.byType(AddField),
         matching: find.byType(TextField),
@@ -483,7 +494,9 @@ void main() {
     await tapText(t, 'Havregryn');
     var now = await core.listView(id: lists.single.id);
     expect((now.left, now.ticked, now.sections.length), (0, 1, 1));
-    await t.enterText(
+    await write(
+      t,
+
       find.descendant(
         of: find.byType(AddField),
         matching: find.byType(TextField),
@@ -519,7 +532,7 @@ void main() {
     await tapText(t, 'Ändra ingredienser');
     await seen(t, find.text('1 dl · 35 g'));
     await tapText(t, 'Havregryn');
-    await t.enterText(find.byKey(const ValueKey('amount')).last, '2');
+    await write(t, find.byKey(const ValueKey('amount')).last, '2');
     await button(t, 'Klar');
     await seen(t, find.text('2 dl · 70 g · ändrad'));
     await seen(t, find.text('259 kcal'));
@@ -548,14 +561,14 @@ void main() {
       final digits = find.widgetWithText(TextField, 'Skriv siffrorna');
       await seen(t, digits);
       // the last one wrong: refused by the core, which must not take the app down
-      await t.enterText(digits, '7310865004704');
+      await write(t, digits, '7310865004704');
       await t.tap(find.byTooltip('Sök').last);
       await settle(t);
       await seen(t, find.textContaining('Siffrorna stämmer inte'));
       // a slow computer may not have been ready for it: then once more
       for (var i = 0; i < 3 && digits.evaluate().isNotEmpty; i++) {
         trace('digits, time ${i + 1}');
-        await t.enterText(digits, '7310865004703');
+        await write(t, digits, '7310865004703');
         await t.pump();
         await t.tap(find.byTooltip('Sök').last);
         await settle(t);
@@ -756,7 +769,9 @@ void main() {
     await reach(t, find.text('Balansmål'));
     await tapText(t, 'Mer av');
     final fish = await reach(t, find.byKey(const ValueKey('target fish')));
-    await t.enterText(
+    await write(
+      t,
+
       find.descendant(of: fish, matching: find.byType(TextField)),
       '3',
     );
