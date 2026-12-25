@@ -77,8 +77,43 @@ Future<void> updateEntry({
   entry: entry,
 );
 
-Future<void> setWeight({required String day, double? kg}) =>
-    RustLib.instance.api.crateApiAppSetWeight(day: day, kg: kg);
+/// Kropp over the days picked: the weight, what is measured, and what that comes to.
+Future<BodyView> body({
+  required String from,
+  required String to,
+  required String today,
+}) => RustLib.instance.api.crateApiAppBody(from: from, to: to, today: today);
+
+/// "weight", a measurement or something worked out from them, over the days picked.
+Future<MeasureHistory> measureHistory({
+  required String key,
+  required String from,
+  required String to,
+}) => RustLib.instance.api.crateApiAppMeasureHistory(
+  key: key,
+  from: from,
+  to: to,
+);
+
+Future<BodyForm> bodyForm({required String day}) =>
+    RustLib.instance.api.crateApiAppBodyForm(day: day);
+
+Future<void> saveBody({
+  required String day,
+  double? weight,
+  required List<BodyValue> values,
+}) => RustLib.instance.api.crateApiAppSaveBody(
+  day: day,
+  weight: weight,
+  values: values,
+);
+
+/// Chooses the measurements to follow.
+Future<void> follow({required List<String> measures}) =>
+    RustLib.instance.api.crateApiAppFollow(measures: measures);
+
+/// What can be followed, in the order it is shown.
+List<String> allMeasures() => RustLib.instance.api.crateApiAppAllMeasures();
 
 Future<List<RecipeCard>> recipes({required String q}) =>
     RustLib.instance.api.crateApiAppRecipes(q: q);

@@ -1,31 +1,34 @@
 import 'dart:math' as math;
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../profile/copies.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../tips/tips.dart';
-import '../ui/nutrition_table.dart';
 import '../ui/widgets.dart';
+import 'body_page.dart';
 import 'calendar.dart';
+import 'day_sheet.dart';
 import 'log_sheet.dart';
 import 'trends_page.dart';
-import 'weight_form.dart';
+import 'body_form.dart';
 
 /// The day the log shows: what "Logga" logs to.
 final logDay = ValueNotifier(today());
 
-/// "Logga": food to the day shown and the meal by the clock, or the weight.
-Future<void> logFood(BuildContext context) => openLogSearch(
-  context,
-  logDay.value,
-  core.mealAt(hour: DateTime.now().hour),
-  all: true,
-);
+/// "Logga": food to the day shown and the meal by the clock, or what is measured. `body`:
+/// that first, and for today.
+Future<void> logFood(BuildContext context, {bool body = false}) =>
+    openLogSearch(
+      context,
+      body ? today() : logDay.value,
+      core.mealAt(hour: DateTime.now().hour),
+      all: true,
+      body: body,
+    );
 
-/// Logg: a day's meals and how it stands against the goals, or Trender.
+/// Logg: a day's meals and how it stands against the goals, Trender, or Kropp.
 class LogPage extends StatefulWidget {
   const LogPage({super.key});
 
@@ -73,6 +76,7 @@ class _LogPageState extends State<LogPage> with WidgetsBindingObserver {
     valueListenable: Frame.instance.tabs[Part.log]!,
     builder: (context, tab, _) {
       final l = context.l10n;
+      if (tab == 2) return const BodyPage();
       return tab == 1
           ? TrendsPage(
               onDay: (d) {
@@ -121,7 +125,7 @@ class _LogPageState extends State<LogPage> with WidgetsBindingObserver {
                   if (_day == today()) const CopyReminder(),
                   _Summary(d),
                   for (final m in d.meals) _Meal(day: d, meal: m),
-                  if (d.weight case final w? when w.day == d.day) _Weighed(w),
+                  _Measured(d),
                 ],
               ),
             );
@@ -129,7 +133,7 @@ class _LogPageState extends State<LogPage> with WidgetsBindingObserver {
   );
 }
 
-/// Which of Logg's two pages this is.
+/// Which of Logg's pages this is.
 class LogHead extends StatelessWidget {
   const LogHead({super.key});
 
@@ -142,7 +146,7 @@ class LogHead extends StatelessWidget {
       child: Align(
         alignment: Alignment.centerLeft,
         child: PageTabs(
-          names: [l.viewDay, l.trends],
+          names: [l.viewDay, l.trends, l.bodyTab],
           at: tab.value,
           onTap: (t) => tab.value = t,
         ),
@@ -151,50 +155,50 @@ class LogHead extends StatelessWidget {
   }
 }
 
-/// The day's weight, under its meals; a tap changes it.
-class _Weighed extends StatelessWidget {
-  const _Weighed(this.w);
-  final WeightView w;
+/// What was weighed and measured on the day, under its meals; a tap changes it.
+class _Measured extends StatelessWidget {
+  const _Measured(this.d);
+  final DayView d;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final w = d.weight;
+    final own = w != null && w.day == d.day;
+    if (!own && d.measured.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 22),
       child: Hit(
         icon: Ic.scale,
-        title: l.weightTab,
-        value: '${numText(w.kg)} kg',
-        onTap: () => showAppSheet<void>(
-          context,
-          (_) => WeightForm(w.day),
-          title: l.weightOn(longDay(l, w.day).toLowerCase()),
-          width: 400,
-        ),
+        goes: true,
+        title: l.bodyTab,
+        value: [
+          if (own) '${numText(w.kg)} kg',
+          for (final m in d.measured.take(own ? 1 : 2))
+            '${measureName(l, m.key).toLowerCase()} ${numText(m.value)}',
+          if (d.measured.length > (own ? 1 : 2)) '…',
+        ].join(' · '),
+        onTap: () => openBody(context, d.day),
       ),
     );
   }
 }
 
-/// How the day stands, no higher than it needs to be: the ring, and beside it what it is
-/// made of. A bar of Balans opens to what is in it.
-class _Summary extends StatefulWidget {
+/// How the day stands: the ring, and beside it what it is made of. Always the same height;
+/// what is in a bar opens in a window (`openDay`).
+class _Summary extends StatelessWidget {
   const _Summary(this.d);
   final DayView d;
 
   @override
-  State<_Summary> createState() => _SummaryState();
-}
-
-class _SummaryState extends State<_Summary> {
-  final _open = <String>{};
-
-  @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final d = widget.d;
     final goal = d.goalKcal;
     final balance = d.balance;
+    // without Balans all of the card leads to the nutrition, when there is some
+    final open = balance == null && d.nutrition != null
+        ? () => openDay(context, d)
+        : null;
     final kcal = goal == null
         ? l.kcalValue(n0(d.kcal))
         : l.ofKcal(n0(d.kcal), n0(goal));
@@ -226,181 +230,110 @@ class _SummaryState extends State<_Summary> {
       ),
       _ => (n0(d.kcal), l.kcal, 0.0, false, null),
     };
-    final macros = [for (final m in d.macros) _macro(l, m)];
     return Panel(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            spacing: 18,
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: radius,
+        onTap: open,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Ring(
-                big: big,
-                words: words,
-                share: share,
-                over: over,
-                onTap: balance == null ? null : () => openAdvice(context),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 2,
-                  children: [
-                    if (line != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Text(
-                          line,
-                          style: context.even(
-                            context.text.titleSmall!.copyWith(fontSize: 15),
-                          ),
-                        ),
-                      ),
-                    if (balance != null)
-                      for (final s in balance.sections)
-                        _Bar(
-                          name: sectionName(l, s.key),
-                          share: s.max == 0 ? 0 : s.score / s.max,
-                          value: '${n0(s.score)}/${n0(s.max)}',
-                          open: _open.contains(s.key),
-                          onTap: () => setState(
-                            () => _open.contains(s.key)
-                                ? _open.remove(s.key)
-                                : _open.add(s.key),
-                          ),
-                        )
-                    else
-                      ...macros,
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (balance != null)
-            for (final s in balance.sections)
-              if (_open.contains(s.key))
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: _BalanceSection(s, d.day),
-                ),
-          if (goal == null && d.tracking != 'balance')
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                onPressed: () => Frame.instance.go(Part.profile),
-                child: Text('${l.noGoal} →'),
-              ),
-            ),
-          if (d.partly)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(l.partly, style: context.small),
-            ),
-          if (d.nutrition != null) ...[
-            const SizedBox(height: 4),
-            Fold(
-              size: FoldSize.small,
-              title: l.nutrition,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+              Row(
+                spacing: 18,
                 children: [
-                  if (balance != null && d.showKcal) ...[
-                    ...macros,
-                    const SizedBox(height: 16),
-                  ],
-                  NutritionTable(d.nutrition!, per: l.nutritionDay),
-                ],
-              ),
-            ),
-          ] else
-            const SizedBox(height: 8),
-        ],
-      ),
-    );
-  }
-
-  Widget _macro(L10n l, MacroView m) {
-    final (name, color) = switch (m.key) {
-      'protein' => (l.protein, context.frisk.protein),
-      'carbs' => (l.carbs, context.frisk.carbs),
-      _ => (l.fat, context.frisk.fat),
-    };
-    final goal = m.goal;
-    return _Bar(
-      name: name,
-      color: color,
-      share: goal == null || goal == 0 ? 0 : m.grams / goal,
-      value: '${n0(m.grams)}${goal == null ? '' : '/${n0(goal)}'} g',
-    );
-  }
-}
-
-/// A name and what it says, over a thin bar.
-class _Bar extends StatelessWidget {
-  const _Bar({
-    required this.name,
-    required this.share,
-    required this.value,
-    this.color,
-    this.open = false,
-    this.onTap,
-  });
-  final String name, value;
-  final double share;
-  final Color? color;
-
-  /// It has more to show, and whether that shows.
-  final bool open;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    button: onTap != null,
-    expanded: onTap == null ? null : open,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(8),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 5,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.labelMedium!.copyWith(fontSize: 14),
+                  _Ring(
+                    big: big,
+                    words: words,
+                    share: share,
+                    over: over,
+                    onTap: balance == null ? null : () => _about(context),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Text(value, style: context.even(context.small)),
-                if (onTap != null)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4),
-                    child: AnimatedRotation(
-                      turns: open ? 0.5 : 0,
-                      duration: const Duration(milliseconds: 150),
-                      child: Icon(
-                        Ic.chevronDown,
-                        size: 15,
-                        color: context.frisk.muted,
-                      ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: 2,
+                      children: [
+                        if (line != null || open != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    line ?? l.nutrition,
+                                    style: context.even(
+                                      context.text.titleSmall!.copyWith(
+                                        fontSize: 15,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (open != null)
+                                  Icon(
+                                    Ic.chevronRight,
+                                    size: 16,
+                                    color: context.frisk.muted,
+                                  ),
+                              ],
+                            ),
+                          ),
+                        if (balance != null)
+                          for (final s in balance.sections)
+                            ThinBar(
+                              name: sectionName(l, s.key),
+                              share: s.max == 0 ? 0 : s.score / s.max,
+                              value: '${n0(s.score)}/${n0(s.max)}',
+                              onTap: () => openDay(context, d, section: s.key),
+                            )
+                        else
+                          for (final m in d.macros) MacroBar(m),
+                      ],
                     ),
                   ),
-              ],
-            ),
-            Meter(share, color: color),
-          ],
+                ],
+              ),
+              if (goal == null && d.tracking != 'balance')
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: () => Frame.instance.go(Part.profile),
+                    child: Text('${l.noGoal} →'),
+                  ),
+                ),
+              if (d.partly)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(l.partly, style: context.small),
+                ),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
+
+  /// The small i at Balans.
+  void _about(BuildContext context) {
+    final l = context.l10n;
+    showInfo(
+      context,
+      l.aboutBalance,
+      l.trackBalanceHelp,
+      more: Align(
+        alignment: Alignment.centerLeft,
+        child: Builder(
+          builder: (context) => TextButton(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () => leaveFor(context, openAdvice),
+            child: Text('${l.adviceTitle} →'),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Ring extends StatelessWidget {
@@ -496,178 +429,6 @@ class _RingPainter extends CustomPainter {
   @override
   bool shouldRepaint(_RingPainter old) =>
       old.share != share || old.track != track || old.fill != fill;
-}
-
-/// A name, its bar and what it says: beside each other, or on a phone the words under
-/// the bar.
-class _BarHead extends StatelessWidget {
-  const _BarHead({
-    required this.name,
-    required this.bar,
-    required this.value,
-    this.over = false,
-  });
-  final String name, value;
-  final Widget bar;
-  final bool over;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final narrow = box.maxWidth < 430;
-      final words = Text(
-        value,
-        style: context.small.copyWith(
-          color: over ? context.frisk.copper : null,
-        ),
-        textAlign: narrow ? TextAlign.start : TextAlign.end,
-      );
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 7),
-        child: Row(
-          children: [
-            SizedBox(
-              width: narrow ? 112 : 140,
-              child: Text(
-                name,
-                style: context.text.labelMedium!.copyWith(fontSize: 14),
-              ),
-            ),
-            const SizedBox(width: 10),
-            if (narrow)
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: 5,
-                  children: [bar, words],
-                ),
-              )
-            else ...[
-              Expanded(child: bar),
-              const SizedBox(width: 10),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 210),
-                child: words,
-              ),
-            ],
-          ],
-        ),
-      );
-    },
-  );
-}
-
-String sectionName(L10n l, String key) => switch (key) {
-  'more' => l.balMore,
-  'less' => l.balLess,
-  _ => l.balNutrients,
-};
-
-/// What one of the bars of Balans is made of.
-class _BalanceSection extends StatelessWidget {
-  const _BalanceSection(this.s, this.day);
-  final BalanceSection s;
-  final String day;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Kicker(sectionName(l, s.key)),
-        for (final b in s.bars)
-          Fold(
-            key: ValueKey('$day ${b.key}'),
-            head: _BarHead(
-              name: _name(l, b),
-              over: b.over,
-              bar: b.days.isNotEmpty
-                  ? _Days(b.days, limit: b.limit)
-                  : Meter(
-                      b.key == 'alcohol' && b.target == 0
-                          ? b.value / 24
-                          : b.target == 0
-                          ? 1
-                          : b.value / b.target,
-                      over: b.over,
-                    ),
-              value: _value(l, b),
-            ),
-            child: BarMore(day: day, bar: b),
-          ),
-      ],
-    );
-  }
-
-  String _name(L10n l, BalanceBar b) => switch (b.key) {
-    'greens' => l.barGreensLong,
-    'wholegrain' => l.barWholegrain,
-    'nuts' => l.barNuts,
-    'fish' => l.barFish,
-    'legumes' => l.barLegumes,
-    'sugar' => l.barSugar,
-    'satfat' => l.barSatfat,
-    'salt' => l.barSalt,
-    'alcohol' => l.barAlcohol,
-    'red_meat' => l.barRedMeat,
-    _ => b.name,
-  };
-
-  String _value(L10n l, BalanceBar b) {
-    final (v, t) = (numText(b.value), numText(b.target));
-    return switch (b.key) {
-      'fish' || 'legumes' => l.barDaysWeek(v, t),
-      'alcohol' when b.target == 0 => l.barAlcoholNone(v),
-      'red_meat' when (b.processed ?? 0) > 0 => l.barAteWeekMeat(
-        v,
-        n0(b.processed!),
-        t,
-      ),
-      'red_meat' => l.barAteWeek(v, t),
-      _ when b.limit => l.barAtMost(v, t),
-      _ => l.barAmount(v, t, b.unit),
-    };
-  }
-}
-
-/// The last seven days, those with it filled.
-class _Days extends StatelessWidget {
-  const _Days(this.days, {required this.limit});
-  final List<BarDay> days;
-  final bool limit;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    spacing: 4,
-    children: [
-      for (final d in days)
-        Flexible(
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 26),
-            height: 22,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: !d.had
-                  ? context.frisk.line
-                  : limit
-                  ? context.frisk.copper
-                  : context.colors.primary,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              DateFormat('EEEEE').format(dayOf(d.day)).toUpperCase(),
-              style: context.small.copyWith(
-                fontSize: 11,
-                height: 1,
-                fontWeight: FontWeight.w600,
-                color: d.had ? context.colors.onPrimary : null,
-              ),
-            ),
-          ),
-        ),
-    ],
-  );
 }
 
 class _Meal extends StatelessWidget {

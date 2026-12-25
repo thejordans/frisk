@@ -175,8 +175,8 @@ nothing is stored. The rules are in `food::trends`, what the screens get in `app
 - **Calendar** (`log/calendar.dart`): under the day's name in Logg, with a dot for each day logged, judged
   the way the profile counts (kcal, points, Balans); over the goal is a ring, so colour isn't all that
   tells. It drops down from the day; in Trender the same picks a span of days (two taps, a year at most) for the trends.
-- **Trender** (from Logg): 7, 30 or 90 days, a year, or the days picked. Streak, weight (pace, weeks left,
-  the way to the goal), energy, intake against burn, weekdays, macros, "Var kommer det ifrån?", and Balans
+- **Trender** (from Logg): 7, 30 or 90 days, a year, or the days picked. Streak, energy, intake against burn
+  (weighed as the goal is, see "Kropp, and a goal that moves gently"; the weight itself is in Kropp), weekdays, macros, "Var kommer det ifrån?", and Balans
   for those who count that way. One call gives it all; Food's "Räkna ut" buttons are gone, as a year takes
   some tens of milliseconds here. Over 91 days a column is a week.
 - **Averages are only drawn on days with something logged** (Food draws them through empty days, where they
@@ -292,8 +292,9 @@ screens in `lib/src/tips/`.
 
 - **"Förslag för dig"** while finding something to log (folded): four recipes that would do the day good, each
   with why, and vegetables and fruit in the colours not eaten that day. No treats.
-- **A bar in Balans folds out** in its place: today's colours and the week's plants, recipes and foods that would
-  fill it, and Livsmedelsverket's advice behind it ("Varför?"). All the advice is a page of its own.
+- **A bar in Balans** opens in the day's window (`log/day_sheet.dart`), and each thing it counts one step further in:
+  today's colours and the week's plants, recipes and foods that would fill it, and Livsmedelsverket's advice behind it.
+  All the advice is a page of its own, from the small i at Balans.
 - **"Bra att ha hemma"** over a shopping list: fish and legumes when the week lacks them, colours it hasn't
   had, then other plants not eaten in it.
 - **"Föreslå ett recept"** in Recept: a lunch or dinner among the five best, the best most often; its page says why.
@@ -383,7 +384,7 @@ made of) and its weights. Merging and removing are under ⋯. Rules in `crates/c
 ## Targets of one's own (phase 2, 2026-12-23)
 
 Profil › Balansmål (or Poängbudget), shown for the chosen way of tracking. Rules in
-`crates/core/src/app/targets.rs`, screen in `app/lib/src/profile/targets.dart` (folded out in the profile's card).
+`crates/core/src/app/targets.rs`, screen in `app/lib/src/profile/targets.dart` (a page of Profil, from "Så räknar du").
 
 - Every target has a **suggestion**: Livsmedelsverket's, NNR's for one's sex and age, the kcal goal / 35 for
   points. `profile.targets` keeps **only what differs** (Food stores them all), so the rest follows a new
@@ -522,6 +523,8 @@ entry, amount, unit, its section when it is only words); recipes asking the same
 - Only one's own stars; a button to share a recipe; "Logga" on an ingredient and a dish eaten out.
 - Counts on every filter; kcal on a menu's dishes; the menus in groups (this week on, others, weeks gone by).
 - Trends draw averages only on days with something logged, and need no "Räkna ut".
+- The kcal goal weighs the log against the formula, where Food trusts one of them. The weight is in Kropp, with
+  measurements Food doesn't have.
 - A recipe without a photo has a green tile: Food's picture isn't known to be free to publish.
 - Copies, syncing, people and language, which Food doesn't have, are under "Mer" in Profil.
 
@@ -560,10 +563,19 @@ its own slivers, action and filter; the frame adds what they share:
 | Choose between commands for one thing, or ways to do it | `Cmd`s in a small menu at the button |
 | Take something away | `takeAway`: at once, with "Ångra". `confirm` only for what can't be undone or others share |
 | Switch between parts of a page | `PageTabs`; between ways to show or count one thing: `Segmented` |
-| Explain | a line; the rest folded in (`Why`, or a small `Fold`) |
+| Explain | a line at most, and the small i (`Info`, `Why`): a small window with a few lines |
 
 - **Never a window on a window**: `showAppSheet` called from inside one becomes a step in it (`_Steps`), with an arrow
   back; what was filled in before is kept. A form opened from a window is a page over it.
+- **Four signs, one meaning each** (settled in a second design session, 2026-12-25). ⌄ opens right under the row
+  tapped, for groups one looks through (`Fold`). › leads further in, to a window or a page (`Hit(goes: true)`, `LinkRow`,
+  `ThinBar`). The small i explains and does nothing else (`Info`). ⋯ is what more can be done. What is a line or two is
+  shown and not folded; content never appears away from what opened it.
+- **Logg's summary** always has the same height, so the meals stay where they are. A bar opens `openDay` at its part of
+  Balans; who counts kcal or points gets the nutrition of the day from the whole card.
+- **Profil** is a short list. A row says what is chosen (`LinkRow.live` when that takes a moment) and opens its own page;
+  the language, which is one choice, a window.
+- **From a window to a page**: `leaveFor` closes the windows first, or the page would open under them.
 - **"Ångra" for anything** (`app/undo.rs`): `App::take_away(kind, id)` writes down what every changed field was
   (`Store::record`) and gives a number; `App::undo` puts back those fields that haven't been changed again since. So it
   covers what a removal does to other things too (an ingredient's children, a place's dishes) and syncs like any change.
@@ -574,3 +586,40 @@ its own slivers, action and filter; the frame adds what they share:
   (`Cmd.on`), and each chart's choice is remembered on the device (`chart_<id>`).
 - **The green button in Mat** says "Lägg till" in all four parts, so it stays as it is when one switches, and opens the
   ways to do it. A button that does one thing says which ("Nytt redskap").
+
+## Kropp, and a goal that moves gently (2026-12-25)
+
+**Kropp** (`lib/src/log/body_page.dart`) is Logg's third tab: Dag is today, Trender how one eats, Kropp how the body
+changes. The weight with its curve and pace, the measurements one follows, and what they come to. "Logga" has Mat and
+Kropp; the weight is first there, so weighing takes no more taps than before. Rules in `app/body.rs` and `food/body.rs`.
+
+- **A measurement** is a row in `measure`, id `<day>/<kind>`: one of each a day, a new kind needs no migration. The
+  weight stays in `weight`. Kinds (`food::body::Measure`): waist, hips, neck, chest, upper arm, thigh, calf, in cm, and
+  the fat percentage a scale says.
+- **Which to follow** is one's own choice (`profile.measures`, the waist until then): only they are asked for and shown.
+  What was measured before stays. The form for a day also has what that day already has.
+- **What it comes to** (`food::body::Worked`) is counted when shown, never stored, for each day one of its measurements
+  was taken, with the latest there was of the others. Nothing for someone under 18: the formulas are made from adults.
+
+| | Takes | From | How sure |
+|---|---|---|---|
+| Waist to height | waist, height | NICE NG246: under 0.5 good, 0.5–0.59 raised, from 0.6 high; not with a BMI of 35 or more | a ratio, with limits for adults |
+| Body fat | waist, neck, height; women also hips | Hodgdon & Beckett 1984 (US Navy), density to fat by Siri | 3–4 percentage points |
+| Visceral fat | waist, thigh, age; women also BMI | Samouda and others 2013, 253 adults in a CT scanner | about 50 cm² |
+
+- **It says no more than it knows**: "ca 18 %", tens of cm², and a level for visceral fat only when it is further from
+  the limit than the formula is off. The i says how each is worked out. A scale's fat percentage has a curve of its own.
+- The formulas were checked through search in the papers' abstracts, the Navy's own reports and NICE's guideline.
+
+**The kcal goal** ("Mät min förbrukning", `food/goals.rs`) starts from the formula and moves towards what the log and the
+weighings say, instead of being one or the other. With Food's rule it could jump by 700 kcal and back within a week,
+when single days left the four weeks it looked at.
+
+- `measured_over` weighs the two by how far off each usually is: the formula 12 %, the log 10 %, a day 500 kcal from the
+  next, a weighing 0.8 kg. A week of logging counts for a few per cent, six weeks for about half.
+- Days under three quarters of the resting burn look half logged and are left out. Never less than 1.2 × the resting burn.
+- `measured_tdee` averages that over the last seven days. On a log where Food's rule jumped, no day moved the goal more
+  than 20 kcal. On 60 made-up people it was 150 kcal from the truth on average, the formula alone 234.
+- Trender's "Intag mot förbrukning" is counted the same way, or it would say something else than the goal.
+
+A device with an older version refuses changes it has no table for, so all of one's devices need this version to sync.

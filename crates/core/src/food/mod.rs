@@ -5,6 +5,7 @@
 pub mod advice;
 pub mod alternatives;
 pub mod balance;
+pub mod body;
 pub mod browse;
 pub mod categories;
 pub mod dishes;

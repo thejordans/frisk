@@ -45,63 +45,56 @@ String _unit(L10n l, TargetRow r) => switch (r.key) {
   _ => r.unit,
 };
 
-/// On the profile: what the chosen way of tracking counts against, folded out in its card.
-class Targets extends StatelessWidget {
-  const Targets({super.key, required this.tracking});
-  final String tracking;
+/// "1 eget", or that all are as suggested.
+Future<String> targetsLine(L10n l) async {
+  final t = await core.targetChoices(day: today());
+  final own = t.groups.expand((g) => g.rows).where((r) => r.own).length;
+  return own == 0 ? l.targetsAsSuggested : l.ownTargets(own);
+}
+
+/// The points to spend a day.
+class PointsTarget extends StatelessWidget {
+  const PointsTarget({super.key});
+
+  @override
+  Widget build(BuildContext context) => Loader<TargetChoices>(
+    loading: const SizedBox(height: 60),
+    load: () => core.targetChoices(day: today()),
+    builder: (context, t) => _Row(t.points),
+  );
+}
+
+/// What Balans counts against, all of it.
+class BalanceTargets extends StatelessWidget {
+  const BalanceTargets({super.key});
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    if (tracking == 'kcal') return const SizedBox.shrink();
     return Loader<TargetChoices>(
-      loading: const SizedBox(height: 260),
+      loading: const SizedBox(height: 400),
       load: () => core.targetChoices(day: today()),
       builder: (context, t) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 14),
-          const Divider(height: 1),
-          const SizedBox(height: 14),
-          if (tracking == 'points')
-            _Row(t.points)
-          else ...[
-            Text(
-              l.targetsTitle,
-              style: context.text.titleSmall!.copyWith(fontSize: 17),
-            ),
-            const SizedBox(height: 4),
-            Why(l.targetsShort, more: l.targetsHelp),
-            const SizedBox(height: 8),
-            for (final g in t.groups) ...[
-              const Divider(height: 1),
-              Fold(
-                title: switch (g.key) {
-                  'more' => l.balMore,
-                  'less' => l.balLess,
-                  _ => l.balNutrients,
-                },
-                trailing: switch (g.rows.where((r) => r.own).length) {
-                  0 => null,
-                  final n => l.ownTargets(n),
-                },
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (g.key != 'more')
-                      Text(
-                        g.key == 'less'
-                            ? l.targetsLessHelp
-                            : l.targetsNutrientsHelp,
-                        style: context.small,
-                      ),
-                    for (final r in g.rows) _Row(r, key: ValueKey(r.key)),
-                  ],
-                ),
+          Why(l.targetsShort, title: l.targetsTitle, more: l.targetsHelp),
+          for (final g in t.groups) ...[
+            Heading(switch (g.key) {
+              'more' => l.balMore,
+              'less' => l.balLess,
+              _ => l.balNutrients,
+            }),
+            if (g.key != 'more')
+              Text(
+                g.key == 'less' ? l.targetsLessHelp : l.targetsNutrientsHelp,
+                style: context.small,
               ),
-            ],
-            if (t.groups.any((g) => g.rows.any((r) => r.own)))
-              Align(
+            for (final r in g.rows) _Row(r, key: ValueKey(r.key)),
+          ],
+          if (t.groups.any((g) => g.rows.any((r) => r.own)))
+            Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: Align(
                 alignment: Alignment.centerLeft,
                 child: OutlinedButton.icon(
                   onPressed: () async {
@@ -118,7 +111,7 @@ class Targets extends StatelessWidget {
                   label: Text(l.targetsReset),
                 ),
               ),
-          ],
+            ),
         ],
       ),
     );

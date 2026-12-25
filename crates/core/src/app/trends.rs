@@ -10,12 +10,14 @@ use super::view::*;
 use super::{App, json as parse};
 use crate::food::balance::{BalanceEntry, day_balance, points_budget};
 use crate::food::format::lang;
-use crate::food::goals::Tracking;
+use crate::food::goals::{DayKcal, Tracking, measured_over, whole_day};
 use crate::food::log::{Meal, calendar_dot};
 use crate::food::nutrients::{Nutrition, fmt_amount, nutrient};
 use crate::food::shopping::name_key;
 use crate::food::trends::*;
-use crate::food::week::{add_days, days_between, is_day, is_month, month_grid, month_of};
+use crate::food::week::{
+    add_days, days_between, is_day, is_month, monday, month_grid, month_of, week_of,
+};
 use crate::store::{Error, Result};
 
 /// The most days shown at once: a year and a leap day, whole weeks.
@@ -51,6 +53,13 @@ fn columns(rows: Vec<DayRow>, weekly: bool) -> Vec<TrendColumn> {
             smooth: r.kcal.and(smooth),
         })
         .collect()
+}
+
+/// A day's food against what was burned.
+struct Burned {
+    eaten: f64,
+    burned: f64,
+    half: u32,
 }
 
 fn weekly(days: i64) -> bool {
@@ -176,7 +185,53 @@ impl App {
         Ok(v)
     }
 
-    /// How it goes over the days picked: logging, weight, energy, and what is burned.
+    /// What was eaten a day against what was burned, over some of the days. For a body known,
+    /// weighed against the formula as the goal is; else from the log and the weight alone.
+    fn burned(
+        &self,
+        days: &[DayRow],
+        trend: &[TrendPoint],
+        profile: &ProfileView,
+        from: &str,
+        to: &str,
+    ) -> Result<Option<Burned>> {
+        let Some((formula, resting)) = profile.burn.zip(profile.resting) else {
+            return Ok(energy_balance(days, trend, from, to).map(|b| Burned {
+                eaten: b.eaten,
+                burned: b.burned,
+                half: 0,
+            }));
+        };
+        let eaten: Vec<DayKcal> = days
+            .iter()
+            .filter(|d| d.day.as_str() >= from && d.day.as_str() <= to)
+            .filter_map(|d| {
+                let kcal = d.kcal.filter(|k| *k > 0.0)?;
+                Some(DayKcal {
+                    day: d.day.clone(),
+                    kcal,
+                })
+            })
+            .collect();
+        let whole: Vec<f64> = eaten
+            .iter()
+            .map(|d| d.kcal)
+            .filter(|k| whole_day(*k, resting))
+            .collect();
+        if days_between(from, to) < 6 || whole.len() < 5 {
+            return Ok(None);
+        }
+        let weighed = self.weighings(from, to)?;
+        Ok(
+            measured_over(&eaten, &weighed, formula, resting).map(|m| Burned {
+                eaten: whole.iter().sum::<f64>() / whole.len() as f64,
+                burned: m.tdee,
+                half: m.half as u32,
+            }),
+        )
+    }
+
+    /// How it goes over the days picked: logging, energy, and what is burned.
     pub fn trends(&mut self, from: &str, to: &str, today: &str) -> Result<TrendsView> {
         let n = span(from, to)?;
         let profile = self.profile(today)?;
@@ -192,23 +247,27 @@ impl App {
             .map(|w| (w.day, w.kg))
             .collect();
         let trend = weight_trend(&weighed, 0.1);
-        let burn = energy_balance(&days, &trend, from, to).map(|b| {
-            let weeks = if weekly(n) {
-                vec![]
-            } else {
-                weekly_balance(&days, &trend, from, to)
-            };
+        let burn = self.burned(&days, &trend, &profile, from, to)?.map(|b| {
+            let mut weeks = vec![];
+            let mut m = monday(&week_of(from));
+            while !weekly(n) && m.as_str() <= to {
+                let a = from.max(m.as_str()).to_string();
+                let end = add_days(&m, 6);
+                let to = to.min(end.as_str()).to_string();
+                if let Ok(Some(w)) = self.burned(&days, &trend, &profile, &a, &to) {
+                    weeks.push(BurnWeek {
+                        day: m.clone(),
+                        eaten: w.eaten,
+                        burned: w.burned,
+                    });
+                }
+                m = add_days(&m, 7);
+            }
             BurnView {
                 eaten: b.eaten,
                 burned: b.burned,
-                weeks: if weeks.len() > 1 { weeks } else { vec![] }
-                    .into_iter()
-                    .map(|(day, w)| BurnWeek {
-                        day,
-                        eaten: w.eaten,
-                        burned: w.burned,
-                    })
-                    .collect(),
+                half: b.half,
+                weeks: if weeks.len() > 1 { weeks } else { vec![] },
             }
         });
         let weekdays = if n >= 14 { by_weekday(&days) } else { vec![] };
@@ -263,7 +322,6 @@ impl App {
             goal_kcal: profile.kcal,
             within_goal: sum.within_goal.map(|n| n as u32),
             macros,
-            weight: weight(&trend, from, to, today, profile.goal_weight),
             burn,
             weekdays: weekdays.into_iter().map(|w| w.0).collect(),
             weekend,
@@ -356,8 +414,8 @@ impl App {
     }
 }
 
-/// The weight's card; None without a weighing in the days picked.
-fn weight(
+/// The weight over the days picked; None without a weighing in them.
+pub(super) fn weight(
     trend: &[TrendPoint],
     from: &str,
     to: &str,

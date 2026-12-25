@@ -7,7 +7,7 @@ import '../../../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// A piece of Livsmedelsverket's advice.
 class AdviceView {
@@ -283,6 +283,109 @@ class BarcodeHit {
           groceryId == other.groceryId;
 }
 
+class BodyField {
+  final String key;
+  final String unit;
+  final double? value;
+  final MeasureTime? last;
+
+  const BodyField({
+    required this.key,
+    required this.unit,
+    this.value,
+    this.last,
+  });
+
+  @override
+  int get hashCode =>
+      key.hashCode ^ unit.hashCode ^ value.hashCode ^ last.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BodyField &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          unit == other.unit &&
+          value == other.value &&
+          last == other.last;
+}
+
+/// What can be filled in for a day, with what there is and what there was before.
+class BodyForm {
+  final double? weight;
+  final WeightView? weightLast;
+  final List<BodyField> fields;
+
+  const BodyForm({this.weight, this.weightLast, required this.fields});
+
+  @override
+  int get hashCode => weight.hashCode ^ weightLast.hashCode ^ fields.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BodyForm &&
+          runtimeType == other.runtimeType &&
+          weight == other.weight &&
+          weightLast == other.weightLast &&
+          fields == other.fields;
+}
+
+/// A field as filled in; `None`: left empty.
+class BodyValue {
+  final String key;
+  final double? value;
+
+  const BodyValue({required this.key, this.value});
+
+  @override
+  int get hashCode => key.hashCode ^ value.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BodyValue &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          value == other.value;
+}
+
+/// Kropp: the weight, what is measured, and what that says.
+class BodyView {
+  final WeightTrend? weight;
+
+  /// Those followed, whether measured yet or not.
+  final List<MeasureView> measures;
+
+  /// Empty for someone who isn't grown up: the formulas are made from adults.
+  final List<WorkedView> worked;
+
+  /// The first day there is anything for.
+  final String? since;
+
+  const BodyView({
+    this.weight,
+    required this.measures,
+    required this.worked,
+    this.since,
+  });
+
+  @override
+  int get hashCode =>
+      weight.hashCode ^ measures.hashCode ^ worked.hashCode ^ since.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BodyView &&
+          runtimeType == other.runtimeType &&
+          weight == other.weight &&
+          measures == other.measures &&
+          worked == other.worked &&
+          since == other.since;
+}
+
 /// What a serving brings to Balans.
 class BringsView {
   /// Grams of vegetables and fruit.
@@ -401,17 +504,22 @@ class BurnView {
   final double eaten;
   final double burned;
 
+  /// Days that look half logged, and don't count.
+  final int half;
+
   /// Week by week, when there is more than one.
   final List<BurnWeek> weeks;
 
   const BurnView({
     required this.eaten,
     required this.burned,
+    required this.half,
     required this.weeks,
   });
 
   @override
-  int get hashCode => eaten.hashCode ^ burned.hashCode ^ weeks.hashCode;
+  int get hashCode =>
+      eaten.hashCode ^ burned.hashCode ^ half.hashCode ^ weeks.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -420,6 +528,7 @@ class BurnView {
           runtimeType == other.runtimeType &&
           eaten == other.eaten &&
           burned == other.burned &&
+          half == other.half &&
           weeks == other.weeks;
 }
 
@@ -982,6 +1091,9 @@ class DayView {
   /// The latest weighing on or before the day.
   final WeightView? weight;
 
+  /// What was measured with a tape on the day itself.
+  final List<BodyValue> measured;
+
   /// Some entry couldn't be fully counted.
   final bool partly;
   final NutritionView? nutrition;
@@ -998,6 +1110,7 @@ class DayView {
     required this.pointsBudget,
     this.balance,
     this.weight,
+    required this.measured,
     required this.partly,
     this.nutrition,
   });
@@ -1015,6 +1128,7 @@ class DayView {
       pointsBudget.hashCode ^
       balance.hashCode ^
       weight.hashCode ^
+      measured.hashCode ^
       partly.hashCode ^
       nutrition.hashCode;
 
@@ -1034,6 +1148,7 @@ class DayView {
           pointsBudget == other.pointsBudget &&
           balance == other.balance &&
           weight == other.weight &&
+          measured == other.measured &&
           partly == other.partly &&
           nutrition == other.nutrition;
 }
@@ -3164,6 +3279,132 @@ class MealView {
           entries == other.entries;
 }
 
+/// Since the first there is of the days shown.
+class MeasureChange {
+  final double by;
+  final String since;
+
+  const MeasureChange({required this.by, required this.since});
+
+  @override
+  int get hashCode => by.hashCode ^ since.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MeasureChange &&
+          runtimeType == other.runtimeType &&
+          by == other.by &&
+          since == other.since;
+}
+
+/// One of them over time: the curve, and each time it was measured, the newest first.
+class MeasureHistory {
+  final String key;
+  final String unit;
+  final List<TrendColumn> days;
+
+  /// A slot is a week and not a day.
+  final bool weekly;
+  final List<MeasureTime> times;
+  final double? average;
+  final double? lowest;
+  final double? highest;
+
+  const MeasureHistory({
+    required this.key,
+    required this.unit,
+    required this.days,
+    required this.weekly,
+    required this.times,
+    this.average,
+    this.lowest,
+    this.highest,
+  });
+
+  @override
+  int get hashCode =>
+      key.hashCode ^
+      unit.hashCode ^
+      days.hashCode ^
+      weekly.hashCode ^
+      times.hashCode ^
+      average.hashCode ^
+      lowest.hashCode ^
+      highest.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MeasureHistory &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          unit == other.unit &&
+          days == other.days &&
+          weekly == other.weekly &&
+          times == other.times &&
+          average == other.average &&
+          lowest == other.lowest &&
+          highest == other.highest;
+}
+
+class MeasureTime {
+  final String day;
+  final double value;
+
+  const MeasureTime({required this.day, required this.value});
+
+  @override
+  int get hashCode => day.hashCode ^ value.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MeasureTime &&
+          runtimeType == other.runtimeType &&
+          day == other.day &&
+          value == other.value;
+}
+
+/// A measurement followed: the latest, and how it has changed.
+class MeasureView {
+  /// `food::body::Measure`
+  final String key;
+
+  /// cm | %
+  final String unit;
+  final double? value;
+  final String? day;
+  final MeasureChange? change;
+
+  const MeasureView({
+    required this.key,
+    required this.unit,
+    this.value,
+    this.day,
+    this.change,
+  });
+
+  @override
+  int get hashCode =>
+      key.hashCode ^
+      unit.hashCode ^
+      value.hashCode ^
+      day.hashCode ^
+      change.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MeasureView &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          unit == other.unit &&
+          value == other.value &&
+          day == other.day &&
+          change == other.change;
+}
+
 class MergeReport {
   final PlatformInt64 changes;
   final PlatformInt64 photos;
@@ -3809,9 +4050,16 @@ class ProfileView {
   /// What's missing before goals can be worked out: sex, height, birth_date, weight.
   final List<String> missing;
 
-  /// kcal a day by the formula, and measured from the log and weight.
+  /// kcal a day by the formula, and moved towards what the log and weight say, when
+  /// there is enough of them.
   final double? burn;
   final double? measuredBurn;
+
+  /// kcal a day at rest.
+  final double? resting;
+
+  /// The measurements followed (`food::body::Measure`), in the order they are shown.
+  final List<String> measures;
 
   /// The lowest sensible goal was used instead of the pace asked for.
   final bool floored;
@@ -3838,6 +4086,8 @@ class ProfileView {
     required this.missing,
     this.burn,
     this.measuredBurn,
+    this.resting,
+    required this.measures,
     required this.floored,
   });
 
@@ -3864,6 +4114,8 @@ class ProfileView {
       missing.hashCode ^
       burn.hashCode ^
       measuredBurn.hashCode ^
+      resting.hashCode ^
+      measures.hashCode ^
       floored.hashCode;
 
   @override
@@ -3892,6 +4144,8 @@ class ProfileView {
           missing == other.missing &&
           burn == other.burn &&
           measuredBurn == other.measuredBurn &&
+          resting == other.resting &&
+          measures == other.measures &&
           floored == other.floored;
 }
 
@@ -5003,7 +5257,6 @@ class TrendsView {
 
   /// Day by day, or week by week as `energy`.
   final List<MacroDay> macroDays;
-  final WeightTrend? weight;
   final BurnView? burn;
 
   /// Average kcal Monday to Sunday; empty for less than two weeks.
@@ -5029,7 +5282,6 @@ class TrendsView {
     this.withinGoal,
     required this.macros,
     required this.macroDays,
-    this.weight,
     this.burn,
     required this.weekdays,
     this.workdays,
@@ -5051,7 +5303,6 @@ class TrendsView {
       withinGoal.hashCode ^
       macros.hashCode ^
       macroDays.hashCode ^
-      weight.hashCode ^
       burn.hashCode ^
       weekdays.hashCode ^
       workdays.hashCode ^
@@ -5075,7 +5326,6 @@ class TrendsView {
           withinGoal == other.withinGoal &&
           macros == other.macros &&
           macroDays == other.macroDays &&
-          weight == other.weight &&
           burn == other.burn &&
           weekdays == other.weekdays &&
           workdays == other.workdays &&
@@ -5319,4 +5569,45 @@ class WeightView {
           runtimeType == other.runtimeType &&
           day == other.day &&
           kg == other.kg;
+}
+
+/// Something worked out from the measurements.
+class WorkedView {
+  /// waist_height | body_fat | visceral
+  final String key;
+  final double? value;
+
+  /// good | raised | high, where that can be said
+  final String? level;
+  final MeasureChange? change;
+
+  /// What it takes that isn't there: measurements, or sex | height | birth_date | weight.
+  final List<String> needs;
+
+  const WorkedView({
+    required this.key,
+    this.value,
+    this.level,
+    this.change,
+    required this.needs,
+  });
+
+  @override
+  int get hashCode =>
+      key.hashCode ^
+      value.hashCode ^
+      level.hashCode ^
+      change.hashCode ^
+      needs.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkedView &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          value == other.value &&
+          level == other.level &&
+          change == other.change &&
+          needs == other.needs;
 }

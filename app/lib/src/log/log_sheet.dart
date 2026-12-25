@@ -10,7 +10,7 @@ import '../products/products.dart';
 import '../tips/tips.dart';
 import '../ui/widgets.dart';
 import 'line_sheet.dart';
-import 'weight_form.dart';
+import 'body_form.dart';
 
 const _meals = ['breakfast', 'lunch', 'dinner', 'snack'];
 
@@ -22,12 +22,13 @@ String entryAmount(L10n l, EntryView e) => e.kind == 'grocery'
     : l.portions(e.amountText);
 
 /// "Lägg till i lunch": finding something to log, and how much of it. `all`: "Logga", with
-/// what else a day can hold beside the food.
+/// what else a day can hold beside the food; `body`: that first.
 Future<void> openLogSearch(
   BuildContext context,
   String day,
   String meal, {
   bool all = false,
+  bool body = false,
 }) async {
   final l = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
@@ -36,7 +37,7 @@ Future<void> openLogSearch(
   );
   final to = await showAppSheet<String>(
     context,
-    (_) => _AddSheet(day: day, meal: meal, title: title, all: all),
+    (_) => _AddSheet(day: day, meal: meal, title: title, all: all, body: body),
     live: title,
     scroll: false,
     tall: true,
@@ -174,8 +175,9 @@ class _AddSheet extends StatefulWidget {
     required this.meal,
     required this.title,
     required this.all,
+    required this.body,
   });
-  final bool all;
+  final bool all, body;
   final String day, meal;
   final ValueNotifier<String> title;
 
@@ -187,8 +189,8 @@ class _AddSheetState extends State<_AddSheet> {
   final _q = TextEditingController();
   final List<_Step> _steps = [_Search()];
 
-  /// The weight, and not food.
-  bool _weight = false;
+  /// The weight and measurements, and not food.
+  late bool _body = widget.body;
 
   @override
   void dispose() {
@@ -269,18 +271,18 @@ class _AddSheetState extends State<_AddSheet> {
             Align(
               alignment: Alignment.centerLeft,
               child: Segmented<bool>(
-                value: _weight,
+                value: _body,
                 options: [
                   (false, context.l10n.navFood),
-                  (true, context.l10n.weightTab),
+                  (true, context.l10n.bodyTab),
                 ],
-                onChanged: (v) => setState(() => _weight = v),
+                onChanged: (v) => setState(() => _body = v),
               ),
             ),
             const SizedBox(height: 14),
             Expanded(
-              child: _weight
-                  ? SingleChildScrollView(child: WeightForm(widget.day))
+              child: _body
+                  ? SingleChildScrollView(child: BodyFields(widget.day))
                   : _search(context),
             ),
           ],
@@ -695,6 +697,25 @@ class _AmountFormState extends State<_AmountForm> {
     }
   }
 
+  /// The ingredients, one step in: they are many, and "Logga" stays where it is.
+  Future<void> _lines() => showAppSheet<void>(
+    context,
+    (_) => StatefulBuilder(
+      builder: (context, again) => EntryLinesList(
+        made: (kind: widget.kind, id: _id),
+        eaten: _n ?? _o.amount,
+        picks: _picks,
+        onPicks: (p) {
+          again(() {});
+          setState(() => _picks = p);
+          _count();
+        },
+      ),
+    ),
+    title: context.l10n.changeIngredients,
+    width: 560,
+  );
+
   Future<void> _save() async {
     final n = _n;
     if (n == null) return;
@@ -780,18 +801,16 @@ class _AmountFormState extends State<_AmountForm> {
             style: context.small,
           ),
           if (_o.hasLines)
-            Fold(
-              size: FoldSize.small,
+            Hit(
+              accent: true,
+              goes: true,
               title: l.changeIngredients,
-              child: EntryLinesList(
-                made: (kind: widget.kind, id: _id),
-                eaten: _n ?? _o.amount,
-                picks: _picks,
-                onPicks: (p) {
-                  setState(() => _picks = p);
-                  _count();
-                },
-              ),
+              value:
+                  _picks != null && _picks != widget.picks ||
+                      (e?.changed ?? false) && _picks != null
+                  ? l.lineChanged
+                  : '',
+              onTap: _lines,
             ),
           if (e != null && e.kind != 'quick' && !widget.gone)
             Align(

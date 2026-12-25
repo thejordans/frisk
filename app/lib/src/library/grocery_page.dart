@@ -28,6 +28,10 @@ class GroceryPage extends StatefulWidget {
 class _GroceryPageState extends State<GroceryPage> {
   String get id => widget.id;
 
+  /// How many of the recipes show, until all are asked for.
+  static const _few = 5;
+  bool _all = false;
+
   Future<void> _merge(GroceryView g) async {
     final l = context.l10n;
     final navigator = Navigator.of(context);
@@ -268,115 +272,88 @@ class _GroceryPageState extends State<GroceryPage> {
               const SizedBox(height: 12),
               NutritionTable(g.nutrition!, per: l.per100g),
             ],
-            const SizedBox(height: 28),
-            const Divider(height: 1),
-            Fold(
-              size: FoldSize.large,
-              title: l.weightsMenu,
-              trailing: g.weights.isEmpty ? null : '${g.weights.length}',
-              child: Text(
-                g.weights.isEmpty ? l.weightsNone : g.weights.join('\n'),
-              ),
-            ),
-            if (g.parts.isNotEmpty)
-              Fold(
-                size: FoldSize.large,
-                title: l.madeOf,
-                trailing: '${g.parts.length}',
-                open: true,
-                child: Column(
-                  children: [
-                    for (final p in g.parts)
-                      PartRow(
-                        p.name,
-                        p.amount,
-                        value: p.kcal == null ? null : l.kcalValue(n0(p.kcal!)),
-                        onTap: p.groceryId == null
-                            ? null
-                            : () => openGrocery(context, p.groceryId!),
-                      ),
-                  ],
+            Heading(l.weightsMenu),
+            Text(g.weights.isEmpty ? l.weightsNone : g.weights.join('\n')),
+            if (g.parts.isNotEmpty) ...[
+              Heading(l.madeOf),
+              for (final p in g.parts)
+                PartRow(
+                  p.name,
+                  p.amount,
+                  value: p.kcal == null ? null : l.kcalValue(n0(p.kcal!)),
+                  onTap: p.groceryId == null
+                      ? null
+                      : () => openGrocery(context, p.groceryId!),
                 ),
-              ),
-            if (g.barcodes.isNotEmpty)
-              Fold(
-                size: FoldSize.large,
-                title: l.barcodes,
-                trailing: g.barcodes.isEmpty ? null : '${g.barcodes.length}',
-                child: Chips(
-                  children: [
-                    for (final code in g.barcodes)
-                      InputChip(
-                        avatar: const Icon(Ic.barcode, size: 16),
-                        label: Text(code),
-                        deleteIcon: const Icon(Ic.close, size: 15),
-                        deleteButtonTooltipMessage: l.remove,
-                        onDeleted: () => takeAway(
-                          context,
-                          'barcode',
-                          code,
-                          l.barcodeRemoved,
-                        ),
-                      ),
-                    ActionChip(
-                      avatar: const Icon(Ic.plus, size: 16),
-                      label: Text(l.addBarcode),
-                      onPressed: () => addBarcode(context, g.id),
+            ],
+            if (g.barcodes.isNotEmpty) ...[
+              Heading(l.barcodes),
+              Chips(
+                children: [
+                  for (final code in g.barcodes)
+                    InputChip(
+                      avatar: const Icon(Ic.barcode, size: 16),
+                      label: Text(code),
+                      deleteIcon: const Icon(Ic.close, size: 15),
+                      deleteButtonTooltipMessage: l.remove,
+                      onDeleted: () =>
+                          takeAway(context, 'barcode', code, l.barcodeRemoved),
                     ),
-                  ],
-                ),
+                ],
               ),
-            if (g.kinds.isNotEmpty || g.under.isNotEmpty)
-              Fold(
-                size: FoldSize.large,
-                title: l.underTitle(low),
-                trailing: '${g.kinds.length + g.under.length}',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 10,
-                  children: [
-                    if (g.kinds.isNotEmpty) ...[
-                      Text(l.kinds, style: context.small),
-                      _links(context, g.kinds),
-                      TextButton.icon(
-                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                        icon: const Icon(Ic.settings),
-                        label: Text(
-                          l.usualKind(
-                            g.kinds
-                                    .where((k) => k.id == g.usual)
-                                    .firstOrNull
-                                    ?.title ??
-                                l.usualNone,
-                          ),
-                        ),
-                        onPressed: () => _usual(context, g),
+            ],
+            if (g.kinds.isNotEmpty || g.under.isNotEmpty) ...[
+              Heading(l.underTitle(low)),
+              if (g.kinds.isNotEmpty) ...[
+                Text(l.kinds, style: context.small),
+                const SizedBox(height: 8),
+                _links(context, g.kinds),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    icon: const Icon(Ic.settings),
+                    label: Text(
+                      l.usualKind(
+                        g.kinds
+                                .where((k) => k.id == g.usual)
+                                .firstOrNull
+                                ?.title ??
+                            l.usualNone,
                       ),
-                    ],
-                    if (g.under.isNotEmpty) ...[
-                      if (g.kinds.isNotEmpty)
-                        Text(l.alsoUnder, style: context.small),
-                      _links(context, g.under),
-                    ],
-                  ],
-                ),
-              ),
-            Fold(
-              size: FoldSize.large,
-              title: l.recipesWith(low),
-              trailing: '${g.recipes.length}',
-              child: g.recipes.isEmpty
-                  ? Text(l.noRecipesYet, style: context.small)
-                  : Column(
-                      children: [
-                        for (final r in g.recipes)
-                          Hit(
-                            title: r.title,
-                            onTap: () => openRecipe(context, r.id),
-                          ),
-                      ],
                     ),
-            ),
+                    onPressed: () => _usual(context, g),
+                  ),
+                ),
+              ],
+              if (g.under.isNotEmpty) ...[
+                if (g.kinds.isNotEmpty) ...[
+                  Text(l.alsoUnder, style: context.small),
+                  const SizedBox(height: 8),
+                ],
+                _links(context, g.under),
+              ],
+            ],
+            Heading(l.recipesWith(low)),
+            if (g.recipes.isEmpty)
+              Text(l.noRecipesYet, style: context.small)
+            else ...[
+              for (final r in _all ? g.recipes : g.recipes.take(_few))
+                Hit(
+                  title: r.title,
+                  goes: true,
+                  onTap: () => openRecipe(context, r.id),
+                ),
+              if (g.recipes.length > _few && !_all)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                    onPressed: () => setState(() => _all = true),
+                    child: Text(l.showAllN('${g.recipes.length}')),
+                  ),
+                ),
+            ],
           ],
         );
       },

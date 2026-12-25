@@ -67,8 +67,31 @@ pub fn add_entry(day: String, meal: String, entry: NewEntry) -> Result<String> {
 pub fn update_entry(id: String, meal: String, entry: NewEntry) -> Result<()> {
     with(|a| a.update_entry(&id, &meal, &entry))
 }
-pub fn set_weight(day: String, kg: Option<f64>) -> Result<()> {
-    with(|a| a.set_weight(&day, kg))
+/// Kropp over the days picked: the weight, what is measured, and what that comes to.
+pub fn body(from: String, to: String, today: String) -> Result<BodyView> {
+    with(|a| a.body(&from, &to, &today))
+}
+/// "weight", a measurement or something worked out from them, over the days picked.
+pub fn measure_history(key: String, from: String, to: String) -> Result<MeasureHistory> {
+    with(|a| a.measure_history(&key, &from, &to))
+}
+pub fn body_form(day: String) -> Result<BodyForm> {
+    with(|a| a.body_form(&day))
+}
+pub fn save_body(day: String, weight: Option<f64>, values: Vec<BodyValue>) -> Result<()> {
+    with(|a| a.save_body(&day, weight, &values))
+}
+/// Chooses the measurements to follow.
+pub fn follow(measures: Vec<String>) -> Result<()> {
+    with(|a| a.follow(&measures))
+}
+/// What can be followed, in the order it is shown.
+#[flutter_rust_bridge::frb(sync)]
+pub fn all_measures() -> Vec<String> {
+    frisk_core::food::body::Measure::ALL
+        .iter()
+        .map(|m| m.key().into())
+        .collect()
 }
 
 // ---- recipes

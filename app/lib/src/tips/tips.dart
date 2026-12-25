@@ -141,8 +141,8 @@ class ListSuggestions extends StatelessWidget {
   }
 }
 
-/// A bar in Balans folded out: today's colours and the week's plants, what would fill
-/// it, and why it is there.
+/// What there is to say of a bar in Balans: today's colours and the week's plants, what
+/// would fill it (or stand in its place), and why it is there.
 class BarMore extends StatefulWidget {
   const BarMore({super.key, required this.day, required this.bar});
   final String day;
@@ -207,7 +207,11 @@ class _BarMoreState extends State<BarMore> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 8,
             children: [
-              if (t.recipes.isNotEmpty || t.foods.isNotEmpty)
+              if (t.recipes.isNotEmpty || t.foods.isNotEmpty) ...[
+                Text(
+                  b.limit ? l.insteadOf : l.fillsIt,
+                  style: context.text.titleSmall,
+                ),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
@@ -217,13 +221,13 @@ class _BarMoreState extends State<BarMore> {
                       _TryChip(
                         Ic.utensils,
                         r.title,
-                        () => openRecipe(context, r.id),
+                        () => leaveFor(context, (p) => openRecipe(p, r.id)),
                       ),
                     for (final f in t.foods)
                       _TryChip(
                         Ic.leaf,
                         f.title,
-                        () => openGrocery(context, f.id),
+                        () => leaveFor(context, (p) => openGrocery(p, f.id)),
                       ),
                     IconButton(
                       icon: const Icon(Ic.dice),
@@ -238,12 +242,12 @@ class _BarMoreState extends State<BarMore> {
                     ),
                   ],
                 ),
-              if (t.advice != null)
-                Fold(
-                  size: FoldSize.small,
-                  title: l.whyAdvice,
-                  child: _Advice(t.advice!),
-                ),
+              ],
+              if (t.advice != null) ...[
+                const SizedBox(height: 10),
+                Text(l.whyAdvice, style: context.text.titleSmall),
+                _Advice(t.advice!),
+              ],
             ],
           ),
         ),

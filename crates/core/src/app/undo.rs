@@ -17,7 +17,8 @@ pub(super) struct Undo {
 impl App {
     /// Takes something away; the number is what `undo` asks for. `kind`: recipe,
     /// grocery, place, dish, tool, list, collection, entry, list_item, collection_item,
-    /// barcode, weight (its day); list_all and list_done: what is on a list, or ticked on it.
+    /// barcode, body (what was weighed and measured on a day), measure ("<day>/<kind>", also
+    /// for the weight); list_all and list_done: what is on a list, or ticked on it.
     pub fn take_away(&mut self, kind: &str, id: &str) -> Result<i64> {
         self.store.record();
         let done = match kind {
@@ -34,7 +35,8 @@ impl App {
             "list_done" => self.clear_done(id),
             "collection_item" => self.remove_collection_item(id),
             "barcode" => self.unlink_barcode(id),
-            "weight" => self.set_weight(id, None),
+            "body" => self.forget_body(id),
+            "measure" => self.forget_measure(id),
             _ => Err(Error::Bad(format!("nothing called {kind}"))),
         };
         let what = self.store.recorded();

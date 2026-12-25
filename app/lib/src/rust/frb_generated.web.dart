@@ -64,6 +64,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BarcodeHit dco_decode_barcode_hit(dynamic raw);
 
   @protected
+  BodyField dco_decode_body_field(dynamic raw);
+
+  @protected
+  BodyForm dco_decode_body_form(dynamic raw);
+
+  @protected
+  BodyValue dco_decode_body_value(dynamic raw);
+
+  @protected
+  BodyView dco_decode_body_view(dynamic raw);
+
+  @protected
   bool dco_decode_bool(dynamic raw);
 
   @protected
@@ -119,6 +131,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MadeOf dco_decode_box_autoadd_made_of(dynamic raw);
+
+  @protected
+  MeasureChange dco_decode_box_autoadd_measure_change(dynamic raw);
+
+  @protected
+  MeasureTime dco_decode_box_autoadd_measure_time(dynamic raw);
 
   @protected
   NewEntry dco_decode_box_autoadd_new_entry(dynamic raw);
@@ -361,6 +379,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<BarDay> dco_decode_list_bar_day(dynamic raw);
 
   @protected
+  List<BodyField> dco_decode_list_body_field(dynamic raw);
+
+  @protected
+  List<BodyValue> dco_decode_list_body_value(dynamic raw);
+
+  @protected
   List<Bubble> dco_decode_list_bubble(dynamic raw);
 
   @protected
@@ -487,6 +511,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MealView> dco_decode_list_meal_view(dynamic raw);
 
   @protected
+  List<MeasureTime> dco_decode_list_measure_time(dynamic raw);
+
+  @protected
+  List<MeasureView> dco_decode_list_measure_view(dynamic raw);
+
+  @protected
   List<MethodPart> dco_decode_list_method_part(dynamic raw);
 
   @protected
@@ -601,6 +631,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WeekChoice> dco_decode_list_week_choice(dynamic raw);
 
   @protected
+  List<WorkedView> dco_decode_list_worked_view(dynamic raw);
+
+  @protected
   LmvFood dco_decode_lmv_food(dynamic raw);
 
   @protected
@@ -626,6 +659,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MealView dco_decode_meal_view(dynamic raw);
+
+  @protected
+  MeasureChange dco_decode_measure_change(dynamic raw);
+
+  @protected
+  MeasureHistory dco_decode_measure_history(dynamic raw);
+
+  @protected
+  MeasureTime dco_decode_measure_time(dynamic raw);
+
+  @protected
+  MeasureView dco_decode_measure_view(dynamic raw);
 
   @protected
   MergeReport dco_decode_merge_report(dynamic raw);
@@ -698,6 +743,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LinkView? dco_decode_opt_box_autoadd_link_view(dynamic raw);
+
+  @protected
+  MeasureChange? dco_decode_opt_box_autoadd_measure_change(dynamic raw);
+
+  @protected
+  MeasureTime? dco_decode_opt_box_autoadd_measure_time(dynamic raw);
 
   @protected
   NutritionView? dco_decode_opt_box_autoadd_nutrition_view(dynamic raw);
@@ -886,6 +937,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WeightView dco_decode_weight_view(dynamic raw);
 
   @protected
+  WorkedView dco_decode_worked_view(dynamic raw);
+
+  @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
 
   @protected
@@ -922,6 +976,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   BarcodeHit sse_decode_barcode_hit(SseDeserializer deserializer);
+
+  @protected
+  BodyField sse_decode_body_field(SseDeserializer deserializer);
+
+  @protected
+  BodyForm sse_decode_body_form(SseDeserializer deserializer);
+
+  @protected
+  BodyValue sse_decode_body_value(SseDeserializer deserializer);
+
+  @protected
+  BodyView sse_decode_body_view(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
@@ -987,6 +1053,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MadeOf sse_decode_box_autoadd_made_of(SseDeserializer deserializer);
+
+  @protected
+  MeasureChange sse_decode_box_autoadd_measure_change(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasureTime sse_decode_box_autoadd_measure_time(SseDeserializer deserializer);
 
   @protected
   NewEntry sse_decode_box_autoadd_new_entry(SseDeserializer deserializer);
@@ -1241,6 +1315,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<BarDay> sse_decode_list_bar_day(SseDeserializer deserializer);
 
   @protected
+  List<BodyField> sse_decode_list_body_field(SseDeserializer deserializer);
+
+  @protected
+  List<BodyValue> sse_decode_list_body_value(SseDeserializer deserializer);
+
+  @protected
   List<Bubble> sse_decode_list_bubble(SseDeserializer deserializer);
 
   @protected
@@ -1391,6 +1471,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MealView> sse_decode_list_meal_view(SseDeserializer deserializer);
 
   @protected
+  List<MeasureTime> sse_decode_list_measure_time(SseDeserializer deserializer);
+
+  @protected
+  List<MeasureView> sse_decode_list_measure_view(SseDeserializer deserializer);
+
+  @protected
   List<MethodPart> sse_decode_list_method_part(SseDeserializer deserializer);
 
   @protected
@@ -1509,6 +1595,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WeekChoice> sse_decode_list_week_choice(SseDeserializer deserializer);
 
   @protected
+  List<WorkedView> sse_decode_list_worked_view(SseDeserializer deserializer);
+
+  @protected
   LmvFood sse_decode_lmv_food(SseDeserializer deserializer);
 
   @protected
@@ -1534,6 +1623,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MealView sse_decode_meal_view(SseDeserializer deserializer);
+
+  @protected
+  MeasureChange sse_decode_measure_change(SseDeserializer deserializer);
+
+  @protected
+  MeasureHistory sse_decode_measure_history(SseDeserializer deserializer);
+
+  @protected
+  MeasureTime sse_decode_measure_time(SseDeserializer deserializer);
+
+  @protected
+  MeasureView sse_decode_measure_view(SseDeserializer deserializer);
 
   @protected
   MergeReport sse_decode_merge_report(SseDeserializer deserializer);
@@ -1618,6 +1719,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   LinkView? sse_decode_opt_box_autoadd_link_view(SseDeserializer deserializer);
+
+  @protected
+  MeasureChange? sse_decode_opt_box_autoadd_measure_change(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  MeasureTime? sse_decode_opt_box_autoadd_measure_time(
+    SseDeserializer deserializer,
+  );
 
   @protected
   NutritionView? sse_decode_opt_box_autoadd_nutrition_view(
@@ -1826,6 +1937,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WeightView sse_decode_weight_view(SseDeserializer deserializer);
 
   @protected
+  WorkedView sse_decode_worked_view(SseDeserializer deserializer);
+
+  @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
     SseSerializer serializer,
@@ -1869,6 +1983,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_barcode_hit(BarcodeHit self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_body_field(BodyField self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_body_form(BodyForm self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_body_value(BodyValue self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_body_view(BodyView self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);
@@ -1965,6 +2091,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_made_of(MadeOf self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_measure_change(
+    MeasureChange self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_measure_time(
+    MeasureTime self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_box_autoadd_new_entry(
@@ -2276,6 +2414,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_bar_day(List<BarDay> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_body_field(
+    List<BodyField> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_body_value(
+    List<BodyValue> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_bubble(List<Bubble> self, SseSerializer serializer);
 
   @protected
@@ -2483,6 +2633,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_meal_view(List<MealView> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_measure_time(
+    List<MeasureTime> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_measure_view(
+    List<MeasureView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_method_part(
     List<MethodPart> self,
     SseSerializer serializer,
@@ -2681,6 +2843,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_worked_view(
+    List<WorkedView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_lmv_food(LmvFood self, SseSerializer serializer);
 
   @protected
@@ -2706,6 +2874,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_meal_view(MealView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_measure_change(MeasureChange self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_measure_history(
+    MeasureHistory self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_measure_time(MeasureTime self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_measure_view(MeasureView self, SseSerializer serializer);
 
   @protected
   void sse_encode_merge_report(MergeReport self, SseSerializer serializer);
@@ -2809,6 +2992,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_link_view(
     LinkView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_measure_change(
+    MeasureChange? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_measure_time(
+    MeasureTime? self,
     SseSerializer serializer,
   );
 
@@ -3030,6 +3225,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_weight_view(WeightView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_worked_view(WorkedView self, SseSerializer serializer);
 }
 
 // Section: wire_class

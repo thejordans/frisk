@@ -6,6 +6,7 @@
 //! tests can say what day it is.
 
 mod backup;
+mod body;
 pub mod browse;
 mod collections;
 mod copies;

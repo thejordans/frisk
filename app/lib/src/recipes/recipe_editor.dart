@@ -673,6 +673,7 @@ class _RecipeEditorState extends State<_RecipeEditor> {
             icon: const Icon(Ic.link, size: 16),
             label: Text(l.linkAmounts),
           ),
+          Info(l.method, l.methodHelp),
         ],
       ),
       const SizedBox(height: 12),
@@ -690,11 +691,6 @@ class _RecipeEditorState extends State<_RecipeEditor> {
           maxLines: null,
           keyboard: TextInputType.multiline,
           onChanged: (_) => setState(() => _note = null),
-        ),
-        Fold(
-          size: FoldSize.small,
-          title: l.howItWorks,
-          child: Text(l.methodHelp, style: context.small),
         ),
       ],
     ];

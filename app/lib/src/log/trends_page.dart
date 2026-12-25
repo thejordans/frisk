@@ -10,16 +10,6 @@ import '../ui/widgets.dart';
 import 'calendar.dart';
 import 'log_page.dart';
 
-/// "+0,3", "−120", "±0"
-String signed(double v, {int digits = 0}) {
-  final f = NumberFormat(digits == 0 ? '#,##0' : '#,##0.${'0' * digits}');
-  final s = f.format(v.abs());
-  if (s == f.format(0)) return '±$s';
-  return '${v > 0 ? '+' : '−'}$s';
-}
-
-String _n1(double v) => NumberFormat('#,##0.#').format(v);
-
 /// To the nearest ten: more would claim too much.
 double _tens(double v) => (v / 10).round() * 10;
 
@@ -118,7 +108,6 @@ class _TrendsPageState extends State<TrendsPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _Streak(t),
-              _Weight(t.weight),
               if (t.kcal == null)
                 Empty(icon: Ic.chart, title: l.trNothing)
               else ...[
@@ -135,60 +124,6 @@ class _TrendsPageState extends State<TrendsPage> {
       ],
     );
   }
-}
-
-/// A card: what it is, its figure, a line about it, and the rest.
-class _Card extends StatelessWidget {
-  const _Card({
-    required this.title,
-    this.figure,
-    this.lines = const [],
-    this.children = const [],
-  });
-
-  final String title;
-  final String? figure;
-  final List<String> lines;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 14),
-    child: Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.end,
-            spacing: 12,
-            children: [
-              Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  style: context.text.titleSmall!.copyWith(fontSize: 19),
-                ),
-              ),
-              if (figure != null)
-                Text(
-                  figure!,
-                  style: context.text.titleSmall!.copyWith(fontSize: 21),
-                ),
-              const SizedBox(width: double.infinity),
-            ],
-          ),
-          for (final line in lines)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(line, style: context.small),
-            ),
-          if (children.isNotEmpty) const SizedBox(height: 12),
-          ...children,
-        ],
-      ),
-    ),
-  );
 }
 
 class _Streak extends StatelessWidget {
@@ -252,66 +187,6 @@ class _Streak extends StatelessWidget {
   }
 }
 
-class _Weight extends StatelessWidget {
-  const _Weight(this.w);
-  final WeightTrend? w;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final w = this.w;
-    if (w == null) return _Card(title: l.trWeight, lines: [l.trNoWeight]);
-    final rate = w.rate, goal = w.goal, way = w.way, goalDay = w.goalDay;
-    return _Card(
-      title: l.trWeight,
-      figure: '${_n1(w.kg)} kg',
-      lines: [
-        [
-          if ((w.trend - w.kg).abs() >= 0.05) '${l.trTrend} ${_n1(w.trend)} kg',
-          rate == null ? l.trNeedWeighings : l.trPace(signed(rate, digits: 1)),
-          if (w.atGoal) l.trAtGoal,
-        ].join(' · '),
-        if (w.weeksLeft != null && goalDay != null)
-          l.trWeeksLeft(
-            '${w.weeksLeft}',
-            DateFormat('MMMM yyyy').format(dayOf(goalDay)),
-          ),
-      ],
-      children: [
-        TrendChart(
-          id: 'weight',
-          name: l.trWeight,
-          days: [for (final d in w.days) d.day],
-          series: [
-            ChartSeries(l.trWeighing, [for (final d in w.days) d.value]),
-          ],
-          trend: ChartSeries(l.trTrend, [for (final d in w.days) d.smooth]),
-          averages: [
-            if (way != null && goal != null)
-              ChartAverage(
-                l.trWay(_n1(way.from), _n1(goal)),
-                way.done < 0 ? 0 : way.share,
-                goal: 1,
-                text: way.done < 0
-                    ? l.trWayAway(_n1(-way.done))
-                    : l.trWayDone(_n1(way.done), _n1(way.total)),
-              ),
-            ChartAverage(l.viewAverage, w.average, unit: 'kg'),
-            ChartAverage(l.trLowest, w.lowest, unit: 'kg'),
-            ChartAverage(l.trHighest, w.highest, unit: 'kg'),
-          ],
-          kind: ChartKind.line,
-          fitted: true,
-          format: _n1,
-          dayLabel: shortDay,
-          goal: goal,
-          goalLabel: goal == null ? null : l.trGoalAt('${_n1(goal)} kg'),
-        ),
-      ],
-    );
-  }
-}
-
 class _Energy extends StatelessWidget {
   const _Energy(this.t);
   final TrendsView t;
@@ -320,7 +195,7 @@ class _Energy extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final goal = t.goalKcal;
-    return _Card(
+    return TrendCard(
       title: l.trEnergy,
       figure: l.kcalValue(n0(t.kcal!)),
       lines: [
@@ -368,7 +243,7 @@ class _Burn extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final b = this.b;
-    if (b == null) return _Card(title: l.trBurn, lines: [l.trBurnNeed]);
+    if (b == null) return TrendCard(title: l.trBurn, lines: [l.trBurnNeed]);
     Widget cell(String t, {bool head = false, bool first = false}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Text(
@@ -378,10 +253,14 @@ class _Burn extends StatelessWidget {
       ),
     );
     final eaten = _tens(b.eaten), burned = _tens(b.burned);
-    return _Card(
+    return TrendCard(
       title: l.trBurn,
       figure: l.trBurnValue(signed(eaten - burned)),
-      lines: [l.trBurnLine(n0(eaten), n0(burned)), l.trBurnHelp],
+      info: l.trBurnHelp,
+      lines: [
+        l.trBurnLine(n0(eaten), n0(burned)),
+        if (b.half > 0) l.trHalfDays(b.half),
+      ],
       children: [
         if (b.weeks.isNotEmpty)
           Table(
@@ -423,7 +302,7 @@ class _Weekdays extends StatelessWidget {
       for (var i = 0; i < 7; i++)
         DateFormat('EEE').format(DateTime(2024, 1, 1 + i)),
     ];
-    return _Card(
+    return TrendCard(
       title: l.trWeekday,
       lines: [
         l.trPerDay,
@@ -474,7 +353,7 @@ class _Macros extends StatelessWidget {
       'fat' => (l.fat, context.frisk.fat, [for (final d in days) d.fat]),
       _ => (l.carbs, context.frisk.carbs, [for (final d in days) d.carbs]),
     };
-    return _Card(
+    return TrendCard(
       title: l.trMacros,
       lines: [l.trPerDay],
       children: [
@@ -521,7 +400,7 @@ class _SourcesState extends State<_Sources> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return _Card(
+    return TrendCard(
       title: l.trSources,
       children: [
         Chips(
@@ -635,7 +514,7 @@ class _Balance extends StatelessWidget {
       },
       builder: (context, b) => b == null
           ? const SizedBox.shrink()
-          : _Card(
+          : TrendCard(
               title: l.balance,
               figure: b.average == null ? null : n0(b.average!),
               lines: [l.trBalanceHelp],

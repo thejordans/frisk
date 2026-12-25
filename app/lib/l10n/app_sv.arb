@@ -95,14 +95,6 @@
   "nutritionDay": "Dagens näringsvärden",
   "treat": "Unna dig",
   "weight": "Vikt",
-  "weightOn": "Vikt {day}",
-  "@weightOn": {
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
   "weightLast": "Senast: {kg} kg, {day}",
   "@weightLast": {
     "placeholders": {
@@ -601,7 +593,7 @@
       }
     }
   },
-  "trBurnHelp": "Räknas ut från det du ätit och hur vikttrenden rört sig. Ju fler loggade dagar och vägningar, desto säkrare.",
+  "trBurnHelp": "Räknas ut från formeln, det du ätit och hur vikten rört sig. Ju fler loggade dagar och vägningar, desto säkrare.",
   "trBurnNeed": "Logga minst 5 dagar under en vecka och väg dig ett par gånger, så syns det.",
   "trWeekCol": "Vecka från",
   "trEatenCol": "Ätit",
@@ -1403,7 +1395,6 @@
   "nutritionPer": "Näringsvärde",
   "goodForYou": "Bra för dig:",
   "splitNote": "Andel av energin (kcal), inte av vikten: ett gram fett ger 9 kcal, protein och kolhydrater 4.",
-  "moreNutrients": "Fler näringsämnen",
   "vitaminsMinerals": "Vitaminer och mineraler",
   "ofReference": "Av dagsbehovet",
   "wholeRecipe": "Hela receptet ({n}): {kcal} kcal",
@@ -1877,7 +1868,6 @@
   "trackPointsHelp": "Poäng i stället för kcal: energi kostar, mättat fett och socker lite extra, protein och fiber ger tillbaka. Grönsaker, frukt och baljväxter är gratis. Budgeten kommer från ditt kalorimål om du inte väljer en egen.",
   "trackBalanceHelp": "Ingen budget: en poäng 0–100 för hur väl dagen följer Livsmedelsverkets kostråd. Mer grönt, fullkorn, nötter, fisk och baljväxter, mindre socker, mättat fett, salt, alkohol och rött kött, och vitaminer och mineraler nog.",
   "trackHistory": "Du kan byta när du vill: allt du loggat finns kvar och räknas om.",
-  "kcalAndMacros": "Kalorier och makron",
   "goalAuto": "Räkna ut åt mig",
   "goalManual": "Egna värden",
   "goalAutoHelp": "Utifrån din kropp, hur aktiv du är och vilken takt du vill ha. Målen följer med när vikten ändras.",
@@ -1902,14 +1892,6 @@
       }
     }
   },
-  "goalFromMeasured": "Du förbrukar ca {tdee} kcal om dagen, uppmätt från din logg och vikt.",
-  "@goalFromMeasured": {
-    "placeholders": {
-      "tdee": {
-        "type": "String"
-      }
-    }
-  },
   "goalPaceLose": "Takten drar av {kcal} kcal om dagen.",
   "@goalPaceLose": {
     "placeholders": {
@@ -1927,15 +1909,7 @@
     }
   },
   "goalAdaptive": "Mät min förbrukning",
-  "goalAdaptiveHelp": "Efter två veckor med logg och några vägningar räknas din verkliga förbrukning fram och målen justeras efter den.",
-  "goalAdaptiveReady": "Uppmätt just nu: ca {tdee} kcal om dagen.",
-  "@goalAdaptiveReady": {
-    "placeholders": {
-      "tdee": {
-        "type": "String"
-      }
-    }
-  },
+  "goalAdaptiveHelp": "Formeln är en gissning. Vad du äter och hur vikten rör sig säger mer, och ju mer du loggar och väger dig, desto mer räknas det. Målet flyttar sig lite i taget, och dagar som ser halvloggade ut är inte med.",
   "macroG": "{n} g {name}",
   "@macroG": {
     "placeholders": {
@@ -1947,31 +1921,7 @@
       }
     }
   },
-  "weightNone": "Ingen vikt ännu. Du väger dig per dag i loggen.",
-  "weightChange": "{kg} kg på {days} dagar",
-  "@weightChange": {
-    "placeholders": {
-      "kg": {
-        "type": "String"
-      },
-      "days": {
-        "type": "String"
-      }
-    }
-  },
-  "weightLeft": "{kg} kg kvar till målet",
-  "@weightLeft": {
-    "placeholders": {
-      "kg": {
-        "type": "String"
-      }
-    }
-  },
-  "weightReached": "Du har nått målvikten",
-  "openLog": "Visa loggen",
-  "moreTitle": "Mer",
   "copiesAndFiles": "Kopior och filer",
-  "copiesAndFilesHelp": "Spara allt, hämta in, gå tillbaka",
   "devicesAndPeople": "Enheter och personer",
   "devicesAndPeopleHelp": "Synka dina enheter, dela med andra",
   "yourName": "Ditt namn",
@@ -1992,7 +1942,6 @@
   "actActiveLong": "Mycket aktiv: hård träning 6–7 dagar/vecka",
   "actVeryLong": "Extremt aktiv: fysiskt jobb och träning",
   "inApp": "I appen:",
-  "kilo": "Kilo",
   "toShoppingList": "Till inköpslista",
   "navFood": "Mat",
   "navPlan": "Planera",
@@ -2116,16 +2065,185 @@
       }
     }
   },
-  "weightTab": "Vikt",
   "trackPointsShort": "Poäng i stället för kcal.",
   "trackBalanceShort": "En poäng 0–100 för hur väl dagen följer kostråden.",
   "targetsShort": "Det Balans räknar mot.",
   "goalAutoShort": "Målen räknas ut åt dig och följer med vikten.",
-  "goalAdaptiveShort": "Målen följer vad du faktiskt gör av med.",
+  "goalAdaptiveShort": "Målet rättar sig efter din logg och vikt.",
   "removeRecipeLong": "Ta bort receptet",
-  "weightRemoved": "Vikten borttagen",
   "viewLine": "Linje",
   "viewColumns": "Staplar",
   "viewTable": "Tabell",
-  "openSentRecipe": "Öppna ett recept du fått"
+  "openSentRecipe": "Öppna ett recept du fått",
+  "bodyTab": "Kropp",
+  "bodyOn": "Kropp {day}",
+  "@bodyOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "bodyEmpty": "Inget mätt än",
+  "bodyEmptyHelp": "Tryck på Logga och välj Kropp. Vikten räcker att börja med.",
+  "bodyRemoved": "Måtten borttagna",
+  "mWaist": "Midja",
+  "mHips": "Höft",
+  "mNeck": "Hals",
+  "mChest": "Bröst",
+  "mArm": "Överarm",
+  "mThigh": "Lår",
+  "mCalf": "Vad",
+  "mFat": "Fettprocent från våg",
+  "measuresTitle": "Mått",
+  "workedTitle": "Uträknat",
+  "chooseMeasures": "Välj mått",
+  "chooseMeasuresHelp": "Bara de du väljer visas. Det du redan har mätt finns kvar.",
+  "notMeasured": "Inte mätt än",
+  "changeSince": "{by} sedan {day}",
+  "@changeSince": {
+    "placeholders": {
+      "by": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "unchangedSince": "Oförändrat sedan {day}",
+  "@unchangedSince": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "percentPoints": "{n} procentenheter",
+  "@percentPoints": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "lastTime": "Senast {v}",
+  "@lastTime": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "roughly": "ca {v}",
+  "@roughly": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "levelGood": "Bra",
+  "levelRaised": "Förhöjt",
+  "levelHigh": "Högt",
+  "needsMeasure": "Mät {what}",
+  "needsProfile": "Fyll i {what} i Profil",
+  "@needsProfile": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "needsWeight": "Väg dig",
+  "wWaistHeight": "Midja och längd",
+  "wBodyFat": "Fettprocent",
+  "wVisceral": "Bukfett",
+  "wWaistHeightInfo": "Midjan delat med längden. Under 0,5 är bra, 0,5–0,59 är förhöjt och från 0,6 är det högt. Det säger mer om hälsan än vikten gör.\n\nGränserna är från brittiska NICE och gäller vuxna, men inte vid graviditet eller med BMI över 35.",
+  "wBodyFatInfo": "Räknas ut från midja, hals och längd, för kvinnor också höft, med amerikanska flottans formel.\n\nDen slår ofta 3–4 procentenheter fel. Riktningen säger därför mer än siffran.",
+  "wVisceralInfo": "Fettet runt organen, uppskattat från midja, lår och ålder, för kvinnor också vikt och längd. Formeln bygger på skiktröntgen av 253 vuxna.\n\nDen slår ofta 50 cm² fel, och över 130 brukar kallas högt. Därför står det Bra eller Högt bara när det är tydligt. Följ riktningen.",
+  "howToMeasure": "Så mäter du",
+  "howToMeasureHelp": "Mät mot huden och på samma ställe varje gång, helst på morgonen. Håll bandet vågrätt utan att dra åt. Var fjortonde dag räcker.",
+  "howWaist": "mitt emellan nedersta revbenet och höftbenet, ungefär vid naveln, när du har andats ut",
+  "howHips": "där rumpan är som bredast",
+  "howNeck": "strax under struphuvudet",
+  "howChest": "i höjd med bröstvårtorna",
+  "howArm": "där den är som tjockast, utan att spänna",
+  "howThigh": "högst upp, strax under skinkan",
+  "howCalf": "där den är som tjockast",
+  "allWeighings": "Alla vägningar",
+  "everyTime": "Varje gång",
+  "periodAll": "Allt",
+  "pointWeek": "Varje punkt är en vecka.",
+  "allNutrients": "Alla näringsvärden",
+  "fillsIt": "Det här fyller på",
+  "insteadOf": "I stället",
+  "aboutThis": "Om {what}",
+  "@aboutThis": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "goalsRow": "Mål",
+  "goalsRowPace": "{goal} · {pace} kg i veckan",
+  "@goalsRowPace": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      },
+      "pace": {
+        "type": "String"
+      }
+    }
+  },
+  "sectionYou": "Du",
+  "sectionApp": "Appen",
+  "countWithKcal": "{how}, med kalorier bredvid",
+  "@countWithKcal": {
+    "placeholders": {
+      "how": {
+        "type": "String"
+      }
+    }
+  },
+  "targetsAsSuggested": "Livsmedelsverkets förslag",
+  "yourBody": "Din kropp",
+  "goalFromLog": "Räknat på ungefär {tdee} kcal om dagen. Formeln säger {burn}, och din logg och vikt har flyttat det dit.",
+  "@goalFromLog": {
+    "placeholders": {
+      "tdee": {
+        "type": "String"
+      },
+      "burn": {
+        "type": "String"
+      }
+    }
+  },
+  "lineChanged": "ändrat",
+  "trHalfDays": "{n, plural, =1{1 dag ser halvloggad ut och är inte med.} other{{n} dagar ser halvloggade ut och är inte med.}}",
+  "@trHalfDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "copyNone": "Ingen kopia än",
+  "weightLeft": "{kg} kg kvar till målet",
+  "@weightLeft": {
+    "placeholders": {
+      "kg": {
+        "type": "String"
+      }
+    }
+  },
+  "@needsMeasure": {
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  }
 }

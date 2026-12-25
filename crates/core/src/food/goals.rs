@@ -2,14 +2,14 @@
 //! `src/lib/goals.ts`):
 //!   1. resting burn (BMR) by Mifflin–St Jeor (height, weight, age, sex);
 //!   2. × an activity factor = what you burn in a day (TDEE);
-//!   3. adaptive: with a few weeks of log and weighings, what you actually burn is
-//!      measured instead (eaten − what the weight change says);
+//!   3. adaptive: moved towards what the log and the weighings say (eaten − what the weight
+//!      change says), the more of them the further: not Food's rule, see `measured_over`;
 //!   4. + the pace you want (kg a week; 1 kg of body fat ≈ 7 700 kcal), never below a floor;
 //!   5. macros: protein per kg of body weight, fat as a share of the kcal, carbohydrate the rest.
 
 use serde::{Deserialize, Serialize};
 
-use super::week::days_between;
+use super::week::{add_days, days_between};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -107,14 +107,17 @@ pub fn formula_tdee(b: &Body, activity: Activity) -> f64 {
     bmr(b) * activity.factor()
 }
 
+/// What a body burns by the formula, moved towards what the log and the scale say.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct Measured {
-    /// kcal a day, measured
+    /// kcal a day
     pub tdee: f64,
-    /// logged days and weighings it is based on, and the span of the weighings
+    /// How much of the way from the formula to the log it went, 0–1.
+    pub share: f64,
+    /// Days logged in full, days that look half logged (not counted), and weighings.
     pub days: usize,
+    pub half: usize,
     pub weighings: usize,
-    pub span: i64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -129,45 +132,116 @@ pub struct Weighing {
     pub kg: f64,
 }
 
-/// What you actually burn, from the last weeks: the average eaten on logged days
-/// minus what the weight trend says was stored (a straight line through the
-/// weighings; kg a day × 7 700). Needs at least 14 logged days and 4 weighings
-/// spread over 14 days or more. Days without entries are left out, and a result
-/// more than 30 % from the formula is not trusted (probably meals not logged).
-pub fn measured_tdee(eaten: &[DayKcal], weighings: &[Weighing], formula: f64) -> Option<Measured> {
-    let days: Vec<&DayKcal> = eaten.iter().filter(|x| x.kcal > 0.0).collect();
-    if days.len() < 14 || weighings.len() < 4 {
+/// How many days back `measured_tdee` looks, and how many days' answers it averages.
+pub const MEASURE_DAYS: i64 = 42;
+const STEADY_DAYS: i64 = 7;
+
+/// How far off each source often is: the formula for one person (12 %), what is logged
+/// (10 % over or under), one day from another (kcal), and a weighing (kg of water and food).
+const OFF_FORMULA: f64 = 0.12;
+const OFF_LOG: f64 = 0.10;
+const OFF_DAY: f64 = 500.0;
+const OFF_SCALE: f64 = 0.8;
+
+/// Less than this share of the resting burn, and the day looks half logged.
+const HALF_LOGGED: f64 = 0.75;
+
+/// Whether all of a day seems to be in the log.
+pub fn whole_day(kcal: f64, resting: f64) -> bool {
+    kcal >= HALF_LOGGED * resting
+}
+
+/// What the body burns in a day: the formula, corrected by the average eaten less what the
+/// weight says was stored (a straight line through the weighings; kg a day × 7 700). The two
+/// are weighed by how sure each is, so a few days say little and a month says more, and
+/// nothing is switched on or off. Never less than a body at rest and 20 %.
+///
+/// Food trusted the log fully or not at all, so its goal could jump 700 kcal when one day
+/// left the four weeks it looked at.
+pub fn measured_over(
+    eaten: &[DayKcal],
+    weighings: &[Weighing],
+    formula: f64,
+    resting: f64,
+) -> Option<Measured> {
+    let logged: Vec<f64> = eaten.iter().map(|d| d.kcal).filter(|k| *k > 0.0).collect();
+    let whole: Vec<f64> = logged
+        .iter()
+        .copied()
+        .filter(|k| whole_day(*k, resting))
+        .collect();
+    if whole.len() < 2 || weighings.len() < 2 {
         return None;
     }
-    let first = &weighings[0].day;
     let t: Vec<f64> = weighings
         .iter()
-        .map(|w| days_between(first, &w.day) as f64)
+        .map(|w| days_between(&weighings[0].day, &w.day) as f64)
         .collect();
-    let span =
-        t.iter().cloned().fold(f64::MIN, f64::max) - t.iter().cloned().fold(f64::MAX, f64::min);
-    if span < 14.0 {
-        return None;
-    }
-    let n = weighings.len() as f64;
+    let n = t.len() as f64;
     let mt = t.iter().sum::<f64>() / n;
     let mw = weighings.iter().map(|w| w.kg).sum::<f64>() / n;
-    let (mut num, mut den) = (0.0, 0.0);
-    for (w, ti) in weighings.iter().zip(&t) {
-        num += (ti - mt) * (w.kg - mw);
-        den += (ti - mt).powi(2);
-    }
-    let slope = if den != 0.0 { num / den } else { 0.0 }; // kg a day
-    let avg = days.iter().map(|x| x.kcal).sum::<f64>() / days.len() as f64;
-    let tdee = avg - slope * KCAL_PER_KG;
-    if tdee <= 0.0 || (tdee - formula).abs() / formula > 0.3 {
+    let spread: f64 = t.iter().map(|x| (x - mt).powi(2)).sum();
+    if spread == 0.0 {
         return None;
     }
+    let slope = weighings
+        .iter()
+        .zip(&t)
+        .map(|(w, x)| (x - mt) * (w.kg - mw))
+        .sum::<f64>()
+        / spread; // kg a day
+    let eats = whole.iter().sum::<f64>() / whole.len() as f64;
+    let log = eats - slope * KCAL_PER_KG;
+    let off_formula = (OFF_FORMULA * formula).powi(2);
+    let off_log = (KCAL_PER_KG * OFF_SCALE).powi(2) / spread
+        + OFF_DAY.powi(2) / whole.len() as f64
+        + (OFF_LOG * formula).powi(2);
+    let share = off_formula / (off_formula + off_log);
     Some(Measured {
-        tdee,
-        days: days.len(),
+        tdee: (formula + share * (log - formula)).max(1.2 * resting),
+        share,
+        days: whole.len(),
+        half: logged.len() - whole.len(),
         weighings: weighings.len(),
-        span: span.round() as i64,
+    })
+}
+
+/// What to count on for `day`: the average of what `measured_over` says of the six weeks up
+/// to each of the last seven days, so that a goal moves gently. `None`: nothing to go by.
+pub fn measured_tdee(
+    day: &str,
+    eaten: &[DayKcal],
+    weighings: &[Weighing],
+    formula: f64,
+    resting: f64,
+) -> Option<Measured> {
+    let on = |back: i64| {
+        let day = add_days(day, -back);
+        let from = add_days(&day, -MEASURE_DAYS);
+        let eaten: Vec<_> = eaten
+            .iter()
+            .filter(|d| d.day >= from && d.day < day)
+            .cloned()
+            .collect();
+        let weighings: Vec<_> = weighings
+            .iter()
+            .filter(|w| w.day >= from && w.day <= day)
+            .cloned()
+            .collect();
+        measured_over(&eaten, &weighings, formula, resting)
+    };
+    let all: Vec<_> = (0..STEADY_DAYS).map(on).collect();
+    let last = all.iter().flatten().next().copied()?;
+    let n = STEADY_DAYS as f64;
+    Some(Measured {
+        // a day without an answer has the formula's
+        tdee: all
+            .iter()
+            .map(|m| m.map_or(formula, |m| m.tdee))
+            .sum::<f64>()
+            / n,
+        share: all.iter().map(|m| m.map_or(0.0, |m| m.share)).sum::<f64>() / n,
+        ..last
     })
 }
 
@@ -310,26 +384,35 @@ mod tests {
         assert!(g.floored);
     }
 
+    /// `n` days from 1 October with this much eaten each, and a weighing every third.
+    fn weeks(n: i64, kcal: f64, kg_a_week: f64) -> (Vec<DayKcal>, Vec<Weighing>) {
+        let day = |i| add_days("2026-10-01", i);
+        (
+            (0..n).map(|i| DayKcal { day: day(i), kcal }).collect(),
+            (0..n)
+                .step_by(3)
+                .map(|i| Weighing {
+                    day: day(i),
+                    kg: 90.0 + kg_a_week * i as f64 / 7.0,
+                })
+                .collect(),
+        )
+    }
+
     #[test]
-    fn measures_the_burn_from_the_log_and_the_weight_trend() {
-        let start = "2026-10-01";
-        let eaten: Vec<_> = (0..28)
-            .map(|i| DayKcal {
-                day: add_days(start, i),
-                kcal: 2200.0,
-            })
-            .collect();
-        // losing 0.5 kg a week: 550 kcal a day more burnt than eaten
-        let weighings: Vec<_> = [0, 7, 14, 21, 27]
-            .iter()
-            .map(|&i| Weighing {
-                day: add_days(start, i),
-                kg: 90.0 - 0.5 * i as f64 / 7.0,
-            })
-            .collect();
-        let m = measured_tdee(&eaten, &weighings, 2700.0).unwrap();
-        assert!(close(m.tdee, 2750.0, 0));
-        assert_eq!(m.days, 28);
+    fn moves_the_burn_towards_the_log_the_more_there_is() {
+        // eats 2 200 and loses 0.5 kg a week: burns 2 750, and not 2 500 as the formula says
+        let share = |n| {
+            let (eaten, weighings) = weeks(n, 2200.0, -0.5);
+            let m = measured_over(&eaten, &weighings, 2500.0, 1800.0).unwrap();
+            assert!(close(m.tdee, 2500.0 + m.share * 250.0, 3));
+            m.share
+        };
+        let (week, month, six) = (share(7), share(28), share(42));
+        assert!(week < 0.1 && month > 0.4 && six > month && six < 0.6);
+        let (eaten, weighings) = weeks(42, 2200.0, -0.5);
+        let m = measured_tdee("2026-11-12", &eaten, &weighings, 2500.0, 1800.0).unwrap();
+        assert!(m.tdee > 2600.0 && m.days == 42 && m.half == 0);
         assert_eq!(
             goals_for(&ALEX, &DEFAULT_PLAN, Some(&m)).source,
             GoalSource::Measured
@@ -337,27 +420,54 @@ mod tests {
     }
 
     #[test]
-    fn needs_enough_data_and_a_believable_result() {
-        let eaten: Vec<_> = (0..10)
+    fn leaves_out_days_that_are_half_logged() {
+        let (mut eaten, weighings) = weeks(28, 2400.0, 0.0);
+        let whole = measured_over(&eaten, &weighings, 2500.0, 1800.0).unwrap();
+        for d in eaten.iter_mut().step_by(4) {
+            d.kcal = 600.0;
+        }
+        let m = measured_over(&eaten, &weighings, 2500.0, 1800.0).unwrap();
+        assert_eq!((m.days, m.half), (21, 7));
+        assert!((m.tdee - whole.tdee).abs() < 10.0);
+    }
+
+    #[test]
+    fn says_nothing_without_a_log_or_weighings_and_never_too_little() {
+        let (eaten, weighings) = weeks(28, 1400.0, 0.5);
+        assert_eq!(measured_over(&[], &weighings, 2500.0, 1800.0), None);
+        assert_eq!(measured_over(&eaten, &weighings[..1], 2500.0, 1800.0), None);
+        // eats 1 400 and gains: that can't be all of it
+        let m = measured_over(&eaten, &weighings, 2200.0, 1800.0).unwrap();
+        assert_eq!(m.tdee, 1.2 * 1800.0);
+    }
+
+    #[test]
+    fn a_goal_moves_gently_from_day_to_day() {
+        // logs three days of four, one of them half, and stops after five weeks; the scale
+        // goes up and down by a kilo
+        let day = |i| add_days("2026-10-01", i);
+        let eaten: Vec<_> = (0..35)
+            .filter(|i| i % 4 != 3)
             .map(|i| DayKcal {
-                day: add_days("2026-10-01", i),
-                kcal: 2200.0,
+                day: day(i),
+                kcal: [1900.0, 3400.0, 700.0][(i % 3) as usize],
             })
             .collect();
-        let w: Vec<_> = [0, 7, 14, 21]
-            .iter()
-            .map(|&i| Weighing {
-                day: add_days("2026-10-01", i),
-                kg: 90.0,
+        let weighings: Vec<_> = (0..12)
+            .map(|i| Weighing {
+                day: day(i * 3),
+                kg: 88.0 + [0.0, 1.0, -0.6, 0.4][(i % 4) as usize],
             })
             .collect();
-        assert_eq!(measured_tdee(&eaten, &w, 2200.0), None); // too few days
-        let lots: Vec<_> = (0..20)
-            .map(|i| DayKcal {
-                day: add_days("2026-10-01", i),
-                kcal: 900.0,
-            })
-            .collect();
-        assert_eq!(measured_tdee(&lots, &w, 2600.0), None); // far from the formula
+        let formula = formula_tdee(&ALEX, DEFAULT_PLAN.activity);
+        let goal = |i| {
+            let m = measured_tdee(&day(i), &eaten, &weighings, formula, bmr(&ALEX));
+            goals_for(&ALEX, &DEFAULT_PLAN, m.as_ref()).kcal
+        };
+        // from before there was a log until it is all forgotten
+        let steps = (0..120).map(|i| (goal(i + 1) - goal(i)).abs());
+        assert!(steps.fold(0.0, f64::max) <= 50.0);
+        assert!((0..120).any(|i| goal(i) != goal(0)));
+        assert_eq!(goal(0), goal(120));
     }
 }

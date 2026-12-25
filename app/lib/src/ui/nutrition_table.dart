@@ -5,7 +5,7 @@ import '../rust/third_party/frisk_core/app/view.dart';
 import 'widgets.dart';
 
 /// Values as on a package: the energy and where it comes from, the rows everyone looks
-/// for, and the rest folded away.
+/// for, and the rest folded in under them.
 class NutritionTable extends StatelessWidget {
   const NutritionTable(
     this.n, {
@@ -13,10 +13,14 @@ class NutritionTable extends StatelessWidget {
     required this.per,
     this.good = true,
     this.how = const [],
+    this.all = false,
   });
 
-  /// How it was counted, folded in last.
+  /// How it was counted: behind the small i.
   final List<String> how;
+
+  /// Every value at once.
+  final bool all;
   final NutritionView n;
 
   /// "per portion"
@@ -38,26 +42,68 @@ class NutritionTable extends StatelessWidget {
             (l.carbs, f.carbs, s.carbs),
             if (s.alcohol > 0) (l.alcohol, f.alcohol, s.alcohol),
           ];
+    // built only when shown: there are many
+    final rest = Builder(
+      builder: (context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (n.more.isNotEmpty) _Rows(n.more),
+          if (n.micro.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l.vitaminsMinerals,
+                    style: context.text.titleSmall,
+                  ),
+                ),
+                Text(
+                  l.ofReference,
+                  style: context.small.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+            _Rows(n.micro, ri: true),
+          ],
+        ],
+      ),
+    );
     final table = ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 520),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text.rich(
-            TextSpan(
-              style: context.text.bodyLarge,
-              children: [
-                TextSpan(text: n0(n.kcal), style: context.text.headlineMedium),
-                TextSpan(text: ' ${l.kcal}'),
-                TextSpan(
-                  text: [
-                    if (n.kj != null) ' · ${n0(n.kj!)} kJ',
-                    ' $per',
-                  ].join(),
-                  style: TextStyle(color: f.muted),
+          Row(
+            children: [
+              Flexible(
+                child: Text.rich(
+                  TextSpan(
+                    style: context.text.bodyLarge,
+                    children: [
+                      TextSpan(
+                        text: n0(n.kcal),
+                        style: context.text.headlineMedium,
+                      ),
+                      TextSpan(text: ' ${l.kcal}'),
+                      TextSpan(
+                        text: [
+                          if (n.kj != null) ' · ${n0(n.kj!)} kJ',
+                          if (per.isNotEmpty) ' $per',
+                        ].join(),
+                        style: TextStyle(color: f.muted),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+              if (parts.isNotEmpty || how.isNotEmpty)
+                Info(
+                  l.howCounted,
+                  [...how, if (parts.isNotEmpty) l.splitNote].join('\n\n'),
+                  low: true,
+                ),
+            ],
           ),
           const SizedBox(height: 10),
           if (parts.isNotEmpty) ...[
@@ -102,52 +148,18 @@ class NutritionTable extends StatelessWidget {
             const SizedBox(height: 10),
           ],
           _Rows(n.main),
-          if (n.more.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Fold(
-                size: FoldSize.small,
-                title: l.moreNutrients,
-                child: _Rows(n.more),
-              ),
-            ),
-          if (n.micro.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Fold(
-                size: FoldSize.small,
-                title: l.vitaminsMinerals,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      l.ofReference,
-                      style: context.small.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                      textAlign: TextAlign.end,
-                    ),
-                    _Rows(n.micro, ri: true),
-                  ],
+          if (n.more.isNotEmpty || n.micro.isNotEmpty)
+            if (all)
+              Padding(padding: const EdgeInsets.only(top: 14), child: rest)
+            else
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Fold(
+                  size: FoldSize.small,
+                  title: l.allNutrients,
+                  child: rest,
                 ),
               ),
-            ),
-          if (parts.isNotEmpty || how.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Fold(
-                size: FoldSize.small,
-                title: l.howCounted,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 8,
-                  children: [
-                    for (final t in [...how, if (parts.isNotEmpty) l.splitNote])
-                      Text(t, style: context.small),
-                  ],
-                ),
-              ),
-            ),
         ],
       ),
     );

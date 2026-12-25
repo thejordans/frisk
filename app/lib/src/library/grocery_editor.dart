@@ -363,18 +363,14 @@ class _GroceryEditorState extends State<_GroceryEditor> {
         ),
       ),
     ],
-    const SizedBox(height: 6),
-    Fold(
-      size: FoldSize.small,
-      title: l.shopSection,
-      child: Field(
-        l.shopSection,
-        hint: l.shopSectionHelp,
-        child: Select<String>(
-          value: _section,
-          options: [for (final s in core.shopSections()) (s.id, s.title)],
-          onChanged: (v) => setState(() => _section = v),
-        ),
+    const SizedBox(height: 16),
+    Field(
+      l.shopSection,
+      hint: l.shopSectionHelp,
+      child: Select<String>(
+        value: _section,
+        options: [for (final s in core.shopSections()) (s.id, s.title)],
+        onChanged: (v) => setState(() => _section = v),
       ),
     ),
   ];

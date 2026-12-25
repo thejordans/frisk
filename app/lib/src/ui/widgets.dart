@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../rust/api/app.dart' as core;
+import 'frame.dart';
 import 'theme.dart';
 
 export '../../l10n/l10n.dart';
@@ -1218,9 +1219,13 @@ class Hit extends StatelessWidget {
     this.accent = false,
     this.goes = false,
     this.leading,
+    this.last = false,
   });
 
-  /// Leads to a page of its own: an arrow at the end.
+  /// The end of a card: without the line under it.
+  final bool last;
+
+  /// Leads further in: an arrow at the end.
   final bool goes;
   final String title, detail, value;
   final VoidCallback? onTap;
@@ -1236,9 +1241,11 @@ class Hit extends StatelessWidget {
     child: Container(
       constraints: const BoxConstraints(minHeight: 46),
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: context.frisk.line)),
-      ),
+      decoration: last
+          ? null
+          : BoxDecoration(
+              border: Border(bottom: BorderSide(color: context.frisk.line)),
+            ),
       child: Row(
         children: [
           if (leading != null) ...[leading!, const SizedBox(width: 12)],
@@ -2067,25 +2074,72 @@ class _AskTextState extends State<_AskText> {
   );
 }
 
-/// What something is for in a line, and the rest folded in under "Så funkar det".
-class Why extends StatelessWidget {
-  const Why(this.short, {super.key, this.more});
-  final String short;
-  final String? more;
+/// The small i after something: what it is or how it is worked out, in a small window.
+/// Never the way to do anything: that is an arrow or a button.
+class Info extends StatelessWidget {
+  const Info(this.title, this.text, {super.key, this.more, this.low = false});
+  final String title, text;
+
+  /// No higher than a line of a heading.
+  final bool low;
+
+  /// Under the words: a picture, or a link to all of it.
+  final Widget? more;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => IconButton(
+    icon: const Icon(Ic.info),
+    iconSize: 17,
+    color: context.frisk.muted,
+    padding: EdgeInsets.zero,
+    visualDensity: VisualDensity.compact,
+    constraints: BoxConstraints.tightFor(width: 40, height: low ? 27 : 40),
+    style: low
+        ? IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap)
+        : null,
+    tooltip: context.l10n.aboutThis(title.toLowerCase()),
+    onPressed: () => showInfo(context, title, text, more: more),
+  );
+}
+
+/// What an `Info` opens.
+Future<void> showInfo(
+  BuildContext context,
+  String title,
+  String text, {
+  Widget? more,
+}) => showAppSheet<void>(
+  context,
+  (_) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 14,
+    children: [Text(text), ?more],
+  ),
+  title: title,
+  width: 440,
+);
+
+/// What something is for in a line, and the rest behind a small i.
+class Why extends StatelessWidget {
+  const Why(this.short, {super.key, this.title, this.more});
+  final String short;
+
+  /// The window's, when there is more.
+  final String? title, more;
+
+  @override
+  Widget build(BuildContext context) => Row(
     children: [
-      Text(short, style: context.small),
-      if (more != null)
-        Fold(
-          size: FoldSize.small,
-          title: context.l10n.howItWorks,
-          child: Text(more!, style: context.small),
-        ),
+      Flexible(child: Text(short, style: context.small)),
+      if (more != null) Info(title ?? context.l10n.howItWorks, more!),
     ],
   );
+}
+
+/// Closes the windows, and then goes somewhere from the page under them.
+void leaveFor(BuildContext context, void Function(BuildContext page) go) {
+  Navigator.of(context, rootNavigator: true).popUntil((r) => r is! PopupRoute);
+  go(Frame.instance.navigator.currentContext!);
 }
 
 /// How a `Fold` looks: `large` for a page's main groups, `medium` for groups in a card or

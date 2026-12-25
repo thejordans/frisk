@@ -535,6 +535,9 @@ void main() {
     await write(t, find.byKey(const ValueKey('amount')).last, '2');
     await button(t, 'Klar');
     await seen(t, find.text('2 dl · 70 g · ändrad'));
+    // the ingredients are a step in the window: back to the amount, which says so
+    await press(t, find.byTooltip('Tillbaka'));
+    await seen(t, find.text('ändrat'));
     await seen(t, find.text('259 kcal'));
     await button(t, 'Spara');
     expect((await core.dayView(day: dayNow())).kcal, 259);
@@ -542,6 +545,7 @@ void main() {
     await tapText(t, 'Gröt');
     await tapText(t, 'Ändra ingredienser');
     await tapText(t, 'Som i receptet');
+    await press(t, find.byTooltip('Tillbaka'));
     await button(t, 'Spara');
     expect((await core.dayView(day: dayNow())).kcal, 130);
     expect(find.textContaining('ändrad'), findsNothing);
@@ -606,18 +610,63 @@ void main() {
     await press(t, find.text('Idag'));
     await until(t, () => logDay.value == dayNow());
 
-    // ---- the weight, from the same button; taken away and back
+    // ---- the weight and the waist, from the same button; taken away and back
     await tapText(t, 'Logga');
-    await press(t, find.text('Vikt').hitTestable());
-    await type(t, 'Kilo', '80,5');
+    await press(t, find.text('Kropp').hitTestable());
+    await type(t, 'Vikt (kg)', '80,5');
+    await type(t, 'Midja (cm)', '88');
     await button(t, 'Spara');
-    await reach(t, find.text('80,5 kg'));
-    await tapText(t, '80,5 kg');
+    await reach(t, find.text('80,5 kg · midja 88'));
+    await tapText(t, '80,5 kg · midja 88');
     await press(t, find.widgetWithText(OutlinedButton, 'Ta bort'));
-    await until(t, () => find.text('80,5 kg').evaluate().isEmpty);
+    await until(t, () => find.text('80,5 kg · midja 88').evaluate().isEmpty);
     await press(t, find.text('Ångra'));
-    await reach(t, find.text('80,5 kg'));
+    await reach(t, find.text('80,5 kg · midja 88'));
     await quiet(t);
+
+    // ---- Kropp: what is measured, another measurement to follow, and what it comes to
+    Future<void> tab(String name) async {
+      pageScroll()!.jumpTo(0);
+      await rest(t);
+      await press(
+        t,
+        find.descendant(of: find.byType(PageTabs), matching: rich(name)),
+      );
+    }
+
+    await tab('Kropp');
+    await reach(t, find.text('88 cm'));
+    await reach(t, find.text('Fyll i längd i Profil'));
+    await tapText(t, 'Välj mått');
+    await press(t, find.widgetWithText(CheckRow, 'Hals'));
+    await close(t);
+    await reach(t, find.text('Inte mätt än'));
+    await tapOn(t, find.byTooltip('Om så mäter du'));
+    await seen(
+      t,
+      find.textContaining('ungefär vid naveln', findRichText: true),
+    );
+    await close(t);
+    await section(t, Part.profile);
+    await tapText(t, 'Mål');
+    await tapText(t, 'Räkna ut åt mig');
+    await type(t, 'Längd (cm)', '180');
+    await tapText(t, 'Man');
+    await until(
+      t,
+      () => find.textContaining('födelsedatum').evaluate().isNotEmpty,
+    );
+    await section(t, Part.log);
+    await tab('Kropp');
+    await reach(t, find.text('0,49'));
+    await reach(t, find.text('Bra'));
+    await tapText(t, 'Midja');
+    await press(t, find.textContaining('88 cm').hitTestable());
+    await type(t, 'Hals (cm)', '38');
+    await button(t, 'Spara');
+    await close(t);
+    await reach(t, find.text('ca 18 %'));
+    await tab('Dag');
 
     // ---- the trends, from the same entries, as a chart or a table
     await tapText(t, 'Trender');
@@ -765,9 +814,9 @@ void main() {
 
     // ---- Balans: a target of one's own; a bar opened, with its advice; the dice
     await section(t, Part.profile);
+    await tapText(t, 'Så räknar du');
     await tapText(t, 'Balans');
-    await reach(t, find.text('Balansmål'));
-    await tapText(t, 'Mer av');
+    await tapText(t, 'Balansmål');
     final fish = await reach(t, find.byKey(const ValueKey('target fish')));
     await write(
       t,
@@ -777,13 +826,21 @@ void main() {
     );
     FocusManager.instance.primaryFocus?.unfocus();
     await rest(t);
+    await back(t);
     await reach(t, find.text('1 eget'));
     await section(t, Part.log);
     await tapText(t, 'Mer av');
     await tapText(t, 'Fisk');
-    await reach(t, find.text('0 av 3 dagar i veckan'));
-    await tapText(t, 'Varför?');
+    await seen(t, find.text('0 av 3 dagar i veckan'));
+    await seen(t, find.text('Varför?'));
+    await press(t, find.byTooltip('Tillbaka'));
+    await press(t, find.text('Näring').hitTestable());
+    await tapText(t, 'Alla näringsvärden');
+    await reach(t, find.text('Kolhydrater'));
+    await press(t, find.byTooltip('Tillbaka'));
+    await close(t);
     await tapOn(t, find.byTooltip('Om Balans'));
+    await tapText(t, 'Kostråd →');
     await reach(t, find.textContaining('minst 500 gram om dagen'));
     await back(t);
     // porridge is no dinner: nothing to suggest, so any recipe; and another one

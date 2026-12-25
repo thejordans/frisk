@@ -50,6 +50,12 @@ Future<CopiesView> _copies() async {
   return core.copies(dir: f.dir, today: today(), chosen: f.chosen);
 }
 
+/// "Senaste kopian: idag"
+Future<String> copiesLine(L10n l) async {
+  final day = (await _copies()).copies.firstOrNull?.day;
+  return day == null ? l.copyNone : l.lastCopy(dayName(l, day).toLowerCase());
+}
+
 /// Everything in one file, photos too, to keep somewhere else: shared from a phone,
 /// saved on a computer. False when it was called off.
 Future<bool> saveCopy(BuildContext context) async {

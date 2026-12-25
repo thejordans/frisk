@@ -7,13 +7,13 @@ use super::view::*;
 use super::{App, json as parse, opt};
 use crate::food::balance::{Targets, read_targets};
 use crate::food::goals::{
-    Activity, Body, DEFAULT_PLAN, PACES, Plan, Sex, Weighing, age_on, formula_tdee, goals_for,
-    measured_tdee,
+    Activity, Body, DEFAULT_PLAN, MEASURE_DAYS, PACES, Plan, Sex, Weighing, age_on, bmr,
+    formula_tdee, goals_for, measured_tdee,
 };
 use crate::food::week::{add_days, days_between, is_day};
 use crate::store::{Error, Result};
 
-fn named<T: serde::de::DeserializeOwned>(s: &str) -> Option<T> {
+pub(super) fn named<T: serde::de::DeserializeOwned>(s: &str) -> Option<T> {
     serde_json::from_value(Value::from(s)).ok()
 }
 
@@ -78,6 +78,8 @@ impl App {
             missing: vec![],
             burn: None,
             measured_burn: None,
+            resting: None,
+            measures: vec![],
             floored: false,
         };
         {
@@ -105,6 +107,7 @@ impl App {
                     (r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?);
             }
         }
+        p.measures = self.followed()?;
         // ---- worked out from the rest
         if let Some(w) = &p.weight {
             let first = self.weighings(&add_days(&w.day, -30), &w.day)?;
@@ -137,11 +140,15 @@ impl App {
             };
             let activity: Activity = named(&p.activity).unwrap_or(DEFAULT_PLAN.activity);
             let formula = formula_tdee(&body, activity);
-            let from = add_days(day, -28);
+            // the week before those six weeks too: `measured_tdee` asks for seven days
+            let from = add_days(day, -MEASURE_DAYS - 7);
             let eaten = self.day_kcal(&from, &add_days(day, -1))?;
-            let measured = measured_tdee(&eaten, &self.weighings(&from, day)?, formula);
+            let weighings = self.weighings(&from, day)?;
+            let measured = measured_tdee(day, &eaten, &weighings, formula, bmr(&body));
             p.burn = Some(formula.round());
-            p.measured_burn = measured.map(|m| m.tdee.round());
+            p.resting = Some(bmr(&body));
+            // less than a tenth of the way says nothing worth telling
+            p.measured_burn = measured.filter(|m| m.share >= 0.1).map(|m| m.tdee.round());
             if p.auto {
                 let plan = Plan {
                     activity,

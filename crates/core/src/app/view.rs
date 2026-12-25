@@ -22,6 +22,8 @@ pub struct DayView {
     pub balance: Option<BalanceView>,
     /// The latest weighing on or before the day.
     pub weight: Option<WeightView>,
+    /// What was measured with a tape on the day itself.
+    pub measured: Vec<BodyValue>,
     /// Some entry couldn't be fully counted.
     pub partly: bool,
     pub nutrition: Option<NutritionView>,
@@ -1104,9 +1106,14 @@ pub struct ProfileView {
     pub weight_change: Option<WeightChange>,
     /// What's missing before goals can be worked out: sex, height, birth_date, weight.
     pub missing: Vec<String>,
-    /// kcal a day by the formula, and measured from the log and weight.
+    /// kcal a day by the formula, and moved towards what the log and weight say, when
+    /// there is enough of them.
     pub burn: Option<f64>,
     pub measured_burn: Option<f64>,
+    /// kcal a day at rest.
+    pub resting: Option<f64>,
+    /// The measurements followed (`food::body::Measure`), in the order they are shown.
+    pub measures: Vec<String>,
     /// The lowest sensible goal was used instead of the pace asked for.
     pub floored: bool,
 }
@@ -1288,7 +1295,6 @@ pub struct TrendsView {
     pub macros: Vec<MacroView>,
     /// Day by day, or week by week as `energy`.
     pub macro_days: Vec<MacroDay>,
-    pub weight: Option<WeightTrend>,
     pub burn: Option<BurnView>,
     /// Average kcal Monday to Sunday; empty for less than two weeks.
     pub weekdays: Vec<Option<f64>>,
@@ -1327,6 +1333,93 @@ pub struct WeightTrend {
     pub way: Option<GoalWay>,
 }
 
+/// Kropp: the weight, what is measured, and what that says.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BodyView {
+    pub weight: Option<WeightTrend>,
+    /// Those followed, whether measured yet or not.
+    pub measures: Vec<MeasureView>,
+    /// Empty for someone who isn't grown up: the formulas are made from adults.
+    pub worked: Vec<WorkedView>,
+    /// The first day there is anything for.
+    pub since: Option<String>,
+}
+
+/// A measurement followed: the latest, and how it has changed.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MeasureView {
+    /// `food::body::Measure`
+    pub key: String,
+    /// cm | %
+    pub unit: String,
+    pub value: Option<f64>,
+    pub day: Option<String>,
+    pub change: Option<MeasureChange>,
+}
+
+/// Since the first there is of the days shown.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MeasureChange {
+    pub by: f64,
+    pub since: String,
+}
+
+/// Something worked out from the measurements.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WorkedView {
+    /// waist_height | body_fat | visceral
+    pub key: String,
+    pub value: Option<f64>,
+    /// good | raised | high, where that can be said
+    pub level: Option<String>,
+    pub change: Option<MeasureChange>,
+    /// What it takes that isn't there: measurements, or sex | height | birth_date | weight.
+    pub needs: Vec<String>,
+}
+
+/// One of them over time: the curve, and each time it was measured, the newest first.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MeasureHistory {
+    pub key: String,
+    pub unit: String,
+    pub days: Vec<TrendColumn>,
+    /// A slot is a week and not a day.
+    pub weekly: bool,
+    pub times: Vec<MeasureTime>,
+    pub average: Option<f64>,
+    pub lowest: Option<f64>,
+    pub highest: Option<f64>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct MeasureTime {
+    pub day: String,
+    pub value: f64,
+}
+
+/// What can be filled in for a day, with what there is and what there was before.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BodyForm {
+    pub weight: Option<f64>,
+    pub weight_last: Option<WeightView>,
+    pub fields: Vec<BodyField>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct BodyField {
+    pub key: String,
+    pub unit: String,
+    pub value: Option<f64>,
+    pub last: Option<MeasureTime>,
+}
+
+/// A field as filled in; `None`: left empty.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BodyValue {
+    pub key: String,
+    pub value: Option<f64>,
+}
+
 /// The way to the goal weight since the days picked began.
 #[derive(Clone, Debug, PartialEq)]
 pub struct GoalWay {
@@ -1342,6 +1435,8 @@ pub struct GoalWay {
 pub struct BurnView {
     pub eaten: f64,
     pub burned: f64,
+    /// Days that look half logged, and don't count.
+    pub half: u32,
     /// Week by week, when there is more than one.
     pub weeks: Vec<BurnWeek>,
 }

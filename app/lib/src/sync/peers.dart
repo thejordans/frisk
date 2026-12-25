@@ -321,6 +321,16 @@ class _ReadCodeState extends State<ReadCode> {
   }
 }
 
+/// Those there are, by name; or what the page is for.
+Future<String> peersLine(L10n l) async {
+  final v = (await net.peers()).view;
+  final all = [
+    for (final d in v.devices) d.name,
+    for (final f in v.friends) f.name,
+  ];
+  return all.isEmpty ? l.devicesAndPeopleHelp : all.join(', ');
+}
+
 /// In Profil: my devices and the people I share lists with.
 class PeersSection extends StatelessWidget {
   const PeersSection({super.key});

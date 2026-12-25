@@ -1,9 +1,88 @@
 import 'dart:math' as math;
 
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
 import '../rust/api/app.dart' as core;
 import 'widgets.dart';
+
+/// "+0,3", "−120", "±0"
+String signed(double v, {int digits = 0}) {
+  final f = NumberFormat(digits == 0 ? '#,##0' : '#,##0.${'0' * digits}');
+  final s = f.format(v.abs());
+  if (s == f.format(0)) return '±$s';
+  return '${v > 0 ? '+' : '−'}$s';
+}
+
+/// "71,5", "90"
+String n1(double v) => NumberFormat('#,##0.#').format(v);
+
+/// A card: what it is, its figure, a line about it, and the rest.
+class TrendCard extends StatelessWidget {
+  const TrendCard({
+    super.key,
+    required this.title,
+    this.figure,
+    this.info,
+    this.lines = const [],
+    this.children = const [],
+  });
+
+  final String title;
+  final String? figure;
+
+  /// How it is worked out: behind a small i.
+  final String? info;
+  final List<String> lines;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 14),
+    child: Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 12,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        style: context.text.titleSmall!.copyWith(fontSize: 19),
+                      ),
+                    ),
+                  ),
+                  if (info != null) Info(title, info!, low: true),
+                ],
+              ),
+              if (figure != null)
+                Text(
+                  figure!,
+                  style: context.text.titleSmall!.copyWith(fontSize: 21),
+                ),
+              const SizedBox(width: double.infinity),
+            ],
+          ),
+          for (final line in lines)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(line, style: context.small),
+            ),
+          if (children.isNotEmpty) const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    ),
+  );
+}
 
 /// How a chart is shown.
 enum ChartKind { average, line, columns, table }

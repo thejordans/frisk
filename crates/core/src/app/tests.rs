@@ -879,7 +879,7 @@ fn four_weeks_of_trends() {
     assert_eq!(t.kcal.map(f64::round), Some(2014.0));
     assert_eq!(t.weekend.map(f64::round), Some(400.0));
     assert_eq!((t.weekdays[0], t.weekdays[6]), (Some(1900.0), Some(2300.0)));
-    let w = t.weight.unwrap();
+    let w = k.app.body(&from, DAY, DAY).unwrap().weight.unwrap();
     assert_eq!((w.kg, w.highest, w.lowest), (80.0, 82.7, 80.0));
     assert!(
         w.trend > w.kg && w.rate.unwrap() < -0.3,
@@ -890,7 +890,19 @@ fn four_weeks_of_trends() {
     assert!(w.weeks_left.is_some() && w.goal_day.is_some_and(|d| d.as_str() > DAY));
     assert!(w.way.is_some_and(|w| w.done > 0.0 && w.share < 1.0));
     let b = t.burn.unwrap();
-    assert!(b.burned > b.eaten + 300.0 && b.weeks.len() == 3);
+    assert!(b.burned > b.eaten + 300.0 && b.weeks.len() == 3 && b.half == 0);
+    // a body known: weighed against the formula, and half logged days left out
+    let p = known(&mut k.app);
+    log_quick(&mut k.app, &add_days(DAY, -30), "Fika", 300.0);
+    let b = k
+        .app
+        .trends(&add_days(DAY, -31), DAY, DAY)
+        .unwrap()
+        .burn
+        .unwrap();
+    let formula = p.burn.unwrap();
+    assert!(b.burned > formula && b.burned < formula + 400.0);
+    assert_eq!((b.eaten.round(), b.half), (2014.0, 1));
 
     // a week: no weekdays; a year: a column a week; nonsense is refused
     assert!(
@@ -907,7 +919,142 @@ fn four_weeks_of_trends() {
     // nothing at all
     let mut empty = kitchen();
     let t = empty.app.trends(&from, DAY, DAY).unwrap();
-    assert!(t.kcal.is_none() && t.weight.is_none() && t.burn.is_none() && t.macros.is_empty());
+    assert!(t.kcal.is_none() && t.burn.is_none() && t.macros.is_empty());
+}
+
+/// A grown man of 180 cm, whose goals are worked out.
+fn known(app: &mut App) -> ProfileView {
+    let p = ProfileView {
+        sex: Some("male".into()),
+        height: Some(180.0),
+        birth_date: Some("1991-04-02".into()),
+        auto: true,
+        ..app.profile(DAY).unwrap()
+    };
+    app.save_profile(&p).unwrap();
+    app.profile(DAY).unwrap()
+}
+
+fn value(key: &str, value: Option<f64>) -> BodyValue {
+    BodyValue {
+        key: key.into(),
+        value,
+    }
+}
+
+#[test]
+fn what_is_measured_and_what_it_comes_to() {
+    let mut k = kitchen();
+    let a = &mut k.app;
+    let from = add_days(DAY, -89);
+    // the waist is followed until something else is chosen; nothing is known yet
+    let b = a.body(&from, DAY, DAY).unwrap();
+    assert!(b.weight.is_none() && b.since.is_none() && b.measures.len() == 1);
+    assert_eq!(
+        (b.measures[0].key.as_str(), b.measures[0].value),
+        ("waist", None)
+    );
+    let needs = |b: &BodyView| {
+        b.worked
+            .iter()
+            .map(|w| w.needs.join(" "))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        needs(&b),
+        [
+            "height waist",
+            "sex height waist neck",
+            "sex height birth_date waist thigh"
+        ]
+    );
+    known(a);
+    a.follow(&["thigh".into(), "waist".into(), "neck".into()])
+        .unwrap();
+    assert_eq!(a.profile(DAY).unwrap().measures, ["waist", "neck", "thigh"]);
+    assert!(a.follow(&["ears".into()]).is_err());
+    // saving the profile keeps the choice
+    let p = a.profile(DAY).unwrap();
+    a.save_profile(&p).unwrap();
+    assert_eq!(a.profile(DAY).unwrap().measures.len(), 3);
+
+    let old = add_days(DAY, -60);
+    a.save_body(
+        &old,
+        Some(80.6),
+        &[value("waist", Some(90.0)), value("neck", Some(38.0))],
+    )
+    .unwrap();
+    a.save_body(
+        DAY,
+        None,
+        &[value("waist", Some(88.04)), value("thigh", Some(56.0))],
+    )
+    .unwrap();
+    let b = a.body(&from, DAY, DAY).unwrap();
+    assert_eq!(b.since.as_deref(), Some(old.as_str()));
+    assert_eq!(b.weight.as_ref().map(|w| w.kg), Some(80.6));
+    let waist = &b.measures[0];
+    assert_eq!((waist.value, waist.day.as_deref()), (Some(88.0), Some(DAY)));
+    assert_eq!(
+        waist.change.as_ref().map(|c| (c.by, c.since.as_str())),
+        Some((-2.0, old.as_str()))
+    );
+    assert_eq!(b.measures[1].change, None); // once is no change
+    // the neck from before counts today too; the thigh is only measured now
+    let [height, fat, visceral] = &b.worked[..] else {
+        panic!()
+    };
+    assert_eq!(
+        (height.level.as_deref(), needs(&b).concat()),
+        (Some("good"), String::new())
+    );
+    assert!((fat.value.unwrap() - 18.4).abs() < 0.05 && fat.change.as_ref().unwrap().by < 0.0);
+    assert!((visceral.value.unwrap() - 109.0).abs() < 1.5 && visceral.level.is_none());
+    assert_eq!(visceral.change, None);
+
+    // the curve of each: by day, or by week for years
+    let h = a.measure_history("waist", &from, DAY).unwrap();
+    assert_eq!(
+        (h.days.len(), h.weekly, h.times.len(), h.lowest),
+        (90, false, 2, Some(88.0))
+    );
+    assert_eq!(h.times[0].day, DAY);
+    let h = a.measure_history("body_fat", "2024-01-01", DAY).unwrap();
+    assert!(h.weekly && h.days.len() < 160 && h.times.len() == 2 && h.unit == "%");
+    assert_eq!(
+        a.measure_history("weight", &from, DAY).unwrap().times.len(),
+        1
+    );
+    assert!(a.measure_history("ears", &from, DAY).is_err());
+
+    // the form for a day: what there is, and what there was before
+    let f = a.body_form(DAY).unwrap();
+    assert_eq!((f.weight, f.weight_last.map(|w| w.kg)), (None, Some(80.6)));
+    let keys: Vec<_> = f.fields.iter().map(|x| (x.key.as_str(), x.value)).collect();
+    assert_eq!(
+        keys,
+        [("waist", Some(88.0)), ("neck", None), ("thigh", Some(56.0))]
+    );
+    assert_eq!(f.fields[0].last.as_ref().map(|l| l.value), Some(90.0));
+    // one left out still shows for a day that has it; left empty it is gone
+    a.follow(&["waist".into()]).unwrap();
+    assert_eq!(a.body_form(DAY).unwrap().fields.len(), 2);
+    a.save_body(DAY, None, &[value("waist", None)]).unwrap();
+    assert_eq!(a.day(DAY).unwrap().measured.len(), 1);
+    // nonsense saves nothing at all
+    assert!(
+        a.save_body(DAY, Some(79.0), &[value("waist", Some(8.0))])
+            .is_err()
+    );
+    assert!(a.save_body(DAY, Some(900.0), &[]).is_err());
+    assert!(a.day(DAY).unwrap().weight.unwrap().day == old);
+
+    // a child: nothing is worked out from formulas for adults
+    let mut p = a.profile(DAY).unwrap();
+    p.birth_date = Some("2014-04-02".into());
+    a.save_profile(&p).unwrap();
+    assert!(a.body(&from, DAY, DAY).unwrap().worked.is_empty());
 }
 
 #[test]
@@ -3999,12 +4146,24 @@ fn what_is_taken_away_can_be_put_back_just_as_it_was() {
     }
     assert_eq!(a.list(&list).unwrap().left, 1);
     assert_eq!(a.collection(&menu, DAY).unwrap().name, "Vecka 30");
-    // a weight, by its day
+    // what was measured on a day, and one time of one thing
     a.set_weight(DAY, Some(80.5)).unwrap();
-    let gone = a.take_away("weight", DAY).unwrap();
-    assert!(a.day(DAY).unwrap().weight.is_none());
-    a.undo(gone).unwrap();
-    assert_eq!(a.day(DAY).unwrap().weight.unwrap().kg, 80.5);
+    a.save_body(DAY, Some(80.5), &[value("waist", Some(88.0))])
+        .unwrap();
+    let there = |a: &mut App| {
+        let d = a.day(DAY).unwrap();
+        (d.weight.map(|w| w.kg), d.measured.len())
+    };
+    for (kind, id, left) in [
+        ("body", DAY.to_string(), (None, 0)),
+        ("measure", format!("{DAY}/waist"), (Some(80.5), 0)),
+        ("measure", format!("{DAY}/weight"), (None, 1)),
+    ] {
+        let gone = a.take_away(kind, &id).unwrap();
+        assert_eq!(there(a), left);
+        a.undo(gone).unwrap();
+        assert_eq!(there(a), (Some(80.5), 1));
+    }
     // what can't be taken away leaves nothing to undo
     assert!(a.take_away("recipe", "nope").is_err());
     assert!(a.take_away("moon", "x").is_err());

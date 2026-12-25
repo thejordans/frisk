@@ -17,7 +17,22 @@
 
 /// Migrations in order; `PRAGMA user_version` says how many have run. Never
 /// change one that has shipped: add a new one.
-pub const MIGRATIONS: &[&str] = &[V1, V2, V3];
+pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4];
+
+/// What a tape measure says, and which measurements are followed.
+const V4: &str = r#"
+CREATE TABLE measure (               -- id: "<day>/<kind>"
+  id      TEXT PRIMARY KEY,
+  deleted INTEGER NOT NULL DEFAULT 0,
+  day     TEXT,
+  kind    TEXT,                      -- food::body::Measure
+  value   REAL                       -- cm; % for fat
+);
+
+ALTER TABLE profile ADD COLUMN measures TEXT; -- JSON: the kinds followed
+
+CREATE INDEX measure_kind ON measure(kind, day);
+"#;
 
 /// Collections and weekly menus shared with others.
 const V3: &str = r#"

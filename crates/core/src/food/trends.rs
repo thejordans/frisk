@@ -371,35 +371,6 @@ pub fn energy_balance(
     })
 }
 
-/// `energy_balance` week by week (ISO weeks inside `from`–`to`), where it can say something.
-pub fn weekly_balance(
-    days: &[DayRow],
-    trend: &[TrendPoint],
-    from: &str,
-    to: &str,
-) -> Vec<(String, EnergyBalance)> {
-    let mut out = vec![];
-    let mut m = monday(&week_of(from));
-    while m.as_str() <= to {
-        let a = if m.as_str() < from {
-            from.to_string()
-        } else {
-            m.clone()
-        };
-        let end = add_days(&m, 6);
-        let b = if end.as_str() > to {
-            to.to_string()
-        } else {
-            end
-        };
-        if let Some(r) = energy_balance(days, trend, &a, &b) {
-            out.push((m.clone(), r));
-        }
-        m = add_days(&m, 7);
-    }
-    out
-}
-
 /// A running average: each slot the average of the values in it and the `n − 1`
 /// before it (empty days left out).
 pub fn rolling(values: &[Option<f64>], n: usize) -> Vec<Option<f64>> {
@@ -664,7 +635,6 @@ mod tests {
             None
         );
         assert_eq!(energy_balance(&days, &[], "2026-11-01", "2026-11-14"), None);
-        assert!(!weekly_balance(&days, &t, "2026-11-01", "2026-11-14").is_empty());
     }
 
     #[test]
