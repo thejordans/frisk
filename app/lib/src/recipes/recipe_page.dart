@@ -3,7 +3,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart' show RenderFlex;
 import 'package:material_ui/material_ui.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../collections/collection_sheets.dart';
 import '../files/deliver.dart';
@@ -13,23 +12,31 @@ import '../lists/list_page.dart';
 import '../log/log_sheet.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../ui/awake.dart';
 import '../ui/nutrition_table.dart';
 import '../ui/widgets.dart';
-import 'recipe_card.dart';
 import 'recipe_editor.dart';
+import 'filters.dart';
 import 'recipes_page.dart';
 
 /// `servings`: how many to show it for; null = as it is written. `why`: what made it
-/// a suggestion. `from`: the recipe it is used in.
+/// a suggestion, and `again` picks another. `from`: the recipe it is used in.
 Future<void> openRecipe(
   BuildContext context,
   String id, {
   double? servings,
   String? why,
   String? from,
+  void Function(BuildContext page)? again,
 }) => pushPage(
   context,
-  (_) => RecipePage(id: id, servings: servings, why: why, from: from),
+  (_) => RecipePage(
+    id: id,
+    servings: servings,
+    why: why,
+    from: from,
+    again: again,
+  ),
 );
 
 class RecipePage extends StatefulWidget {
@@ -39,7 +46,9 @@ class RecipePage extends StatefulWidget {
     this.servings,
     this.why,
     this.from,
+    this.again,
   });
+  final void Function(BuildContext page)? again;
   final String id;
   final String? why, from;
   final double? servings;
@@ -56,10 +65,15 @@ class _RecipePageState extends State<RecipePage> {
   String? _picks;
 
   bool _sharing = false;
-  bool _awake = false;
 
-  /// The ingredients beside the page, on a phone.
-  bool _panel = false;
+  /// The ingredients have been scrolled past, on a phone: a button brings them up.
+  bool _past = false;
+  final _scroll = ScrollController();
+  final _made = GlobalKey();
+
+  /// Tells the window with the ingredients that something changed.
+  final _again = ValueNotifier(0);
+  RecipeView? _shown;
 
   /// Ingredients ticked off while cooking.
   final _ticked = <String>{};
@@ -72,44 +86,45 @@ class _RecipePageState extends State<RecipePage> {
   @override
   void initState() {
     super.initState();
-    Roll.smart.addListener(_changed);
-    Roll.read();
+    _scroll.addListener(_scrolled);
+    Awake.on();
   }
-
-  void _changed() => setState(() {});
 
   @override
   void dispose() {
-    Roll.smart.removeListener(_changed);
-    if (_awake) WakelockPlus.disable();
+    Awake.off();
+    _scroll.dispose();
+    _again.dispose();
     super.dispose();
   }
 
-  Future<void> _wake() async {
-    setState(() => _awake = !_awake);
-    try {
-      await WakelockPlus.toggle(enable: _awake);
-    } catch (_) {
-      // a computer that can't: the button goes back
-      if (mounted) setState(() => _awake = false);
-    }
+  /// Once the page has moved: before that, everything is where it was.
+  void _scrolled() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) return;
+    final box = _made.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached) return;
+    final low = box.localToGlobal(Offset(0, box.size.height)).dy;
+    final past = low < MediaQuery.viewPaddingOf(context).top + 80;
+    if (past != _past) setState(() => _past = past);
+  });
+
+  @override
+  void setState(VoidCallback f) {
+    super.setState(f);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _again.value++;
+    });
   }
 
-  Future<void> _log() async {
-    final l = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    final meal = await openAmount(
-      context,
-      day: today(),
-      meal: core.mealAt(hour: DateTime.now().hour),
-      kind: 'recipe',
-      id: widget.id,
-      picks: _picks,
-    );
-    if (meal != null) {
-      say(messenger, l.logged(mealName(l, meal).toLowerCase()));
-    }
-  }
+  /// What it is made with, over the page while cooking.
+  void _bring() => showBeside<void>(
+    context,
+    title: context.l10n.ingredients,
+    builder: (_) => ListenableBuilder(
+      listenable: _again,
+      builder: (context, _) => _ingredients(_shown!, titled: false),
+    ),
+  );
 
   /// The recipe in a file, for someone else with Frisk.
   Future<void> _share() async {
@@ -138,9 +153,7 @@ class _RecipePageState extends State<RecipePage> {
 
   Future<void> _edit() async {
     final id = await openRecipeEditor(context, widget.id);
-    // deleted in the editor: nothing left to show
     if (!mounted) return;
-    if (id == '') return Navigator.pop(context);
     // its lines may be others now
     if (id != null) setState(() => _picks = null);
   }
@@ -190,43 +203,54 @@ class _RecipePageState extends State<RecipePage> {
       builder: (context, r) => LayoutBuilder(
         builder: (context, box) {
           final wide = box.maxWidth > 860;
-          final panel = !wide && r.ingredients.isNotEmpty;
+          _shown = r;
           return AppPage(
-            part: Part.recipes,
-            back: widget.from == null ? l.allRecipes : l.backTo(widget.from!),
+            part: Part.food,
+            food: Food.recipes,
+            back: widget.from ?? l.navRecipes,
+            controller: _scroll,
             maxWidth: 1240,
             tools: [
-              Roll.tool(context),
-              PageTool(Ic.share, l.shareRecipe, _share, quiet: true),
               PageTool(Ic.edit, l.edit, _edit),
+              PageTool.more(l.moreToDo, [
+                Cmd(Ic.share, l.shareRecipe, _share),
+                Cmd(
+                  Ic.trash,
+                  l.removeRecipeLong,
+                  () => takeAway(
+                    context,
+                    'recipe',
+                    widget.id,
+                    l.recipeRemoved,
+                    leave: true,
+                  ),
+                  danger: true,
+                ),
+              ]),
             ],
-            wide: [
-              IconButton(
-                icon: const Icon(Ic.share),
-                tooltip: l.shareRecipe,
-                onPressed: _share,
-              ),
-              OutlinedButton.icon(
-                onPressed: _edit,
-                icon: const Icon(Ic.edit),
-                label: Text(l.edit),
-              ),
-            ],
-            floating: panel
-                ? PageAction(
-                    l.ingredients,
-                    () => setState(() => _panel = !_panel),
-                    icon: _panel ? Ic.close : Ic.list,
-                  )
+            action: PageAction(
+              l.log,
+              () => logThis(context, 'recipe', widget.id, picks: _picks),
+              icon: Ic.flame,
+            ),
+            aside: !wide && _past && r.ingredients.isNotEmpty
+                ? PageAction(l.ingredients, _bring, icon: Ic.list)
                 : null,
-            covered: panel && _panel,
-            over: panel
-                ? _Panel(
-                    open: _panel,
-                    onClose: () => setState(() => _panel = false),
-                    child: _ingredients(r, scroll: true),
-                  )
-                : null,
+            // always there, so that the page knows when they have been scrolled past
+            head: wide
+                ? const []
+                : [
+                    if (r.photos.isNotEmpty) ...[
+                      _Photos(r.photos),
+                      const SizedBox(height: 18),
+                    ],
+                    _head(r),
+                    if (r.ingredients.isNotEmpty) ...[
+                      const SizedBox(height: 26),
+                      Panel(key: _made, child: _ingredients(r)),
+                    ],
+                    const SizedBox(height: 26),
+                  ],
             children: wide
                 ? [
                     Row(
@@ -260,15 +284,7 @@ class _RecipePageState extends State<RecipePage> {
                       ],
                     ),
                   ]
-                : [
-                    if (r.photos.isNotEmpty) ...[
-                      _Photos(r.photos),
-                      const SizedBox(height: 18),
-                    ],
-                    _head(r),
-                    const SizedBox(height: 26),
-                    _method(r),
-                  ],
+                : [_method(r)],
           );
         },
       ),
@@ -352,10 +368,20 @@ class _RecipePageState extends State<RecipePage> {
             spacing: 6,
             runSpacing: 6,
             children: [
-              for (final t in r.tags) Tag(t, onTap: () => showRecipesTagged(t)),
+              for (final t in r.tags)
+                Tag(t, onTap: () => showRecipes(noFilters.but(tags: [t]))),
             ],
           ),
-        if (widget.why != null) Notice(widget.why!),
+        if (widget.why != null)
+          Notice(
+            widget.why!,
+            action: widget.again == null
+                ? null
+                : TextButton(
+                    onPressed: () => widget.again!(context),
+                    child: Text(l.randomAgain),
+                  ),
+          ),
         const SizedBox(height: 8),
         Semantics(
           header: true,
@@ -374,11 +400,6 @@ class _RecipePageState extends State<RecipePage> {
               style: context.muted.copyWith(fontSize: 18),
             ),
           ),
-        const SizedBox(height: 12),
-        if (r.stars > 0)
-          StarRow(r.stars.toDouble())
-        else
-          Text(l.noRatingYet, style: context.muted),
         const SizedBox(height: 14),
         if (facts.isNotEmpty) ...[
           const Divider(),
@@ -432,27 +453,6 @@ class _RecipePageState extends State<RecipePage> {
               icon: const Icon(Ic.cart),
               label: Text(l.addToListLong),
             ),
-            OutlinedButton.icon(
-              onPressed: _log,
-              icon: const Icon(Ic.flame),
-              label: Text(l.log),
-            ),
-            OutlinedButton.icon(
-              onPressed: _wake,
-              icon: const Icon(Ic.sun),
-              style: !_awake
-                  ? null
-                  : OutlinedButton.styleFrom(
-                      backgroundColor: context.colors.primaryContainer,
-                      foregroundColor: context.colors.primary,
-                      iconColor: context.colors.primary,
-                      side: BorderSide(
-                        color: context.colors.primary,
-                        width: 1.5,
-                      ),
-                    ),
-              label: Text(_awake ? l.isAwake : l.keepAwake),
-            ),
           ],
         ),
         const SizedBox(height: 14),
@@ -461,8 +461,8 @@ class _RecipePageState extends State<RecipePage> {
     );
   }
 
-  /// `scroll`: in the panel, where the list scrolls under its head.
-  Widget _ingredients(RecipeView r, {bool scroll = false}) {
+  /// `titled`: false in a window, which has its own title.
+  Widget _ingredients(RecipeView r, {bool titled = true}) {
     final l = context.l10n;
     final list = [
       for (final (i, s) in r.ingredients.indexed) ...[
@@ -500,18 +500,18 @@ class _RecipePageState extends State<RecipePage> {
       ],
     ];
     return Column(
-      mainAxisSize: scroll ? MainAxisSize.max : MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: EdgeInsets.only(right: scroll ? 44 : 0, bottom: 8),
+          padding: const EdgeInsets.only(bottom: 8),
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 12,
             runSpacing: 8,
             children: [
-              Text(l.ingredients, style: context.text.headlineSmall),
+              if (titled)
+                Text(l.ingredients, style: context.text.headlineSmall),
               if (r.servings > 0)
                 Counter(
                   value: numText(r.servings),
@@ -524,15 +524,7 @@ class _RecipePageState extends State<RecipePage> {
             ],
           ),
         ),
-        if (scroll)
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(bottom: 90),
-              children: list,
-            ),
-          )
-        else
-          ...list,
+        ...list,
       ],
     );
   }
@@ -794,17 +786,18 @@ class _RecipePageState extends State<RecipePage> {
             ),
           ),
           const SizedBox(height: 12),
-          NutritionTable(n, per: r.servings > 0 ? l.perServing : ''),
+          NutritionTable(
+            n,
+            per: r.servings > 0 ? l.perServing : '',
+            how: [
+              if (r.totalKcal != null && r.yieldText != null)
+                l.wholeRecipe(r.yieldText!, n0(r.totalKcal!)),
+              l.countedOf('${r.counted}', '${r.countable}'),
+              if (r.swapped.isNotEmpty) l.countedWith(r.swapped.join(', ')),
+              l.countedHow,
+            ],
+          ),
           const SizedBox(height: 12),
-          for (final t in [
-            if (r.totalKcal != null && r.yieldText != null)
-              l.wholeRecipe(r.yieldText!, n0(r.totalKcal!)),
-            l.countedOf('${r.counted}', '${r.countable}'),
-          ])
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(t, style: context.small),
-            ),
           if (r.missing.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -830,15 +823,6 @@ class _RecipePageState extends State<RecipePage> {
                 ),
               ),
             ),
-          if (r.swapped.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(
-                l.countedWith(r.swapped.join(', ')),
-                style: context.small,
-              ),
-            ),
-          Text(l.countedHow, style: context.small),
         ],
       ],
     );
@@ -1041,97 +1025,6 @@ class _RecipePageState extends State<RecipePage> {
           child: Text('${l.subOpen}: ${m.title}'),
         ),
       ],
-    );
-  }
-}
-
-/// Recept with only those in a category.
-void showRecipesTagged(String tag) {
-  tagWanted.value = tag;
-  Frame.instance.go(Part.recipes);
-}
-
-/// The ingredients in from the side, over the page.
-class _Panel extends StatelessWidget {
-  const _Panel({
-    required this.open,
-    required this.onClose,
-    required this.child,
-  });
-  final bool open;
-  final VoidCallback onClose;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
-    final width = math.min(420.0, size.width * 0.86);
-    final safe = MediaQuery.viewPaddingOf(context);
-    return PopScope(
-      canPop: !open,
-      onPopInvokedWithResult: (done, _) {
-        if (!done) onClose();
-      },
-      child: Stack(
-        children: [
-          IgnorePointer(
-            ignoring: !open,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onClose,
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 200),
-                opacity: open ? 1 : 0,
-                child: const ColoredBox(
-                  color: Color(0x880B110E),
-                  child: SizedBox.expand(),
-                ),
-              ),
-            ),
-          ),
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            top: 0,
-            bottom: 0,
-            width: width,
-            right: open ? 0 : -width - 20,
-            child: ExcludeSemantics(
-              excluding: !open,
-              child: GestureDetector(
-                // pushed back out the way it came
-                onHorizontalDragEnd: (d) {
-                  if ((d.primaryVelocity ?? 0) > 200) onClose();
-                },
-                child: Material(
-                  color: context.frisk.soft,
-                  elevation: open ? 16 : 0,
-                  borderRadius: const BorderRadius.horizontal(
-                    left: Radius.circular(18),
-                  ),
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(18, safe.top + 14, 18, 0),
-                    child: Stack(
-                      children: [
-                        child,
-                        Positioned(
-                          top: -4,
-                          right: -8,
-                          child: IconButton(
-                            icon: const Icon(Ic.close),
-                            tooltip: context.l10n.close,
-                            onPressed: onClose,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

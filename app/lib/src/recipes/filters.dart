@@ -58,37 +58,24 @@ String specialName(L10n l, String id) => switch (id) {
   _ => l.colSaved,
 };
 
-/// "Filtrera": every filter in groups that fold out, each choice with how many recipes it
-/// would show. What is picked applies at once.
+/// "Filtrera": the categories and times as they are, the ingredients folded in; each choice
+/// with how many recipes it would show. What is picked applies at once.
 Future<void> openFilters(
   BuildContext context,
   ValueNotifier<RecipeFilters> filters,
 ) {
   final shown = ValueNotifier(0);
-  return showSidePanel<void>(
+  return showBeside<void>(
     context,
     title: context.l10n.filter,
     builder: (_) => _Filters(filters, shown),
     actions: (context) => ListenableBuilder(
       listenable: Listenable.merge([filters, shown]),
-      builder: (context, _) => Row(
-        spacing: 10,
-        children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: filters.value.picked == 0
-                  ? null
-                  : () => filters.value = filters.value.cleared(),
-              child: Text(context.l10n.clearFilters),
-            ),
-          ),
-          Expanded(
-            child: FilledButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(context.l10n.showRecipes(shown.value)),
-            ),
-          ),
-        ],
+      builder: (context, _) => BesideActions(
+        clear: filters.value.picked == 0
+            ? null
+            : () => filters.value = filters.value.cleared(),
+        show: context.l10n.showRecipes(shown.value),
       ),
     ),
   );
@@ -129,13 +116,11 @@ class _FiltersState extends State<_Filters> {
   RecipeFilters get f => widget.filters.value;
   void _set(RecipeFilters v) => widget.filters.value = v;
 
-  /// One that would leave nothing can't be picked, only taken away.
   Widget _row(
     String name,
     int count,
     bool on,
     VoidCallback onTap, {
-    bool one = false,
     double inset = 0,
     Widget? before,
   }) {
@@ -144,7 +129,7 @@ class _FiltersState extends State<_Filters> {
       child: InkWell(
         onTap: off ? null : onTap,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(20 + inset, 0, 20, 0),
+          padding: EdgeInsets.only(left: inset),
           child: Row(
             children: [
               ?before,
@@ -153,14 +138,12 @@ class _FiltersState extends State<_Filters> {
                 height: 40,
                 child: Align(
                   alignment: Alignment.centerLeft,
-                  child: one
-                      ? _Round(on)
-                      : IgnorePointer(
-                          child: SizedBox.square(
-                            dimension: 22,
-                            child: Checkbox(value: on, onChanged: (_) {}),
-                          ),
-                        ),
+                  child: IgnorePointer(
+                    child: SizedBox.square(
+                      dimension: 22,
+                      child: Checkbox(value: on, onChanged: (_) {}),
+                    ),
+                  ),
                 ),
               ),
               Expanded(child: Text(name, style: off ? context.muted : null)),
@@ -217,13 +200,9 @@ class _FiltersState extends State<_Filters> {
     return out;
   }
 
-  Widget _group(String title, bool picked, List<Widget> children) => Fold(
-    title: title,
-    size: FoldSize.large,
-    open: picked,
-    edge: 20,
-    child: Column(children: children),
-  );
+  /// One that would leave nothing can't be picked, only taken away.
+  Widget _pick(String name, int count, bool on, VoidCallback onTap) =>
+      Pick(name, on: on, count: count, onTap: count == 0 && !on ? null : onTap);
 
   @override
   Widget build(BuildContext context) {
@@ -239,115 +218,80 @@ class _FiltersState extends State<_Filters> {
         widget.shown.value = c.shown;
         return c;
       },
-      builder: (context, c) => ListView(
-        padding: EdgeInsets.zero,
+      builder: (context, c) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (c.tags.isNotEmpty)
-            _group(l.categories, _first.tags.isNotEmpty, [
-              for (final t in c.tags)
-                _row(
-                  t.name,
-                  t.count,
-                  f.tags.contains(t.id),
-                  () => _set(f.flipTag(t.id)),
-                ),
-            ]),
-          _group(l.timeTitle, _first.minutes != null, [
-            _row(
-              l.allRecipes,
-              c.all,
-              f.minutes == null,
-              () => _set(f.but(minutes: () => null)),
-              one: true,
+          if (c.tags.isNotEmpty) ...[
+            Heading(l.categories, top: 0),
+            Chips(
+              children: [
+                for (final t in c.tags)
+                  _pick(
+                    t.name,
+                    t.count,
+                    f.tags.contains(t.id),
+                    () => _set(f.flipTag(t.id)),
+                  ),
+              ],
             ),
-            for (final m in c.minutes)
-              _row(
-                l.maxMinutes('${m.minutes}'),
-                m.count,
-                f.minutes == m.minutes,
-                () => _set(f.but(minutes: () => m.minutes)),
-                one: true,
-              ),
-          ]),
-          _group(l.ingredients, _first.ingredients.isNotEmpty, [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: SearchField(
-                controller: _q,
-                hint: l.filterIngredients,
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
-            if (c.ingredients.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(l.noIngredientFound, style: context.small),
-              ),
-            for (final s in c.ingredients)
-              if (s.name.isEmpty)
-                ..._tree(s.choices, found: true)
-              else
-                Padding(
-                  padding: const EdgeInsets.only(left: 4),
-                  child: Fold(
-                    key: ValueKey(s.name),
-                    head: Padding(
-                      padding: const EdgeInsets.only(left: 16),
-                      child: Text(s.name, style: context.text.titleSmall),
+          ],
+          Heading(l.timeTitle),
+          Chips(
+            children: [
+              for (final m in c.minutes)
+                _pick(
+                  l.maxMinutes('${m.minutes}'),
+                  m.count,
+                  f.minutes == m.minutes,
+                  () => _set(
+                    f.but(
+                      minutes: () => f.minutes == m.minutes ? null : m.minutes,
                     ),
-                    trailing: switch (s.choices
-                        .where((x) => f.ingredients.contains(x.id))
-                        .length) {
-                      0 => null,
-                      final n => '$n',
-                    },
-                    child: Column(children: _tree(s.choices, found: false)),
                   ),
                 ),
-          ]),
-          if (c.collections.isNotEmpty || c.special.isNotEmpty)
-            _group(l.collections, _first.collection != null, [
-              _row(
-                l.allRecipes,
-                c.all,
-                f.collection == null,
-                () => _set(f.but(collection: () => null)),
-                one: true,
-              ),
-              for (final x in [...c.special, ...c.collections])
-                _row(
-                  x.name.isEmpty ? specialName(l, x.id) : x.name,
-                  x.count,
-                  f.collection == x.id,
-                  () => _set(f.but(collection: () => x.id)),
-                  one: true,
+            ],
+          ),
+          const SizedBox(height: 14),
+          Fold(
+            title: l.ingredients,
+            size: FoldSize.large,
+            edge: 0,
+            open: _first.ingredients.isNotEmpty,
+            trailing: f.ingredients.isEmpty ? null : '${f.ingredients.length}',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SearchField(
+                  controller: _q,
+                  hint: l.filterIngredients,
+                  onChanged: (_) => setState(() {}),
                 ),
-            ]),
+                const SizedBox(height: 8),
+                if (c.ingredients.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(l.noIngredientFound, style: context.small),
+                  ),
+                for (final s in c.ingredients)
+                  if (s.name.isEmpty)
+                    ..._tree(s.choices, found: true)
+                  else
+                    Fold(
+                      key: ValueKey(s.name),
+                      title: s.name,
+                      trailing: switch (s.choices
+                          .where((x) => f.ingredients.contains(x.id))
+                          .length) {
+                        0 => null,
+                        final n => '$n',
+                      },
+                      child: Column(children: _tree(s.choices, found: false)),
+                    ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
-}
-
-/// One of several, chosen or not.
-class _Round extends StatelessWidget {
-  const _Round(this.on);
-  final bool on;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    checked: on,
-    inMutuallyExclusiveGroup: true,
-    child: Container(
-      width: 20,
-      height: 20,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: on ? context.colors.primary : context.frisk.muted,
-          width: on ? 6 : 2,
-        ),
-      ),
-    ),
-  );
 }

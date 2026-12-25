@@ -75,3 +75,4 @@ swap	<path d="M4.5 8.5h14M15 5l3.5 3.5L15 12M19.5 15.5h-14M9 12l-3.5 3.5L9 19"/>
 no-photo	<path d="M8 8H4v11h13M9.5 5.5H15L17 8h3v9M4 4l16.5 16.5M9.3 11.5a3.5 3.5 0 0 0 4.4 4.7"/>
 star	<path class="fill" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.500L2.500 9.400l6.600-.9z"/>
 bookmark-fill	<path class="fill" d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z" />
+info	<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2"/><circle class="fill" cx="12" cy="7.8" r="1.1"/>

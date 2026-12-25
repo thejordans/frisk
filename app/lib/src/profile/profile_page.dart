@@ -1,8 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../language.dart';
-import '../lists/list_page.dart';
-import '../lists/lists_page.dart';
 import '../rust/api/about.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
@@ -13,25 +11,23 @@ import 'copies.dart';
 import 'data_files.dart';
 import 'targets.dart';
 
-/// Profil: me, the shopping lists, how I count, my goals and weight, and the data on
-/// this device.
+/// Profil: me, how I count, my goals and weight, and the data on this device.
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key, required this.about});
   final About about;
 
   @override
   Widget build(BuildContext context) => Loader<(ProfileView, NavView)>(
-    load: () async => (await core.profile(day: today()), await core.nav()),
+    load: () async =>
+        (await core.profile(day: today()), await core.nav(today: today())),
     builder: (context, v) => AppPage(
       part: Part.profile,
       maxWidth: 640,
-      floating: PageAction(context.l10n.newList, () => newListPage(context)),
       // all of it at once: sections that load anew when scrolled back to would make
       // the page jump
       head: [
         _Me(v.$2.name),
         const SizedBox(height: 18),
-        const _Lists(),
         _Goals(v.$1),
         _More(about),
       ],
@@ -128,53 +124,6 @@ class _Me extends StatelessWidget {
           Icon(Ic.edit, size: 18, color: context.frisk.muted),
         ],
       ),
-    );
-  }
-}
-
-/// Handla: the latest lists.
-class _Lists extends StatelessWidget {
-  const _Lists();
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return Loader<List<ListSummary>>(
-      load: core.lists,
-      builder: (context, all) {
-        final lists = [...all]
-          ..sort((a, b) => (b.edited ?? 0).compareTo(a.edited ?? 0));
-        return ProfileCard(
-          icon: Ic.cart,
-          title: l.handla,
-          children: [
-            if (lists.isEmpty) Text(l.listsEmpty, style: context.small),
-            for (final x in lists.take(4))
-              LinkRow(
-                icon: x.total > 0 && x.left == 0 ? Ic.check : Ic.list,
-                title: x.name,
-                detail: [
-                  x.total == 0
-                      ? l.emptyList
-                      : x.left == 0
-                      ? l.listDone
-                      : l.leftOf('${x.left}', '${x.total}'),
-                  if (x.shared.isNotEmpty) x.shared.join(', '),
-                ].join(' · '),
-                onTap: () => openList(context, x.id),
-              ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: () => openLists(context),
-              child: Text(
-                lists.length > 4
-                    ? l.allNLists('${lists.length}')
-                    : l.manageLists,
-              ),
-            ),
-          ],
-        );
-      },
     );
   }
 }
@@ -453,11 +402,17 @@ class _GoalsState extends State<_Goals> {
           ),
         ),
         const SizedBox(height: 10),
-        Text(switch (_p.tracking) {
-          'points' => l.trackPointsHelp,
-          'balance' => l.trackBalanceHelp,
-          _ => l.trackKcalHelp,
-        }, style: context.small),
+        switch (_p.tracking) {
+          'points' => Why(
+            l.trackPointsShort,
+            more: '${l.trackPointsHelp} ${l.trackHistory}',
+          ),
+          'balance' => Why(
+            l.trackBalanceShort,
+            more: '${l.trackBalanceHelp} ${l.trackHistory}',
+          ),
+          _ => Why(l.trackKcalHelp, more: l.trackHistory),
+        },
         if (_p.tracking != 'kcal') ...[
           const SizedBox(height: 6),
           CheckRow(
@@ -466,8 +421,6 @@ class _GoalsState extends State<_Goals> {
             onChanged: (on) => _save(showKcal: on),
           ),
         ],
-        const SizedBox(height: 6),
-        Text(l.trackHistory, style: context.small),
         Targets(tracking: _p.tracking),
       ],
     );
@@ -488,7 +441,9 @@ class _GoalsState extends State<_Goals> {
           ),
         ),
         const SizedBox(height: 10),
-        Text(_p.auto ? l.goalAutoHelp : l.goalManualHelp, style: context.small),
+        _p.auto
+            ? Why(l.goalAutoShort, more: l.goalAutoHelp)
+            : Why(l.goalManualHelp),
         gap,
         if (!_p.auto)
           FieldGrid(
@@ -598,11 +553,17 @@ class _GoalsState extends State<_Goals> {
           CheckRow(
             l.goalAdaptive,
             help: _p.measuredBurn == null
-                ? l.goalAdaptiveHelp
+                ? l.goalAdaptiveShort
                 : l.goalAdaptiveReady(n0(_p.measuredBurn!)),
             on: _p.adaptive,
             onChanged: (on) => _save(adaptive: on),
           ),
+          if (_p.measuredBurn == null)
+            Fold(
+              size: FoldSize.small,
+              title: l.howItWorks,
+              child: Text(l.goalAdaptiveHelp, style: context.small),
+            ),
         ],
       ],
     );

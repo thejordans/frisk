@@ -2,38 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ui/widgets.dart';
 
-/// "Hantera": everything that can be done to an entry, in one sheet; taking it away last.
-Future<void> openManage(
-  BuildContext context,
-  String title,
-  List<(IconData, String, VoidCallback)> what, {
-  (String, VoidCallback)? remove,
-}) => showAppSheet<void>(
-  context,
-  (sheet) {
-    void Function() run(VoidCallback f) => () {
-      Navigator.pop(sheet);
-      f();
-    };
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 12,
-      children: [
-        for (final (icon, name, f) in what)
-          OutlinedButton.icon(
-            onPressed: run(f),
-            icon: Icon(icon),
-            label: Text(name),
-          ),
-        if (remove != null)
-          RemoveButton(label: remove.$1, onPressed: run(remove.$2)),
-      ],
-    );
-  },
-  title: title,
-  width: 420,
-);
-
 /// A row in a library group: what it is, indented under what it belongs to.
 class LibraryRow extends StatelessWidget {
   const LibraryRow({
@@ -43,7 +11,7 @@ class LibraryRow extends StatelessWidget {
     this.depth = 0,
     this.brand,
     this.count = 0,
-    this.strong = false,
+    this.kcal,
     this.open,
     this.onFold,
   });
@@ -55,8 +23,8 @@ class LibraryRow extends StatelessWidget {
   /// How many recipes use it.
   final int count;
 
-  /// It is what was searched for.
-  final bool strong;
+  /// Per 100 g of an ingredient, per portion of a dish.
+  final double? kcal;
 
   /// With something under it: whether that shows.
   final bool? open;
@@ -95,19 +63,30 @@ class LibraryRow extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 38),
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
               child: Row(
-                spacing: 8,
+                spacing: 10,
                 children: [
-                  Flexible(
-                    child: Text(
-                      name,
-                      style: context.text.labelLarge!.copyWith(
-                        fontSize: 16,
-                        color: strong ? context.colors.primary : null,
-                      ),
+                  Expanded(
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            name,
+                            style: context.text.labelLarge!.copyWith(
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                        if (brand != null) Tag(brand!, soft: true),
+                        if (count > 0) CountDot(count, soft: true),
+                      ],
                     ),
                   ),
-                  if (brand != null) Tag(brand!, soft: true),
-                  if (count > 0) CountDot(count, soft: true),
+                  if (kcal != null)
+                    Text(
+                      context.l10n.kcalValue(n0(kcal!)),
+                      style: context.even(context.small),
+                    ),
                 ],
               ),
             ),

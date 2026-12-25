@@ -4,7 +4,6 @@ import '../recipes/recipe_page.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
-import 'library_page.dart';
 import 'manage.dart';
 
 Future<void> openTool(BuildContext context, String id) =>
@@ -43,18 +42,11 @@ class _ToolsPageState extends State<ToolsPage> {
       watch: q,
       load: () => core.tools(q: q),
       builder: (context, groups) => AppPage(
-        part: Part.library,
-        tabs: libraryTabs(l),
+        part: Part.food,
+        back: l.navFood,
         title: l.tools,
         search: _focus,
         action: PageAction(l.newTool, _new),
-        wide: [
-          FilledButton.icon(
-            onPressed: _new,
-            icon: const Icon(Ic.plus),
-            label: Text(l.newTool),
-          ),
-        ],
         sub: q.isEmpty
             ? Text(
                 l.toolsLede('${groups.fold(0, (n, g) => n + g.tools.length)}'),
@@ -110,47 +102,25 @@ class ToolPage extends StatelessWidget {
   const ToolPage({super.key, required this.id});
   final String id;
 
-  Future<void> _delete(BuildContext context) async {
-    final l = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    // leave first: this page must not try to show what is gone
-    Navigator.pop(context);
-    await core.deleteTool(id: id);
-    Changes.instance.bump();
-    say(
-      messenger,
-      l.toolRemoved,
-      action: SnackBarAction(
-        label: l.undo,
-        onPressed: () async {
-          await core.restoreTool(id: id);
-          Changes.instance.bump();
-        },
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Loader<ToolView>(
       load: () => core.tool(id: id),
       builder: (context, t) => AppPage(
-        part: Part.library,
+        part: Part.food,
         maxWidth: 720,
         back: l.tools,
-        onBack: () => Frame.instance.go(Part.library, tab: 1),
         tools: [
-          PageTool(
-            Ic.settings,
-            l.manage,
-            () => openManage(
-              context,
-              t.name,
-              [(Ic.edit, l.edit, () => editTool(context, id: id))],
-              remove: (l.removeToolLong, () => _delete(context)),
+          PageTool(Ic.edit, l.edit, () => editTool(context, id: id)),
+          PageTool.more(l.moreToDo, [
+            Cmd(
+              Ic.trash,
+              l.removeToolLong,
+              () => takeAway(context, 'tool', id, l.toolRemoved, leave: true),
+              danger: true,
             ),
-          ),
+          ]),
         ],
         head: [
           Align(alignment: Alignment.centerLeft, child: Tag(t.typeName)),

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../rust/api/app.dart' as core;
 import 'widgets.dart';
 
 /// How a chart is shown.
@@ -45,7 +44,6 @@ class ChartAverage {
 class TrendChart extends StatefulWidget {
   const TrendChart({
     super.key,
-    required this.id,
     required this.name,
     required this.days,
     required this.series,
@@ -61,9 +59,6 @@ class TrendChart extends StatefulWidget {
     this.allLabels = false,
     this.height = 180,
   });
-
-  /// Its choice is remembered under this.
-  final String id;
 
   /// What it shows, for screen readers.
   final String name;
@@ -95,25 +90,11 @@ class TrendChart extends StatefulWidget {
 
 class _TrendChartState extends State<TrendChart> {
   int? _at;
+
+  /// The averages or the table in place of the chart, picked under ⋯.
   ChartKind? _picked;
 
-  String get _key => 'chart_${widget.id}';
-
-  ChartKind get _kind {
-    final k = _picked ?? widget.kind;
-    return k == ChartKind.average && widget.averages.isEmpty
-        ? ChartKind.columns
-        : k;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    core.choice(key: _key).then((v) {
-      final k = ChartKind.values.where((k) => k.name == v).firstOrNull;
-      if (mounted && k != null) setState(() => _picked = k);
-    });
-  }
+  ChartKind get _kind => _picked ?? widget.kind;
 
   @override
   void didUpdateWidget(TrendChart old) {
@@ -121,13 +102,10 @@ class _TrendChartState extends State<TrendChart> {
     if (old.days.length != widget.days.length) _at = null;
   }
 
-  void _pick(ChartKind k) {
-    setState(() {
-      _picked = k;
-      _at = null;
-    });
-    core.setChoice(key: _key, value: k.name);
-  }
+  void _pick(ChartKind? k) => setState(() {
+    _picked = k;
+    _at = null;
+  });
 
   void _point(double x, double width) {
     final n = widget.days.length;
@@ -144,6 +122,24 @@ class _TrendChartState extends State<TrendChart> {
       '${widget.trend!.name.toLowerCase()} ${widget.format(widget.trend!.values[i]!)}',
   ].join(' · ');
 
+  /// What the colours are.
+  Widget _keys(ChartKind kind) => Wrap(
+    spacing: 14,
+    runSpacing: 2,
+    children: [
+      for (final s in widget.series)
+        _Key(
+          s.name,
+          s.color ?? context.colors.primary,
+          line: kind == ChartKind.line,
+        ),
+      if (widget.trend != null)
+        _Key(widget.trend!.name, context.frisk.muted, line: true),
+      if (widget.goalLabel != null)
+        _Key(widget.goalLabel!, context.frisk.copper, line: true),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -152,59 +148,54 @@ class _TrendChartState extends State<TrendChart> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          label: l.showAs(widget.name),
-          child: Segmented<ChartKind>(
-            value: kind,
-            options: [
-              if (widget.averages.isNotEmpty)
-                (ChartKind.average, l.viewAverage),
-              (ChartKind.line, l.viewLine),
-              (ChartKind.columns, l.viewColumns),
-              (ChartKind.table, l.viewTable),
-            ],
-            onChanged: _pick,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: switch (kind) {
+                  ChartKind.average || ChartKind.table => const SizedBox(),
+                  _ when at != null => Text(
+                    _say(at),
+                    style: context.small.copyWith(
+                      color: context.colors.onSurface,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  _ => _keys(kind),
+                },
+              ),
+            ),
+            Builder(
+              builder: (button) => IconButton(
+                alignment: Alignment.centerRight,
+                padding: EdgeInsets.zero,
+                icon: const Icon(Ic.more),
+                color: context.frisk.muted,
+                tooltip: l.showAs(widget.name),
+                onPressed: () => openCmds(button, [
+                  if (_picked != null)
+                    Cmd(Ic.chart, l.viewChart, () => _pick(null)),
+                  if (kind != ChartKind.average && widget.averages.isNotEmpty)
+                    Cmd(
+                      Ic.scale,
+                      l.showAverage,
+                      () => _pick(ChartKind.average),
+                    ),
+                  if (kind != ChartKind.table)
+                    Cmd(Ic.list, l.showTable, () => _pick(ChartKind.table)),
+                ]),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 10),
         switch (kind) {
           ChartKind.average => _Averages(widget.averages, widget.format),
           ChartKind.table => _Table(widget),
           _ => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              at != null
-                  ? Text(
-                      _say(at),
-                      style: context.small.copyWith(
-                        color: context.colors.onSurface,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    )
-                  : Wrap(
-                      spacing: 14,
-                      runSpacing: 2,
-                      children: [
-                        for (final s in widget.series)
-                          _Key(
-                            s.name,
-                            s.color ?? context.colors.primary,
-                            line: kind == ChartKind.line,
-                          ),
-                        if (widget.trend != null)
-                          _Key(
-                            widget.trend!.name,
-                            context.frisk.muted,
-                            line: true,
-                          ),
-                        if (widget.goalLabel != null)
-                          _Key(
-                            widget.goalLabel!,
-                            context.frisk.copper,
-                            line: true,
-                          ),
-                      ],
-                    ),
               LayoutBuilder(
                 builder: (context, box) => Semantics(
                   label: '${widget.name}. ${l.trChartHelp}',

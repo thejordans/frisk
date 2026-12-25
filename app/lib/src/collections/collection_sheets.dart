@@ -58,18 +58,36 @@ class DayChips extends StatelessWidget {
 Future<String?> editCollection(
   BuildContext context, {
   CollectionView? now,
+  bool plan = false,
 }) async {
   final weeks = await core.weekChoices(today: today(), chosen: now?.week);
   if (!context.mounted) return null;
+  final first = plan ? weeks.where((w) => w.suggested).firstOrNull : null;
   return showAppSheet<String>(
     context,
-    (_) => _Edit(now, weeks),
-    title: now == null ? context.l10n.newCollection : context.l10n.settings,
+    (_) => _Edit(
+      now,
+      weeks,
+      plan: plan,
+      week: first?.week,
+      name: first == null ? null : context.l10n.weekN('${first.number}'),
+    ),
+    title: now != null
+        ? now.byDay
+              ? context.l10n.nameWeekShare
+              : context.l10n.nameAndShare
+        : plan
+        ? context.l10n.newWeekMenu
+        : context.l10n.newCollection,
   );
 }
 
 class _Edit extends StatefulWidget {
-  const _Edit(this.now, this.weeks);
+  const _Edit(this.now, this.weeks, {this.plan = false, this.week, this.name});
+
+  /// A new one starts as a weekly menu, for `week` and called `name`.
+  final bool plan;
+  final String? week, name;
   final CollectionView? now;
   final List<WeekChoice> weeks;
 
@@ -78,12 +96,14 @@ class _Edit extends StatefulWidget {
 }
 
 class _EditState extends State<_Edit> {
-  late final _name = TextEditingController(text: widget.now?.name);
-  late bool _byDay = widget.now?.byDay ?? false;
-  late String? _week = widget.now?.week;
+  late final _name = TextEditingController(
+    text: widget.now?.name ?? widget.name,
+  );
+  late bool _byDay = widget.now?.byDay ?? widget.plan;
+  late String? _week = widget.now?.week ?? widget.week;
 
   /// The name written here for the week picked; one typed by hand is left alone.
-  String? _given;
+  late String? _given = widget.name;
 
   @override
   void dispose() {
@@ -122,27 +142,6 @@ class _EditState extends State<_Edit> {
       ),
     );
     if (ok && mounted) Navigator.pop(context, id);
-  }
-
-  Future<void> _delete() async {
-    final l = context.l10n;
-    final c = widget.now!;
-    if (!await confirm(
-          context,
-          l.removeCollection,
-          help: [
-            l.removeCollectionHelp,
-            if (c.shared.isNotEmpty) l.removeShared,
-          ].join(' '),
-        ) ||
-        !mounted) {
-      return;
-    }
-    // leave first: the page must not try to show what is gone
-    Navigator.pop(context);
-    Frame.instance.navigator.currentState!.pop();
-    await core.deleteCollection(id: c.id);
-    Changes.instance.bump();
   }
 
   @override
@@ -190,10 +189,6 @@ class _EditState extends State<_Edit> {
         SheetActions(
           main: FilledButton(onPressed: _save, child: Text(l.save)),
         ),
-        if (now != null) ...[
-          const SizedBox(height: 10),
-          RemoveButton(onPressed: _delete, label: l.removeCollectionLong),
-        ],
       ],
     );
   }
@@ -302,9 +297,9 @@ class _SaveInState extends State<_SaveIn> {
               ),
               onPressed: () {
                 Navigator.pop(context);
-                Frame.instance.go(Part.recipes, tab: 1);
+                Frame.instance.goFood(Food.plan);
               },
-              child: Text('${l.allCollections} →'),
+              child: Text('${l.navPlan} →'),
             ),
           ),
         ],

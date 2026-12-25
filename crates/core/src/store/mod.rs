@@ -85,6 +85,15 @@ fn to_sql(v: &Value) -> SqlValue {
     }
 }
 
+fn to_json(v: &SqlValue) -> Value {
+    match v {
+        SqlValue::Null | SqlValue::Blob(_) => Value::Null,
+        SqlValue::Integer(n) => Value::from(*n),
+        SqlValue::Real(n) => Value::from(*n),
+        SqlValue::Text(s) => Value::from(s.as_str()),
+    }
+}
+
 /// The same stored value, whether a number came as 4 or 4.0.
 fn same(a: &SqlValue, b: &SqlValue) -> bool {
     match (a, b) {
@@ -109,6 +118,19 @@ pub struct Store {
     columns: HashMap<String, HashSet<String>>,
     /// The wall clock (milliseconds); tests set their own.
     now: Box<dyn Fn() -> u64 + Send>,
+    /// What changes replace, while that is written down (`record`).
+    record: Option<Vec<Replaced>>,
+}
+
+/// A field as it was before a change, and what the change made it.
+#[derive(Clone, Debug)]
+pub struct Replaced {
+    tbl: String,
+    id: Id,
+    col: String,
+    /// None: there was no such row.
+    was: Option<SqlValue>,
+    now: SqlValue,
 }
 
 impl Store {
@@ -166,6 +188,7 @@ impl Store {
             clock,
             columns,
             now: Box::new(wall_ms),
+            record: None,
         })
     }
 
@@ -191,6 +214,57 @@ impl Store {
         }
     }
 
+    /// A field as it is stored; None when there is no such row.
+    fn stored(&self, tbl: &str, id: &str, col: &str) -> Result<Option<SqlValue>> {
+        Ok(self
+            .db
+            .prepare_cached(&format!("SELECT \"{col}\" FROM \"{tbl}\" WHERE id = ?1"))?
+            .query_row([id], |r| r.get(0))
+            .optional()?)
+    }
+
+    /// From here on what changes replace is written down, until `recorded`.
+    pub fn record(&mut self) {
+        self.record = Some(vec![]);
+    }
+
+    pub fn recorded(&mut self) -> Vec<Replaced> {
+        self.record.take().unwrap_or_default()
+    }
+
+    /// Makes things as they were before what was recorded, as changes that sync. What
+    /// has been changed again since is left as it is.
+    pub fn take_back(&mut self, what: &[Replaced]) -> Result<()> {
+        let mut rows: Vec<Row> = vec![];
+        for r in what.iter().rev() {
+            if !self
+                .stored(&r.tbl, &r.id, &r.col)?
+                .is_some_and(|n| same(&n, &r.now))
+            {
+                continue;
+            }
+            let (col, val) = match &r.was {
+                Some(v) => (r.col.clone(), to_json(v)),
+                None => ("deleted".into(), Value::from(1)),
+            };
+            match rows.iter_mut().find(|x| x.tbl == r.tbl && x.id == r.id) {
+                Some(row) => {
+                    row.fields.retain(|(c, _)| *c != col);
+                    row.fields.push((col, val));
+                }
+                None => rows.push(Row {
+                    tbl: r.tbl.clone(),
+                    id: r.id.clone(),
+                    fields: vec![(col, val)],
+                }),
+            }
+        }
+        if rows.is_empty() {
+            return Ok(());
+        }
+        self.write_rows(&rows)
+    }
+
     /// Sets fields of a row (made if it doesn't exist), as changes that sync.
     pub fn write(&mut self, tbl: &str, row: &str, fields: &[(&str, Value)]) -> Result<()> {
         self.write_rows(&[Row {
@@ -209,6 +283,21 @@ impl Store {
             for (col, _) in &r.fields {
                 self.check(&r.tbl, col)?;
             }
+        }
+        if self.record.is_some() {
+            let mut seen = vec![];
+            for r in rows {
+                for (col, val) in &r.fields {
+                    seen.push(Replaced {
+                        was: self.stored(&r.tbl, &r.id, col)?,
+                        tbl: r.tbl.clone(),
+                        id: r.id.clone(),
+                        col: col.clone(),
+                        now: to_sql(val),
+                    });
+                }
+            }
+            self.record.get_or_insert_default().extend(seen);
         }
         let tx = self.db.transaction()?;
         let mut seq: i64 = tx.query_row(
@@ -249,11 +338,7 @@ impl Store {
             let mut changed = vec![];
             for (col, val) in fields {
                 self.check(tbl, col)?;
-                let now: Option<SqlValue> = self
-                    .db
-                    .prepare_cached(&format!("SELECT \"{col}\" FROM \"{tbl}\" WHERE id = ?1"))?
-                    .query_row([id], |r| r.get(0))
-                    .optional()?;
+                let now = self.stored(tbl, id, col)?;
                 if !now.is_some_and(|n| same(&n, &to_sql(val))) {
                     changed.push((col.to_string(), val.clone()));
                 }

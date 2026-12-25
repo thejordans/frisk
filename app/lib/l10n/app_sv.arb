@@ -3,7 +3,6 @@
   "appName": "Frisk",
   "navLog": "Logg",
   "navRecipes": "Recept",
-  "navLists": "Handla",
   "navLibrary": "Ingredienser",
   "navProfile": "Profil",
   "save": "Spara",
@@ -66,7 +65,6 @@
   },
   "pointsLeft": "poäng kvar",
   "pointsOver": "poäng över",
-  "budget": "Budget",
   "balance": "Balans",
   "balMore": "Mer av",
   "balLess": "Mindre av",
@@ -244,8 +242,6 @@
   "time": "Tid (min)",
   "categories": "Kategorier",
   "methodHelp": "Ett steg per rad. '{'smör'}' blir mängden smör. Tips: > text",
-  "removeRecipe": "Ta bort receptet?",
-  "removeRecipeHelp": "Det du har loggat finns kvar i loggen.",
   "discard": "Kasta ändringarna?",
   "discardYes": "Kasta",
   "lists": "Inköpslistor",
@@ -258,7 +254,6 @@
     }
   },
   "done": "I korgen",
-  "clearDone": "Rensa",
   "pickNone": "Inget av dem",
   "renameList": "Byt namn",
   "removeList": "Ta bort listan?",
@@ -447,14 +442,6 @@
   "prodBusy": "Open Food Facts svarar inte just nu. Försök igen om en stund.",
   "barcodes": "Streckkoder",
   "addBarcode": "Lägg till streckkod",
-  "removeBarcode": "Ta bort streckkoden {code}?",
-  "@removeBarcode": {
-    "placeholders": {
-      "code": {
-        "type": "String"
-      }
-    }
-  },
   "moveBarcode": "Koden hör till en annan ingrediens. Flytta den hit?",
   "move": "Flytta",
   "gramsPerPack": "Förpackningen väger (g)",
@@ -666,10 +653,8 @@
   "collections": "Samlingar",
   "newCollection": "Ny samling",
   "editCollection": "Redigera samling",
-  "noCollections": "Inga samlingar än",
   "noCollectionsHelp": "Samla recept du gillar, eller planera veckans middagar. Tryck på Spara i ett recept.",
   "weeklyMenu": "Veckomeny",
-  "weeklyMenus": "Veckomenyer",
   "pastWeeks": "Tidigare veckor",
   "thisWeek": "Denna vecka",
   "nRecipes": "{n, plural, other{{n} recept}}",
@@ -699,7 +684,6 @@
     }
   },
   "removeCollection": "Ta bort samlingen?",
-  "removeCollectionHelp": "Recepten finns kvar.",
   "emptyCollection": "Samlingen är tom",
   "emptyCollectionHelp": "Lägg till recept här, eller tryck på Spara i ett recept.",
   "noDay": "Ingen dag",
@@ -819,14 +803,6 @@
       }
     }
   },
-  "removePlaceHelp": "Dess rätter ({n}) tas också bort. Det du har loggat ändras inte.",
-  "@removePlaceHelp": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
   "dishRemoved": "Rätten är borttagen",
   "fromMenu": "Från stället",
   "fromIngredients": "Räknat på ingredienser",
@@ -918,7 +894,6 @@
   "filter": "Filtrera",
   "clearFilters": "Rensa filter",
   "timeTitle": "Tid",
-  "savedRecipes": "Sparade",
   "noMatches": "Inga recept passar allt du valt",
   "noIngredientFound": "Inget recept har den ingrediensen",
   "filterIngredients": "Sök ingrediens",
@@ -1018,16 +993,11 @@
       }
     }
   },
-  "stopParts": "Sluta räkna på ingredienserna",
-  "stopPartsHelp": "Värdena som står nu behålls.",
-  "stopPartsYes": "Sluta",
   "errPartsLoop": "En av ingredienserna är själv gjord av den här.",
   "errPartsValues": "Alla ingredienser behöver en vikt, och minst en behöver näringsvärden.",
   "errParentLoop": "Den kan inte ligga under något som ligger under den.",
   "errGroceryTaken": "Det finns redan en ingrediens med det namnet.",
   "countZeroMenu": "Räkna som noll",
-  "countZero": "Räkna den som noll?",
-  "countZeroYes": "Räkna som noll",
   "countZeroHelp": "För vatten, salt, kryddor och liknande: då saknas inga värden i recepten.",
   "clearValuesMenu": "Ta bort värdena",
   "clearValues": "Ta bort näringsvärdena?",
@@ -1069,15 +1039,6 @@
     }
   },
   "groceryUsedHelp": "Den används i recept, rätter eller andra ingredienser. Slå ihop den med en annan i stället.",
-  "removeGrocery": "Ta bort {name}?",
-  "@removeGrocery": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "removeGroceryHelp": "Det du har loggat finns kvar i loggen.",
   "groceryRemoved": "{name} är borttagen",
   "@groceryRemoved": {
     "placeholders": {
@@ -1333,7 +1294,6 @@
   "lookLight": "Tema: ljust",
   "lookDark": "Tema: mörkt",
   "allRecipes": "Alla recept",
-  "homeTitle": "Vad ska vi äta idag?",
   "random": "Slumpa ett recept",
   "randomIn": "Slumpa: {tag}",
   "@randomIn": {
@@ -1343,10 +1303,7 @@
       }
     }
   },
-  "randomTitle": "Slumpa eller föreslå?",
-  "randomHelp": "Vilket som helst, helt slumpat",
   "suggest": "Föreslå ett recept",
-  "suggestHelp": "Utvalt för dig: det din vecka saknar, inte nyss ätet",
   "colQuick": "Snabbt",
   "colQuickHelp": "Klart på 30 minuter eller mindre",
   "colNew": "Nya recept",
@@ -1357,18 +1314,6 @@
   "colTopHelp": "Det vi tycker bäst om",
   "seeAll": "Visa alla",
   "matching": "Recept som matchar",
-  "searchFor": "Sök efter ”{q}”",
-  "@searchFor": {
-    "placeholders": {
-      "q": {
-        "type": "String"
-      }
-    }
-  },
-  "searchMore": "Sök vidare …",
-  "isCategory": "Kategori",
-  "isIngredient": "Ingrediens",
-  "isRecipe": "Recept",
   "gradeRich": "Mycket näringsrik",
   "gradeGood": "Näringsrik",
   "gradeFair": "Medel",
@@ -1383,11 +1328,7 @@
   },
   "earlier": "Bakåt",
   "later": "Framåt",
-  "savedTitle": "Sparade recept",
-  "noRatingYet": "Inget betyg än",
   "addToListLong": "Lägg i inköpslista",
-  "keepAwake": "Håll skärmen tänd",
-  "isAwake": "Skärmen hålls tänd",
   "kcalPer": "{n} kcal per portion",
   "@kcalPer": {
     "placeholders": {
@@ -1429,14 +1370,6 @@
         "type": "String"
       },
       "n": {
-        "type": "String"
-      }
-    }
-  },
-  "backTo": "Till {name}",
-  "@backTo": {
-    "placeholders": {
-      "name": {
         "type": "String"
       }
     }
@@ -1533,9 +1466,6 @@
   "nextPhoto": "Nästa bild",
   "viewDay": "Dag",
   "viewAverage": "Snitt",
-  "viewLine": "Linje",
-  "viewColumns": "Staplar",
-  "viewTable": "Tabell",
   "showAs": "{name}: visa som",
   "@showAs": {
     "placeholders": {
@@ -1551,8 +1481,6 @@
   "trLowest": "Lägst",
   "trHighest": "Högst",
   "trBalanceAverage": "Snitt",
-  "addWeight": "Lägg till vikt",
-  "basedOnAdvice": "Balans bygger på Livsmedelsverkets kostråd",
   "colorsToday": "Färger idag:",
   "plantsWeek": "Växter den här veckan:",
   "barAmount": "{v} av {t} {unit}",
@@ -1655,8 +1583,6 @@
     }
   },
   "settings": "Inställningar",
-  "allLists": "Alla listor",
-  "allCollections": "Alla samlingar",
   "changedAt": "Ändrad {when}",
   "@changedAt": {
     "placeholders": {
@@ -1721,7 +1647,6 @@
     }
   },
   "clearList": "Töm listan",
-  "clearListAsk": "Ta bort allt från listan?",
   "itemOptions": "Ändra {name}",
   "@itemOptions": {
     "placeholders": {
@@ -1747,8 +1672,6 @@
   },
   "noUnit": "(ingen)",
   "showList": "Visa listan",
-  "sortEdited": "Ändrad",
-  "sortName": "Namn",
   "shareTitle": "Dela",
   "shareCan": "De du delar med kan se och ändra.",
   "removeListLong": "Ta bort listan",
@@ -1774,7 +1697,6 @@
     }
   },
   "noCollectionsYet": "Inga samlingar än.",
-  "handla": "Handla",
   "listsEmpty": "Inga listor än.",
   "listEmptyNow": "Listan är tom.",
   "fTitle": "Namn",
@@ -1878,14 +1800,6 @@
   "unknownRef": "Finns inte bland ingredienserna",
   "ingredient": "Ingrediens",
   "manage": "Hantera",
-  "libraryLede": "Allt vi lagar med, i grupper. {n} ingredienser.",
-  "@libraryLede": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
   "toolsLede": "Det vi lagar med: knivar, pannor, formar, maskiner, grill och bar. {n} redskap.",
   "@toolsLede": {
     "placeholders": {
@@ -1894,11 +1808,7 @@
       }
     }
   },
-  "outLede": "Restauranger, caféer och kedjor vi ätit på, med rätterna och vad en portion ger.",
-  "scanShort": "Skanna",
   "findProduct": "Sök produkt",
-  "rankBy": "Sortera efter näring",
-  "rankNone": "Ingen (grupperat)",
   "rankMost": "Mest",
   "rankLeast": "Minst",
   "rankPer100g": "Per 100 g",
@@ -1939,11 +1849,8 @@
     }
   },
   "noRecipesYet": "Inga recept än.",
-  "detailsMenu": "Namn, kategori och plats",
-  "valuesMenu": "Näringsvärden",
   "weightsMenu": "Mått och vikt",
   "mergeShort": "Slå ihop med …",
-  "partsShort": "Gjord av …",
   "removeIngredient": "Ta bort ingrediensen",
   "removeToolLong": "Ta bort redskapet",
   "removeDishLong": "Ta bort rätten",
@@ -2063,15 +1970,6 @@
   "weightReached": "Du har nått målvikten",
   "openLog": "Visa loggen",
   "moreTitle": "Mer",
-  "manageLists": "Nya listor och delning",
-  "allNLists": "Alla {n} listor",
-  "@allNLists": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
   "copiesAndFiles": "Kopior och filer",
   "copiesAndFilesHelp": "Spara allt, hämta in, gå tillbaka",
   "devicesAndPeople": "Enheter och personer",
@@ -2095,5 +1993,138 @@
   "actVeryLong": "Extremt aktiv: fysiskt jobb och träning",
   "inApp": "I appen:",
   "kilo": "Kilo",
-  "toShoppingList": "Till inköpslista"
+  "toShoppingList": "Till inköpslista",
+  "navFood": "Mat",
+  "navPlan": "Planera",
+  "rightNow": "Just nu",
+  "foodSearch": "Sök mat",
+  "randomAgain": "En annan",
+  "randomOne": "Slumpad",
+  "yours": "Dina",
+  "allGroups": "Alla",
+  "showAllN": "Visa alla {n}",
+  "@showAllN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "showFewer": "Visa färre",
+  "shownOf": "Visar {n} av {of}. Skriv mer för att hitta rätt.",
+  "@shownOf": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "per100gShort": "per 100 g",
+  "perPortionShort": "per portion",
+  "addScan": "Skanna streckkod",
+  "addShops": "Sök bland butikernas varor",
+  "addByHand": "Skriv själv",
+  "mostOf": "Mest {name}",
+  "@mostOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "leastOf": "Minst {name}",
+  "@leastOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "rankShow": "Visa",
+  "rankEach": "Räknat",
+  "thisWeekMenu": "Den här veckan",
+  "wholeWeek": "Hela {name}",
+  "@wholeWeek": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "planThisWeek": "Planera veckan",
+  "planThisWeekHelp": "Lägg recept på dagarna, så blir de en inköpslista med ett tryck.",
+  "shoppingLists": "Inköpslistor",
+  "newShoppingList": "Ny inköpslista",
+  "newWeekMenu": "Ny veckomeny",
+  "savedOnes": "Sparade recept",
+  "moreToDo": "Mer",
+  "placeRemoved": "{name} och dess rätter ({n}) borttagna",
+  "@placeRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "recipeRemoved": "Receptet borttaget",
+  "listRemoved": "Listan borttagen",
+  "listCleared": "Listan tömd",
+  "doneCleared": "Avbockade borttagna",
+  "collectionRemoved": "{name} borttagen",
+  "@collectionRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "barcodeRemoved": "Streckkoden borttagen",
+  "typedValues": "Skriv in",
+  "countedValues": "Räkna på ingredienser",
+  "zeroValues": "Räknas som noll",
+  "noOwnValues": "Inga egna värden",
+  "nameAndShare": "Namn och delning",
+  "nameWeekShare": "Namn, vecka och delning",
+  "howCounted": "Så räknas det",
+  "logIt": "Logga",
+  "viewChart": "Visa diagram",
+  "showAverage": "Visa snitt",
+  "showTable": "Visa tabell",
+  "aboutBalance": "Om Balans",
+  "ofKcal": "{n} av {of} kcal",
+  "@ofKcal": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "ofPoints": "{n} av {of} poäng",
+  "@ofPoints": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "weightTab": "Vikt",
+  "trackPointsShort": "Poäng i stället för kcal.",
+  "trackBalanceShort": "En poäng 0–100 för hur väl dagen följer kostråden.",
+  "targetsShort": "Det Balans räknar mot.",
+  "goalAutoShort": "Målen räknas ut åt dig och följer med vikten.",
+  "goalAdaptiveShort": "Målen följer vad du faktiskt gör av med.",
+  "removeRecipeLong": "Ta bort receptet",
+  "weightRemoved": "Vikten borttagen"
 }

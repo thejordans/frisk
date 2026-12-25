@@ -19,45 +19,10 @@ class DishPage extends StatelessWidget {
   const DishPage({super.key, required this.id});
   final String id;
 
-  Future<void> _log(BuildContext context) async {
-    final l = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    final meal = await openAmount(
-      context,
-      day: today(),
-      meal: core.mealAt(hour: DateTime.now().hour),
-      kind: 'dish',
-      id: id,
-    );
-    if (meal != null) {
-      say(messenger, l.logged(mealName(l, meal).toLowerCase()));
-    }
-  }
-
-  Future<void> _delete(BuildContext context) async {
-    final l = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    // leave first: this page must not try to show what is gone
-    Navigator.pop(context);
-    await core.deleteDish(id: id);
-    Changes.instance.bump();
-    say(
-      messenger,
-      l.dishRemoved,
-      action: SnackBarAction(
-        label: l.undo,
-        onPressed: () async {
-          await core.restoreDish(id: id);
-          Changes.instance.bump();
-        },
-      ),
-    );
-  }
-
   /// To its place, among the others.
   void _toPlace(String id) {
     placeWanted.value = id;
-    Frame.instance.go(Part.library, tab: 2);
+    Frame.instance.goFood(Food.out);
   }
 
   @override
@@ -66,41 +31,34 @@ class DishPage extends StatelessWidget {
     return Loader<DishView>(
       load: () => core.dishView(id: id),
       builder: (context, d) {
-        void manage() => openManage(
-          context,
-          d.name,
-          [(Ic.edit, l.edit, () => openDishEditor(context, id: id))],
-          remove: (l.removeDishLong, () => _delete(context)),
-        );
-        final log = PageAction(l.log, () => _log(context), icon: Ic.flame);
         return AppPage(
-          part: Part.library,
+          part: Part.food,
+          food: Food.out,
           maxWidth: 720,
           back: d.place,
           onBack: () => _toPlace(d.placeId),
-          tools: [PageTool(Ic.settings, l.manage, manage)],
-          wide: [
-            FilledButton.icon(
-              onPressed: log.onTap,
-              icon: Icon(log.icon),
-              label: Text(log.label),
-            ),
-            OutlinedButton.icon(
-              onPressed: manage,
-              icon: const Icon(Ic.settings),
-              label: Text(l.manage),
-            ),
+          tools: [
+            PageTool(Ic.edit, l.edit, () => openDishEditor(context, id: id)),
+            PageTool.more(l.moreToDo, [
+              Cmd(
+                Ic.trash,
+                l.removeDishLong,
+                () => takeAway(context, 'dish', id, l.dishRemoved, leave: true),
+                danger: true,
+              ),
+            ]),
           ],
-          floating: log,
+          action: PageAction(
+            l.log,
+            () => logThis(context, 'dish', id),
+            icon: Ic.flame,
+          ),
           head: [
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
-                Tag(
-                  l.eatOut,
-                  onTap: () => Frame.instance.go(Part.library, tab: 2),
-                ),
+                Tag(l.eatOut, onTap: () => Frame.instance.goFood(Food.out)),
                 Tag(d.place, onTap: () => _toPlace(d.placeId)),
               ],
             ),

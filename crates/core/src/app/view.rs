@@ -1601,8 +1601,41 @@ pub struct LibraryItem {
     pub depth: i64,
     /// How many recipes use it.
     pub uses: i64,
+    /// Per 100 g.
+    pub kcal: Option<f64>,
     /// It is what is searched for, and not only on the way there.
     pub hit: bool,
+}
+
+/// Something to eat, whatever it is: a recipe, an ingredient, a dish eaten out (or a
+/// place that has them).
+#[derive(Clone, Debug, PartialEq)]
+pub struct FoodRow {
+    /// recipe | grocery | dish | place
+    pub kind: String,
+    pub id: String,
+    pub title: String,
+    /// Where it is, its brand, or its time.
+    pub detail: String,
+    /// Per portion, or per 100 g of an ingredient.
+    pub kcal: Option<f64>,
+    pub photo: Option<PhotoView>,
+}
+
+/// The first of something, and how many there are.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FoodList {
+    pub count: i64,
+    pub rows: Vec<FoodRow>,
+}
+
+/// One search over everything one can eat.
+#[derive(Clone, Debug, PartialEq)]
+pub struct FoodSearch {
+    pub recipes: FoodList,
+    pub groceries: FoodList,
+    /// Dishes eaten out, and the places called what is typed.
+    pub out: FoodList,
 }
 
 #[derive(Clone, Debug, PartialEq)]

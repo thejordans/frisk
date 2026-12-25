@@ -10,6 +10,7 @@ import '../products/products.dart';
 import '../tips/tips.dart';
 import '../ui/widgets.dart';
 import 'line_sheet.dart';
+import 'weight_form.dart';
 
 const _meals = ['breakfast', 'lunch', 'dinner', 'snack'];
 
@@ -20,18 +21,22 @@ String entryAmount(L10n l, EntryView e) => e.kind == 'grocery'
     ? l.onePortion
     : l.portions(e.amountText);
 
-/// "Lägg till i lunch": finding something to log, and how much of it.
+/// "Lägg till i lunch": finding something to log, and how much of it. `all`: "Logga", with
+/// what else a day can hold beside the food.
 Future<void> openLogSearch(
   BuildContext context,
   String day,
-  String meal,
-) async {
+  String meal, {
+  bool all = false,
+}) async {
   final l = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
-  final title = ValueNotifier(l.addTo(mealName(l, meal).toLowerCase()));
+  final title = ValueNotifier(
+    all ? l.logIt : l.addTo(mealName(l, meal).toLowerCase()),
+  );
   final to = await showAppSheet<String>(
     context,
-    (_) => _AddSheet(day: day, meal: meal, title: title),
+    (_) => _AddSheet(day: day, meal: meal, title: title, all: all),
     live: title,
     scroll: false,
     tall: true,
@@ -74,6 +79,27 @@ Future<String?> openAmount(
     ),
     live: title,
   );
+}
+
+/// "Logga" on a recipe's, an ingredient's or a dish's page: to the meal of the hour, and
+/// says so.
+Future<void> logThis(
+  BuildContext context,
+  String kind,
+  String id, {
+  String? picks,
+}) async {
+  final l = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
+  final meal = await openAmount(
+    context,
+    day: today(),
+    meal: core.mealAt(hour: DateTime.now().hour),
+    kind: kind,
+    id: id,
+    picks: picks,
+  );
+  if (meal != null) say(messenger, l.logged(mealName(l, meal).toLowerCase()));
 }
 
 /// Changing something logged.
@@ -143,7 +169,13 @@ class _Quick extends _Step {
 }
 
 class _AddSheet extends StatefulWidget {
-  const _AddSheet({required this.day, required this.meal, required this.title});
+  const _AddSheet({
+    required this.day,
+    required this.meal,
+    required this.title,
+    required this.all,
+  });
+  final bool all;
   final String day, meal;
   final ValueNotifier<String> title;
 
@@ -155,6 +187,9 @@ class _AddSheetState extends State<_AddSheet> {
   final _q = TextEditingController();
   final List<_Step> _steps = [_Search()];
 
+  /// The weight, and not food.
+  bool _weight = false;
+
   @override
   void dispose() {
     _q.dispose();
@@ -164,7 +199,8 @@ class _AddSheetState extends State<_AddSheet> {
   String _titleOf(_Step s) {
     final l = context.l10n;
     return switch (s) {
-      _Search() => l.addTo(mealName(l, widget.meal).toLowerCase()),
+      _Search() =>
+        widget.all ? l.logIt : l.addTo(mealName(l, widget.meal).toLowerCase()),
       _Out(:final place) => place?.name ?? l.eatingOut,
       _Amount(:final options) => options.title,
       _Quick() => l.quickAdd,
@@ -226,7 +262,29 @@ class _AddSheetState extends State<_AddSheet> {
         if (!done) _back();
       },
       child: switch (step) {
-        _Search() => _search(context),
+        _Search() when !widget.all => _search(context),
+        _Search() => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Segmented<bool>(
+                value: _weight,
+                options: [
+                  (false, context.l10n.navFood),
+                  (true, context.l10n.weightTab),
+                ],
+                onChanged: (v) => setState(() => _weight = v),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Expanded(
+              child: _weight
+                  ? SingleChildScrollView(child: WeightForm(widget.day))
+                  : _search(context),
+            ),
+          ],
+        ),
         _Out(place: null) => _places(context),
         _Out(:final place!) => _dishes(context, place),
         _Amount() => SingleChildScrollView(
@@ -256,25 +314,37 @@ class _AddSheetState extends State<_AddSheet> {
   }
 
   /// A search field, and what it finds under it.
-  Widget _list(String hint, List<Widget> children, {bool autofocus = false}) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SearchField(
-            controller: _q,
-            hint: hint,
-            autofocus: autofocus,
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: ListView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              children: children,
-            ),
-          ),
-        ],
-      );
+  Widget _list(
+    String hint,
+    List<Widget> children, {
+    bool autofocus = false,
+    bool scan = false,
+  }) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SearchField(
+        controller: _q,
+        hint: hint,
+        autofocus: autofocus,
+        onChanged: (_) => setState(() {}),
+        trailing: scan
+            ? IconButton(
+                icon: const Icon(Ic.barcode),
+                color: context.frisk.muted,
+                tooltip: context.l10n.scan,
+                onPressed: _scan,
+              )
+            : null,
+      ),
+      const SizedBox(height: 12),
+      Expanded(
+        child: ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+          children: children,
+        ),
+      ),
+    ],
+  );
 
   Widget _hit(LogHit h) {
     final l = context.l10n;
@@ -311,36 +381,19 @@ class _AddSheetState extends State<_AddSheet> {
         l.logSearch,
         // a phone keeps its keyboard down: the latest are what is wanted most
         autofocus: !context.narrow,
+        scan: true,
         q.isEmpty
             ? [
-                LayoutBuilder(
-                  builder: (context, box) {
-                    final three = box.maxWidth > 460;
-                    final w =
-                        (box.maxWidth - (three ? 16 : 8)) / (three ? 3 : 2);
-                    return Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        SizedBox(
-                          width: w,
-                          child: button(
-                            Ic.edit,
-                            l.quickAdd,
-                            () => _to(_Quick()),
-                          ),
-                        ),
-                        SizedBox(
-                          width: w,
-                          child: button(Ic.pin, l.eatOut, () => _to(_Out())),
-                        ),
-                        SizedBox(
-                          width: three ? w : box.maxWidth,
-                          child: button(Ic.barcode, l.scan, _scan),
-                        ),
-                      ],
-                    );
-                  },
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: button(Ic.edit, l.quickAdd, () => _to(_Quick())),
+                    ),
+                    Expanded(
+                      child: button(Ic.pin, l.eatOut, () => _to(_Out())),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 LogSuggestions(
@@ -495,24 +548,8 @@ class _MealPicker extends StatelessWidget {
   );
 }
 
-Future<void> _remove(BuildContext context, String id) async {
-  final l = context.l10n;
-  final messenger = ScaffoldMessenger.of(context);
-  final navigator = Navigator.of(context);
-  if (!await change(context, () => core.deleteEntry(id: id))) return;
-  navigator.pop();
-  say(
-    messenger,
-    l.entryRemoved,
-    action: SnackBarAction(
-      label: l.undo,
-      onPressed: () async {
-        await core.restoreEntry(id: id);
-        Changes.instance.bump();
-      },
-    ),
-  );
-}
+void _remove(BuildContext context, String id) =>
+    takeAway(context, 'entry', id, context.l10n.entryRemoved, leave: true);
 
 class _AmountForm extends StatefulWidget {
   const _AmountForm({

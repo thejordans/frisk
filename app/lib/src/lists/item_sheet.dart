@@ -238,30 +238,16 @@ class _ItemFormState extends State<_ItemForm> {
         SheetActions(
           main: FilledButton(onPressed: _save, child: Text(l.save)),
           onRemove: () async {
-            final navigator = Navigator.of(context);
-            await removeItem(context, _d.id, widget.title.value);
-            navigator.pop();
+            await takeAway(
+              context,
+              'list_item',
+              _d.id,
+              l.removedDish(widget.title.value),
+              leave: true,
+            );
           },
         ),
       ],
     );
   }
-}
-
-/// Takes something off its list, with a way back.
-Future<void> removeItem(BuildContext context, String id, String name) async {
-  final l = context.l10n;
-  final messenger = ScaffoldMessenger.of(context);
-  if (!await change(context, () => core.removeListItem(id: id))) return;
-  say(
-    messenger,
-    l.removedDish(name),
-    action: SnackBarAction(
-      label: l.undo,
-      onPressed: () async {
-        await core.restoreListItem(id: id);
-        Changes.instance.bump();
-      },
-    ),
-  );
 }

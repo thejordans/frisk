@@ -6,14 +6,14 @@ import '../library/tools_page.dart';
 import '../photos/photos_field.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../ui/form_page.dart';
 import '../ui/movable.dart';
 import '../ui/widgets.dart';
 import 'insert_sheet.dart';
 import 'line_sheet.dart';
 import 'method_preview.dart';
 
-/// Edits a recipe (null: a new one, called `title`). Returns its id when saved, an
-/// empty string when it was deleted, null when nothing was saved.
+/// Edits a recipe (null: a new one, called `title`). Returns its id when saved.
 Future<String?> openRecipeEditor(
   BuildContext context,
   String? id, {
@@ -31,7 +31,7 @@ Future<String?> openRecipeEditor(
     return null;
   }
   if (!context.mounted) return null;
-  return pushPage<String>(
+  return openForm<String>(
     context,
     (_) => _RecipeEditor(d, [for (final t in tags) t.tag], title),
   );
@@ -78,7 +78,6 @@ class _RecipeEditorState extends State<_RecipeEditor> {
   String? _note;
 
   late final _texts = [_title, _description, _servings, _minutes, _method];
-  late final String _before;
 
   @override
   void initState() {
@@ -87,13 +86,10 @@ class _RecipeEditorState extends State<_RecipeEditor> {
       _under(x.section).rows.add(EditRow(x));
     }
     if (!_blocks.any((b) => b.name == null)) _blocks.insert(0, _Block(null));
-    _before = _state();
-    Frame.instance.guard = _mayLeave;
   }
 
   @override
   void dispose() {
-    if (Frame.instance.guard == _mayLeave) Frame.instance.guard = null;
     for (final c in [..._texts, _newTag]) {
       c.dispose();
     }
@@ -113,12 +109,6 @@ class _RecipeEditorState extends State<_RecipeEditor> {
     for (final p in _photos)
       '${p.id} ${p.blob} ${p.quarterTurns} ${p.crop?.x} ${p.crop?.y} ${p.crop?.w} ${p.crop?.h}',
   ].join('\u0000');
-
-  Future<bool> _mayLeave() async {
-    final l = context.l10n;
-    return _state() == _before ||
-        await confirm(context, l.discard, yes: l.discardYes);
-  }
 
   // ---------------------------------------------------------------- ingredients
 
@@ -397,168 +387,108 @@ class _RecipeEditorState extends State<_RecipeEditor> {
     if (id != null) Navigator.pop(context, id);
   }
 
-  Future<void> _delete() async {
-    final l = context.l10n;
-    final yes = await confirm(
-      context,
-      l.removeRecipe,
-      help: l.removeRecipeHelp,
-    );
-    if (!yes || !mounted) return;
-    final navigator = Navigator.of(context);
-    // leave first: the recipe's page must not try to show what is gone
-    navigator.pop('');
-    await core.deleteRecipe(id: widget.d.id!);
-    Changes.instance.bump();
-  }
-
-  Future<void> _leave() async {
-    final navigator = Navigator.of(context);
-    if (await _mayLeave()) navigator.pop();
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final isNew = widget.d.id == null;
     const gap = SizedBox(height: 18);
-    Widget heading(String text) => Padding(
-      padding: const EdgeInsets.only(top: 26, bottom: 10),
-      child: Semantics(
-        header: true,
-        child: Text(
-          text,
-          style: context.text.titleLarge!.copyWith(fontSize: 24),
+    return FormPage(
+      part: Part.food,
+      food: Food.recipes,
+      back: isNew ? l.navRecipes : widget.d.title,
+      title: isNew ? l.newRecipe : l.editRecipe,
+      maxWidth: 980,
+      state: _state,
+      onSave: _busy ? null : _save,
+      children: [
+        TextBox(controller: _title, label: l.fTitle, autofocus: isNew),
+        gap,
+        _Beside(
+          children: [
+            TextBox(
+              controller: _minutes,
+              label: l.fMinutes,
+              keyboard: TextInputType.number,
+            ),
+            Field(l.fAmount, child: _yield(context)),
+          ],
         ),
-      ),
-    );
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (done, _) {
-        if (!done) _leave();
-      },
-      child: AppPage(
-        part: Part.recipes,
-        back: isNew ? l.allRecipes : widget.d.title,
-        onBack: _leave,
-        title: isNew ? l.newRecipe : l.editRecipe,
-        maxWidth: 980,
-        floats: false,
-        head: [
-          _Beside(
+        gap,
+        Field(
+          l.categories,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 10,
             children: [
-              TextBox(controller: _title, label: l.fTitle, autofocus: isNew),
-              TextBox(
-                controller: _description,
-                label: l.fDescription,
-                minLines: 2,
-                maxLines: null,
+              Chips(
+                children: [
+                  for (final t in _known)
+                    Pick(
+                      t,
+                      on: _tags.contains(t),
+                      onTap: () => setState(
+                        () =>
+                            _tags.contains(t) ? _tags.remove(t) : _tags.add(t),
+                      ),
+                    ),
+                ],
               ),
-            ],
-          ),
-          gap,
-          _Beside(
-            children: [
-              TextBox(
-                controller: _minutes,
-                label: l.fMinutes,
-                keyboard: TextInputType.number,
-              ),
-              Field(l.fAmount, child: _yield(context)),
-            ],
-          ),
-          gap,
-          Field(
-            l.categories,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: 10,
-              children: [
-                Chips(
-                  children: [
-                    for (final t in _known)
-                      Pick(
-                        t,
-                        on: _tags.contains(t),
-                        onTap: () => setState(
-                          () => _tags.contains(t)
-                              ? _tags.remove(t)
-                              : _tags.add(t),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      Expanded(
+                        child: TextBox(
+                          controller: _newTag,
+                          hint: l.newCategory,
+                          onSubmitted: (_) => _tag(),
                         ),
                       ),
-                  ],
-                ),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: Row(
-                      spacing: 8,
-                      children: [
-                        Expanded(
-                          child: TextBox(
-                            controller: _newTag,
-                            hint: l.newCategory,
-                            onSubmitted: (_) => _tag(),
-                          ),
-                        ),
-                        RoundStep(
-                          icon: Ic.plusBold,
-                          label: l.add,
-                          size: 44,
-                          onTap: _tag,
-                        ),
-                      ],
-                    ),
+                      RoundStep(
+                        icon: Ic.plusBold,
+                        label: l.add,
+                        size: 44,
+                        onTap: _tag,
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
+            ],
+          ),
+        ),
+        FormHead(l.ingredients),
+        for (final (i, b) in _blocks.indexed)
+          if (b.name != null || b.rows.isNotEmpty) _block(context, i, b),
+        Chips(
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => _edit(null, heading: _headings.lastOrNull),
+              icon: const Icon(Ic.plus),
+              label: Text(l.addIngredient),
             ),
-          ),
-          heading(l.ingredients),
-          for (final (i, b) in _blocks.indexed)
-            if (b.name != null || b.rows.isNotEmpty) _block(context, i, b),
-          Chips(
-            children: [
-              OutlinedButton.icon(
-                onPressed: () => _edit(null, heading: _headings.lastOrNull),
-                icon: const Icon(Ic.plus),
-                label: Text(l.addIngredient),
-              ),
-              OutlinedButton.icon(
-                onPressed: () => _heading(null),
-                icon: const Icon(Ic.plus),
-                label: Text(l.addHeading),
-              ),
-            ],
-          ),
-          heading(l.tools),
-          ToolsField(
-            tools: _tools,
-            onChanged: (t) => setState(() => _tools = t),
-          ),
-          heading(l.method),
-          ..._steps(context),
-          heading(l.photosTitle),
-          PhotosField(
-            photos: _photos,
-            onChanged: (p) => setState(() => _photos = p),
-          ),
-          const SizedBox(height: 32),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              FilledButton(
-                onPressed: _busy ? null : _save,
-                child: Text(l.save),
-              ),
-              OutlinedButton(onPressed: _leave, child: Text(l.cancel)),
-              if (!isNew) RemoveButton(onPressed: _busy ? null : _delete),
-            ],
-          ),
-        ],
-      ),
+            OutlinedButton.icon(
+              onPressed: () => _heading(null),
+              icon: const Icon(Ic.plus),
+              label: Text(l.addHeading),
+            ),
+          ],
+        ),
+        FormHead(l.tools),
+        ToolsField(tools: _tools, onChanged: (t) => setState(() => _tools = t)),
+        FormHead(l.method),
+        ..._steps(context),
+        FormHead(l.photosTitle),
+        PhotosField(
+          photos: _photos,
+          onChanged: (p) => setState(() => _photos = p),
+        ),
+        FormHead(l.fDescription),
+        TextBox(controller: _description, minLines: 2, maxLines: null),
+      ],
     );
   }
 

@@ -6,16 +6,13 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:frisk/main.dart';
-import 'package:frisk/src/collections/collections_page.dart';
 import 'package:frisk/src/files/incoming.dart';
-import 'package:frisk/src/library/manage.dart';
+import 'package:frisk/src/food/food_page.dart';
 import 'package:frisk/src/library/tools_page.dart';
 import 'package:frisk/src/log/log_page.dart';
 import 'package:frisk/src/photos/crop.dart';
 import 'package:frisk/src/photos/photos_field.dart';
 import 'package:frisk/src/photos/pick.dart' as photos;
-import 'package:frisk/src/profile/profile_page.dart';
-import 'package:frisk/src/recipes/recipes_page.dart';
 import 'package:frisk/src/language.dart';
 import 'package:frisk/src/profile/copies.dart' as copies;
 import 'package:frisk/src/products/products.dart' as products;
@@ -26,7 +23,6 @@ import 'package:frisk/src/rust/frb_generated.dart';
 import 'package:frisk/src/rust/third_party/frisk_core/app/view.dart';
 import 'package:frisk/src/shell.dart';
 import 'package:frisk/src/sync/sync.dart';
-import 'package:frisk/src/ui/hints.dart';
 import 'package:frisk/src/ui/movable.dart';
 import 'package:frisk/src/ui/trend_chart.dart';
 import 'package:frisk/src/ui/widgets.dart';
@@ -251,19 +247,46 @@ void main() {
   Future<void> close(WidgetTester t) => press(t, find.byTooltip('Stäng'));
 
   /// To a section, by the menu: behind a button on a phone.
-  Future<void> section(WidgetTester t, Part part, {String? tab}) async {
+  Future<void> section(WidgetTester t, Part part) async {
     // what was said last lies over the buttons for a while
     ScaffoldMessenger.of(t.element(find.byType(Shell))).clearSnackBars();
     await rest(t);
     final menu = find.byIcon(Ic.menu);
     if (menu.evaluate().isNotEmpty) await press(t, menu);
     await press(t, find.byKey(ValueKey(part)));
-    if (tab != null) {
-      await tapOn(
+  }
+
+  /// A part of Mat: in the menu on a wide screen, over the page on a phone.
+  Future<void> food(WidgetTester t, Food f) async {
+    await section(t, Part.food);
+    FoodQuery.instance.clear();
+    await rest(t);
+    if (find.byKey(ValueKey(f)).evaluate().isNotEmpty) {
+      await press(t, find.byKey(ValueKey(f)));
+    } else {
+      pageScroll()?.jumpTo(0);
+      await rest(t);
+      await press(
         t,
-        find.descendant(of: find.byType(PageTabs), matching: find.text(tab)),
+        find.descendant(
+          of: find.byType(PageTabs),
+          matching: rich(['Recept', 'Ingredienser', 'Ute', 'Planera'][f.index]),
+        ),
       );
     }
+  }
+
+  /// Something under ⋯.
+  Future<void> more(WidgetTester t, String what) async {
+    await tool(t, 'Mer');
+    await press(t, find.text(what));
+  }
+
+  /// Mat's own search.
+  Future<void> lookFor(WidgetTester t, String q) async {
+    FoodQuery.instance.text.text = q;
+    await until(t, () => FoodQuery.instance.found != null);
+    await rest(t);
   }
 
   Future<void> quiet(WidgetTester t) async {
@@ -282,6 +305,7 @@ void main() {
       tab.value = 0;
     }
     Frame.instance.part.value = Part.log;
+    FoodQuery.instance.clear();
     final reported = await about();
     expect(reported.sqliteVersion, startsWith('3.'));
     await t.pumpWidget(FriskApp(key: UniqueKey(), about: reported));
@@ -290,18 +314,17 @@ void main() {
     final phone = find.byIcon(Ic.menu).evaluate().isNotEmpty;
 
     // ---- an ingredient of one's own
-    await section(t, Part.library);
+    await food(t, Food.groceries);
     await tapText(t, 'Ny ingrediens');
+    await press(t, find.text('Skriv själv'));
     await type(t, 'Namn', 'havregryn');
-    await tapText(t, 'Näring per 100 g');
     await type(t, 'kcal', '370');
-    await tapText(t, 'Mått och vikt');
     await type(t, '1 dl väger (g)', '35');
     await button(t, 'Spara');
     await seen(t, find.text('Havregryn'));
 
     // ---- a recipe with it: one line from the library, one that is only words
-    await section(t, Part.recipes);
+    await food(t, Food.recipes);
     await tapText(t, 'Nytt recept');
     await type(t, 'Namn', 'Gröt');
     await type(t, '4', '2');
@@ -330,13 +353,24 @@ void main() {
     await reach(t, rich('Koka 2 dl havregryn i 4 dl vatten.'));
     await button(t, 'Spara');
     await reach(t, rich('Koka 2 dl havregryn i 4 dl vatten.'));
-    // its ingredients are beside the method, or in a panel over it
-    if (phone) {
-      await press(t, find.widgetWithText(FilledButton, 'Ingredienser'));
-    }
-    await press(t, find.byTooltip('Fler'));
-    if (phone) await close(t);
+    // its ingredients are beside the method, or over it on the page
+    await tapOn(t, find.byTooltip('Fler'));
     await reach(t, rich('Koka 3 dl havregryn i 6 dl vatten.'));
+    // on a phone, past them, a button brings them up: the same ones
+    if (phone) {
+      final p = pageScroll()!;
+      p.jumpTo(p.maxScrollExtent);
+      await rest(t);
+      final up = find.byKey(const ValueKey('aside'));
+      if (up.evaluate().isNotEmpty) {
+        await press(t, up);
+        await press(t, find.byTooltip('Fler'));
+        await close(t);
+        await reach(t, rich('Koka 4 dl havregryn i 8 dl vatten.'));
+        await tapOn(t, find.byTooltip('Färre'));
+        await reach(t, rich('Koka 3 dl havregryn i 6 dl vatten.'));
+      }
+    }
 
     // ---- logged from its page: 2 dl × 35 g × 3,7 kcal / 2 = 130 kcal
     await tapText(t, 'Logga');
@@ -377,15 +411,9 @@ void main() {
     await press(t, find.text('fredag'));
     await close(t);
     await reach(t, find.text('Sparat'));
-    await section(t, Part.recipes, tab: 'Sparade');
+    await food(t, Food.plan);
     final menu = (await core.collections(today: dayNow())).single;
-    await tapOn(
-      t,
-      find.descendant(
-        of: find.byType(CollectionsPage),
-        matching: find.text(menu.name),
-      ),
-    );
+    await tapText(t, 'Hela ${menu.name.toLowerCase()}');
     Future<String> plan() async {
       final c = await core.collectionView(id: menu.id, today: dayNow());
       return [
@@ -474,7 +502,7 @@ void main() {
     await tapText(t, 'Rensa bockade (1)');
     expect((await core.listView(id: lists.single.id)).ticked, 0);
     await back(t);
-    await seen(t, find.text('Handla'));
+    await seen(t, find.text('Inköpslistor'));
 
     // ---- the day shows it; taking it away can be undone
     await section(t, Part.log);
@@ -514,7 +542,7 @@ void main() {
     };
     Future<void> scan() async {
       await tapOn(t, find.byTooltip('Lägg till mellanmål'));
-      await t.tap(find.text('Skanna streckkod'));
+      await t.tap(find.byTooltip('Skanna streckkod').hitTestable().last);
       await settle(t);
       final digits = find.widgetWithText(TextField, 'Skriv siffrorna');
       await seen(t, digits);
@@ -564,6 +592,19 @@ void main() {
     await press(t, find.text('Idag'));
     await until(t, () => logDay.value == dayNow());
 
+    // ---- the weight, from the same button; taken away and back
+    await tapText(t, 'Logga');
+    await press(t, find.text('Vikt').hitTestable());
+    await type(t, 'Kilo', '80,5');
+    await button(t, 'Spara');
+    await reach(t, find.text('80,5 kg'));
+    await tapText(t, '80,5 kg');
+    await press(t, find.widgetWithText(OutlinedButton, 'Ta bort'));
+    await until(t, () => find.text('80,5 kg').evaluate().isEmpty);
+    await press(t, find.text('Ångra'));
+    await reach(t, find.text('80,5 kg'));
+    await quiet(t);
+
     // ---- the trends, from the same entries, as a chart or a table
     await tapText(t, 'Trender');
     await reach(t, find.text('1 av 7 dagar loggade'));
@@ -571,10 +612,13 @@ void main() {
     await tapOn(
       t,
       find.descendant(
-        of: find.byWidgetPredicate((w) => w is TrendChart && w.id == 'energy'),
-        matching: find.text('Tabell'),
+        of: find.byWidgetPredicate(
+          (w) => w is TrendChart && w.name == 'Energi',
+        ),
+        matching: find.byIcon(Ic.more),
       ),
     );
+    await press(t, find.text('Visa tabell'));
     await reach(t, find.text(n0(1210)));
     await reach(
       t,
@@ -587,15 +631,15 @@ void main() {
     await reach(t, find.text('Varje stapel är en vecka.'));
     pageScroll()!.jumpTo(0);
     await rest(t);
-    await tapText(t, 'Dag');
+    await press(
+      t,
+      find.descendant(of: find.byType(PageTabs), matching: rich('Dag')),
+    );
 
     // ---- the recipe with the product just added, a kind of its oats: 252 / 2
-    await section(t, Part.recipes, tab: 'Alla recept');
+    await food(t, Food.recipes);
     await tapText(t, 'Gröt');
-    if (phone) {
-      await press(t, find.widgetWithText(FilledButton, 'Ingredienser'));
-    }
-    await press(t, find.byTooltip('Välj sort: havregryn'));
+    await tapOn(t, find.byTooltip('Välj sort: havregryn'));
     await tapOn(t, rich('Axa Havregryn extra'));
     if (find.byTooltip('Stäng').hitTestable().evaluate().isNotEmpty) {
       await close(t);
@@ -684,25 +728,21 @@ void main() {
     await button(t, 'Logga');
     expect((await core.dayView(day: dayNow())).kcal.round(), 1210 + 126 + 379);
     // its page: the number from the place instead; away and back
-    Future<void> manage(String what) async {
-      await tool(t, 'Hantera');
-      await tapText(t, what);
-    }
-
-    await section(t, Part.library, tab: 'Ute');
-    await tapText(t, 'Caféet');
-    await tapText(t, 'Grötfrukost');
+    await food(t, Food.out);
+    await seen(t, find.widgetWithText(FoodTile, 'Grötfrukost')); // had by me
+    await tapOn(t, find.widgetWithText(Fold, 'Caféet'));
+    await press(t, find.widgetWithText(FoodTile, 'Grötfrukost'));
     await reach(t, find.text('2 dl'));
-    await manage('Redigera');
+    await tool(t, 'Redigera');
     await tapText(t, 'Från stället');
     await type(t, 'kcal', '400');
     await button(t, 'Spara');
     await seen(t, find.text('Från stället'));
     await reach(t, rich('400 kcal per portion'));
-    await manage('Ta bort rätten');
+    await more(t, 'Ta bort rätten');
     await seen(t, find.text('Inga rätter än'));
     await press(t, find.text('Ångra'));
-    await seen(t, find.text('Grötfrukost'));
+    await seen(t, find.widgetWithText(FoodTile, 'Grötfrukost'));
 
     // ---- Balans: a target of one's own; a bar opened, with its advice; the dice
     await section(t, Part.profile);
@@ -722,46 +762,37 @@ void main() {
     await tapText(t, 'Fisk');
     await reach(t, find.text('0 av 3 dagar i veckan'));
     await tapText(t, 'Varför?');
-    await tapText(t, 'Balans bygger på Livsmedelsverkets kostråd →');
+    await tapOn(t, find.byTooltip('Om Balans'));
     await reach(t, find.textContaining('minst 500 gram om dagen'));
     await back(t);
-    await section(t, Part.recipes, tab: 'Alla recept');
-    // which of the two the dice does is chosen by holding it
-    final dice = find.byIcon(Ic.dice);
-    await seen(t, dice);
-    pageScroll()!.jumpTo(0);
-    await rest(t);
-    await t.longPress(dice.hitTestable().last);
-    await rest(t);
-    await press(t, find.text('Föreslå ett recept'));
-    // porridge is no dinner: nothing to suggest, so any recipe
-    if (find.byTooltip('Dela receptet').evaluate().isEmpty) {
-      await press(t, find.byIcon(Ic.sparkle));
-    }
-    await seen(t, find.byTooltip('Dela receptet'));
-    await core.setChoice(key: 'random');
-    Roll.smart.value = false;
-    await rest(t);
+    // porridge is no dinner: nothing to suggest, so any recipe; and another one
+    await food(t, Food.recipes);
+    await more(t, 'Föreslå ett recept');
+    await tapText(t, 'En annan');
+    await seen(t, find.text('Slumpad'));
+    await seen(t, find.text('Lägg i inköpslista'));
 
-    // ---- by ingredient, collection and what is in it
-    await section(t, Part.recipes, tab: 'Alla recept');
-    pageScroll()!.jumpTo(0);
-    await rest(t);
-    final box = find.byWidgetPredicate(
-      (w) => w is TextField && (w.decoration?.hintText ?? '').startsWith('Sök'),
-    );
-    await t.enterText(box.last, 'havre');
-    await rest(t);
+    // ---- one search over all of it; then only one kind; and a filter
+    await food(t, Food.plan);
+    await lookFor(t, 'gröt');
+    await seen(t, find.widgetWithText(FoodTile, 'Gröt'));
+    await seen(t, find.widgetWithText(FoodTile, 'Grötfrukost'));
     await press(
       t,
-      find.descendant(of: find.byType(HintBox), matching: rich('Havregryn')),
+      find.descendant(of: find.byType(PageTabs), matching: rich('Ute 1')),
     );
-    await chip(t, 'Havregryn');
-    await tool(t, 'Filtrera');
-    await tapText(t, 'Samlingar');
-    await tapText(t, 'Sparade');
-    await press(t, find.text('Visa 1 recept'));
+    expect(find.widgetWithText(FoodTile, 'Gröt'), findsNothing);
+    await lookFor(t, 'havre');
+    await seen(t, find.widgetWithText(FoodTile, 'Axa Havregryn extra'));
+    await food(t, Food.plan);
+    await tapText(t, 'Sparade recept');
     await chip(t, 'Sparade');
+    await tool(t, 'Filtrera');
+    await tapOn(t, find.widgetWithText(Fold, 'Ingredienser'));
+    await search(t, 'havre');
+    await press(t, find.text('Havregryn').hitTestable());
+    await press(t, find.text('Visa 1 recept'));
+    await chip(t, 'Havregryn');
     await tapText(t, 'Rensa filter');
     await until(
       t,
@@ -782,9 +813,6 @@ void main() {
     await reach(t, find.text('Kastrull'));
     await type(t, '1', '2');
     await button(t, 'Spara');
-    if (find.byIcon(Ic.menu).evaluate().isNotEmpty) {
-      await press(t, find.widgetWithText(FilledButton, 'Ingredienser'));
-    }
     await tapOn(t, find.textContaining('Kastrull'));
     await seen(t, find.bySemanticsLabel('Köksredskap'));
     await reach(t, find.text('Gröt'));
@@ -812,35 +840,41 @@ void main() {
 
     await opened();
     await press(t, find.text('Visa receptet'));
-    await seen(t, find.byTooltip('Dela receptet'));
-    await section(t, Part.recipes);
-    await core.deleteRecipe(id: porridge);
+    await seen(t, find.text('Lägg i inköpslista'));
+    await food(t, Food.recipes);
+    await core.takeAway(kind: 'recipe', id: porridge);
     await opened();
     await press(t, find.text('Lägg till i mina recept'));
-    await seen(t, find.byTooltip('Dela receptet'));
+    await seen(t, find.text('Lägg i inköpslista'));
+    expect((await core.recipes(q: 'gröt')).single.id, porridge);
+    // taken away at once from its page, and back
+    await more(t, 'Ta bort receptet');
+    await until(t, () => find.text('Ångra').evaluate().isNotEmpty);
+    expect(await core.recipes(q: 'gröt'), isEmpty);
+    await press(t, find.text('Ångra'));
     expect((await core.recipes(q: 'gröt')).single.id, porridge);
 
     // ---- the oats: Livsmedelsverket's values, a duplicate, and something made of them
     Future<void> newOne(String name) async {
-      await section(t, Part.library, tab: 'Ingredienser');
+      await food(t, Food.groceries);
       await tapText(t, 'Ny ingrediens');
+      await press(t, find.text('Skriv själv'));
       await type(t, 'Namn', name);
       await button(t, 'Spara');
       await seen(t, find.text('Näringsvärden saknas.'));
       await rest(t);
     }
 
-    await section(t, Part.library, tab: 'Ingredienser');
-    await search(t, 'havregryn');
-    await tapOn(t, find.widgetWithText(LibraryRow, 'Havregryn'));
-    await manage('Näringsvärden');
+    await food(t, Food.groceries);
+    await press(t, find.widgetWithText(FoodTile, 'Havregryn')); // one of mine
+    await tool(t, 'Redigera');
     await tapText(t, 'Värden från Livsmedelsverket');
     await press(t, find.textContaining('kcal/100 g').first);
-    await seen(t, find.text('Det här ändras, per 100 g:'));
-    await button(t, 'Använd');
+    await seen(t, find.text('Från Livsmedelsverket'));
+    await button(t, 'Spara');
     await seen(t, find.textContaining('Från Livsmedelsverket: Havre'));
     await newOne('Havre');
-    await manage('Slå ihop med …');
+    await more(t, 'Slå ihop med …');
     await search(t, 'havregryn');
     await press(t, find.widgetWithText(Hit, 'Havregryn'));
     await seen(t, find.text('Slå ihop havre med havregryn?'));
@@ -851,7 +885,8 @@ void main() {
       isNot(contains('Havre')),
     );
     await newOne('Müsli');
-    await manage('Gjord av …');
+    await tool(t, 'Redigera');
+    await tapText(t, 'Räkna på ingredienser');
     await tapText(t, 'Lägg till ingrediens');
     await search(t, 'havregryn');
     await press(t, find.widgetWithText(Hit, 'Havregryn'));
@@ -859,25 +894,30 @@ void main() {
     await reach(t, find.textContaining('Ingredienserna väger'));
     await button(t, 'Spara');
     await seen(t, find.text('Räknat på ingredienser'));
-    await manage('Ta bort ingrediensen');
-    await press(t, find.widgetWithText(FilledButton, 'Ta bort'));
-    await until(t, () => find.text('Gjord av').evaluate().isEmpty);
+    await more(t, 'Ta bort ingrediensen');
+    await seen(t, find.text('Ångra'));
     expect(await core.library_(q: 'müsli'), isEmpty);
+    await quiet(t);
 
     // ---- sorted by what is in it
-    await section(t, Part.library, tab: 'Ingredienser');
-    await search(t, '');
-    await tapText(t, 'Ingen (grupperat)');
-    await press(t, find.text('Protein'));
-    await reach(t, find.text('Per 100 kcal'));
+    await food(t, Food.groceries);
+    await tool(t, 'Filtrera');
+    await press(t, find.widgetWithText(FilterChip, 'Protein'));
+    await press(t, find.text('Per 100 kcal'));
+    await button(t, 'Visa');
+    await chip(t, 'Mest protein');
     await reach(t, find.text('Axa Havregryn extra'));
 
     // ---- the day's copy, and back to it after something went wrong
     final eaten = (await core.dayView(day: dayNow())).kcal;
     await copies.makeCopy();
     expect(copies.copyProblem.value, null);
-    await core.deleteRecipe(id: (await core.recipes(q: 'gröt')).single.id);
-    await core.deletePlace(id: (await core.out(q: '')).places.single.id);
+    final (dish, spot) = (
+      (await core.recipes(q: 'gröt')).single.id,
+      (await core.out(q: '')).places.single.id,
+    );
+    await core.takeAway(kind: 'recipe', id: dish);
+    await core.takeAway(kind: 'place', id: spot);
     await section(t, Part.profile);
     await tapText(t, 'Kopior och filer');
     await reach(t, find.text('Senaste kopian: idag'));
@@ -933,14 +973,9 @@ void main() {
     );
     await section(t, Part.profile);
     await reach(t, find.text('Kim')); // the name is mine now
-    await tapOn(
-      t,
-      find.descendant(
-        of: find.byType(ProfilePage),
-        matching: find.text('Veckan'),
-      ),
-    );
-    await tool(t, 'Inställningar');
+    await food(t, Food.plan);
+    await tapText(t, 'Veckan');
+    await tool(t, 'Namn och delning');
     await reach(t, find.text('Anslut först den du vill dela med.'));
     await close(t);
 
@@ -948,14 +983,14 @@ void main() {
     await section(t, Part.profile);
     await tapText(t, 'Språk');
     await press(t, find.text('English'));
-    await seen(t, find.text('Shopping'));
-    await section(t, Part.library);
+    await seen(t, find.text('Language'));
+    await section(t, Part.food);
     await seen(t, find.text('Eating out'));
     expect((await core.categories()).first.name, isNot('Pasta, ris och gryn'));
     await section(t, Part.profile);
     await tapText(t, 'Language');
     await press(t, find.text('Svenska'));
-    await seen(t, find.text('Handla'));
+    await seen(t, find.text('Språk'));
 
     // ---- everything in one file, and back
     final file = '${dir.path}/kopia.frisk';

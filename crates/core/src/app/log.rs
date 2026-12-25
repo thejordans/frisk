@@ -523,11 +523,6 @@ impl App {
         self.store.delete("log_entry", id)
     }
 
-    /// Puts back an entry just deleted ("Ångra").
-    pub fn restore_entry(&mut self, id: &str) -> Result<()> {
-        self.store.write("log_entry", id, &[("deleted", json!(0))])
-    }
-
     pub fn day(&mut self, day: &str) -> Result<DayView> {
         if !is_day(day) {
             return Err(Error::Bad(format!("day {day}")));

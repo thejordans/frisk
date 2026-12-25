@@ -229,9 +229,9 @@ fn logging_freezes_what_it_gave() {
         .unwrap();
     let d = k.app.day(DAY).unwrap();
     assert_eq!(entry(&d, "lunch", 0).2, Some(178.0));
-    k.app.delete_entry(&id).unwrap();
+    let gone = k.app.take_away("entry", &id).unwrap();
     assert_eq!(k.app.day(DAY).unwrap().kcal, 420.0);
-    k.app.restore_entry(&id).unwrap();
+    k.app.undo(gone).unwrap();
     assert_eq!(k.app.day(DAY).unwrap().kcal, 598.0);
 }
 
@@ -1027,9 +1027,9 @@ fn a_collection_keeps_its_order_and_takes_the_newest_first() {
         assert_eq!(planned(&mut k.app, &c), ["0: Paj, Pannkakor, Soppa"]);
     }
     k.app.remove_from_collection(&c, &pie).unwrap();
-    k.app.remove_collection_item(&s).unwrap();
+    let gone = k.app.take_away("collection_item", &s).unwrap();
     assert_eq!(planned(&mut k.app, &c), ["0: Pannkakor"]);
-    k.app.restore_collection_item(&s).unwrap();
+    k.app.undo(gone).unwrap();
     assert_eq!(planned(&mut k.app, &c), ["0: Pannkakor, Soppa"]);
     // a deleted recipe leaves its name; a deleted collection saves nothing
     let pancakes = k.pancakes.clone();
@@ -1813,9 +1813,9 @@ fn places_and_dishes_are_added_changed_and_removed() {
         (&*v.place, v.kcal, v.nutrition.map(|n| n.main.len())),
         ("Årstakrogen", Some(750.0), Some(1))
     );
-    k.app.delete_dish(&pad).unwrap();
+    let gone = k.app.take_away("dish", &pad).unwrap();
     assert!(k.app.dish_view(&pad).is_err());
-    k.app.restore_dish(&pad).unwrap();
+    k.app.undo(gone).unwrap();
     k.app
         .save_place(Some(&garden), "Thai Garden", "Bålsta")
         .unwrap();
@@ -3292,10 +3292,10 @@ fn tools_are_kept_put_on_recipes_and_named_in_the_method() {
     );
 
     // removed, and back again
-    a.delete_tool(&pan).unwrap();
+    let gone = a.take_away("tool", &pan).unwrap();
     assert_eq!(on_page(a), vec!["Visp"]);
     assert!(a.tool(&pan).is_err());
-    a.restore_tool(&pan).unwrap();
+    a.undo(gone).unwrap();
     assert_eq!(on_page(a), vec!["Visp", "Gjutjärnspanna ×2"]);
     // off the recipe
     let mut d = a.recipe_draft(Some(&k.pancakes)).unwrap();
@@ -3642,13 +3642,7 @@ fn the_first_page_has_pictures_that_filter_and_rows() {
             .iter()
             .map(|b| (&*b.kind, &*b.tag, b.count))
             .collect::<Vec<_>>(),
-        [
-            ("quick", "", 2),
-            ("new", "", 2),
-            ("fav", "", 1),
-            ("tag", "Dryck", 1),
-            ("tag", "Middag", 1)
-        ]
+        [("tag", "Dryck", 1), ("tag", "Middag", 1)]
     );
     let titles = |kind: &str| -> Vec<String> {
         home.shelves
@@ -3659,7 +3653,8 @@ fn the_first_page_has_pictures_that_filter_and_rows() {
     };
     assert_eq!(titles("quick"), ["Shake", "Pannkakor"]);
     assert_eq!(titles("top"), ["Pannkakor"]);
-    assert_eq!(titles("fav"), ["Shake"]);
+    // what one has saved is under Planera
+    assert!(titles("fav").is_empty());
     let top = RecipeFilters {
         collection: Some("top".into()),
         ..all
@@ -3912,10 +3907,14 @@ fn a_thing_on_a_list_is_changed() {
     assert_eq!((c.len(), c[0].same.len()), (2, 1));
     k.app.pick_choice(&c[0].id, Some(0), true).unwrap();
     assert!(k.app.list(&list).unwrap().choices.is_empty());
-    k.app.clear_list(&list).unwrap();
+    let before = k.app.list(&list).unwrap();
+    let gone = k.app.take_away("list_all", &list).unwrap();
     assert!(k.app.list(&list).unwrap().sections.is_empty());
-    k.app.restore_list_item(&id).unwrap();
-    assert_eq!(k.app.list(&list).unwrap().left, 1);
+    k.app.undo(gone).unwrap();
+    assert_eq!(k.app.list(&list).unwrap().sections, before.sections);
+    // once is all
+    k.app.undo(gone).unwrap();
+    assert_eq!(k.app.list(&list).unwrap().sections, before.sections);
 }
 
 #[test]
@@ -3950,5 +3949,157 @@ fn the_library_is_a_tree_and_ranks_by_a_nutrient() {
         k.app
             .library_rank("nonsense", false, false, None, "")
             .is_err()
+    );
+}
+
+#[test]
+fn what_is_taken_away_can_be_put_back_just_as_it_was() {
+    let mut k = kitchen();
+    // a recipe with its lines
+    let a = &mut k.app;
+    let gone = a.take_away("recipe", &k.pancakes).unwrap();
+    assert!(a.recipe(&k.pancakes, None, None).is_err());
+    a.undo(gone).unwrap();
+    assert_eq!(
+        a.recipe(&k.pancakes, None, None).unwrap().title,
+        "Pannkakor"
+    );
+
+    // an ingredient others are under: they moved up and got its values
+    a.delete_recipe(&k.pancakes).unwrap();
+    let sour = add(a, "Filmjölk", None, Some(&k.milk));
+    let gone = a.take_away("grocery", &k.milk).unwrap();
+    assert!(a.grocery(&sour).unwrap().parent.is_none());
+    a.undo(gone).unwrap();
+    assert_eq!(a.grocery(&sour).unwrap().parent.unwrap().title, "Mjölk");
+    assert!(a.grocery(&k.light).unwrap().is_kind);
+    // its values are Mjölk's again, and follow them
+    let mut d = a.grocery_draft(Some(&k.milk)).unwrap();
+    d.kcal = Some(64.0);
+    a.save_grocery(&d).unwrap();
+    assert_eq!(kcal(a, &sour), Some(64.0));
+
+    // what has been changed since stays changed
+    let list = a.save_list(None, "Lördag").unwrap();
+    let id = a.add_list_item(&list, "2 dl grädde").unwrap();
+    let gone = a.take_away("list_item", &id).unwrap();
+    a.save_list(Some(&list), "Söndag").unwrap();
+    a.undo(gone).unwrap();
+    let l = a.list(&list).unwrap();
+    assert_eq!((&*l.name, l.left), ("Söndag", 1));
+
+    // a list and a menu
+    let menu = a
+        .save_collection(None, "Vecka 30", true, Some("2026-W30"))
+        .unwrap();
+    for (kind, id) in [("list", &list), ("collection", &menu)] {
+        let gone = a.take_away(kind, id).unwrap();
+        assert!(a.list(&list).is_err() || a.collection(&menu, DAY).is_err());
+        a.undo(gone).unwrap();
+    }
+    assert_eq!(a.list(&list).unwrap().left, 1);
+    assert_eq!(a.collection(&menu, DAY).unwrap().name, "Vecka 30");
+    // a weight, by its day
+    a.set_weight(DAY, Some(80.5)).unwrap();
+    let gone = a.take_away("weight", DAY).unwrap();
+    assert!(a.day(DAY).unwrap().weight.is_none());
+    a.undo(gone).unwrap();
+    assert_eq!(a.day(DAY).unwrap().weight.unwrap().kg, 80.5);
+    // what can't be taken away leaves nothing to undo
+    assert!(a.take_away("recipe", "nope").is_err());
+    assert!(a.take_away("moon", "x").is_err());
+}
+
+#[test]
+fn a_place_comes_back_with_the_dishes_that_went_with_it() {
+    let mut k = kitchen();
+    let a = &mut k.app;
+    let dish = |a: &mut App, name: &str| {
+        let new = a.dish_draft(None, None).unwrap();
+        a.save_dish(&DishDraft {
+            place: "Max".into(),
+            name: name.into(),
+            source: "menu".into(),
+            kcal: Some(500.0),
+            ..new
+        })
+        .unwrap()
+    };
+    let (burger, wrap) = (dish(a, "Burgare"), dish(a, "Kycklingwrap"));
+    a.delete_dish(&wrap).unwrap();
+    let place = a.dish_view(&burger).unwrap().place_id;
+    let gone = a.take_away("place", &place).unwrap();
+    assert!(a.out("").unwrap().places.is_empty());
+    a.undo(gone).unwrap();
+    // and not the one taken away before
+    let names: Vec<_> = a.place(&place, "").unwrap().dishes;
+    assert_eq!(names.len(), 1);
+    assert_eq!(names[0].name, "Burgare");
+}
+
+#[test]
+fn one_search_finds_everything_one_can_eat() {
+    let mut k = kitchen();
+    let a = &mut k.app;
+    let new = a.dish_draft(None, None).unwrap();
+    a.save_dish(&DishDraft {
+        place: "Mjölkbaren".into(),
+        name: "Varm mjölk".into(),
+        source: "menu".into(),
+        kcal: Some(120.0),
+        ..new
+    })
+    .unwrap();
+    let titles = |l: &FoodList| l.rows.iter().map(|r| r.title.clone()).collect::<Vec<_>>();
+    let f = a.food_search("mjölk").unwrap();
+    // the pancakes are made with it
+    assert_eq!(titles(&f.recipes), ["Pannkakor"]);
+    assert_eq!(titles(&f.groceries), ["Mjölk", "Lättmjölk"]);
+    assert_eq!(f.groceries.rows[0].kcal, Some(60.0));
+    assert_eq!(titles(&f.out), ["Mjölkbaren", "Varm mjölk"]);
+    assert_eq!(f.out.rows[1].detail, "Mjölkbaren");
+    let none = a.food_search("  ").unwrap();
+    assert_eq!(
+        (none.recipes.count, none.groceries.count, none.out.count),
+        (0, 0, 0)
+    );
+
+    // what I use: logged first, then what is in recipes
+    a.add_entry(DAY, "lunch", &eat("grocery", &k.light, 1.0, Some("dl")))
+        .unwrap();
+    assert_eq!(
+        titles(&a.my_groceries(10).unwrap())[..2],
+        ["Lättmjölk", "Mjölk"]
+    );
+    let one = a.my_groceries(1).unwrap();
+    assert!(one.count > 1 && one.rows.len() == 1);
+    assert_eq!(a.my_dishes(10).unwrap().count, 0);
+    let id = f.out.rows[1].id.clone();
+    a.add_entry(DAY, "lunch", &eat("dish", &id, 1.0, None))
+        .unwrap();
+    assert_eq!(titles(&a.my_dishes(10).unwrap()), ["Varm mjölk"]);
+}
+
+#[test]
+fn the_menu_shows_this_week_and_the_next_and_what_is_left_to_buy() {
+    let mut k = kitchen();
+    let a = &mut k.app;
+    for w in ["2026-W51", "2026-W52", "2026-W53", "2027-W01"] {
+        a.save_collection(None, w, true, Some(w)).unwrap();
+    }
+    a.save_collection(None, "Fest", false, None).unwrap();
+    let done = a.save_list(None, "Klar").unwrap();
+    let id = a.add_list_item(&done, "Salt").unwrap();
+    a.check_list_item(&id, true).unwrap();
+    let new = a.save_list(None, "Lördag").unwrap();
+    let names = |v: Vec<NavItem>| v.into_iter().map(|x| x.name).collect::<Vec<_>>();
+    let n = a.nav("2026-12-25").unwrap();
+    assert_eq!(names(n.collections), ["2026-W52", "2026-W53"]);
+    assert_eq!(names(n.lists), ["Lördag"]);
+    a.add_list_item(&new, "Mjölk").unwrap();
+    assert_eq!(a.nav("2027-01-01").unwrap().lists[0].left, 1);
+    assert_eq!(
+        names(a.nav("2027-01-01").unwrap().collections),
+        ["2026-W53", "2027-W01"]
     );
 }

@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../library/part_sheet.dart';
-import '../library/pick_grocery.dart';
+import '../library/parts_editor.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../ui/form_page.dart';
 import '../ui/hints.dart';
 import '../ui/num_value.dart';
 import '../ui/widgets.dart';
@@ -33,13 +33,7 @@ Future<String?> openDishEditor(
     return null;
   }
   if (!context.mounted) return null;
-  return showAppSheet<String>(
-    context,
-    (_) => _DishEditor(d, places),
-    title: id == null ? context.l10n.newDish : context.l10n.editDish,
-    form: true,
-    width: 560,
-  );
+  return openForm<String>(context, (_) => _DishEditor(d, places));
 }
 
 class _DishEditor extends StatefulWidget {
@@ -78,19 +72,12 @@ class _DishEditorState extends State<_DishEditor> {
   late bool _extra = widget.d.restaurantExtra;
   bool _busy = false;
 
-  late final String _before;
   String _state() => [
     for (final c in [_place, _name, _note, ..._nums.map((n) => n.c)]) c.text,
     _source,
     _extra,
     for (final p in _parts) '${p.groceryId}${p.recipeId}${p.amount}${p.unit}',
   ].join('\u0000');
-
-  @override
-  void initState() {
-    super.initState();
-    _before = _state();
-  }
 
   @override
   void dispose() {
@@ -129,29 +116,6 @@ class _DishEditorState extends State<_DishEditor> {
     if (!mounted) return;
     setState(() => _busy = false);
     if (id != null) Navigator.pop(context, id);
-  }
-
-  Future<void> _add({required bool recipe}) async {
-    final l = context.l10n;
-    final id = recipe
-        ? await pickRecipe(context, title: l.addRecipe)
-        : await pickGrocery(context, title: l.addIngredient);
-    if (id == null || !mounted) return;
-    final p = await core.partDraft(
-      grocery: recipe ? null : id,
-      recipe: recipe ? id : null,
-    );
-    if (!mounted) return;
-    final done = await editPart(context, p, adding: true);
-    if (done?.part != null) setState(() => _parts = [..._parts, done!.part!]);
-  }
-
-  Future<void> _open(int i) async {
-    final done = await editPart(context, _parts[i]);
-    if (done == null) return;
-    setState(
-      () => _parts = [..._parts.take(i), ?done.part, ..._parts.skip(i + 1)],
-    );
   }
 
   /// Places matching what is typed, to choose instead of writing it all.
@@ -204,24 +168,11 @@ class _DishEditorState extends State<_DishEditor> {
           _parts.isEmpty ? l.onThePlateHelp : l.onThePlate,
           style: context.small,
         ),
-        // while it is counted again there may be fewer counts than parts
-        for (final (i, p) in _parts.indexed)
-          PartTile(
-            p,
-            i < c.parts.length ? c.parts[i] : null,
-            onTap: () => _open(i),
-          ),
-        Hit(
-          icon: Ic.plus,
-          accent: true,
-          title: l.addIngredient,
-          onTap: () => _add(recipe: false),
-        ),
-        Hit(
-          icon: Ic.plus,
-          accent: true,
-          title: l.addRecipe,
-          onTap: () => _add(recipe: true),
+        PartsEditor(
+          parts: _parts,
+          counts: c.parts,
+          recipes: true,
+          onChanged: (p) => setState(() => _parts = p),
         ),
         const SizedBox(height: 14),
         CheckRow(
@@ -231,16 +182,11 @@ class _DishEditorState extends State<_DishEditor> {
           onChanged: (on) => setState(() => _extra = on),
         ),
         const SizedBox(height: 14),
-        Semantics(
-          liveRegion: true,
-          child: Text(
-            c.kcal == null ? '–' : l.perPortion(n0(c.kcal!)),
-            style: context.text.titleSmall!.copyWith(fontSize: 19),
-          ),
-        ),
-        Text(
-          '${l.protein} ${n0(c.protein)} g · ${l.carbs} ${n0(c.carbs)} g · ${l.fat} ${n0(c.fat)} g',
-          style: context.small,
+        PartsTotal(
+          c.kcal == null ? null : l.perPortion(n0(c.kcal!)),
+          protein: c.protein,
+          fat: c.fat,
+          carbs: c.carbs,
         ),
       ],
     ),
@@ -249,63 +195,50 @@ class _DishEditorState extends State<_DishEditor> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (done, _) async {
-        if (done) return;
-        final navigator = Navigator.of(context);
-        if (_state() == _before ||
-            await confirm(context, l.discard, yes: l.discardYes)) {
-          navigator.pop();
-        }
-      },
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          HintBox(
-            hints: [
-              for (final p in _matching)
-                Hint(p, () => setState(() => _place.text = p)),
+    return FormPage(
+      part: Part.food,
+      food: Food.out,
+      back: widget.d.id == null ? l.eatOut : widget.d.name,
+      title: widget.d.id == null ? l.newDish : l.editDish,
+      state: _state,
+      onSave: _busy ? null : _save,
+      children: [
+        HintBox(
+          hints: [
+            for (final p in _matching)
+              Hint(p, () => setState(() => _place.text = p)),
+          ],
+          child: TextBox(
+            controller: _place,
+            label: l.place,
+            autofocus: widget.d.place.isEmpty,
+            capitals: TextCapitalization.words,
+            onChanged: (_) => setState(() {}),
+          ),
+        ),
+        const SizedBox(height: 16),
+        TextBox(
+          controller: _name,
+          label: l.dish,
+          autofocus: widget.d.id == null && widget.d.place.isNotEmpty,
+        ),
+        const SizedBox(height: 18),
+        Text(l.numbersFrom, style: context.small),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Segmented<String>(
+            value: _source,
+            options: [
+              for (final s in ['guess', 'menu', 'built']) (s, sourceName(l, s)),
             ],
-            child: TextBox(
-              controller: _place,
-              label: l.place,
-              autofocus: widget.d.place.isEmpty,
-              capitals: TextCapitalization.words,
-              onChanged: (_) => setState(() {}),
-            ),
+            onChanged: (s) => setState(() => _source = s),
           ),
-          const SizedBox(height: 16),
-          TextBox(
-            controller: _name,
-            label: l.dish,
-            autofocus: widget.d.id == null && widget.d.place.isNotEmpty,
-          ),
-          const SizedBox(height: 18),
-          Text(l.numbersFrom, style: context.small),
-          const SizedBox(height: 8),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Segmented<String>(
-              value: _source,
-              options: [
-                for (final s in ['guess', 'menu', 'built'])
-                  (s, sourceName(l, s)),
-              ],
-              onChanged: (s) => setState(() => _source = s),
-            ),
-          ),
-          if (_source == 'built') _plate(l) else _values(l),
-          const SizedBox(height: 18),
-          TextBox(controller: _note, label: l.noteLabel, maxLines: null),
-          SheetActions(
-            main: FilledButton(
-              onPressed: _busy ? null : _save,
-              child: Text(l.save),
-            ),
-          ),
-        ],
-      ),
+        ),
+        if (_source == 'built') _plate(l) else _values(l),
+        const SizedBox(height: 18),
+        TextBox(controller: _note, label: l.noteLabel, maxLines: null),
+      ],
     );
   }
 }

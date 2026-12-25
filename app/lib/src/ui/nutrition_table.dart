@@ -12,7 +12,11 @@ class NutritionTable extends StatelessWidget {
     super.key,
     required this.per,
     this.good = true,
+    this.how = const [],
   });
+
+  /// How it was counted, folded in last.
+  final List<String> how;
   final NutritionView n;
 
   /// "per portion"
@@ -95,8 +99,6 @@ class NutritionTable extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 6),
-            Text(l.splitNote, style: context.small),
             const SizedBox(height: 10),
           ],
           _Rows(n.main),
@@ -126,6 +128,22 @@ class NutritionTable extends StatelessWidget {
                       textAlign: TextAlign.end,
                     ),
                     _Rows(n.micro, ri: true),
+                  ],
+                ),
+              ),
+            ),
+          if (parts.isNotEmpty || how.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Fold(
+                size: FoldSize.small,
+                title: l.howCounted,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 8,
+                  children: [
+                    for (final t in [...how, if (parts.isNotEmpty) l.splitNote])
+                      Text(t, style: context.small),
                   ],
                 ),
               ),

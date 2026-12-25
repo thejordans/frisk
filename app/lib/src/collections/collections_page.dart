@@ -1,93 +1,43 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../recipes/recipes_page.dart';
-import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
 import 'collection_page.dart';
 import 'collection_sheets.dart';
 
-Future<void> newCollection(BuildContext context) async {
-  final id = await editCollection(context);
+/// A new collection, or with `plan` a weekly menu.
+Future<void> newCollection(BuildContext context, {bool plan = false}) async {
+  final id = await editCollection(context, plan: plan);
   if (id != null && context.mounted) openCollection(context, id);
 }
 
-/// "Sparade": every collection; the menus for this week on, the plain ones, the weeks
-/// before.
-class CollectionsPage extends StatelessWidget {
-  const CollectionsPage({super.key});
+/// Collections as pictures of what is in them.
+class CollectionGrid extends StatelessWidget {
+  const CollectionGrid(this.list, {super.key});
+  final List<CollectionSummary> list;
 
   @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final tabs = recipeTabs(l);
-    final action = PageAction(l.newCollection, () => newCollection(context));
-    return Loader<List<CollectionSummary>>(
-      load: () => core.collections(today: today()),
-      builder: (context, all) => AppPage(
-        part: Part.recipes,
-        tabs: tabs,
-        title: l.savedTitle,
-        maxWidth: 1040,
-        action: action,
-        wide: [
-          FilledButton.icon(
-            onPressed: action.onTap,
-            icon: const Icon(Ic.plus),
-            label: Text(action.label),
-          ),
-        ],
-        slivers: all.isEmpty
-            ? [
-                SliverToBoxAdapter(
-                  child: Empty(
-                    icon: Ic.bookmark,
-                    title: l.noCollections,
-                    help: l.noCollectionsHelp,
-                  ),
-                ),
-              ]
-            : [
-                for (final (group, name) in [
-                  ('menu', l.weeklyMenus),
-                  ('other', l.collections),
-                  ('past', l.pastWeeks),
-                ])
-                  if (all.any((c) => c.group == group)) ...[
-                    SliverToBoxAdapter(child: Heading(name, top: 14)),
-                    _grid(context, [
-                      for (final c in all)
-                        if (c.group == group) c,
-                    ]),
-                    const SliverToBoxAdapter(child: SizedBox(height: 14)),
-                  ],
-              ],
-      ),
-    );
-  }
-
-  Widget _grid(BuildContext context, List<CollectionSummary> list) =>
-      SliverLayoutBuilder(
-        builder: (context, box) {
-          final wide = box.crossAxisExtent > 560;
-          final gap = wide ? 18.0 : 12.0;
-          final n = wide
-              ? ((box.crossAxisExtent + gap) / (230 + gap)).floor().clamp(2, 5)
-              : 2;
-          final w = (box.crossAxisExtent - gap * (n - 1)) / n;
-          return SliverGrid.builder(
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: n,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: gap,
-              mainAxisExtent:
-                  w * 0.75 + MediaQuery.textScalerOf(context).scale(90),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final wide = box.maxWidth > 560;
+      final gap = wide ? 18.0 : 12.0;
+      final n = wide
+          ? ((box.maxWidth + gap) / (200 + gap)).floor().clamp(2, 5)
+          : 2;
+      final w = (box.maxWidth - gap * (n - 1)) / n;
+      return Wrap(
+        spacing: gap,
+        runSpacing: 16,
+        children: [
+          for (final c in list)
+            SizedBox(
+              width: w,
+              child: _Tile(c, width: w),
             ),
-            itemCount: list.length,
-            itemBuilder: (context, i) => _Tile(list[i], width: w),
-          );
-        },
+        ],
       );
+    },
+  );
 }
 
 class _Tile extends StatelessWidget {

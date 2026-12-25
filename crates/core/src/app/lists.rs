@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
+use super::collections::check_day;
 use super::picks::read_picks;
 use super::view::*;
 use super::{App, Usual, json as parse};
@@ -18,6 +19,7 @@ use crate::food::shopping::{
     merge_into, name_key, section_name, section_of, section_order,
 };
 use crate::food::sv;
+use crate::food::week::{add_days, week_of};
 use crate::store::hlc::Hlc;
 use crate::store::{Error, Fields, Result, new_id};
 
@@ -99,11 +101,14 @@ impl App {
             .map(|h| (h.ms / 1000) as i64))
     }
 
-    /// For the menu: my name, and the latest lists and collections.
-    pub fn nav(&self) -> Result<NavView> {
-        const LATEST: usize = 3;
+    /// For the menu: my name, the lists with something left to buy, and the menus for
+    /// this week and the next.
+    pub fn nav(&self, today: &str) -> Result<NavView> {
+        const LISTS: usize = 3;
+        check_day(today)?;
         let mut lists: Vec<NavItem> = vec![];
-        for l in self.lists()?.into_iter().take(LATEST) {
+        let open = |l: &ListSummary| l.left > 0 || l.total == 0;
+        for l in self.lists()?.into_iter().filter(open).take(LISTS) {
             lists.push(NavItem {
                 id: l.id,
                 name: l.name,
@@ -112,10 +117,10 @@ impl App {
             });
         }
         let mut st = self.store.conn().prepare_cached(
-            "SELECT id, name, by_day FROM collection WHERE deleted = 0 ORDER BY coalesce(week, '') DESC, id DESC LIMIT ?1",
+            "SELECT id, name, by_day FROM collection WHERE deleted = 0 AND by_day = 1 AND week IN (?1, ?2) ORDER BY week, id",
         )?;
         let collections = st
-            .query_map([LATEST as i64], |r| {
+            .query_map([week_of(today), week_of(&add_days(today, 7))], |r| {
                 Ok(NavItem {
                     id: r.get(0)?,
                     name: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
@@ -361,11 +366,6 @@ impl App {
             rows.push(("list_choice", c.id, vec![("deleted", json!(1))]));
         }
         self.store.write_changed(&rows)
-    }
-
-    /// Puts back what was just taken away ("Ångra").
-    pub fn restore_list_item(&mut self, id: &str) -> Result<()> {
-        self.store.write("list_item", id, &[("deleted", json!(0))])
     }
 
     /// Takes away what is ticked.

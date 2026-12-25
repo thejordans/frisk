@@ -104,6 +104,12 @@ impl App {
         let all = self.groceries()?;
         let k = name_key(q);
         let hit = |g: &Grocery| !k.is_empty() && search_names_of(g).iter().any(|n| n.contains(&k));
+        let data = self.data()?;
+        let kcal = |g: &Grocery| {
+            resolve(&g.id, |i| data.entry(i))
+                .nutrition
+                .and_then(|n| n.get("kcal").copied())
+        };
         let mut uses: HashMap<String, i64> = HashMap::new();
         {
             let mut st = self.store.conn().prepare_cached(
@@ -120,6 +126,7 @@ impl App {
             depth: i64,
             all: bool,
             hit: &dyn Fn(&Grocery) -> bool,
+            kcal: &dyn Fn(&Grocery) -> Option<f64>,
             uses: &HashMap<String, i64>,
             out: &mut Vec<LibraryItem>,
         ) {
@@ -130,11 +137,12 @@ impl App {
                     depth,
                     uses: uses.get(&n.item.id).copied().unwrap_or(0),
                     hit: h,
+                    kcal: kcal(&n.item),
                     id: n.item.id,
                     name: n.item.name,
                     brand: n.item.brand,
                 });
-                walk(n.children, depth + 1, all, hit, uses, out);
+                walk(n.children, depth + 1, all, hit, kcal, uses, out);
                 // nothing here or under it
                 if !all && !h && out.len() == at + 1 {
                     out.pop();
@@ -150,7 +158,15 @@ impl App {
                     .cloned()
                     .collect();
                 let mut items = vec![];
-                walk(build_tree(&here), 0, k.is_empty(), &hit, &uses, &mut items);
+                walk(
+                    build_tree(&here),
+                    0,
+                    k.is_empty(),
+                    &hit,
+                    &kcal,
+                    &uses,
+                    &mut items,
+                );
                 (!items.is_empty()).then(|| LibraryGroup {
                     key: c.key.into(),
                     name: c.shown().into(),

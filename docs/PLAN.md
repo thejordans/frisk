@@ -259,7 +259,8 @@ compared with Food side by side and rebuilt (docs/ARCHITECTURE.md, "Food's desig
 - Done when: my phone, Mac and Linux machines stay in step through a folder, and a friend can
   install the app and download our recipes from a link.
 
-**4. Workouts**
+**4. Workouts** — *first the menu, Mat as one page and rules for what to use when (2026-12-25, ARCHITECTURE, "The menu,
+Mat, and what to use when"), so that Träning gets a place beside Logg and Mat and is built of the same parts*
 - Exercises, templates, logging sessions and sets, history and progress charts.
 
 **5. Health integrations**

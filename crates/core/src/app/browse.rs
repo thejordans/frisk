@@ -215,7 +215,6 @@ impl App {
             .filter(|i| all[*i].0.minutes.is_some_and(|m| m <= QUICK))
             .collect();
         quick.sort_by_key(|i| all[*i].0.minutes);
-        let saved: Vec<usize> = (0..all.len()).filter(|i| all[*i].0.saved).collect();
         let (new, top) = (best(all, NEW), best(all, TOP));
         // each picture one no other has yet, so they don't look alike
         let mut used: HashSet<String> = HashSet::new();
@@ -228,16 +227,6 @@ impl App {
             Some(p.clone())
         };
         let mut bubbles = vec![];
-        for (kind, list) in [("quick", &quick), ("new", &new), (SAVED, &saved)] {
-            if !list.is_empty() {
-                bubbles.push(Bubble {
-                    kind: kind.into(),
-                    tag: String::new(),
-                    count: list.len() as i64,
-                    photo: photo(list),
-                });
-            }
-        }
         let mut tags = self.recipe_tags()?;
         tags.sort_by(|a, b| sv::cmp(&a.tag, &b.tag));
         for t in tags {
@@ -251,7 +240,7 @@ impl App {
                 tag: t.tag,
             });
         }
-        let shelves = [(SAVED, saved), ("quick", quick), (TOP, top), (NEW, new)]
+        let shelves = [("quick", quick), (TOP, top), (NEW, new)]
             .into_iter()
             .filter(|(_, list)| !list.is_empty())
             .map(|(kind, list)| Shelf {

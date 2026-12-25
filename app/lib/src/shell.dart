@@ -2,12 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'collections/collection_page.dart';
 import 'files/incoming.dart';
-import 'library/library_page.dart';
+import 'food/food_page.dart';
 import 'lists/list_page.dart';
-import 'lists/lists_page.dart';
 import 'log/log_page.dart';
 import 'profile/profile_page.dart';
-import 'recipes/recipes_page.dart';
 import 'rust/api/about.dart';
 import 'rust/api/app.dart' as core;
 import 'rust/third_party/frisk_core/app/view.dart';
@@ -25,7 +23,6 @@ class Shell extends StatefulWidget {
 
 class _ShellState extends State<Shell> {
   final _scaffold = GlobalKey<ScaffoldState>();
-  bool _folded = false;
 
   /// On a section's first page, where a swipe from the edge opens the menu; elsewhere it
   /// goes back.
@@ -35,7 +32,7 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     core.choice(key: 'menu').then((v) {
-      if (mounted) setState(() => _folded = v == 'folded');
+      if (v == 'folded') Frame.instance.folded.value = true;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) listenForFiles(context);
@@ -48,8 +45,9 @@ class _ShellState extends State<Shell> {
   });
 
   void _fold() {
-    setState(() => _folded = !_folded);
-    core.setChoice(key: 'menu', value: _folded ? 'folded' : null);
+    final folded = Frame.instance.folded;
+    folded.value = !folded.value;
+    core.setChoice(key: 'menu', value: folded.value ? 'folded' : null);
   }
 
   late final _pages = NavigatorPopHandler(
@@ -63,9 +61,8 @@ class _ShellState extends State<Shell> {
           builder: (context, part, _) => Kept(
             at: part.index,
             children: [
-              const RecipesPage(),
-              const LibraryPage(),
               const LogPage(),
+              const FoodPage(),
               ProfilePage(about: widget.about),
             ],
           ),
@@ -94,13 +91,16 @@ class _ShellState extends State<Shell> {
       body: Row(
         children: [
           if (!narrow)
-            Container(
-              width: _folded ? 72 : 248,
-              decoration: BoxDecoration(
-                color: context.frisk.soft,
-                border: Border(right: BorderSide(color: context.frisk.line)),
+            ValueListenableBuilder(
+              valueListenable: Frame.instance.folded,
+              builder: (context, folded, _) => Container(
+                width: folded ? 72 : 248,
+                decoration: BoxDecoration(
+                  color: context.frisk.soft,
+                  border: Border(right: BorderSide(color: context.frisk.line)),
+                ),
+                child: SideMenu(folded: folded, onFold: _fold, onGo: () {}),
               ),
-              child: SideMenu(folded: _folded, onFold: _fold, onGo: () {}),
             ),
           Expanded(
             key: const ValueKey('pages'),
@@ -137,7 +137,8 @@ class _Depth extends NavigatorObserver {
       changed();
 }
 
-/// The menu: what to do here, the sections, the latest lists and collections, and me.
+/// The menu, only for going places: the sections (with the parts of Mat on a wide
+/// screen), this week's menu, the next and what is left to buy, and me.
 class SideMenu extends StatelessWidget {
   const SideMenu({
     super.key,
@@ -153,34 +154,15 @@ class SideMenu extends StatelessWidget {
   /// Something was chosen: the drawer closes.
   final VoidCallback onGo;
 
-  PageAction _action(L10n l, PageInfo? now) =>
-      now?.action ??
-      switch (now?.part ?? Part.log) {
-        Part.recipes => PageAction(
-          l.newRecipe,
-          () => Frame.instance.open(newRecipe),
-        ),
-        Part.library => PageAction(
-          l.newGrocery,
-          () => Frame.instance.open(newGrocery),
-        ),
-        Part.log => PageAction(l.logFood, () => logFood()),
-        Part.profile => PageAction(
-          l.newList,
-          () => Frame.instance.open(newListPage),
-        ),
-      };
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final f = Frame.instance;
     return ListenableBuilder(
-      listenable: Listenable.merge([f, f.part]),
+      listenable: Listenable.merge([f, f.part, f.tabs[Part.food]]),
       builder: (context, _) {
         final now = f.now;
         final part = now?.part ?? f.part.value;
-        final action = _action(l, now);
         void go(VoidCallback run) {
           onGo();
           run();
@@ -188,88 +170,101 @@ class SideMenu extends StatelessWidget {
 
         return SafeArea(
           child: Loader<NavView>(
-            load: core.nav,
+            load: () => core.nav(today: today()),
             loading: const SizedBox.shrink(),
-            builder: (context, nav) => Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _head(context, l),
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      children: [
-                        _Item(
-                          key: const ValueKey('menu-action'),
-                          icon: action.icon == Ic.plusBold
-                              ? Ic.plusBold
-                              : action.icon,
-                          name: action.label,
-                          folded: folded,
-                          main: true,
-                          onTap: () => go(action.onTap),
-                        ),
-                        for (final t in now?.tools ?? const <PageTool>[])
-                          if (t.inMenu)
-                            _Item(
-                              icon: t.icon,
-                              name: t.label,
-                              folded: folded,
-                              onTap: () => go(t.onTap),
-                              onHold: t.onHold,
-                            ),
-                        const SizedBox(height: 14),
-                        for (final (p, icon, name) in [
-                          (Part.recipes, Ic.home, l.navRecipes),
-                          (Part.library, Ic.leaf, l.navLibrary),
-                          (Part.log, Ic.notebook, l.navLog),
-                        ])
-                          _Item(
-                            key: ValueKey(p),
-                            icon: icon,
-                            name: name,
-                            folded: folded,
-                            on: part == p,
-                            onTap: () => go(() => f.go(p)),
-                          ),
-                        if (!folded && nav.lists.isNotEmpty) ...[
-                          _label(context, l.navLists),
-                          for (final x in nav.lists)
-                            _Item(
-                              icon: x.left > 0 ? Ic.cart : Ic.check,
-                              name: x.name,
-                              small: true,
-                              trailing: x.left > 0 ? '${x.left}' : null,
-                              on: now?.id == 'list/${x.id}',
-                              onTap: () =>
-                                  go(() => f.open((c) => openList(c, x.id))),
-                            ),
-                        ],
-                        if (!folded && nav.collections.isNotEmpty) ...[
-                          _label(context, l.savedRecipes),
-                          for (final x in nav.collections)
-                            _Item(
-                              icon: x.byDay ? Ic.calendar : Ic.bookmark,
-                              name: x.name,
-                              small: true,
-                              on: now?.id == 'collection/${x.id}',
-                              onTap: () => go(
-                                () => f.open((c) => openCollection(c, x.id)),
-                              ),
-                            ),
-                        ],
-                      ],
-                    ),
+            builder: (context, nav) {
+              final shortcuts = [
+                for (final x in nav.collections)
+                  (
+                    'collection/${x.id}',
+                    Ic.calendar,
+                    x,
+                    (BuildContext c) => openCollection(c, x.id),
                   ),
-                  const Divider(),
-                  const SizedBox(height: 10),
-                  _foot(context, l, nav.name, part == Part.profile, () {
-                    go(() => f.go(Part.profile));
-                  }),
-                ],
-              ),
-            ),
+                for (final x in nav.lists)
+                  (
+                    'list/${x.id}',
+                    Ic.cart,
+                    x,
+                    (BuildContext c) => openList(c, x.id),
+                  ),
+              ];
+              // one place is marked, the nearest
+              final near = shortcuts.any((s) => s.$1 == now?.id);
+              final parts = !folded && !context.narrow;
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 12,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _head(context, l),
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        children: [
+                          _Item(
+                            key: const ValueKey(Part.log),
+                            icon: Ic.notebook,
+                            name: l.navLog,
+                            folded: folded,
+                            on: part == Part.log,
+                            onTap: () => go(() => f.go(Part.log, tab: 0)),
+                          ),
+                          _Item(
+                            key: const ValueKey(Part.food),
+                            icon: Ic.utensils,
+                            name: l.navFood,
+                            folded: folded,
+                            on:
+                                part == Part.food &&
+                                !near &&
+                                !(parts && now?.food != null),
+                            onTap: () => go(() {
+                              FoodQuery.instance.clear();
+                              f.go(Part.food);
+                            }),
+                          ),
+                          if (parts)
+                            for (final x in Food.values)
+                              _Item(
+                                key: ValueKey(x),
+                                name: foodName(l, x),
+                                on:
+                                    part == Part.food &&
+                                    !near &&
+                                    now?.food == x,
+                                onTap: () => go(() {
+                                  FoodQuery.instance.clear();
+                                  f.goFood(x);
+                                }),
+                              ),
+                          if (!folded && shortcuts.isNotEmpty) ...[
+                            _label(context, l.rightNow),
+                            for (final (id, icon, x, open) in shortcuts)
+                              _Item(
+                                icon: icon,
+                                name: x.name,
+                                small: true,
+                                trailing: x.left > 0 ? '${x.left}' : null,
+                                on: now?.id == id,
+                                onTap: () => go(() => f.open(open)),
+                              ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const Divider(),
+                    const SizedBox(height: 10),
+                    _foot(context, l, nav.name, part == Part.profile, () {
+                      go(() => f.go(Part.profile));
+                    }),
+                  ],
+                ),
+              );
+            },
           ),
         );
       },
@@ -370,13 +365,12 @@ class SideMenu extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: context.text.titleSmall,
                             ),
-                            Text(
-                              name.isEmpty
-                                  ? l.navLists
-                                  : '${l.navProfile} · ${l.navLists}',
-                              overflow: TextOverflow.ellipsis,
-                              style: context.small.copyWith(fontSize: 12),
-                            ),
+                            if (name.isNotEmpty)
+                              Text(
+                                l.navProfile,
+                                overflow: TextOverflow.ellipsis,
+                                style: context.small.copyWith(fontSize: 12),
+                              ),
                           ],
                         ),
                       ),
@@ -413,37 +407,28 @@ class SideMenu extends StatelessWidget {
 class _Item extends StatelessWidget {
   const _Item({
     super.key,
-    required this.icon,
+    this.icon,
     required this.name,
     required this.onTap,
-    this.onHold,
     this.on = false,
     this.folded = false,
-    this.main = false,
     this.small = false,
     this.trailing,
   });
-  final IconData icon;
+
+  /// None: a part of the section above it.
+  final IconData? icon;
   final String name;
   final VoidCallback onTap;
-  final VoidCallback? onHold;
-  final bool on, folded, main, small;
+  final bool on, folded, small;
   final String? trailing;
 
   @override
   Widget build(BuildContext context) {
     final narrow = context.narrow;
     final color = on ? context.colors.primary : context.colors.onSurface;
-    final mark = main
-        ? Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              color: context.colors.primary,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 18, color: context.colors.onPrimary),
-          )
+    final mark = icon == null
+        ? const SizedBox(width: 20)
         : Icon(
             icon,
             size: small ? 16 : 20,
@@ -455,14 +440,13 @@ class _Item extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: onTap,
-        onLongPress: onHold,
-        onSecondaryTap: onHold,
         child: Container(
-          height: small ? (narrow ? 40 : 34) : (narrow ? 46 : 40),
+          height: small || icon == null
+              ? (narrow ? 40 : 34)
+              : (narrow ? 46 : 40),
           padding: folded
               ? EdgeInsets.zero
-              // the round is wider than an icon: the names still begin at one line
-              : EdgeInsets.only(left: main ? 10 : 12, right: 12),
+              : const EdgeInsets.symmetric(horizontal: 12),
           alignment: folded ? Alignment.center : null,
           child: folded
               ? mark
@@ -478,9 +462,7 @@ class _Item extends StatelessWidget {
                         style: context.text.bodyMedium!.copyWith(
                           fontSize: (small ? 14 : 15) + (narrow ? 1 : 0),
                           color: color,
-                          fontWeight: on || main
-                              ? FontWeight.w700
-                              : FontWeight.w500,
+                          fontWeight: on ? FontWeight.w700 : FontWeight.w500,
                         ),
                       ),
                     ),

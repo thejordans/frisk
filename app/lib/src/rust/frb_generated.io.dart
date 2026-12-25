@@ -269,6 +269,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FilterChoices dco_decode_filter_choices(dynamic raw);
 
   @protected
+  FoodList dco_decode_food_list(dynamic raw);
+
+  @protected
+  FoodRow dco_decode_food_row(dynamic raw);
+
+  @protected
+  FoodSearch dco_decode_food_search(dynamic raw);
+
+  @protected
   FoodTip dco_decode_food_tip(dynamic raw);
 
   @protected
@@ -405,6 +414,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FilterChoice> dco_decode_list_filter_choice(dynamic raw);
+
+  @protected
+  List<FoodRow> dco_decode_list_food_row(dynamic raw);
 
   @protected
   List<FoodTip> dco_decode_list_food_tip(dynamic raw);
@@ -1135,6 +1147,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FilterChoices sse_decode_filter_choices(SseDeserializer deserializer);
 
   @protected
+  FoodList sse_decode_food_list(SseDeserializer deserializer);
+
+  @protected
+  FoodRow sse_decode_food_row(SseDeserializer deserializer);
+
+  @protected
+  FoodSearch sse_decode_food_search(SseDeserializer deserializer);
+
+  @protected
   FoodTip sse_decode_food_tip(SseDeserializer deserializer);
 
   @protected
@@ -1285,6 +1306,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<FilterChoice> sse_decode_list_filter_choice(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<FoodRow> sse_decode_list_food_row(SseDeserializer deserializer);
 
   @protected
   List<FoodTip> sse_decode_list_food_tip(SseDeserializer deserializer);
@@ -2142,6 +2166,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_filter_choices(FilterChoices self, SseSerializer serializer);
 
   @protected
+  void sse_encode_food_list(FoodList self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_food_row(FoodRow self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_food_search(FoodSearch self, SseSerializer serializer);
+
+  @protected
   void sse_encode_food_tip(FoodTip self, SseSerializer serializer);
 
   @protected
@@ -2338,6 +2371,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<FilterChoice> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_food_row(List<FoodRow> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_food_tip(List<FoodTip> self, SseSerializer serializer);

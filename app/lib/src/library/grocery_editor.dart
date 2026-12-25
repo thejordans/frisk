@@ -3,57 +3,48 @@ import 'package:material_ui/material_ui.dart';
 import '../lists/item_sheet.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../ui/form_page.dart';
 import '../ui/num_value.dart';
 import '../ui/widgets.dart';
+import 'parts_editor.dart';
 import 'pick_grocery.dart';
 import 'values_page.dart';
 
-/// What of an ingredient a form is about.
-enum GroceryPart { details, nutrition, weights }
-
-/// Edits an ingredient (null: a new one): one part of it, or all; or fills in a new
-/// product from `draft`. Returns its id when saved.
+/// Edits an ingredient (null: a new one), all of it on one page; or fills in a new product
+/// from `draft`. Returns its id when saved.
 Future<String?> openGroceryEditor(
   BuildContext context,
   String? id, {
   GroceryDraft? draft,
-  GroceryPart? part,
 }) async {
-  final l = context.l10n;
   final GroceryDraft d;
+  final MadeOf? made;
   try {
     d = draft ?? await core.groceryDraft(id: id);
+    made = id == null ? null : await core.madeOf(id: id);
   } catch (e) {
     if (context.mounted) {
-      say(ScaffoldMessenger.of(context), problem(l, e));
+      say(ScaffoldMessenger.of(context), problem(context.l10n, e));
     }
     return null;
   }
   if (!context.mounted) return null;
-  return showAppSheet<String>(
+  return openForm<String>(
     context,
-    (_) => _GroceryEditor(d, core.allCategories(), part),
-    title: d.barcode != null
-        ? l.prodNew
-        : d.id == null
-        ? l.newGrocery
-        : switch (part) {
-            GroceryPart.details => l.detailsMenu,
-            GroceryPart.nutrition => l.valuesPer100,
-            GroceryPart.weights => l.weightsMenu,
-            null => l.editGrocery,
-          },
-    sub: d.id == null ? null : d.name,
-    form: true,
-    width: 560,
+    (_) => _GroceryEditor(d, core.allCategories(), made),
   );
 }
 
+/// Where the values come from when they aren't typed.
+enum _From { typed, lmv, zero, none }
+
 class _GroceryEditor extends StatefulWidget {
-  const _GroceryEditor(this.d, this.categories, this.part);
+  const _GroceryEditor(this.d, this.categories, this.made);
   final GroceryDraft d;
   final List<CategoryView> categories;
-  final GroceryPart? part;
+
+  /// What one we have is made of.
+  final MadeOf? made;
 
   @override
   State<_GroceryEditor> createState() => _GroceryEditorState();
@@ -86,6 +77,18 @@ class _GroceryEditorState extends State<_GroceryEditor> {
     for (final w in widget.d.otherWeights) (w.unit, NumValue(w.grams)),
   ];
 
+  /// Its id, also a new one's once it is saved.
+  late String? _id = widget.d.id;
+  late String? _known = widget.d.knownValues;
+  late int? _lmvId = widget.d.lmvId;
+  late _From _from = widget.d.lmvId == null ? _From.typed : _From.lmv;
+
+  /// The values are counted from what it is made of.
+  late bool _built = widget.made?.parts.isNotEmpty ?? false;
+  late List<PartDraft> _parts = widget.made?.parts ?? const [];
+  late final _weight = NumValue(widget.made?.weight);
+  bool _busy = false;
+
   CategoryView _of(String key) =>
       widget.categories.firstWhere((c) => c.key == key);
   late final _nums = [
@@ -103,6 +106,32 @@ class _GroceryEditorState extends State<_GroceryEditor> {
     _vol,
   ];
 
+  /// Those per 100 g.
+  late final _per100 = [
+    _kcal,
+    _fat,
+    _satfat,
+    _carbs,
+    _sugars,
+    _fiber,
+    _protein,
+    _salt,
+  ];
+
+  String _state() => [
+    for (final c in [_name, _plural, _brand, _weight.c]) c.text,
+    for (final n in _nums) n.c.text,
+    for (final (u, n) in _others) '$u ${n.c.text}',
+    _category,
+    _parent?.id,
+    _isKind,
+    _color,
+    _section,
+    _from,
+    _built,
+    for (final p in _parts) '${p.groceryId} ${p.amount} ${p.unit}',
+  ].join('\u0000');
+
   Future<void> _pickParent() async {
     final id = await pickGrocery(
       context,
@@ -115,16 +144,38 @@ class _GroceryEditorState extends State<_GroceryEditor> {
     setState(() => _parent = LinkView(id: g.id, title: g.name));
   }
 
-  /// The form again, with a food's values.
+  /// A food's values in the fields, seen before they are saved.
   Future<void> _lmv() async {
     final nr = await pickLmvFood(context, q: _name.text.trim());
     if (nr == null || !mounted) return;
-    final navigator = Navigator.of(context);
     final d = await core.fillFromLmv(draft: _draft, nr: nr);
     if (!mounted) return;
-    final id = await openGroceryEditor(context, null, draft: d);
-    if (id != null && mounted) navigator.pop(id);
+    setState(() {
+      if (_name.text.trim().isEmpty) _name.text = d.name;
+      for (final (n, v) in [
+        (_kcal, d.kcal),
+        (_fat, d.fat),
+        (_satfat, d.satfat),
+        (_carbs, d.carbs),
+        (_sugars, d.sugars),
+        (_fiber, d.fiber),
+        (_protein, d.protein),
+        (_salt, d.salt),
+      ]) {
+        n.set(v);
+      }
+      _known = d.knownValues;
+      _lmvId = nr;
+      _from = _From.lmv;
+    });
   }
+
+  void _empty(_From from) => setState(() {
+    for (final n in _per100) {
+      n.set(null);
+    }
+    _from = from;
+  });
 
   void _addWeight() {
     final left = core
@@ -151,6 +202,7 @@ class _GroceryEditorState extends State<_GroceryEditor> {
 
   @override
   void dispose() {
+    _weight.c.dispose();
     _plural.dispose();
     for (final (_, n) in _others) {
       n.c.dispose();
@@ -164,7 +216,7 @@ class _GroceryEditorState extends State<_GroceryEditor> {
   }
 
   GroceryDraft get _draft => GroceryDraft(
-    id: widget.d.id,
+    id: _id,
     name: _name.text,
     plural: _plural.text,
     brand: _brand.text,
@@ -190,30 +242,61 @@ class _GroceryEditorState extends State<_GroceryEditor> {
     ],
     barcode: widget.d.barcode,
     printedSize: widget.d.printedSize,
-    knownValues: widget.d.knownValues,
-    lmvId: widget.d.lmvId,
+    knownValues: _known,
+    lmvId: _lmvId,
+  );
+
+  MadeOf get _made => MadeOf(
+    id: _id ?? '',
+    name: _name.text,
+    parts: _parts,
+    weight: _weight.value,
   );
 
   Future<void> _save() async {
-    if (_nums.any((n) => !n.ok) || _others.any((o) => !o.$2.ok)) {
+    if (_nums.any((n) => !n.ok) ||
+        _others.any((o) => !o.$2.ok) ||
+        !_weight.ok) {
       say(ScaffoldMessenger.of(context), context.l10n.errValues);
       return;
     }
-    String? id;
-    await change(context, () async {
-      id = await core.saveGrocery(draft: _draft);
+    setState(() => _busy = true);
+    final ok = await change(context, () async {
+      final had = _id;
+      if (had != null) {
+        // one we have: where its values come from first, then what is typed over them
+        final parts = widget.made?.parts ?? const [];
+        if (!_built && parts.isNotEmpty) {
+          await core.saveMadeOf(
+            made: MadeOf(id: had, name: _name.text, parts: const []),
+          );
+        }
+        if (!_built && _from == _From.lmv && _lmvId != widget.d.lmvId) {
+          final offer = await core.offerLmv(id: had, nr: _lmvId!);
+          await core.takeValues(id: had, offer: offer);
+        }
+      }
+      final id = _id = await core.saveGrocery(draft: _draft);
+      if (_built) return core.saveMadeOf(made: _made);
+      if (_from == _From.zero) return core.countAsZero(id: id);
+      if (_from == _From.none && had != null) return core.clearValues(id: id);
     });
-    if (id != null && mounted) Navigator.pop(context, id);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) Navigator.pop(context, _id);
   }
 
-  /// The values from somewhere else in place of these, seen before they are taken.
-  void _fetch(Future<void> Function(BuildContext at) get) {
-    Navigator.pop(context);
-    get(Frame.instance.navigator.currentContext!);
-  }
-
-  Widget _num(NumValue n, String label, {Color? dot}) =>
-      NumberField(controller: n.c, label: label, dot: dot);
+  Widget _num(NumValue n, String label, {Color? dot}) => NumberField(
+    controller: n.c,
+    label: label,
+    dot: dot,
+    // something typed counts again
+    onChanged: (_) {
+      if (_from == _From.zero || _from == _From.none) {
+        setState(() => _from = _From.typed);
+      }
+    },
+  );
 
   List<Widget> _details(L10n l) => [
     TextBox(
@@ -297,78 +380,110 @@ class _GroceryEditorState extends State<_GroceryEditor> {
   ];
 
   List<Widget> _values(L10n l) => [
-    FieldGrid(
-      children: [
-        _num(_kcal, l.kcal),
-        _num(_protein, '${l.protein} (g)', dot: context.frisk.protein),
-        _num(_fat, '${l.fat} (g)', dot: context.frisk.fat),
-        _num(_satfat, '${l.satfat} (g)'),
-        _num(_carbs, '${l.carbs} (g)', dot: context.frisk.carbs),
-        _num(_sugars, '${l.sugars} (g)'),
-        _num(_fiber, '${l.fiber} (g)'),
-        _num(_salt, '${l.salt} (g)'),
-        if (_category == 'drink' || (widget.d.alcoholVol ?? 0) > 0)
-          _num(_vol, l.alcoholVol),
-      ],
+    Align(
+      alignment: Alignment.centerLeft,
+      child: Segmented<bool>(
+        value: _built,
+        options: [(false, l.typedValues), (true, l.countedValues)],
+        onChanged: (v) => setState(() => _built = v),
+      ),
     ),
+    const SizedBox(height: 16),
+    if (_built)
+      ..._counted(l)
+    else ...[
+      Row(
+        children: [
+          Flexible(
+            child: OutlinedButton.icon(
+              onPressed: _lmv,
+              icon: const Icon(Ic.search),
+              label: Text(l.valuesLmv, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+          Builder(
+            builder: (button) => IconButton(
+              icon: const Icon(Ic.more),
+              tooltip: l.moreToDo,
+              onPressed: () => openCmds(button, [
+                Cmd(Ic.minus, l.countZeroMenu, () => _empty(_From.zero)),
+                Cmd(Ic.close, l.clearValuesMenu, () => _empty(_From.none)),
+              ]),
+            ),
+          ),
+        ],
+      ),
+      if (switch (_from) {
+            _From.lmv => l.srcLmv,
+            _From.zero => '${l.zeroValues}. ${l.countZeroHelp}',
+            _From.none => '${l.noOwnValues}. ${l.clearValuesHelp}',
+            _From.typed => null,
+          }
+          case final said?)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(said, style: context.small),
+        ),
+      const SizedBox(height: 16),
+      FieldGrid(
+        children: [
+          _num(_kcal, l.kcal),
+          _num(_protein, '${l.protein} (g)', dot: context.frisk.protein),
+          _num(_fat, '${l.fat} (g)', dot: context.frisk.fat),
+          _num(_satfat, '${l.satfat} (g)'),
+          _num(_carbs, '${l.carbs} (g)', dot: context.frisk.carbs),
+          _num(_sugars, '${l.sugars} (g)'),
+          _num(_fiber, '${l.fiber} (g)'),
+          _num(_salt, '${l.salt} (g)'),
+          if (_category == 'drink' || (widget.d.alcoholVol ?? 0) > 0)
+            _num(_vol, l.alcoholVol),
+        ],
+      ),
+    ],
   ];
 
-  /// Where values can be had, instead of typing them.
-  Widget _sources(L10n l) {
-    final d = widget.d;
-    final id = d.id;
-    final small = OutlinedButton.styleFrom(
-      minimumSize: const Size(0, 40),
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-    );
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: Chips(
+  List<Widget> _counted(L10n l) => [
+    Text(l.madeOfHelp, style: context.small),
+    const SizedBox(height: 8),
+    Loader<MadeOfCount>(
+      watch: (_parts, _weight.value),
+      load: () => core.countMadeOf(made: _made),
+      builder: (context, c) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          OutlinedButton.icon(
-            style: small,
-            onPressed: id == null
-                ? _lmv
-                : () => _fetch((at) => valuesFromLmv(at, id, d.name)),
-            icon: const Icon(Ic.search),
-            label: Text(l.valuesLmv),
+          PartsEditor(
+            parts: _parts,
+            counts: c.parts,
+            onChanged: (p) => setState(() => _parts = p),
           ),
-          if (id != null) ...[
-            OutlinedButton(
-              style: small,
-              onPressed: () => _fetch((at) async {
-                if (await confirm(
-                      at,
-                      l.countZero,
-                      help: l.countZeroHelp,
-                      yes: l.countZeroYes,
-                    ) &&
-                    at.mounted) {
-                  await change(at, () => core.countAsZero(id: id));
-                }
-              }),
-              child: Text(l.countZeroMenu),
+          const SizedBox(height: 18),
+          NumberField(
+            controller: _weight.c,
+            label: l.finishedWeight,
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            [
+              if (c.grams != null) l.partsWeigh(n0(c.grams!)),
+              l.finishedWeightHelp,
+            ].join(' '),
+            style: context.small,
+          ),
+          if (_parts.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            PartsTotal(
+              c.kcal == null ? null : l.per100(n0(c.kcal!)),
+              protein: c.protein,
+              fat: c.fat,
+              carbs: c.carbs,
+              missing: l.errPartsValues,
             ),
-            if (_nums.any((n) => n.was != null))
-              OutlinedButton(
-                style: small,
-                onPressed: () => _fetch((at) async {
-                  if (await confirm(
-                        at,
-                        l.clearValues,
-                        help: l.clearValuesHelp,
-                      ) &&
-                      at.mounted) {
-                    await change(at, () => core.clearValues(id: id));
-                  }
-                }),
-                child: Text(l.clearValuesMenu),
-              ),
           ],
         ],
       ),
-    );
-  }
+    ),
+  ];
 
   List<Widget> _weights(L10n l) => [
     FieldGrid(
@@ -395,54 +510,34 @@ class _GroceryEditorState extends State<_GroceryEditor> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final d = widget.d;
-    final part = widget.part;
-    final filled = d.barcode != null || d.lmvId != null;
-    Widget column(List<Widget> children) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: children,
-    );
-    return column([
-      if (d.barcode != null && d.id == null)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 14),
-          child: Text(
-            [
-              d.barcode!,
-              ?d.printedSize,
-              if (d.knownValues != null && d.lmvId == null) l.prodCredit,
-            ].join(' · '),
-            style: context.small,
-          ),
-        ),
-      if (part == null || part == GroceryPart.details) ..._details(l),
-      if (part == GroceryPart.nutrition) ...[_sources(l), ..._values(l)],
-      if (part == GroceryPart.weights) ..._weights(l),
-      if (part == null) ...[
-        Fold(
-          size: FoldSize.small,
-          title: l.valuesPer100,
-          open: filled,
-          child: column([
-            if (d.lmvId != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: Text(l.srcLmv, style: context.small),
-              )
-            else
-              _sources(l),
-            ..._values(l),
-          ]),
-        ),
-        Fold(
-          size: FoldSize.small,
-          title: l.weightsMenu,
-          open: filled,
-          child: column(_weights(l)),
-        ),
+    return FormPage(
+      part: Part.food,
+      food: Food.groceries,
+      back: d.id == null ? l.navLibrary : d.name,
+      title: d.barcode != null
+          ? l.prodNew
+          : d.id == null
+          ? l.newGrocery
+          : l.editGrocery,
+      sub: d.barcode == null || d.id != null
+          ? null
+          : Text(
+              [
+                d.barcode!,
+                ?d.printedSize,
+                if (d.knownValues != null && d.lmvId == null) l.prodCredit,
+              ].join(' · '),
+              style: context.small,
+            ),
+      state: _state,
+      onSave: _busy || (_built && _parts.isEmpty) ? null : _save,
+      children: [
+        ..._details(l),
+        FormHead(l.valuesPer100),
+        ..._values(l),
+        FormHead(l.weightsMenu),
+        ..._weights(l),
       ],
-      SheetActions(
-        main: FilledButton(onPressed: _save, child: Text(l.save)),
-      ),
-    ]);
+    );
   }
 }

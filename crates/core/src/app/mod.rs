@@ -9,6 +9,7 @@ mod backup;
 pub mod browse;
 mod collections;
 mod copies;
+mod eatable;
 pub mod editor;
 mod giveaway;
 pub mod library;
@@ -29,6 +30,7 @@ mod tests;
 pub mod tips;
 pub mod toolbox;
 mod trends;
+mod undo;
 pub mod view;
 
 use std::path::{Path, PathBuf};
@@ -53,6 +55,7 @@ pub struct App {
     built: Option<Arc<out::BuiltDishes>>,
     /// Shown to someone to pair with, for a while.
     invitations: Vec<peers::Invitation>,
+    undo: undo::Undo,
 }
 
 impl App {
@@ -74,6 +77,7 @@ impl App {
             library: None,
             built: None,
             invitations: vec![],
+            undo: undo::Undo::default(),
         }
     }
 

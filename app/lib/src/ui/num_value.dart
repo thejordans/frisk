@@ -7,8 +7,14 @@ import 'widgets.dart';
 /// value, not the rounded one shown.
 class NumValue {
   NumValue(this.was) : c = TextEditingController(text: numText(was));
-  final double? was;
+  double? was;
   final TextEditingController c;
+
+  /// Another stored value, in place of what is typed.
+  void set(double? v) {
+    was = v;
+    c.text = numText(v);
+  }
 
   /// False when something is typed that isn't a number.
   bool get ok => c.text.trim().isEmpty || core.readNumber(text: c.text) != null;

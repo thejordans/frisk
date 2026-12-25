@@ -67,12 +67,6 @@ pub fn add_entry(day: String, meal: String, entry: NewEntry) -> Result<String> {
 pub fn update_entry(id: String, meal: String, entry: NewEntry) -> Result<()> {
     with(|a| a.update_entry(&id, &meal, &entry))
 }
-pub fn delete_entry(id: String) -> Result<()> {
-    with(|a| a.delete_entry(&id))
-}
-pub fn restore_entry(id: String) -> Result<()> {
-    with(|a| a.restore_entry(&id))
-}
 pub fn set_weight(day: String, kg: Option<f64>) -> Result<()> {
     with(|a| a.set_weight(&day, kg))
 }
@@ -118,9 +112,6 @@ pub fn recipe_draft(id: Option<String>) -> Result<RecipeDraft> {
 }
 pub fn save_recipe(draft: RecipeDraft) -> Result<String> {
     with(|a| a.save_recipe(&draft))
-}
-pub fn delete_recipe(id: String) -> Result<()> {
-    with(|a| a.delete_recipe(&id))
 }
 
 // ---- the library
@@ -172,8 +163,28 @@ pub fn set_choice(key: String, value: Option<String>) -> Result<()> {
     with(|a| a.set_choice(&key, value.as_deref()))
 }
 /// What the menu shows besides the sections.
-pub fn nav() -> Result<NavView> {
-    with(|a| a.nav())
+pub fn nav(today: String) -> Result<NavView> {
+    with(|a| a.nav(&today))
+}
+/// Takes something away; the number is for `undo`. Kinds: see `App::take_away`.
+pub fn take_away(kind: String, id: String) -> Result<i64> {
+    with(|a| a.take_away(&kind, &id))
+}
+pub fn undo(number: i64) -> Result<()> {
+    with(|a| a.undo(number))
+}
+
+// ---- everything one can eat
+pub fn food_search(q: String) -> Result<FoodSearch> {
+    with(|a| a.food_search(&q))
+}
+/// The ingredients one uses oneself, most first.
+pub fn my_groceries(limit: i64) -> Result<FoodList> {
+    with(|a| a.my_groceries(limit))
+}
+/// The dishes one has had, the latest first.
+pub fn my_dishes(limit: i64) -> Result<FoodList> {
+    with(|a| a.my_dishes(limit))
 }
 pub fn set_language(lang: Option<String>) -> Result<()> {
     with(|a| a.set_language(lang.as_deref()))
@@ -264,12 +275,6 @@ pub fn tool(id: String) -> Result<ToolView> {
 pub fn save_tool(tool: ToolView) -> Result<String> {
     with(|a| a.save_tool(&tool))
 }
-pub fn delete_tool(id: String) -> Result<()> {
-    with(|a| a.delete_tool(&id))
-}
-pub fn restore_tool(id: String) -> Result<()> {
-    with(|a| a.restore_tool(&id))
-}
 /// The kinds of tools: (key, name) as groups without tools.
 #[flutter_rust_bridge::frb(sync)]
 pub fn tool_types() -> Vec<ToolGroup> {
@@ -284,9 +289,6 @@ pub fn tool_types() -> Vec<ToolGroup> {
 }
 
 // ---- tending the library
-pub fn delete_grocery(id: String) -> Result<()> {
-    with(|a| a.delete_grocery(&id))
-}
 /// The first becomes part of the second.
 pub fn merge_groceries(from: String, into: String) -> Result<()> {
     with(|a| a.merge_groceries(&from, &into))
@@ -353,9 +355,6 @@ pub fn place(id: String, q: String) -> Result<PlaceView> {
 pub fn save_place(id: Option<String>, name: String, note: String) -> Result<String> {
     with(|a| a.save_place(id.as_deref(), &name, &note))
 }
-pub fn delete_place(id: String) -> Result<()> {
-    with(|a| a.delete_place(&id))
-}
 pub fn dish_view(id: String) -> Result<DishView> {
     with(|a| a.dish_view(&id))
 }
@@ -370,12 +369,6 @@ pub fn count_dish(draft: DishDraft) -> Result<DishCount> {
 }
 pub fn save_dish(draft: DishDraft) -> Result<String> {
     with(|a| a.save_dish(&draft))
-}
-pub fn delete_dish(id: String) -> Result<()> {
-    with(|a| a.delete_dish(&id))
-}
-pub fn restore_dish(id: String) -> Result<()> {
-    with(|a| a.restore_dish(&id))
 }
 
 // ---- what a recipe is made with (picks: text the app only passes on)
@@ -460,9 +453,6 @@ pub fn save_collection(
 ) -> Result<String> {
     with(|a| a.save_collection(id.as_deref(), &name, by_day, week.as_deref()))
 }
-pub fn delete_collection(id: String) -> Result<()> {
-    with(|a| a.delete_collection(&id))
-}
 pub fn week_choices(today: String, chosen: Option<String>) -> Result<Vec<WeekChoice>> {
     with(|a| a.week_choices(&today, chosen.as_deref()))
 }
@@ -477,12 +467,6 @@ pub fn add_to_collection(
 }
 pub fn remove_from_collection(collection: String, recipe: String) -> Result<()> {
     with(|a| a.remove_from_collection(&collection, &recipe))
-}
-pub fn remove_collection_item(id: String) -> Result<()> {
-    with(|a| a.remove_collection_item(&id))
-}
-pub fn restore_collection_item(id: String) -> Result<()> {
-    with(|a| a.restore_collection_item(&id))
 }
 pub fn set_item_servings(id: String, servings: Option<f64>) -> Result<()> {
     with(|a| a.set_item_servings(&id, servings))
@@ -515,21 +499,12 @@ pub fn list_view(id: String) -> Result<ShoppingList> {
 pub fn save_list(id: Option<String>, name: String) -> Result<String> {
     with(|a| a.save_list(id.as_deref(), &name))
 }
-pub fn delete_list(id: String) -> Result<()> {
-    with(|a| a.delete_list(&id))
-}
 /// Returns its id.
 pub fn add_list_item(list: String, text: String) -> Result<String> {
     with(|a| a.add_list_item(&list, &text))
 }
 pub fn check_list_item(id: String, checked: bool) -> Result<()> {
     with(|a| a.check_list_item(&id, checked))
-}
-pub fn remove_list_item(id: String) -> Result<()> {
-    with(|a| a.remove_list_item(&id))
-}
-pub fn clear_done(list: String) -> Result<()> {
-    with(|a| a.clear_done(&list))
 }
 pub fn add_recipe_to_list(
     list: String,
@@ -637,9 +612,6 @@ pub fn find_barcode(typed: String) -> Result<BarcodeHit> {
 pub fn link_barcode(code: String, grocery: String) -> Result<()> {
     with(|a| a.link_barcode(&code, &grocery))
 }
-pub fn unlink_barcode(code: String) -> Result<()> {
-    with(|a| a.unlink_barcode(&code))
-}
 /// Where to ask about a code, and where to search by name.
 #[flutter_rust_bridge::frb(sync)]
 pub fn product_url(code: String) -> String {
@@ -674,12 +646,6 @@ pub fn list_item_as(item: ListItemDraft, grocery: Option<String>) -> Result<List
 }
 pub fn save_list_item(item: ListItemDraft) -> Result<()> {
     with(|a| a.save_list_item(&item))
-}
-pub fn restore_list_item(id: String) -> Result<()> {
-    with(|a| a.restore_list_item(&id))
-}
-pub fn clear_list(list: String) -> Result<()> {
-    with(|a| a.clear_list(&list))
 }
 /// Names from the library for what is being typed on a list.
 pub fn item_hints(typed: String) -> Result<Vec<LineHint>> {

@@ -42,6 +42,23 @@ class CollectionPage extends StatelessWidget {
   const CollectionPage({super.key, required this.id});
   final String id;
 
+  /// Others have it too: that is asked first.
+  Future<void> _remove(BuildContext context, CollectionView c) async {
+    final l = context.l10n;
+    if (c.shared.isNotEmpty &&
+        !await confirm(context, l.removeCollection, help: l.removeShared)) {
+      return;
+    }
+    if (!context.mounted) return;
+    await takeAway(
+      context,
+      'collection',
+      id,
+      l.collectionRemoved(c.name),
+      leave: true,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -50,10 +67,11 @@ class CollectionPage extends StatelessWidget {
       builder: (context, c) {
         final count = c.days.fold(0, (n, d) => n + d.items.length);
         return AppPage(
-          part: Part.recipes,
+          part: Part.food,
+          food: Food.plan,
           id: 'collection/$id',
-          back: l.allCollections,
-          onBack: () => Frame.instance.go(Part.recipes, tab: 1),
+          back: l.navPlan,
+          onBack: () => Frame.instance.goFood(Food.plan),
           title: c.name,
           sub: !c.byDay && c.shared.isEmpty
               ? null
@@ -92,11 +110,19 @@ class CollectionPage extends StatelessWidget {
                     ),
             ),
             PageTool(
-              Ic.settings,
-              l.settings,
+              Ic.edit,
+              c.byDay ? l.nameWeekShare : l.nameAndShare,
               () => editCollection(context, now: c),
               quiet: true,
             ),
+            PageTool.more(l.moreToDo, [
+              Cmd(
+                Ic.trash,
+                l.removeCollectionLong,
+                () => _remove(context, c),
+                danger: true,
+              ),
+            ]),
           ],
           action: PageAction(
             c.byDay ? l.addDish : l.addRecipeTo,
@@ -297,24 +323,12 @@ class _Item extends StatelessWidget {
   void _servings(BuildContext context, double n) =>
       change(context, () => core.setItemServings(id: i.id, servings: n));
 
-  Future<void> _remove(BuildContext context) async {
-    final l = context.l10n;
-    final id = i.id;
-    final title = i.title;
-    final messenger = ScaffoldMessenger.of(context);
-    if (!await change(context, () => core.removeCollectionItem(id: id))) return;
-    say(
-      messenger,
-      l.removedDish(title),
-      action: SnackBarAction(
-        label: l.undo,
-        onPressed: () async {
-          await core.restoreCollectionItem(id: id);
-          Changes.instance.bump();
-        },
-      ),
-    );
-  }
+  void _remove(BuildContext context) => takeAway(
+    context,
+    'collection_item',
+    i.id,
+    context.l10n.removedDish(i.title),
+  );
 
   void _move(BuildContext context) => showAppSheet<void>(
     context,

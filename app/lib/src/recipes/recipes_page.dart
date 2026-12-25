@@ -2,135 +2,67 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../collections/collections_page.dart';
+import '../food/food_page.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../tips/tips.dart';
-import '../ui/hints.dart';
 import '../ui/widgets.dart';
 import 'filters.dart';
 import 'recipe_card.dart';
 import 'recipe_editor.dart';
 import 'recipe_page.dart';
 
-/// Recept: all of them, and those saved.
-class RecipesPage extends StatelessWidget {
-  const RecipesPage({super.key});
+/// Which recipes to show, asked for from somewhere else.
+final recipesWanted = ValueNotifier<RecipeFilters?>(null);
 
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: Frame.instance.tabs[Part.recipes]!,
-    builder: (context, at, _) =>
-        Kept(at: at, children: const [_AllRecipes(), CollectionsPage()]),
-  );
+void showRecipes(RecipeFilters f) {
+  recipesWanted.value = f;
+  FoodQuery.instance.clear();
+  Frame.instance.goFood(Food.recipes);
 }
-
-Widget recipeTabs(L10n l) => PageTabs(Part.recipes, [
-  (Ic.home, l.allRecipes),
-  (Ic.bookmark, l.savedRecipes),
-]);
-
-/// A category to show, asked for from somewhere else.
-final tagWanted = ValueNotifier<String?>(null);
 
 Future<void> newRecipe(BuildContext context, {String title = ''}) async {
   final id = await openRecipeEditor(context, null, title: title);
   if (id != null && context.mounted) openRecipe(context, id);
 }
 
-/// "Slumpa": any recipe, or one picked for what the week lacks, whichever was chosen last
-/// (press and hold to choose).
-class Roll {
-  Roll._();
-  static final smart = ValueNotifier(false);
-  static bool _read = false;
-
-  static Future<void> read() async {
-    if (_read) return;
-    _read = true;
-    smart.value = await core.choice(key: 'random') == 'smart';
-  }
-
-  static PageTool tool(BuildContext context, {String? tag, bool main = false}) {
-    final l = context.l10n;
-    final picked = smart.value;
-    return PageTool(
-      picked ? Ic.sparkle : Ic.dice,
-      picked
-          ? l.suggest
-          : tag == null
-          ? l.random
-          : l.randomIn(tag),
-      () => go(context, tag: tag),
-      onHold: () => choose(context, tag: tag),
-      inMenu: true,
-      main: main,
-      quiet: !main,
+/// Opens any recipe (of a category), or with `smart` one picked for what the week lacks.
+/// From there "En annan" picks again.
+Future<void> rollRecipe(
+  BuildContext context, {
+  String? tag,
+  bool smart = false,
+  bool again = false,
+}) async {
+  final l = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final tip = smart ? await core.suggestRecipe(today: today()) : null;
+    final id = tip?.id ?? await core.randomRecipe(tag: tag);
+    if (!context.mounted) return;
+    if (id == null) return say(messenger, l.noRecipes);
+    final why = tip == null ? '' : whyText(l, tip);
+    if (again) Navigator.pop(context);
+    openRecipe(
+      Frame.instance.navigator.currentContext!,
+      id,
+      why: why.isEmpty ? l.randomOne : why,
+      again: (page) => rollRecipe(page, tag: tag, smart: smart, again: true),
     );
-  }
-
-  static Future<void> go(BuildContext context, {String? tag}) async {
-    final l = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      if (smart.value) {
-        final r = await core.suggestRecipe(today: today());
-        if (!context.mounted) return;
-        if (r != null) {
-          final why = whyText(l, r);
-          openRecipe(context, r.id, why: why.isEmpty ? null : why);
-          return;
-        }
-      }
-      final id = await core.randomRecipe(tag: tag);
-      if (!context.mounted) return;
-      id == null ? say(messenger, l.noRecipes) : openRecipe(context, id);
-    } catch (e) {
-      say(messenger, problem(l, e));
-    }
-  }
-
-  static Future<void> choose(BuildContext context, {String? tag}) async {
-    final l = context.l10n;
-    final v = await showAppSheet<bool>(
-      context,
-      (context) => Column(
-        children: [
-          for (final (s, icon, name, help) in [
-            (false, Ic.dice, l.random, l.randomHelp),
-            (true, Ic.sparkle, l.suggest, l.suggestHelp),
-          ])
-            ListTile(
-              leading: Icon(icon),
-              title: Text(name),
-              subtitle: Text(help),
-              selected: s == smart.value,
-              selectedTileColor: context.colors.primaryContainer,
-              shape: const RoundedRectangleBorder(borderRadius: radius),
-              onTap: () => Navigator.pop(context, s),
-            ),
-        ],
-      ),
-      title: l.randomTitle,
-      width: 380,
-    );
-    if (v == null) return;
-    smart.value = v;
-    await core.setChoice(key: 'random', value: v ? 'smart' : null);
-    if (context.mounted) go(context, tag: tag);
+  } catch (e) {
+    say(messenger, problem(l, e));
   }
 }
 
-class _AllRecipes extends StatefulWidget {
-  const _AllRecipes();
+/// Recept: categories, a few rows, and all of them.
+class RecipesPart extends StatefulWidget {
+  const RecipesPart({super.key});
 
   @override
-  State<_AllRecipes> createState() => _AllRecipesState();
+  State<RecipesPart> createState() => _RecipesPartState();
 }
 
-class _AllRecipesState extends State<_AllRecipes> {
-  final _q = TextEditingController();
-  final _focus = FocusNode();
+class _RecipesPartState extends State<RecipesPart> {
   final _scroll = ScrollController();
   final _filters = ValueNotifier(noFilters);
 
@@ -141,28 +73,20 @@ class _AllRecipesState extends State<_AllRecipes> {
   void initState() {
     super.initState();
     _filters.addListener(() => setState(() {}));
-    Roll.smart.addListener(_changed);
-    tagWanted.addListener(_wanted);
-    Roll.read();
+    recipesWanted.addListener(_wanted);
     _wanted();
   }
 
-  void _changed() => setState(() {});
-
   void _wanted() {
-    final tag = tagWanted.value;
-    if (tag == null) return;
-    tagWanted.value = null;
-    _q.clear();
-    _set(noFilters.but(tags: [tag]));
+    final f = recipesWanted.value;
+    if (f == null) return;
+    recipesWanted.value = null;
+    _set(f);
   }
 
   @override
   void dispose() {
-    Roll.smart.removeListener(_changed);
-    tagWanted.removeListener(_wanted);
-    _q.dispose();
-    _focus.dispose();
+    recipesWanted.removeListener(_wanted);
     _scroll.dispose();
     _filters.dispose();
     super.dispose();
@@ -184,9 +108,10 @@ class _AllRecipesState extends State<_AllRecipes> {
         .localToGlobal(Offset.zero)
         .dy;
     final height = MediaQuery.sizeOf(context).height;
-    if (y < 0 || y > height * 0.75) {
+    final top = context.narrow ? FoodFrame.pinned(context) : 20;
+    if (y < top || y > height * 0.75) {
       _scroll.animateTo(
-        math.max(0, _scroll.offset + y - (context.narrow ? 80 : 20)),
+        math.max(0, _scroll.offset + y - top),
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
       );
@@ -209,49 +134,14 @@ class _AllRecipesState extends State<_AllRecipes> {
     if (!off) _show();
   }
 
-  void _take(SearchHint h) {
-    if (h.kind == 'recipe') {
-      openRecipe(context, h.id);
-      return;
-    }
-    // a category or an ingredient takes the place of the words typed
-    _q.clear();
-    _focus.unfocus();
-    final g = f.but(q: '');
-    _set(h.kind == 'tag' ? g.flipTag(h.id) : g.flipIngredient(h.id));
-    _show();
-  }
-
   void _clear() {
-    _q.clear();
     _toResults = false;
-    _set(f.cleared().but(q: ''));
+    _set(f.cleared());
   }
-
-  List<Hint> _hints(L10n l, Browse b) => f.q.trim().isEmpty
-      ? const []
-      : [
-          Hint(l.searchFor(f.q.trim()), () {
-            _focus.unfocus();
-            _show();
-          }, icon: Ic.search),
-          for (final h in b.hints)
-            Hint(
-              h.name,
-              () => _take(h),
-              detail: h.path,
-              badge: switch (h.kind) {
-                'tag' => l.isCategory,
-                'grocery' => l.isIngredient,
-                _ => l.isRecipe,
-              },
-            ),
-        ];
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final narrow = context.narrow;
     return Loader(
       watch: f,
       load: () async {
@@ -275,87 +165,17 @@ class _AllRecipesState extends State<_AllRecipes> {
               f.but(collection: () => null),
             ),
         ];
-        final roll = Roll.tool(context, tag: f.tags.firstOrNull, main: true);
-        final filter = PageTool(
-          Ic.filter,
-          l.filter,
-          () => openFilters(context, _filters),
-          count: f.picked,
-        );
-        final search = HintBox(
-          hints: _hints(l, b),
-          child: _SearchPill(
-            controller: _q,
-            focus: _focus,
-            picked: [
-              for (final (name, without) in picked)
-                InputChip(
-                  label: Text(name),
-                  selected: true,
-                  showCheckmark: false,
-                  onPressed: () => _set(without),
-                  onDeleted: () => _set(without),
-                ),
-            ],
-            onChanged: (q) => _set(f.but(q: q)),
-            onSubmitted: (_) => _show(),
-            onClear: () {
-              _q.clear();
-              _set(f.but(q: ''));
-            },
-          ),
-        );
-        return AppPage(
-          part: Part.recipes,
-          tabs: recipeTabs(l),
-          title: l.homeTitle,
+        return FoodFrame(
+          Food.recipes,
           maxWidth: 1240,
           controller: _scroll,
-          tools: [roll, filter],
-          wide: [
-            OutlinedButton.icon(
-              onPressed: () => newRecipe(context),
-              icon: const Icon(Ic.plus),
-              label: Text(l.newRecipe),
-            ),
+          bleed: true,
+          tag: f.tags.firstOrNull,
+          onFilter: () => openFilters(context, _filters),
+          picked: [
+            for (final (name, without) in picked) (name, () => _set(without)),
           ],
           action: PageAction(l.newRecipe, () => newRecipe(context)),
-          search: _focus,
-          bleed: true,
-          head: [
-            if (narrow)
-              search
-            else
-              Row(
-                spacing: 10,
-                children: [
-                  Flexible(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 620),
-                      child: search,
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: filter.onTap,
-                    icon: const Icon(Ic.filter),
-                    label: Row(
-                      spacing: 6,
-                      children: [
-                        Text(l.filter),
-                        if (f.picked > 0) CountDot(f.picked),
-                      ],
-                    ),
-                  ),
-                  FilledButton.icon(
-                    onPressed: roll.onTap,
-                    onLongPress: roll.onHold,
-                    icon: Icon(roll.icon),
-                    label: Text(roll.label),
-                  ),
-                ],
-              ),
-            const SizedBox(height: 14),
-          ],
           slivers: [
             if (_bubbles.isNotEmpty || b.home != null)
               SliverToBoxAdapter(child: _pictures(l, b.home)),
@@ -378,7 +198,7 @@ class _AllRecipesState extends State<_AllRecipes> {
                     const Divider(),
                     const SizedBox(height: 20),
                     _ResultsHead(
-                      title: picked.length == 1 && f.q.trim().isEmpty
+                      title: picked.length == 1
                           ? picked.first.$1
                           : b.home == null
                           ? l.matching
@@ -429,12 +249,6 @@ class _AllRecipesState extends State<_AllRecipes> {
           itemBuilder: (context, i) {
             final x = _bubbles[i];
             final on = _isOn(x.kind, x.tag);
-            final name = switch (x.kind) {
-              'quick' => l.colQuick,
-              'new' => l.colNew,
-              'fav' => l.colSaved,
-              _ => x.tag,
-            };
             return Semantics(
               button: true,
               selected: on,
@@ -461,7 +275,7 @@ class _AllRecipesState extends State<_AllRecipes> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        name,
+                        x.tag,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.text.titleSmall,
@@ -498,81 +312,6 @@ class _Edges extends StatelessWidget {
     padding: EdgeInsets.symmetric(horizontal: PageSide.of(context).side),
     child: child,
   );
-}
-
-/// The words typed, and the filters picked before them.
-class _SearchPill extends StatelessWidget {
-  const _SearchPill({
-    required this.controller,
-    required this.focus,
-    required this.picked,
-    required this.onChanged,
-    required this.onSubmitted,
-    required this.onClear,
-  });
-  final TextEditingController controller;
-  final FocusNode focus;
-  final List<Widget> picked;
-  final ValueChanged<String> onChanged, onSubmitted;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return ListenableBuilder(
-      listenable: Listenable.merge([focus, controller]),
-      builder: (context, _) => Container(
-        padding: const EdgeInsets.only(left: 16, right: 4),
-        decoration: BoxDecoration(
-          color: context.frisk.surface,
-          borderRadius: BorderRadius.circular(26),
-          border: Border.all(
-            width: 1.5,
-            color: focus.hasFocus ? context.colors.primary : context.frisk.line,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(Ic.search, color: context.frisk.muted),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (picked.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Wrap(spacing: 6, runSpacing: 6, children: picked),
-                    ),
-                  TextField(
-                    controller: controller,
-                    focusNode: focus,
-                    onChanged: onChanged,
-                    onSubmitted: onSubmitted,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: picked.isEmpty ? l.recipeSearch : l.searchMore,
-                      filled: false,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 13),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (controller.text.isNotEmpty)
-              IconButton(
-                icon: const Icon(Ic.close),
-                tooltip: l.clearSearch,
-                onPressed: onClear,
-              ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// A row of recipes to pull sideways, one of them on a green band.

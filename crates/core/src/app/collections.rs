@@ -33,7 +33,7 @@ struct Item {
     position: f64,
 }
 
-fn check_day(day: &str) -> Result<()> {
+pub(super) fn check_day(day: &str) -> Result<()> {
     if is_day(day) {
         Ok(())
     } else {
@@ -425,12 +425,6 @@ impl App {
     pub fn remove_collection_item(&mut self, id: &str) -> Result<()> {
         self.must_exist("collection_item", id)?;
         self.store.delete("collection_item", id)
-    }
-
-    /// Puts back what `remove_collection_item` took away ("Ångra").
-    pub fn restore_collection_item(&mut self, id: &str) -> Result<()> {
-        self.store
-            .write("collection_item", id, &[("deleted", json!(0))])
     }
 
     /// How many an item is for; None = as the recipe is written.

@@ -9,7 +9,6 @@ import '../ui/widgets.dart';
 import '../products/products.dart';
 import 'grocery_editor.dart';
 import 'library_page.dart';
-import 'made_of_page.dart';
 import 'manage.dart';
 import 'pick_grocery.dart';
 import 'values_page.dart';
@@ -64,8 +63,6 @@ class _GroceryPageState extends State<GroceryPage> {
 
   Future<void> _delete(GroceryView g) async {
     final l = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    final navigator = Navigator.of(context);
     if (g.uses > 0) {
       if (await confirm(
             context,
@@ -78,48 +75,27 @@ class _GroceryPageState extends State<GroceryPage> {
       }
       return;
     }
-    if (!await confirm(
+    await takeAway(
       context,
-      l.removeGrocery(g.name.toLowerCase()),
-      help: l.removeGroceryHelp,
-    )) {
-      return;
-    }
-    try {
-      await core.deleteGrocery(id: id);
-    } catch (e) {
-      say(messenger, problem(l, e));
-      return;
-    }
-    navigator.pop();
-    Changes.instance.bump();
-    say(messenger, l.groceryRemoved(g.name));
-  }
-
-  /// "Hantera": everything that is seldom done to an ingredient.
-  void _manage(GroceryView g) {
-    final l = context.l10n;
-    void edit(GroceryPart part) => openGroceryEditor(context, id, part: part);
-    openManage(
-      context,
-      g.name,
-      [
-        (Ic.edit, l.detailsMenu, () => edit(GroceryPart.details)),
-        (Ic.link, l.mergeShort, () => _merge(g)),
-        (Ic.flame, l.valuesMenu, () => edit(GroceryPart.nutrition)),
-        if (g.barcodes.isNotEmpty)
-          (
-            Ic.barcode,
-            l.valuesOff,
-            () => offerProduct(context, id, g.offCode ?? g.barcodes.first),
-          ),
-        (Ic.barcode, l.addBarcode, () => addBarcode(context, id)),
-        (Ic.scale, l.weightsMenu, () => edit(GroceryPart.weights)),
-        (Ic.list, l.partsShort, () => openMadeOf(context, id)),
-      ],
-      remove: (l.removeIngredient, () => _delete(g)),
+      'grocery',
+      id,
+      l.groceryRemoved(g.name),
+      leave: true,
     );
   }
+
+  /// What is seldom done to an ingredient.
+  List<Cmd> _more(L10n l, GroceryView g) => [
+    Cmd(Ic.barcode, l.addBarcode, () => addBarcode(context, id)),
+    if (g.barcodes.isNotEmpty)
+      Cmd(
+        Ic.flame,
+        l.valuesOff,
+        () => offerProduct(context, id, g.offCode ?? g.barcodes.first),
+      ),
+    Cmd(Ic.link, l.mergeShort, () => _merge(g)),
+    Cmd(Ic.trash, l.removeIngredient, () => _delete(g), danger: true),
+  ];
 
   /// Where the values come from, in words.
   String _source(L10n l, GroceryView g) => [
@@ -139,21 +115,6 @@ class _GroceryPageState extends State<GroceryPage> {
     if (g.byHand.isNotEmpty) l.changedByHand(g.byHand.join(', ').toLowerCase()),
     g.valuesNote,
   ].nonNulls.join('\n');
-
-  Future<void> _log(BuildContext context) async {
-    final l = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    final meal = await openAmount(
-      context,
-      day: today(),
-      meal: core.mealAt(hour: DateTime.now().hour),
-      kind: 'grocery',
-      id: id,
-    );
-    if (meal != null) {
-      say(messenger, l.logged(mealName(l, meal).toLowerCase()));
-    }
-  }
 
   Future<void> _usual(BuildContext context, GroceryView g) =>
       showAppSheet<void>(
@@ -191,7 +152,7 @@ class _GroceryPageState extends State<GroceryPage> {
 
   void _category(String key) {
     categoryWanted.value = key;
-    Frame.instance.go(Part.library);
+    Frame.instance.goFood(Food.groceries);
   }
 
   @override
@@ -202,9 +163,10 @@ class _GroceryPageState extends State<GroceryPage> {
       builder: (context, g) {
         final parent = g.parent;
         final low = g.name.toLowerCase();
-        final log = PageAction(l.log, () => _log(context), icon: Ic.flame);
+        void edit() => openGroceryEditor(context, id);
         return AppPage(
-          part: Part.library,
+          part: Part.food,
+          food: Food.groceries,
           maxWidth: 720,
           back: parent?.title ?? l.navLibrary,
           onBack: () => parent == null
@@ -215,21 +177,17 @@ class _GroceryPageState extends State<GroceryPage> {
                     builder: (_) => GroceryPage(id: parent.id),
                   ),
                 ),
-          tools: [PageTool(Ic.settings, l.manage, () => _manage(g))],
-          wide: [
-            if (g.source != null)
-              FilledButton.icon(
-                onPressed: log.onTap,
-                icon: Icon(log.icon),
-                label: Text(log.label),
-              ),
-            OutlinedButton.icon(
-              onPressed: () => _manage(g),
-              icon: const Icon(Ic.settings),
-              label: Text(l.manage),
-            ),
+          tools: [
+            PageTool(Ic.edit, l.edit, edit),
+            PageTool.more(l.moreToDo, _more(l, g)),
           ],
-          floating: g.source == null ? null : log,
+          action: g.source == null
+              ? null
+              : PageAction(
+                  l.log,
+                  () => logThis(context, 'grocery', id),
+                  icon: Ic.flame,
+                ),
           head: [
             Wrap(
               spacing: 6,
@@ -299,7 +257,7 @@ class _GroceryPageState extends State<GroceryPage> {
                       label: Text(l.valuesLmv),
                     ),
                     OutlinedButton.icon(
-                      onPressed: () => openMadeOf(context, id),
+                      onPressed: edit,
                       icon: const Icon(Ic.list),
                       label: Text(l.madeOfMenu),
                     ),
@@ -353,15 +311,12 @@ class _GroceryPageState extends State<GroceryPage> {
                         label: Text(code),
                         deleteIcon: const Icon(Ic.close, size: 15),
                         deleteButtonTooltipMessage: l.remove,
-                        onDeleted: () async {
-                          if (await confirm(context, l.removeBarcode(code)) &&
-                              context.mounted) {
-                            await change(
-                              context,
-                              () => core.unlinkBarcode(code: code),
-                            );
-                          }
-                        },
+                        onDeleted: () => takeAway(
+                          context,
+                          'barcode',
+                          code,
+                          l.barcodeRemoved,
+                        ),
                       ),
                     ActionChip(
                       avatar: const Icon(Ic.plus, size: 16),

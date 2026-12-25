@@ -9,7 +9,6 @@ import '../tips/tips.dart';
 import '../ui/hints.dart';
 import '../ui/widgets.dart';
 import 'item_sheet.dart';
-import 'lists_page.dart';
 
 /// `from`: the page of all lists is the one behind.
 Future<void> openList(BuildContext context, String id, {bool from = false}) =>
@@ -190,7 +189,7 @@ class _ListPageState extends State<ListPage> {
   void _settings(v.ShoppingList list) => showAppSheet<void>(
     context,
     (_) => _Settings(list),
-    title: context.l10n.settings,
+    title: context.l10n.nameAndShare,
   );
 
   Future<void> _fromCollection() async {
@@ -222,11 +221,20 @@ class _ListPageState extends State<ListPage> {
     );
   }
 
-  Future<void> _clear() async {
-    if (await confirm(context, context.l10n.clearListAsk) && mounted) {
-      await change(context, () => core.clearList(list: widget.id));
-      if (mounted) setState(() => _added = null);
+  /// Others have it too: that is asked first.
+  Future<void> _remove(v.ShoppingList list) async {
+    final l = context.l10n;
+    if (list.shared.isNotEmpty &&
+        !await confirm(context, l.removeList, help: l.removeShared)) {
+      return;
     }
+    if (!mounted) return;
+    await takeAway(context, 'list', list.id, l.listRemoved, leave: true);
+  }
+
+  void _clear() {
+    setState(() => _added = null);
+    takeAway(context, 'list_all', widget.id, context.l10n.listCleared);
   }
 
   @override
@@ -236,16 +244,12 @@ class _ListPageState extends State<ListPage> {
     return Loader<v.ShoppingList>(
       load: () => core.listView(id: widget.id),
       builder: (context, list) => AppPage(
-        part: Part.profile,
+        part: Part.food,
+        food: Food.plan,
         id: 'list/${list.id}',
         maxWidth: 640,
-        back: l.allLists,
-        onBack: () => widget.from
-            ? Navigator.pop(context)
-            : Navigator.pushReplacement(
-                context,
-                MaterialPageRoute<void>(builder: (_) => const ListsPage()),
-              ),
+        back: l.navPlan,
+        onBack: () => Frame.instance.goFood(Food.plan),
         title: list.name,
         sub: Wrap(
           spacing: 10,
@@ -267,9 +271,12 @@ class _ListPageState extends State<ListPage> {
           ],
         ),
         tools: [
-          PageTool(Ic.settings, l.settings, () => _settings(list), quiet: true),
+          PageTool(Ic.edit, l.nameAndShare, () => _settings(list), quiet: true),
+          PageTool.more(l.moreToDo, [
+            if (list.sections.isNotEmpty) Cmd(Ic.close, l.clearList, _clear),
+            Cmd(Ic.trash, l.removeListLong, () => _remove(list), danger: true),
+          ]),
         ],
-        floats: false,
         head: [
           Align(
             alignment: context.narrow ? Alignment.center : Alignment.centerLeft,
@@ -353,22 +360,17 @@ class _ListPageState extends State<ListPage> {
                 ),
               ),
             ),
-          if (list.sections.isNotEmpty)
+          if (list.ticked > 0)
             Padding(
               padding: const EdgeInsets.only(top: 24),
-              child: Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  if (list.ticked > 0)
-                    OutlinedButton.icon(
-                      onPressed: () =>
-                          change(context, () => core.clearDone(list: list.id)),
-                      icon: const Icon(Ic.check),
-                      label: Text(l.clearTicked('${list.ticked}')),
-                    ),
-                  RemoveButton(onPressed: _clear, label: l.clearList),
-                ],
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () =>
+                      takeAway(context, 'list_done', list.id, l.doneCleared),
+                  icon: const Icon(Ic.check),
+                  label: Text(l.clearTicked('${list.ticked}')),
+                ),
               ),
             ),
         ],
@@ -377,7 +379,7 @@ class _ListPageState extends State<ListPage> {
   }
 }
 
-/// Its name, whom it is shared with, and taking it away.
+/// Its name, and whom it is shared with.
 class _Settings extends StatefulWidget {
   const _Settings(this.list);
   final v.ShoppingList list;
@@ -403,23 +405,6 @@ class _SettingsState extends State<_Settings> {
     if (ok && mounted) Navigator.pop(context);
   }
 
-  Future<void> _delete() async {
-    final l = context.l10n;
-    if (!await confirm(
-          context,
-          l.removeList,
-          help: widget.list.shared.isEmpty ? null : l.removeShared,
-        ) ||
-        !mounted) {
-      return;
-    }
-    // leave first: the page must not try to show what is gone
-    Navigator.pop(context);
-    Frame.instance.navigator.currentState!.pop();
-    await core.deleteList(id: widget.list.id);
-    Changes.instance.bump();
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -431,7 +416,6 @@ class _SettingsState extends State<_Settings> {
         ShareWith(widget.list.id),
         SheetActions(
           main: FilledButton(onPressed: _save, child: Text(l.save)),
-          other: RemoveButton(onPressed: _delete, label: l.removeListLong),
         ),
       ],
     );
@@ -513,7 +497,7 @@ class _Item extends StatelessWidget {
           ),
         ),
         IconButton(
-          icon: const Icon(Ic.more),
+          icon: const Icon(Ic.edit, size: 18),
           color: muted,
           tooltip: l.itemOptions(i.name),
           onPressed: () => openItem(context, i.id),

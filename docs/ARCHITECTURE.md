@@ -187,7 +187,7 @@ nothing is stored. The rules are in `food::trends`, what the screens get in `app
 
 ## Collections and weekly menus (phase 2, 2026-12-22)
 
-As Food's ("Collections, shopping lists…" in its ARCHITECTURE), reached from Recept. Rules in
+As Food's ("Collections, shopping lists…" in its ARCHITECTURE), reached from Mat › Planera. Rules in
 `app/collections.rs`, screens in `lib/src/collections/`.
 
 - **A collection** is a named group of recipes; planned by day it is a weekly menu ("no day yet" and
@@ -251,7 +251,7 @@ Rules in `app/photos.rs`, screens in `lib/src/photos/`.
 ## Eating out (phase 2, 2026-12-22)
 
 As Food's ("Restaurant meals" and "Built from ingredients"). Rules in `app/out.rs`, screens in `lib/src/out/`,
-a page beside Ingredienser, and a step in the log's sheet (there a dish tapped, or just made, is logged).
+a part of Mat, and a step in the log's sheet (there a dish tapped, or just made, is logged).
 
 - **A place** is one per name in any case, however many restaurants it has; a dish's name is its own within its
   place. A dish typed for a new place makes it. Removing a place takes its dishes with it. What was
@@ -297,7 +297,7 @@ screens in `lib/src/tips/`.
 - **"Bra att ha hemma"** over a shopping list: fish and legumes when the week lacks them, colours it hasn't
   had, then other plants not eaten in it.
 - **"Föreslå ett recept"** in Recept: a lunch or dinner among the five best, the best most often; its page says why.
-  It is the other half of "Slumpa ett recept" (any recipe): the button does the one chosen last, by holding it.
+  Beside it is "Slumpa ett recept" (any recipe), both under ⋯ in Mat; the page they open offers "En annan".
 - **By lot, but steady**: what is picked among the good ones follows the day (`luck`, a hash), so a page read
   again after every change shows the same. Only "Andra förslag" and "Föreslå ett recept" give others.
 
@@ -306,16 +306,16 @@ screens in `lib/src/tips/`.
 As Food's ("Browsing the recipes", "Sorting by nutrition"). The rules are in `food/browse.rs`, `app/browse.rs`
 gives them the recipes, the sheets are in `lib/src/recipes/filters.dart`.
 
-- **Filters**: categories, ingredients, at most 15/30/45/60 minutes, one collection (or any of them, "Sparade")
-  and the words typed. All must hold. An ingredient also finds what is under it in the library (Bönor:
+- **Filters**: categories, ingredients, at most 15/30/45/60 minutes, one collection (or any of them, "Sparade":
+  reached from Planera, not from the filters). All must hold. An ingredient also finds what is under it in the library (Bönor:
   Kidneybönor), and recipes that use a recipe it is in.
 - **Only what leads somewhere**: each choice says how many recipes it would show together with the filters
   there are; one that would leave none can't be picked.
-- **Typing "bön" offers the ingredient Bönor**, which finds more than the word does.
+- **Words are searched for in all of Mat** (below), a recipe by its title, category and ingredients.
 - **Order**: A–Ö, rating, newest, quickest, or most or least of a nutrient per serving, which the cards then
   show. A recipe that doesn't say how many it is for comes last there (Food took all of it as one serving).
-- **The first page** (`Browse.home`) is Food's: categories as round pictures, then rows of saved, quick, new and
-  best liked recipes, then all of them.
+- **The first page** (`Browse.home`) is Food's: categories as round pictures, then rows of quick, new and best
+  liked recipes, then all of them.
 
 ## Sharing a recipe (phase 2, 2026-12-23)
 
@@ -353,9 +353,10 @@ sheet on a phone, a file to save on a computer. Rules in `crates/core/src/app/sh
 ## Tending the library (phase 2, 2026-12-23)
 
 The library is a tree by kind of food (`library_tree`), or sorted by what is in it, per 100 g or 100 kcal
-(`library_rank`: only entries with values of their own). "Hantera" on an ingredient's page changes it, a part at a
-time: what it is, its values, its weights, what it is made of; merging, removing. Rules in `crates/core/src/app/library.rs` (the
-form) and `tending.rs` (the menu), screens in `app/lib/src/library/`.
+(`library_rank`: only entries with values of their own; "Filtrera", `rank_sheet.dart`). The pencil on an ingredient's
+page opens all of it as one form: what it is, its values (typed, from Livsmedelsverket, or counted from what it is
+made of) and its weights. Merging and removing are under ⋯. Rules in `crates/core/src/app/library.rs` (the form) and
+`tending.rs`, screens in `app/lib/src/library/`.
 
 - **Names**: two entries can't share a name (or plural) unless their brands differ. A recipe's method
   points at its ingredients by name, so renaming and merging rewrite the steps (`refs::rename_refs`, which
@@ -370,7 +371,7 @@ form) and `tending.rs` (the menu), screens in `app/lib/src/library/`.
   Food asks their API for one food at a time. A newer version: fetch `/livsmedel?sprak=1` and `sprak=2` (as `foods.json`, `foods-en.json`)
   and `/livsmedel/<nr>/naringsvarden?sprak=1` (as `<nr>.json`), a few at a time, then `frisk lmv-data`.
   Entries keep copies of their values: a new file changes nothing until one is taken again.
-- **Values from elsewhere are shown before they are taken** (`ValuesOffer`): each value that changes, and
+- **Values from elsewhere are shown before they are taken**, in the form's fields or as a list (`ValuesOffer`): each value that changes, and
   whether one changed by hand is lost. Changing a value by hand keeps the source and remembers which
   (`nutrition_edited`); "Återställ" offers the source's own again.
 - **Made of others** (`grocery_part`, `parts_weight` when it boils down): values are counted whenever the
@@ -392,7 +393,7 @@ Profil › Balansmål (or Poängbudget), shown for the chosen way of tracking. R
 
 ## Redskap (phase 2, 2026-12-23)
 
-Ingredienser › Redskap: what we cook with, by type (`food::tools::TOOL_TYPES`), each with a note and the
+Mat › ⋯ › Redskap: what we cook with, by type (`food::tools::TOOL_TYPES`), each with a note and the
 recipes that need it. Rules in `crates/core/src/app/toolbox.rs`, screens in
 `app/lib/src/library/tools_page.dart` (the pages, and the field in the recipe editor).
 
@@ -488,8 +489,8 @@ them were photographed beside Food, on a phone and on a computer, and rebuilt: *
   a phone its tools and action float (`FloatingButtons`), on a wide screen they are buttons at the top. `pushPage`
   opens one, `pushFull` something that takes the screen (the camera). A page with changes to lose sets
   `Frame.guard`, which the menu asks first. Narrow is under 900 (`context.narrow`), as in Food.
-- **`widgets.dart`**: Food's components by what they do. `showAppSheet` is every window: from the bottom on a
-  phone, in the middle on a computer; `form: true` when much may be written in it (then it isn't dragged away).
+- **`form_page.dart`**, **`cmds.dart`**: a long form as a page, and the small menu at a button (next section).
+- **`widgets.dart`**: Food's components by what they do. `showAppSheet` is every window (next section).
   `Fold` in three sizes, `Segmented`, `Select`, `AmountRow` (− number + unit), `Counter`, `Pick`, `Hit`, `Tag`,
   `ChoiceRow`, `CheckRow`, `AddField`. `Loader` shows what a query gives and reads again when `Changes` says
   something changed; `change()` runs a command and says what was wrong; `say()` replaces the message showing.
@@ -500,8 +501,7 @@ them were photographed beside Food, on a phone and on a computer, and rebuilt: *
   be where its drawing begins, or it is drawn beside its place: `test/icons_test.dart` draws some and measures.
 - **`theme.dart`**: Food's colours as `context.frisk` and the colour scheme; light, dark or as the device.
   `context.even(style)` for amounts that change or stand in a column: digits of one width (Food's `tabular-nums`).
-- What a device remembers of how things are shown (theme, folded menu, shop sections, charts, dice or
-  suggestion) is `choice`/`set_choice` in the core: a store note, never synced.
+- What a device remembers of how things are shown (theme, folded menu, shop sections) is `choice`/`set_choice` in the core: a store note, never synced.
 
 **The recipe editor** (`crates/core/src/app/editor.rs`, `lib/src/recipes/`): each ingredient is a row, tapped to
 change it in a sheet: an entry of the library, another recipe (not one that uses this), a new entry made when the
@@ -517,8 +517,8 @@ entry, amount, unit, its section when it is only words); recipes asking the same
 - No sign-in, so no e-mail or sign-out: the name in the menu and Profil is only what others see when sharing.
 - The first page is Logg, as the app will hold more than food.
 - Windows come from the bottom on a phone.
-- The profile saves each choice as it is made. Leaving a form with changes asks first. Taking away something
-  logged, listed or planned can be undone.
+- The menu, Mat, and which window is used for what: the next section.
+- The profile saves each choice as it is made. Leaving a form with changes asks first.
 - Only one's own stars; a button to share a recipe; "Logga" on an ingredient and a dish eaten out.
 - Counts on every filter; kcal on a menu's dishes; the menus in groups (this week on, others, weeks gone by).
 - Trends draw averages only on days with something logged, and need no "Räkna ut".
@@ -529,3 +529,45 @@ entry, amount, unit, its section when it is only words); recipes asking the same
 data (`frisk import-food`), photograph the same steps of both with Playwright and an integration test that draws a
 `RepaintBoundary` to a file, at 393 × 852 and 1440 × 900, and put them in pairs: at full size too, as small things
 (a weight, a gap, an icon beside its place) don't show in a small picture. Never commit the photos or the data.
+
+## The menu, Mat, and what to use when (2026-12-25)
+
+Settled with the user in a design session on 2026-12-24, before workouts, so that they get a place of their own.
+
+**The menu** only goes places: Logg, Mat (Träning comes), Profil, and "Just nu": this week's menu, the next, and the
+lists with something left to buy (`App::nav`). On a wide screen the parts of Mat show under it; when it is folded to
+icons, or on a phone, the page shows them as tabs (`PageTabs`). One place is marked, the nearest (`PageInfo.food`,
+`PageInfo.id`). What can be done is on the page: one green button (`PageAction`), a pencil to change the thing, ⋯ for
+the rest (`PageTool.more`).
+
+**Mat** (`lib/src/food/food_page.dart`) has four parts: Recept, Ingredienser, Ute, Planera. Each is a `FoodFrame` with
+its own slivers, action and filter; the frame adds what they share:
+
+- **One search** (`FoodQuery`, `App::food_search` in `app/eatable.rs`) over recipes, ingredients, dishes and places.
+  What is found takes the part's place, each kind by itself; the tabs say how many there are and show one kind alone.
+- **On a phone** the title scrolls away and the search moves up beside the menu button and stays (`_Bar`).
+- **One's own first**: ingredients logged or in recipes (`my_groceries`), dishes had (`my_dishes`), then everything.
+- **One kind of row** (`FoodTile`): what it is, where, and kcal at the end; what the kcal are per is in the heading.
+- **Planera** (`plan_page.dart`): this week's dinners from today on, the shopping lists, collections, older weeks.
+
+**What to use when**, after Apple's, Google's and Nielsen Norman Group's guidelines:
+
+| To | Use |
+|---|---|
+| Do one short thing: log, pick, set an amount | `showAppSheet`: from below on a phone, in the middle on a computer |
+| Filter, or look at something beside the page | `showBeside`: the same from below on a phone, a panel at the right on a computer |
+| Fill in a long form | `FormPage` (`openForm`): a page, with "Spara" always showing |
+| Choose between commands for one thing, or ways to do it | `Cmd`s in a small menu at the button |
+| Take something away | `takeAway`: at once, with "Ångra". `confirm` only for what can't be undone or others share |
+| Switch between parts of a page | `PageTabs`; between ways to show or count one thing: `Segmented` |
+| Explain | a line; the rest folded in (`Why`, or a small `Fold`) |
+
+- **Never a window on a window**: `showAppSheet` called from inside one becomes a step in it (`_Steps`), with an arrow
+  back; what was filled in before is kept. A form opened from a window is a page over it.
+- **"Ångra" for anything** (`app/undo.rs`): `App::take_away(kind, id)` writes down what every changed field was
+  (`Store::record`) and gives a number; `App::undo` puts back those fields that haven't been changed again since. So it
+  covers what a removal does to other things too (an ingredient's children, a place's dishes) and syncs like any change.
+- **What something is made of** has one editor (`library/parts_editor.dart`), for a dish and for an ingredient.
+- **A recipe on a phone** has its ingredients on the page; once scrolled past, a button at the left brings them up.
+  The screen stays on while a recipe is open, for three hours at most (`ui/awake.dart`).
+- **A chart** has the shape that suits it; its averages and table are under ⋯.

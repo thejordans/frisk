@@ -155,10 +155,6 @@ impl App {
         self.store.delete("tool", id)
     }
 
-    pub fn restore_tool(&mut self, id: &str) -> Result<()> {
-        self.store.write("tool", id, &[("deleted", json!(0))])
-    }
-
     // ------------------------------------------------------------ on a recipe
 
     pub(super) fn recipe_tools(&self, recipe: &str) -> Result<Vec<DraftTool>> {

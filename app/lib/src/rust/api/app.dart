@@ -77,12 +77,6 @@ Future<void> updateEntry({
   entry: entry,
 );
 
-Future<void> deleteEntry({required String id}) =>
-    RustLib.instance.api.crateApiAppDeleteEntry(id: id);
-
-Future<void> restoreEntry({required String id}) =>
-    RustLib.instance.api.crateApiAppRestoreEntry(id: id);
-
 Future<void> setWeight({required String day, double? kg}) =>
     RustLib.instance.api.crateApiAppSetWeight(day: day, kg: kg);
 
@@ -144,9 +138,6 @@ Future<RecipeDraft> recipeDraft({String? id}) =>
 Future<String> saveRecipe({required RecipeDraft draft}) =>
     RustLib.instance.api.crateApiAppSaveRecipe(draft: draft);
 
-Future<void> deleteRecipe({required String id}) =>
-    RustLib.instance.api.crateApiAppDeleteRecipe(id: id);
-
 Future<List<CategoryView>> categories() =>
     RustLib.instance.api.crateApiAppCategories();
 
@@ -181,7 +172,26 @@ Future<void> setChoice({required String key, String? value}) =>
     RustLib.instance.api.crateApiAppSetChoice(key: key, value: value);
 
 /// What the menu shows besides the sections.
-Future<NavView> nav() => RustLib.instance.api.crateApiAppNav();
+Future<NavView> nav({required String today}) =>
+    RustLib.instance.api.crateApiAppNav(today: today);
+
+/// Takes something away; the number is for `undo`. Kinds: see `App::take_away`.
+Future<PlatformInt64> takeAway({required String kind, required String id}) =>
+    RustLib.instance.api.crateApiAppTakeAway(kind: kind, id: id);
+
+Future<void> undo({required PlatformInt64 number}) =>
+    RustLib.instance.api.crateApiAppUndo(number: number);
+
+Future<FoodSearch> foodSearch({required String q}) =>
+    RustLib.instance.api.crateApiAppFoodSearch(q: q);
+
+/// The ingredients one uses oneself, most first.
+Future<FoodList> myGroceries({required PlatformInt64 limit}) =>
+    RustLib.instance.api.crateApiAppMyGroceries(limit: limit);
+
+/// The dishes one has had, the latest first.
+Future<FoodList> myDishes({required PlatformInt64 limit}) =>
+    RustLib.instance.api.crateApiAppMyDishes(limit: limit);
 
 Future<void> setLanguage({String? lang}) =>
     RustLib.instance.api.crateApiAppSetLanguage(lang: lang);
@@ -248,17 +258,8 @@ Future<ToolView> tool({required String id}) =>
 Future<String> saveTool({required ToolView tool}) =>
     RustLib.instance.api.crateApiAppSaveTool(tool: tool);
 
-Future<void> deleteTool({required String id}) =>
-    RustLib.instance.api.crateApiAppDeleteTool(id: id);
-
-Future<void> restoreTool({required String id}) =>
-    RustLib.instance.api.crateApiAppRestoreTool(id: id);
-
 /// The kinds of tools: (key, name) as groups without tools.
 List<ToolGroup> toolTypes() => RustLib.instance.api.crateApiAppToolTypes();
-
-Future<void> deleteGrocery({required String id}) =>
-    RustLib.instance.api.crateApiAppDeleteGrocery(id: id);
 
 /// The first becomes part of the second.
 Future<void> mergeGroceries({required String from, required String into}) =>
@@ -337,9 +338,6 @@ Future<String> savePlace({
   required String note,
 }) => RustLib.instance.api.crateApiAppSavePlace(id: id, name: name, note: note);
 
-Future<void> deletePlace({required String id}) =>
-    RustLib.instance.api.crateApiAppDeletePlace(id: id);
-
 Future<DishView> dishView({required String id}) =>
     RustLib.instance.api.crateApiAppDishView(id: id);
 
@@ -354,12 +352,6 @@ Future<DishCount> countDish({required DishDraft draft}) =>
 
 Future<String> saveDish({required DishDraft draft}) =>
     RustLib.instance.api.crateApiAppSaveDish(draft: draft);
-
-Future<void> deleteDish({required String id}) =>
-    RustLib.instance.api.crateApiAppDeleteDish(id: id);
-
-Future<void> restoreDish({required String id}) =>
-    RustLib.instance.api.crateApiAppRestoreDish(id: id);
 
 Future<EntryLines> entryLines({
   required String kind,
@@ -463,9 +455,6 @@ Future<String> saveCollection({
   week: week,
 );
 
-Future<void> deleteCollection({required String id}) =>
-    RustLib.instance.api.crateApiAppDeleteCollection(id: id);
-
 Future<List<WeekChoice>> weekChoices({required String today, String? chosen}) =>
     RustLib.instance.api.crateApiAppWeekChoices(today: today, chosen: chosen);
 
@@ -490,12 +479,6 @@ Future<void> removeFromCollection({
   collection: collection,
   recipe: recipe,
 );
-
-Future<void> removeCollectionItem({required String id}) =>
-    RustLib.instance.api.crateApiAppRemoveCollectionItem(id: id);
-
-Future<void> restoreCollectionItem({required String id}) =>
-    RustLib.instance.api.crateApiAppRestoreCollectionItem(id: id);
 
 Future<void> setItemServings({required String id, double? servings}) =>
     RustLib.instance.api.crateApiAppSetItemServings(id: id, servings: servings);
@@ -536,21 +519,12 @@ Future<ShoppingList> listView({required String id}) =>
 Future<String> saveList({String? id, required String name}) =>
     RustLib.instance.api.crateApiAppSaveList(id: id, name: name);
 
-Future<void> deleteList({required String id}) =>
-    RustLib.instance.api.crateApiAppDeleteList(id: id);
-
 /// Returns its id.
 Future<String> addListItem({required String list, required String text}) =>
     RustLib.instance.api.crateApiAppAddListItem(list: list, text: text);
 
 Future<void> checkListItem({required String id, required bool checked}) =>
     RustLib.instance.api.crateApiAppCheckListItem(id: id, checked: checked);
-
-Future<void> removeListItem({required String id}) =>
-    RustLib.instance.api.crateApiAppRemoveListItem(id: id);
-
-Future<void> clearDone({required String list}) =>
-    RustLib.instance.api.crateApiAppClearDone(list: list);
 
 Future<void> addRecipeToList({
   required String list,
@@ -659,9 +633,6 @@ Future<BarcodeHit> findBarcode({required String typed}) =>
 Future<void> linkBarcode({required String code, required String grocery}) =>
     RustLib.instance.api.crateApiAppLinkBarcode(code: code, grocery: grocery);
 
-Future<void> unlinkBarcode({required String code}) =>
-    RustLib.instance.api.crateApiAppUnlinkBarcode(code: code);
-
 /// Where to ask about a code, and where to search by name.
 String productUrl({required String code}) =>
     RustLib.instance.api.crateApiAppProductUrl(code: code);
@@ -691,12 +662,6 @@ Future<ListItemDraft> listItemAs({
 
 Future<void> saveListItem({required ListItemDraft item}) =>
     RustLib.instance.api.crateApiAppSaveListItem(item: item);
-
-Future<void> restoreListItem({required String id}) =>
-    RustLib.instance.api.crateApiAppRestoreListItem(id: id);
-
-Future<void> clearList({required String list}) =>
-    RustLib.instance.api.crateApiAppClearList(list: list);
 
 /// Names from the library for what is being typed on a list.
 Future<List<LineHint>> itemHints({required String typed}) =>

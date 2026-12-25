@@ -12,33 +12,18 @@ import '../ui/widgets.dart';
 import 'calendar.dart';
 import 'log_sheet.dart';
 import 'trends_page.dart';
+import 'weight_form.dart';
 
-/// The day the log shows: what "Logga mat" in the menu logs to.
+/// The day the log shows: what "Logga" logs to.
 final logDay = ValueNotifier(today());
 
-/// "Logga mat", from the menu or the button: to the day shown, the meal by the clock.
-Future<void> logFood([BuildContext? from]) async {
-  final context = from ?? Frame.instance.navigator.currentContext;
-  if (context == null) return;
-  await openLogSearch(
-    context,
-    logDay.value,
-    core.mealAt(hour: DateTime.now().hour),
-  );
-}
-
-/// Asks for the weight on a day.
-Future<void> weigh(BuildContext context, String day) async {
-  final d = await core.dayView(day: day);
-  if (!context.mounted) return;
-  final l = context.l10n;
-  await showAppSheet<void>(
-    context,
-    (_) => _WeightSheet(d),
-    title: l.weightOn(longDay(l, day).toLowerCase()),
-    width: 400,
-  );
-}
+/// "Logga": food to the day shown and the meal by the clock, or the weight.
+Future<void> logFood(BuildContext context) => openLogSearch(
+  context,
+  logDay.value,
+  core.mealAt(hour: DateTime.now().hour),
+  all: true,
+);
 
 /// Logg: a day's meals and how it stands against the goals, or Trender.
 class LogPage extends StatefulWidget {
@@ -101,16 +86,8 @@ class _LogPageState extends State<LogPage> with WidgetsBindingObserver {
               builder: (context, d) => AppPage(
                 part: Part.log,
                 maxWidth: 640,
-                tools: [
-                  PageTool(
-                    Ic.scale,
-                    l.addWeight,
-                    () => weigh(context, d.day),
-                    inMenu: true,
-                  ),
-                ],
-                wide: const [],
-                action: PageAction(l.logFood, () => logFood(context)),
+                title: l.navLog,
+                action: PageAction(l.logIt, () => logFood(context)),
                 head: [
                   const LogHead(),
                   Row(
@@ -142,13 +119,9 @@ class _LogPageState extends State<LogPage> with WidgetsBindingObserver {
                 ],
                 children: [
                   if (_day == today()) const CopyReminder(),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: _WeightChip(d, onTap: () => weigh(context, d.day)),
-                  ),
-                  const SizedBox(height: 12),
                   _Summary(d),
                   for (final m in d.meals) _Meal(day: d, meal: m),
+                  if (d.weight case final w? when w.day == d.day) _Weighed(w),
                 ],
               ),
             );
@@ -156,7 +129,7 @@ class _LogPageState extends State<LogPage> with WidgetsBindingObserver {
   );
 }
 
-/// "Logg", and which of its two pages this is.
+/// Which of Logg's two pages this is.
 class LogHead extends StatelessWidget {
   const LogHead({super.key});
 
@@ -165,143 +138,152 @@ class LogHead extends StatelessWidget {
     final l = context.l10n;
     final tab = Frame.instance.tabs[Part.log]!;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Row(
-        children: [
-          Expanded(child: PageTitle(l.navLog)),
-          Segmented<int>(
-            value: tab.value,
-            options: [(0, l.viewDay), (1, l.trends)],
-            onChanged: (t) => tab.value = t,
-          ),
-        ],
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: PageTabs(
+          names: [l.viewDay, l.trends],
+          at: tab.value,
+          onTap: (t) => tab.value = t,
+        ),
       ),
     );
   }
 }
 
-/// The day's weight, or a way to add it.
-class _WeightChip extends StatelessWidget {
-  const _WeightChip(this.d, {required this.onTap});
-  final DayView d;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final w = d.weight;
-    final own = w != null && w.day == d.day;
-    return OutlinedButton(
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        foregroundColor: context.colors.onSurface,
-        backgroundColor: context.frisk.soft,
-        side: BorderSide(color: context.frisk.line),
-        textStyle: context.text.bodyMedium,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: [
-          Icon(Ic.scale, size: 19, color: context.colors.primary),
-          Text(
-            own ? '${numText(w.kg)} kg' : context.l10n.addWeight,
-            style: own ? const TextStyle(fontWeight: FontWeight.w700) : null,
-          ),
-          Icon(own ? Ic.edit : Ic.plus, size: 16, color: context.frisk.muted),
-        ],
-      ),
-    );
-  }
-}
-
-class _Summary extends StatelessWidget {
-  const _Summary(this.d);
-  final DayView d;
+/// The day's weight, under its meals; a tap changes it.
+class _Weighed extends StatelessWidget {
+  const _Weighed(this.w);
+  final WeightView w;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Hit(
+        icon: Ic.scale,
+        title: l.weightTab,
+        value: '${numText(w.kg)} kg',
+        onTap: () => showAppSheet<void>(
+          context,
+          (_) => WeightForm(w.day),
+          title: l.weightOn(longDay(l, w.day).toLowerCase()),
+          width: 400,
+        ),
+      ),
+    );
+  }
+}
+
+/// How the day stands, no higher than it needs to be: the ring, and beside it what it is
+/// made of. A bar of Balans opens to what is in it.
+class _Summary extends StatefulWidget {
+  const _Summary(this.d);
+  final DayView d;
+
+  @override
+  State<_Summary> createState() => _SummaryState();
+}
+
+class _SummaryState extends State<_Summary> {
+  final _open = <String>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final d = widget.d;
     final goal = d.goalKcal;
     final balance = d.balance;
-    // what the ring says: its number, words, share, whether over, and what is beside it
-    final (big, words, share, over, left, right) = switch (d.tracking) {
+    final kcal = goal == null
+        ? l.kcalValue(n0(d.kcal))
+        : l.ofKcal(n0(d.kcal), n0(goal));
+    // what the ring says: its number, words, share, whether over, and the line beside it
+    final (big, words, share, over, line) = switch (d.tracking) {
       'points' => (
         n0((d.pointsBudget - d.points).abs()),
         d.points > d.pointsBudget ? l.pointsOver : l.pointsLeft,
         d.points / d.pointsBudget,
         d.points > d.pointsBudget,
-        (n0(d.points), l.eaten),
-        (n0(d.pointsBudget), l.budget),
+        [
+          l.ofPoints(n0(d.points), n0(d.pointsBudget)),
+          if (d.showKcal) kcal,
+        ].join(' · '),
       ),
       'balance' => (
         n0(balance?.score ?? 0),
         l.balance,
         (balance?.score ?? 0) / 100,
         false,
-        d.showKcal ? (n0(d.kcal), l.kcal) : null,
-        d.showKcal && goal != null ? (n0(goal), l.goal) : null,
+        d.showKcal ? kcal : null,
       ),
       _ when goal != null => (
         n0((goal - d.kcal).abs()),
         d.kcal > goal ? l.kcalOver : l.kcalLeft,
         d.kcal / goal,
         d.kcal > goal,
-        (n0(d.kcal), l.eaten),
-        (n0(goal), l.goal),
+        kcal,
       ),
-      _ => (n0(d.kcal), l.kcal, 0.0, false, null, null),
+      _ => (n0(d.kcal), l.kcal, 0.0, false, null),
     };
+    final macros = [for (final m in d.macros) _macro(l, m)];
     return Panel(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            spacing: 18,
             children: [
-              Expanded(child: _Side(left)),
-              _Ring(big: big, words: words, share: share, over: over),
-              Expanded(child: _Side(right)),
+              _Ring(
+                big: big,
+                words: words,
+                share: share,
+                over: over,
+                onTap: balance == null ? null : () => openAdvice(context),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 2,
+                  children: [
+                    if (line != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          line,
+                          style: context.even(
+                            context.text.titleSmall!.copyWith(fontSize: 15),
+                          ),
+                        ),
+                      ),
+                    if (balance != null)
+                      for (final s in balance.sections)
+                        _Bar(
+                          name: sectionName(l, s.key),
+                          share: s.max == 0 ? 0 : s.score / s.max,
+                          value: '${n0(s.score)}/${n0(s.max)}',
+                          open: _open.contains(s.key),
+                          onTap: () => setState(
+                            () => _open.contains(s.key)
+                                ? _open.remove(s.key)
+                                : _open.add(s.key),
+                          ),
+                        )
+                    else
+                      ...macros,
+                  ],
+                ),
+              ),
             ],
           ),
-          if (balance != null) ...[
-            const SizedBox(height: 18),
-            for (final s in balance.sections) _BalanceSection(s, d.day),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  textStyle: context.small.copyWith(
-                    fontWeight: FontWeight.w700,
-                    decoration: TextDecoration.underline,
-                  ),
+          if (balance != null)
+            for (final s in balance.sections)
+              if (_open.contains(s.key))
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: _BalanceSection(s, d.day),
                 ),
-                onPressed: () => openAdvice(context),
-                child: Text('${l.basedOnAdvice} →'),
-              ),
-            ),
-          ],
-          if (d.tracking == 'points' && d.showKcal)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                goal == null
-                    ? l.kcalValue(n0(d.kcal))
-                    : '${l.ofMax(n0(d.kcal), n0(goal))} kcal',
-                style: context.small,
-                textAlign: TextAlign.center,
-              ),
-            ),
-          if (d.tracking == 'kcal' || d.showKcal)
-            Padding(
-              padding: const EdgeInsets.only(top: 14),
-              child: Row(
-                spacing: 8,
-                children: [
-                  for (final m in d.macros) Expanded(child: _Macro(m)),
-                ],
-              ),
-            ),
           if (goal == null && d.tracking != 'balance')
             Align(
               alignment: Alignment.centerLeft,
@@ -317,37 +299,108 @@ class _Summary extends StatelessWidget {
               child: Text(l.partly, style: context.small),
             ),
           if (d.nutrition != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Fold(
               size: FoldSize.small,
               title: l.nutrition,
-              child: NutritionTable(d.nutrition!, per: l.nutritionDay),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (balance != null && d.showKcal) ...[
+                    ...macros,
+                    const SizedBox(height: 16),
+                  ],
+                  NutritionTable(d.nutrition!, per: l.nutritionDay),
+                ],
+              ),
             ),
-          ],
+          ] else
+            const SizedBox(height: 8),
         ],
       ),
     );
   }
+
+  Widget _macro(L10n l, MacroView m) {
+    final (name, color) = switch (m.key) {
+      'protein' => (l.protein, context.frisk.protein),
+      'carbs' => (l.carbs, context.frisk.carbs),
+      _ => (l.fat, context.frisk.fat),
+    };
+    final goal = m.goal;
+    return _Bar(
+      name: name,
+      color: color,
+      share: goal == null || goal == 0 ? 0 : m.grams / goal,
+      value: '${n0(m.grams)}${goal == null ? '' : '/${n0(goal)}'} g',
+    );
+  }
 }
 
-class _Side extends StatelessWidget {
-  const _Side(this.value);
-  final (String, String)? value;
+/// A name and what it says, over a thin bar.
+class _Bar extends StatelessWidget {
+  const _Bar({
+    required this.name,
+    required this.share,
+    required this.value,
+    this.color,
+    this.open = false,
+    this.onTap,
+  });
+  final String name, value;
+  final double share;
+  final Color? color;
+
+  /// It has more to show, and whether that shows.
+  final bool open;
+  final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => value == null
-      ? const SizedBox.shrink()
-      : Column(
+  Widget build(BuildContext context) => Semantics(
+    button: onTap != null,
+    expanded: onTap == null ? null : open,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 5,
           children: [
-            Text(
-              value!.$1,
-              style: context.even(
-                context.text.titleSmall!.copyWith(fontSize: 20),
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.labelMedium!.copyWith(fontSize: 14),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(value, style: context.even(context.small)),
+                if (onTap != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 4),
+                    child: AnimatedRotation(
+                      turns: open ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 150),
+                      child: Icon(
+                        Ic.chevronDown,
+                        size: 15,
+                        color: context.frisk.muted,
+                      ),
+                    ),
+                  ),
+              ],
             ),
-            Text(value!.$2, style: context.small),
+            Meter(share, color: color),
           ],
-        );
+        ),
+      ),
+    ),
+  );
 }
 
 class _Ring extends StatelessWidget {
@@ -356,15 +409,18 @@ class _Ring extends StatelessWidget {
     required this.words,
     required this.share,
     required this.over,
+    this.onTap,
   });
 
+  /// Says how it is counted: a small i after the words.
+  final VoidCallback? onTap;
   final String big, words;
   final double share;
   final bool over;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
-    dimension: math.min(190, MediaQuery.sizeOf(context).width * 0.44),
+    dimension: 116,
     child: CustomPaint(
       painter: _RingPainter(
         share: share.isFinite ? share.clamp(0, 1) : 0,
@@ -379,16 +435,30 @@ class _Ring extends StatelessWidget {
               Text(
                 big,
                 style: context.even(
-                  context.text.titleSmall!.copyWith(
-                    fontSize: (MediaQuery.sizeOf(context).width * 0.08).clamp(
-                      30,
-                      40,
-                    ),
-                    height: 1.05,
-                  ),
+                  context.text.titleSmall!.copyWith(fontSize: 28, height: 1.05),
                 ),
               ),
-              Text(words, style: context.small),
+              if (onTap == null)
+                Text(words, style: context.small)
+              else
+                Tooltip(
+                  message: context.l10n.aboutBalance,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: onTap,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        spacing: 4,
+                        children: [
+                          Text(words, style: context.small),
+                          Icon(Ic.info, size: 14, color: context.frisk.muted),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -428,61 +498,6 @@ class _RingPainter extends CustomPainter {
       old.share != share || old.track != track || old.fill != fill;
 }
 
-/// Protein, fat or carbs in a card of its own, in its colour.
-class _Macro extends StatelessWidget {
-  const _Macro(this.m);
-  final MacroView m;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final (name, color) = switch (m.key) {
-      'protein' => (l.protein, context.frisk.protein),
-      'carbs' => (l.carbs, context.frisk.carbs),
-      _ => (l.fat, context.frisk.fat),
-    };
-    final goal = m.goal;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-      decoration: BoxDecoration(
-        color: context.frisk.surface,
-        borderRadius: radius,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: 8,
-        children: [
-          Row(
-            spacing: 6,
-            children: [
-              Dot(color),
-              Expanded(
-                // as high for a long name, so the three cards stay alike
-                child: SizedBox(
-                  height: MediaQuery.textScalerOf(context).scale(19),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      name,
-                      style: context.text.labelMedium!.copyWith(fontSize: 14),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          Meter(goal == null || goal == 0 ? 0 : m.grams / goal, color: color),
-          Text(
-            '${n0(m.grams)}${goal == null ? '' : '/${n0(goal)}'} g',
-            style: context.even(context.text.titleSmall!),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// A name, its bar and what it says: beside each other, or on a phone the words under
 /// the bar.
 class _BarHead extends StatelessWidget {
@@ -490,12 +505,11 @@ class _BarHead extends StatelessWidget {
     required this.name,
     required this.bar,
     required this.value,
-    this.small = false,
     this.over = false,
   });
   final String name, value;
   final Widget bar;
-  final bool small, over;
+  final bool over;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -509,20 +523,14 @@ class _BarHead extends StatelessWidget {
         textAlign: narrow ? TextAlign.start : TextAlign.end,
       );
       return Padding(
-        padding: EdgeInsets.symmetric(vertical: small ? 7 : 9),
+        padding: const EdgeInsets.symmetric(vertical: 7),
         child: Row(
           children: [
             SizedBox(
-              width: narrow
-                  ? (small ? 112 : 114)
-                  : small
-                  ? 140
-                  : 130,
+              width: narrow ? 112 : 140,
               child: Text(
                 name,
-                style: context.text.labelMedium!.copyWith(
-                  fontSize: small ? 14 : 15,
-                ),
+                style: context.text.labelMedium!.copyWith(fontSize: 14),
               ),
             ),
             const SizedBox(width: 10),
@@ -549,6 +557,13 @@ class _BarHead extends StatelessWidget {
   );
 }
 
+String sectionName(L10n l, String key) => switch (key) {
+  'more' => l.balMore,
+  'less' => l.balLess,
+  _ => l.balNutrients,
+};
+
+/// What one of the bars of Balans is made of.
 class _BalanceSection extends StatelessWidget {
   const _BalanceSection(this.s, this.day);
   final BalanceSection s;
@@ -557,47 +572,31 @@ class _BalanceSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Fold(
-      head: _BarHead(
-        name: switch (s.key) {
-          'more' => l.balMore,
-          'less' => l.balLess,
-          _ => l.balNutrients,
-        },
-        bar: Meter(s.max == 0 ? 0 : s.score / s.max),
-        value: l.ofMax(n0(s.score), n0(s.max)),
-      ),
-      child: Container(
-        padding: const EdgeInsets.only(left: 10),
-        decoration: BoxDecoration(
-          border: Border(left: BorderSide(color: context.frisk.line, width: 2)),
-        ),
-        child: Column(
-          children: [
-            for (final b in s.bars)
-              Fold(
-                key: ValueKey('$day ${b.key}'),
-                head: _BarHead(
-                  small: true,
-                  name: _name(l, b),
-                  over: b.over,
-                  bar: b.days.isNotEmpty
-                      ? _Days(b.days, limit: b.limit)
-                      : Meter(
-                          b.key == 'alcohol' && b.target == 0
-                              ? b.value / 24
-                              : b.target == 0
-                              ? 1
-                              : b.value / b.target,
-                          over: b.over,
-                        ),
-                  value: _value(l, b),
-                ),
-                child: BarMore(day: day, bar: b),
-              ),
-          ],
-        ),
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Kicker(sectionName(l, s.key)),
+        for (final b in s.bars)
+          Fold(
+            key: ValueKey('$day ${b.key}'),
+            head: _BarHead(
+              name: _name(l, b),
+              over: b.over,
+              bar: b.days.isNotEmpty
+                  ? _Days(b.days, limit: b.limit)
+                  : Meter(
+                      b.key == 'alcohol' && b.target == 0
+                          ? b.value / 24
+                          : b.target == 0
+                          ? 1
+                          : b.value / b.target,
+                      over: b.over,
+                    ),
+              value: _value(l, b),
+            ),
+            child: BarMore(day: day, bar: b),
+          ),
+      ],
     );
   }
 
@@ -788,72 +787,6 @@ class _Entry extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _WeightSheet extends StatefulWidget {
-  const _WeightSheet(this.d);
-  final DayView d;
-
-  @override
-  State<_WeightSheet> createState() => _WeightSheetState();
-}
-
-class _WeightSheetState extends State<_WeightSheet> {
-  late final bool _own = widget.d.weight?.day == widget.d.day;
-  late final _kg = TextEditingController(
-    text: _own ? numText(widget.d.weight!.kg) : '',
-  );
-
-  @override
-  void dispose() {
-    _kg.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save(double? kg) async {
-    final ok = await change(
-      context,
-      () => core.setWeight(day: widget.d.day, kg: kg),
-    );
-    if (ok && mounted) Navigator.pop(context);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final last = widget.d.weight;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (last != null && !_own) ...[
-          Text(
-            l.weightLast(numText(last.kg), shortDay(last.day)),
-            style: context.small,
-          ),
-          const SizedBox(height: 14),
-        ],
-        NumberField(
-          controller: _kg,
-          label: l.kilo,
-          autofocus: true,
-          hint: last == null ? null : numText(last.kg),
-        ),
-        ValueListenableBuilder(
-          valueListenable: _kg,
-          builder: (context, v, _) {
-            final kg = core.readNumber(text: v.text);
-            return SheetActions(
-              main: FilledButton(
-                onPressed: kg == null ? null : () => _save(kg),
-                child: Text(l.save),
-              ),
-              onRemove: _own ? () => _save(null) : null,
-            );
-          },
-        ),
-      ],
     );
   }
 }

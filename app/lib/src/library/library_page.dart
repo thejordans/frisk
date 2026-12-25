@@ -1,7 +1,6 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../out/out_page.dart';
+import '../food/food_page.dart';
 import '../products/products.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
@@ -9,25 +8,7 @@ import '../ui/widgets.dart';
 import 'grocery_editor.dart';
 import 'grocery_page.dart';
 import 'manage.dart';
-import 'tools_page.dart';
-
-/// Ingredienser, and beside them Redskap and Ute.
-class LibraryPage extends StatelessWidget {
-  const LibraryPage({super.key});
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: Frame.instance.tabs[Part.library]!,
-    builder: (context, at, _) =>
-        Kept(at: at, children: const [_Ingredients(), ToolsPage(), OutPage()]),
-  );
-}
-
-Widget libraryTabs(L10n l) => PageTabs(Part.library, [
-  (Ic.leaf, l.navLibrary),
-  (Ic.utensils, l.tools),
-  (Ic.pin, l.eatOut),
-]);
+import 'rank_sheet.dart';
 
 /// A kind of food to unfold, asked for from an ingredient's page.
 final categoryWanted = ValueNotifier<String?>(null);
@@ -37,24 +18,37 @@ Future<void> newGrocery(BuildContext context) async {
   if (id != null && context.mounted) openGrocery(context, id);
 }
 
-/// The library as a tree by kind of food; or sorted by a nutrient.
-class _Ingredients extends StatefulWidget {
-  const _Ingredients();
+/// The ways to add an ingredient. Opens it when it is there.
+List<Cmd> addGroceryCmds(BuildContext context) {
+  final l = context.l10n;
+  Future<void> open(Future<String?> found) async {
+    final id = await found;
+    if (id != null && context.mounted) openGrocery(context, id);
+  }
 
-  @override
-  State<_Ingredients> createState() => _IngredientsState();
+  return [
+    Cmd(Ic.barcode, l.addScan, () => open(scanProduct(context))),
+    Cmd(Ic.cart, l.addShops, () => open(searchProducts(context, ''))),
+    Cmd(Ic.edit, l.addByHand, () => newGrocery(context)),
+  ];
 }
 
-class _IngredientsState extends State<_Ingredients> {
-  final _q = TextEditingController();
-  final _focus = FocusNode();
+/// Ingredienser: those one uses, then all of them as a tree by kind of food; or those with
+/// the most or least of a nutrient.
+class GroceriesPart extends StatefulWidget {
+  const GroceriesPart({super.key});
+
+  @override
+  State<GroceriesPart> createState() => _GroceriesPartState();
+}
+
+class _GroceriesPartState extends State<GroceriesPart> {
   final _sections = <String>{};
   final _nodes = <String>{};
+  Rank _rank = const Rank();
 
-  /// The nutrient it is sorted by; none: the tree.
-  String? _rank;
-  bool _least = false, _perKcal = false;
-  String? _category;
+  /// All of those one uses, and not only the first.
+  bool _allMine = false;
 
   @override
   void initState() {
@@ -66,8 +60,6 @@ class _IngredientsState extends State<_Ingredients> {
   @override
   void dispose() {
     categoryWanted.removeListener(_wanted);
-    _q.dispose();
-    _focus.dispose();
     super.dispose();
   }
 
@@ -75,191 +67,100 @@ class _IngredientsState extends State<_Ingredients> {
     final c = categoryWanted.value;
     if (c == null) return;
     categoryWanted.value = null;
-    _q.clear();
-    _rank = null;
+    FoodQuery.instance.clear();
+    _rank = const Rank();
     _sections
       ..clear()
       ..add(c);
     if (mounted) setState(() {});
   }
 
-  void _scan() => _open(scanProduct(context));
-  void _shops(String q) => _open(searchProducts(context, q));
-
-  Future<void> _open(Future<String?> found) async {
-    final id = await found;
-    if (id != null && mounted) openGrocery(context, id);
-  }
+  void _set(Rank r) => setState(() => _rank = r);
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final q = _q.text.trim();
     final rank = _rank;
+    final key = rank.nutrient;
     return Loader<Object>(
-      watch: (q, rank, _least, _perKcal, _category),
-      load: () => rank == null
-          ? core.libraryTree(q: q)
-          : core.libraryRank(
-              nutrient: rank,
-              least: _least,
-              perKcal: _perKcal,
-              category: _category,
-              q: q,
+      watch: (rank, _allMine),
+      load: () async => key == null
+          ? (
+              await core.myGroceries(limit: _allMine ? 1000 : 8),
+              await core.libraryTree(q: ''),
+            )
+          : await core.libraryRank(
+              nutrient: key,
+              least: rank.least,
+              perKcal: rank.perKcal,
+              category: rank.category,
+              q: '',
             ),
-      builder: (context, data) => AppPage(
-        part: Part.library,
-        tabs: libraryTabs(l),
-        title: l.navLibrary,
-        search: _focus,
-        floating: PageAction(l.newGrocery, () => newGrocery(context)),
-        wide: [
-          OutlinedButton.icon(
-            onPressed: _scan,
-            icon: const Icon(Ic.barcode),
-            label: Text(l.scanShort),
-          ),
-          OutlinedButton.icon(
-            onPressed: () => _shops(q),
-            icon: const Icon(Ic.cart),
-            label: Text(l.findProduct),
-          ),
-          FilledButton.icon(
-            onPressed: () => newGrocery(context),
-            icon: const Icon(Ic.plus),
-            label: Text(l.newGrocery),
-          ),
+      builder: (context, data) => FoodFrame(
+        Food.groceries,
+        action: PageAction(l.newGrocery, null, menu: addGroceryCmds(context)),
+        onFilter: () => openRank(context, rank, _set),
+        picked: [
+          if (key != null)
+            (
+              rank.least ? l.leastOf(rank.name) : l.mostOf(rank.name),
+              () => _set(const Rank()),
+            ),
+          if (key != null && rank.perKcal)
+            (l.rankPer100kcal, () => _set(rank.but(perKcal: false))),
+          if (rank.category case final c?)
+            (
+              core.allCategories().firstWhere((x) => x.key == c).name,
+              () => _set(rank.but(category: () => null)),
+            ),
         ],
-        sub: data is List<LibraryGroup> && q.isEmpty
-            ? Text(
-                l.libraryLede(n0(data.fold(0, (n, g) => n + g.count))),
-                style: context.muted,
-              )
-            : null,
-        head: [
-          if (context.narrow) ...[
-            Chips(
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _scan,
-                  icon: const Icon(Ic.barcode),
-                  label: Text(l.scanShort),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => _shops(q),
-                  icon: const Icon(Ic.cart),
-                  label: Text(l.findProduct),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
+        slivers: switch (data) {
+          (final FoodList mine, final List<LibraryGroup> groups) => [
+            if (mine.count > 0) SliverToBoxAdapter(child: _mine(l, mine)),
+            ..._tree(context, groups),
           ],
-          SearchField(
-            controller: _q,
-            focusNode: _focus,
-            hint: l.librarySearch,
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 14),
-          _controls(context),
-          const SizedBox(height: 10),
-          if (rank == null) const Divider(height: 1),
-        ],
-        slivers: data is List<LibraryGroup>
-            ? _tree(context, data, all: q.isNotEmpty)
-            : _ranked(context, data as List<RankRow>),
+          _ => _ranked(context, data as List<RankRow>),
+        },
       ),
     );
   }
 
-  Widget _controls(BuildContext context) {
-    final l = context.l10n;
-    Widget labelled(String label, Widget child) => Row(
-      mainAxisSize: MainAxisSize.min,
-      spacing: 8,
-      children: [
-        Text(label, style: context.small),
-        Flexible(child: child),
-      ],
-    );
-    return Wrap(
-      spacing: 12,
-      runSpacing: 10,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        labelled(
-          l.rankBy,
-          Select<String?>(
-            pill: true,
-            value: _rank,
-            options: [
-              (null, l.rankNone),
-              for (final x in core.sortChoices().most)
-                (x.key, toBeginningOfSentenceCase(x.name)),
-            ],
-            onChanged: (v) => setState(() => _rank = v),
+  Widget _mine(L10n l, FoodList mine) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      FoodHead(l.yours, per: l.per100gShort, top: 0),
+      for (final r in mine.rows) FoodTile(r, key: ValueKey(r.id)),
+      if (mine.count > 8)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            style: TextButton.styleFrom(padding: EdgeInsets.zero),
+            onPressed: () => setState(() => _allMine = !_allMine),
+            child: Text(_allMine ? l.showFewer : l.showAllN('${mine.count}')),
           ),
         ),
-        if (_rank != null) ...[
-          Segmented<bool>(
-            value: _least,
-            options: [(false, l.rankMost), (true, l.rankLeast)],
-            onChanged: (v) => setState(() => _least = v),
-          ),
-          if (_rank != 'kcal')
-            Segmented<bool>(
-              value: _perKcal,
-              options: [(false, l.rankPer100g), (true, l.rankPer100kcal)],
-              onChanged: (v) => setState(() => _perKcal = v),
-            ),
-          labelled(
-            l.rankCategory,
-            Select<String?>(
-              pill: true,
-              value: _category,
-              options: [
-                (null, l.rankAll),
-                for (final c in core.allCategories()) (c.key, c.name),
-              ],
-              onChanged: (v) => setState(() => _category = v),
-            ),
-          ),
-          if (_perKcal && _rank != 'kcal')
-            Text(l.rankPerKcalHelp, style: context.small),
-        ],
-      ],
-    );
-  }
+      FoodHead(l.allGroups, per: l.per100gShort),
+      const Divider(height: 1),
+    ],
+  );
 
-  List<Widget> _tree(
-    BuildContext context,
-    List<LibraryGroup> groups, {
-    required bool all,
-  }) {
+  List<Widget> _tree(BuildContext context, List<LibraryGroup> groups) {
     final l = context.l10n;
     if (groups.isEmpty) {
-      final q = _q.text.trim();
       return [
         SliverToBoxAdapter(
-          child: q.isEmpty
-              ? Empty(
-                  icon: Ic.leaf,
-                  title: l.noGroceries,
-                  help: l.noGroceriesHelp,
-                )
-              : Column(
-                  children: [
-                    Empty(icon: Ic.search, title: l.nothingFound(q)),
-                    ShopSearchTile(q: q, onTap: () => _shops(q)),
-                  ],
-                ),
+          child: Empty(
+            icon: Ic.leaf,
+            title: l.noGroceries,
+            help: l.noGroceriesHelp,
+          ),
         ),
       ];
     }
     // only what shows is built: there may be a thousand
     final rows = <(LibraryGroup, LibraryItem?, bool? open)>[];
     for (final g in groups) {
-      final open = all || _sections.contains(g.key);
+      final open = _sections.contains(g.key);
       rows.add((g, null, open));
       if (!open) continue;
       int? shut;
@@ -267,7 +168,7 @@ class _IngredientsState extends State<_Ingredients> {
         if (shut != null && x.depth > shut) continue;
         shut = null;
         final parent = i + 1 < g.items.length && g.items[i + 1].depth > x.depth;
-        final shown = all || _nodes.contains(x.id);
+        final shown = _nodes.contains(x.id);
         if (parent && !shown) shut = x.depth;
         rows.add((g, x, parent ? shown : null));
       }
@@ -279,7 +180,7 @@ class _IngredientsState extends State<_Ingredients> {
           final (g, x, open) = rows[i];
           if (x == null) {
             return Fold(
-              key: ValueKey('${g.key} $all'),
+              key: ValueKey(g.key),
               size: FoldSize.large,
               title: g.name,
               trailing: '${g.count}',
@@ -296,7 +197,7 @@ class _IngredientsState extends State<_Ingredients> {
             depth: x.depth,
             brand: x.brand,
             count: x.uses,
-            strong: x.hit,
+            kcal: x.kcal,
             open: open,
             onFold: () =>
                 setState(() => open! ? _nodes.remove(x.id) : _nodes.add(x.id)),
@@ -312,7 +213,7 @@ class _IngredientsState extends State<_Ingredients> {
     if (rows.isEmpty) {
       return [
         SliverToBoxAdapter(
-          child: Empty(icon: Ic.search, title: l.nothingFound(_q.text.trim())),
+          child: Empty(icon: Ic.search, title: l.noIngredientFound),
         ),
       ];
     }

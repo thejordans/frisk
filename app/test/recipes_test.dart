@@ -75,7 +75,7 @@ void main() {
           ],
           locale: const Locale('sv'),
           supportedLocales: L10n.supportedLocales,
-          home: const Scaffold(body: RecipesPage()),
+          home: const Scaffold(body: RecipesPart()),
         ),
       );
       await t.pump(_SlowCore.wait);

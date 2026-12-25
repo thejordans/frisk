@@ -64,16 +64,8 @@ class _TrendsPageState extends State<TrendsPage> {
     return AppPage(
       part: Part.log,
       maxWidth: 640,
-      tools: [
-        PageTool(
-          Ic.scale,
-          l.addWeight,
-          () => weigh(context, today()),
-          inMenu: true,
-        ),
-      ],
-      wide: const [],
-      action: PageAction(l.logFood, () => logFood(context)),
+      title: l.navLog,
+      action: PageAction(l.logIt, () => logFood(context)),
       head: [
         const LogHead(),
         Align(
@@ -287,7 +279,6 @@ class _Weight extends StatelessWidget {
       ],
       children: [
         TrendChart(
-          id: 'weight',
           name: l.trWeight,
           days: [for (final d in w.days) d.day],
           series: [
@@ -341,7 +332,6 @@ class _Energy extends StatelessWidget {
       ],
       children: [
         TrendChart(
-          id: 'energy',
           name: l.trEnergy,
           days: [for (final d in t.energy) d.day],
           series: [
@@ -440,7 +430,6 @@ class _Weekdays extends StatelessWidget {
       ],
       children: [
         TrendChart(
-          id: 'weekdays',
           name: l.trWeekday,
           days: [for (var i = 0; i < 7; i++) '$i'],
           series: [ChartSeries(l.kcal, t.weekdays)],
@@ -487,7 +476,6 @@ class _Macros extends StatelessWidget {
       lines: [l.trPerDay],
       children: [
         TrendChart(
-          id: 'macros',
           name: l.trMacros,
           days: [for (final d in days) d.day],
           series: [
@@ -649,7 +637,6 @@ class _Balance extends StatelessWidget {
               lines: [l.trBalanceHelp],
               children: [
                 TrendChart(
-                  id: 'balance',
                   name: l.balance,
                   days: [for (final d in b.days) d.day],
                   series: [

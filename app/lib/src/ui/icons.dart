@@ -102,4 +102,5 @@ abstract final class Ic {
   static const noPhoto = IconData(0xe04b, fontFamily: 'FriskIcons');
   static const star = IconData(0xe04c, fontFamily: 'FriskIcons');
   static const bookmarkFill = IconData(0xe04d, fontFamily: 'FriskIcons');
+  static const info = IconData(0xe04e, fontFamily: 'FriskIcons');
 }

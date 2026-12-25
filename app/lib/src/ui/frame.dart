@@ -6,86 +6,83 @@ import 'package:material_ui/material_ui.dart';
 import 'widgets.dart';
 
 /// The sections in the menu.
-enum Part { recipes, library, log, profile }
+enum Part { log, food, profile }
+
+/// The parts of Mat, in the order of its tabs.
+enum Food { recipes, groceries, out, plan }
 
 /// What a page has buttons for: round ones floating at the top right on a phone, in the
-/// page's head on a wide screen.
+/// page's head on a wide screen. A pencil changes it, ⋯ (`menu`) is for the rest.
 class PageTool {
-  const PageTool(
-    this.icon,
-    this.label,
-    this.onTap, {
-    this.onHold,
-    this.count = 0,
-    this.inMenu = false,
-    this.quiet = false,
-    this.main = false,
-  });
+  const PageTool(this.icon, this.label, this.onTap, {this.quiet = false})
+    : menu = const [];
+  const PageTool.more(this.label, this.menu)
+    : icon = Ic.more,
+      onTap = null,
+      quiet = true;
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
-  final VoidCallback? onHold;
+  final VoidCallback? onTap;
 
-  /// Shown on it when more than 0.
-  final int count;
-
-  /// Also in the menu, under the page's action.
-  final bool inMenu;
+  /// What to choose from in a small menu.
+  final List<Cmd> menu;
 
   /// Only its icon on a wide screen too.
   final bool quiet;
-
-  /// Green on a wide screen.
-  final bool main;
 }
 
-/// The one thing to do on a page: the green button at the bottom right on a phone, first
-/// in the menu.
+/// The one thing to do on a page: the green button at the bottom right on a phone, last in
+/// the page's head on a wide screen. With a `menu`: the ways to do it.
 class PageAction {
-  const PageAction(this.label, this.onTap, {this.icon = Ic.plusBold});
+  const PageAction(
+    this.label,
+    this.onTap, {
+    this.icon = Ic.plusBold,
+    this.menu = const [],
+  });
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final IconData icon;
+  final List<Cmd> menu;
+
+  void run(BuildContext button) =>
+      menu.isEmpty ? onTap?.call() : openCmds(button, menu);
 }
 
 class PageInfo {
   const PageInfo({
     required this.part,
+    this.food,
     this.id,
     this.tools = const [],
     this.action,
-    this.floating,
+    this.aside,
     this.search,
-    this.covered = false,
   });
   final Part part;
+  final Food? food;
 
   /// "list/…" or "collection/…": marked in the menu.
   final String? id;
   final List<PageTool> tools;
 
-  /// In the menu; none: the section's own.
+  /// The green button.
   final PageAction? action;
 
-  /// The green button.
-  final PageAction? floating;
+  /// A second one at the bottom left.
+  final PageAction? aside;
   final FocusNode? search;
-
-  /// Something lies over the page: only the green button shows.
-  final bool covered;
 
   /// What can be seen of it: callbacks are new each time and don't count.
   Object get _looks => (
     part,
+    food,
     id,
-    tools
-        .map((t) => '${t.icon.codePoint} ${t.label} ${t.count} ${t.inMenu}')
-        .join('|'),
+    tools.map((t) => '${t.icon.codePoint} ${t.label}').join('|'),
     action?.label,
-    floating?.label,
-    floating?.icon,
+    action?.icon,
+    aside?.label,
     search,
-    covered,
   );
 }
 
@@ -100,6 +97,9 @@ class Frame extends ChangeNotifier {
 
   /// Which of its tabs each section shows.
   final tabs = {for (final p in Part.values) p: ValueNotifier(0)};
+
+  /// The menu at the side is only icons: then the pages show their tabs themselves.
+  final folded = ValueNotifier(false);
 
   /// Asked before leaving a page by the menu: true when it may go.
   Future<bool> Function()? guard;
@@ -124,12 +124,14 @@ class Frame extends ChangeNotifier {
     return true;
   }
 
-  /// To a section's first page.
-  Future<void> go(Part p, {int tab = 0}) async {
+  /// To a section's first page, at the tab it showed last if none is asked for.
+  Future<void> go(Part p, {int? tab}) async {
     if (!await _home()) return;
-    tabs[p]!.value = tab;
+    if (tab != null) tabs[p]!.value = tab;
     part.value = p;
   }
+
+  Future<void> goFood(Food f) => go(Part.food, tab: f.index);
 
   /// From the menu: a page of its own, straight from the start.
   Future<void> open(void Function(BuildContext) push) async {
@@ -199,17 +201,16 @@ class AppPage extends StatefulWidget {
   const AppPage({
     super.key,
     required this.part,
+    this.food,
     this.id,
-    this.tabs,
+    this.bar,
     this.back,
     this.onBack,
     this.title,
     this.sub,
     this.tools = const [],
-    this.wide,
     this.action,
-    this.floating,
-    this.floats = true,
+    this.aside,
     this.search,
     this.maxWidth = 760,
     this.head = const [],
@@ -217,15 +218,17 @@ class AppPage extends StatefulWidget {
     this.slivers,
     this.bleed = false,
     this.controller,
-    this.over,
-    this.covered = false,
+    this.bottom,
   });
 
   final Part part;
+
+  /// Which part of Mat it belongs to: marked in the menu.
+  final Food? food;
   final String? id;
 
-  /// Over everything: the section's pages (`PageTabs`).
-  final Widget? tabs;
+  /// In place of the title on a phone: a sliver that may stay at the top.
+  final Widget? bar;
 
   /// Where the way back leads ("Alla recept").
   final String? back;
@@ -235,14 +238,10 @@ class AppPage extends StatefulWidget {
   /// Under the title.
   final Widget? sub;
   final List<PageTool> tools;
-
-  /// The buttons on a wide screen, when they aren't the tools.
-  final List<Widget>? wide;
   final PageAction? action;
 
-  /// The green button when it isn't the action.
-  final PageAction? floating;
-  final bool floats;
+  /// A second button at the bottom left on a phone.
+  final PageAction? aside;
 
   /// The page's search box: a floating button leads to it.
   final FocusNode? search;
@@ -259,11 +258,8 @@ class AppPage extends StatefulWidget {
   final bool bleed;
   final ScrollController? controller;
 
-  /// On top of the page (an ingredient panel).
-  final Widget? over;
-
-  /// `over` shows: the menu and the tools wait under it.
-  final bool covered;
+  /// A button that stays under the page ("Spara").
+  final Widget? bottom;
 
   @override
   State<AppPage> createState() => _AppPageState();
@@ -300,12 +296,12 @@ class _AppPageState extends State<AppPage> {
 
   PageInfo get _info => PageInfo(
     part: widget.part,
+    food: widget.food,
     id: widget.id,
     tools: widget.tools,
     action: widget.action,
-    floating: widget.floats ? widget.floating ?? widget.action : null,
+    aside: widget.aside,
     search: widget.search,
-    covered: widget.covered,
   );
 
   void _back() {
@@ -316,22 +312,27 @@ class _AppPageState extends State<AppPage> {
   /// What floats on a phone, on a wide screen.
   List<Widget> _buttons(BuildContext context) => [
     for (final t in widget.tools)
-      if (t.quiet)
-        IconButton(icon: Icon(t.icon), tooltip: t.label, onPressed: t.onTap)
-      else if (t.main)
-        FilledButton.icon(
-          onPressed: t.onTap,
-          onLongPress: t.onHold,
-          icon: Icon(t.icon),
-          label: Text(t.label),
-        )
-      else
-        OutlinedButton.icon(
-          onPressed: t.onTap,
-          onLongPress: t.onHold,
-          icon: Icon(t.icon),
-          label: Text(t.count > 0 ? '${t.label}  ${t.count}' : t.label),
+      Builder(
+        builder: (button) {
+          void tap() => t.menu.isEmpty ? t.onTap!() : openCmds(button, t.menu);
+          return t.quiet
+              ? IconButton(icon: Icon(t.icon), tooltip: t.label, onPressed: tap)
+              : OutlinedButton.icon(
+                  onPressed: tap,
+                  icon: Icon(t.icon),
+                  label: Text(t.label),
+                );
+        },
+      ),
+    if (widget.action case final a?)
+      Builder(
+        builder: (button) => FilledButton.icon(
+          key: const ValueKey('action'),
+          onPressed: () => a.run(button),
+          icon: Icon(a.icon),
+          label: Text(a.label),
         ),
+      ),
   ];
 
   @override
@@ -344,9 +345,7 @@ class _AppPageState extends State<AppPage> {
     }
     final narrow = context.narrow;
     final safe = MediaQuery.viewPaddingOf(context);
-    final buttons = narrow
-        ? const <Widget>[]
-        : widget.wide ?? _buttons(context);
+    final buttons = narrow ? const <Widget>[] : _buttons(context);
     return LayoutBuilder(
       builder: (context, box) {
         final edge = narrow ? 16.0 : 20.0;
@@ -362,30 +361,32 @@ class _AppPageState extends State<AppPage> {
                 children: [
                   Expanded(child: PageTitle(widget.title!)),
                   if (widget.back == null && buttons.isNotEmpty)
-                    Wrap(spacing: 8, children: buttons),
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: buttons,
+                    ),
                 ],
               );
         final page = CustomScrollView(
           controller: _scroll,
           slivers: [
+            ?widget.bar,
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   side,
-                  narrow ? safe.top + 70 : 22,
+                  widget.bar != null
+                      ? 0
+                      : narrow
+                      ? safe.top + 70
+                      : 22,
                   side,
                   0,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (widget.tabs != null) ...[
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: widget.tabs!,
-                      ),
-                      const SizedBox(height: 16),
-                    ],
                     if (widget.back != null)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
@@ -397,7 +398,11 @@ class _AppPageState extends State<AppPage> {
                                 child: BackLink(widget.back!, onTap: _back),
                               ),
                             ),
-                            Wrap(spacing: 8, children: buttons),
+                            Wrap(
+                              spacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: buttons,
+                            ),
                           ],
                         ),
                       ),
@@ -417,7 +422,13 @@ class _AppPageState extends State<AppPage> {
             else
               for (final s in widget.slivers!) widget.bleed ? s : pad(s),
             SliverPadding(
-              padding: EdgeInsets.only(bottom: narrow ? 96 + safe.bottom : 64),
+              padding: EdgeInsets.only(
+                bottom: widget.bottom != null
+                    ? 32
+                    : narrow
+                    ? 96 + safe.bottom
+                    : 64,
+              ),
             ),
           ],
         );
@@ -429,12 +440,12 @@ class _AppPageState extends State<AppPage> {
             controller: _scroll,
             child: Scaffold(
               resizeToAvoidBottomInset: false,
-              body: widget.over == null
+              body: widget.bottom == null
                   ? page
-                  : Stack(
+                  : Column(
                       children: [
-                        page,
-                        Positioned.fill(child: widget.over!),
+                        Expanded(child: page),
+                        _Bottom(side: side, child: widget.bottom!),
                       ],
                     ),
             ),
@@ -443,6 +454,37 @@ class _AppPageState extends State<AppPage> {
       },
     );
   }
+}
+
+/// Under a page: a line, and a button as wide as a phone.
+class _Bottom extends StatelessWidget {
+  const _Bottom({required this.side, required this.child});
+  final double side;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: context.frisk.surface,
+      border: Border(top: BorderSide(color: context.frisk.line)),
+    ),
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(
+        side,
+        10,
+        side,
+        math.max(10, MediaQuery.paddingOf(context).bottom),
+      ),
+      child: Align(
+        heightFactor: 1,
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: context.narrow ? double.infinity : 220,
+          child: child,
+        ),
+      ),
+    ),
+  );
 }
 
 class PageTitle extends StatelessWidget {
@@ -488,66 +530,67 @@ class BackLink extends StatelessWidget {
   );
 }
 
-/// The pages of a section: "Alla recept | Sparade".
+/// The parts of a page: "Recept | Ingredienser | Ute | Planera", "Dag | Trender". `count`
+/// after a name: how many a search found there.
 class PageTabs extends StatelessWidget {
-  const PageTabs(this.part, this.tabs, {super.key});
-  final Part part;
-  final List<(IconData, String)> tabs;
+  const PageTabs({
+    super.key,
+    required this.names,
+    required this.at,
+    required this.onTap,
+    this.counts = const [],
+  });
+  final List<String> names;
+
+  /// None: no one is picked (a search shows them all).
+  final int? at;
+  final ValueChanged<int> onTap;
+  final List<int?> counts;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: Frame.instance.tabs[part]!,
-    builder: (context, at, _) => SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        spacing: 6,
-        children: [
-          for (final (i, (icon, name)) in tabs.indexed)
-            Semantics(
-              button: true,
-              selected: i == at,
-              child: InkWell(
-                customBorder: const StadiumBorder(),
-                onTap: () => Frame.instance.tabs[part]!.value = i,
-                child: Container(
-                  constraints: const BoxConstraints(minHeight: 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  decoration: ShapeDecoration(
-                    color: i == at ? context.colors.primaryContainer : null,
-                    shape: StadiumBorder(
-                      side: BorderSide(
-                        color: i == at
-                            ? context.colors.primaryContainer
-                            : context.frisk.line,
-                      ),
-                    ),
-                  ),
-                  child: Row(
-                    spacing: 7,
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: Alignment.centerLeft,
+    child: Row(
+      spacing: 2,
+      children: [
+        for (final (i, name) in names.indexed)
+          Semantics(
+            button: true,
+            selected: i == at,
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: () => onTap(i),
+              child: Container(
+                height: 40,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 13),
+                decoration: ShapeDecoration(
+                  color: i == at ? context.colors.primaryContainer : null,
+                  shape: const StadiumBorder(),
+                ),
+                child: Text.rich(
+                  TextSpan(
+                    text: name,
                     children: [
-                      Icon(
-                        icon,
-                        size: 18,
-                        color: i == at
-                            ? context.colors.primary
-                            : context.frisk.muted,
-                      ),
-                      Text(
-                        name,
-                        style: context.text.titleSmall!.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: i == at
-                              ? context.colors.primary
-                              : context.frisk.muted,
+                      if (counts.elementAtOrNull(i) case final n?)
+                        TextSpan(
+                          text: ' $n',
+                          style: context.even(context.small),
                         ),
-                      ),
                     ],
+                  ),
+                  style: context.text.titleSmall!.copyWith(
+                    fontWeight: const FontWeight(650),
+                    color: i == at
+                        ? context.colors.primary
+                        : context.frisk.muted,
                   ),
                 ),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     ),
   );
 }
@@ -598,50 +641,72 @@ class FloatingButtons extends StatelessWidget {
       final now = Frame.instance.now;
       final safe = MediaQuery.viewPaddingOf(context);
       final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
-      final covered = now?.covered ?? false;
       Widget round(
         IconData icon,
         String label,
-        VoidCallback onTap, {
+        void Function(BuildContext) onTap, {
         double size = 48,
-        VoidCallback? onHold,
-        int count = 0,
       }) => Tooltip(
         message: label,
-        // a press and hold is for the button's own menu
-        triggerMode: onHold == null ? null : TooltipTriggerMode.manual,
         child: Semantics(
           button: true,
           label: label,
           excludeSemantics: true,
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            onLongPress: onHold,
-            onSecondaryTap: onHold,
-            child: SizedBox.square(
-              dimension: size,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Icon(icon, size: 22),
-                  if (count > 0)
-                    Positioned(top: 2, right: 2, child: CountDot(count)),
-                ],
+          child: Builder(
+            builder: (button) => InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => onTap(button),
+              child: SizedBox.square(
+                dimension: size,
+                child: Icon(icon, size: 22),
               ),
             ),
           ),
         ),
       );
+      Widget pill(PageAction a, PageAction? Function() of, {bool main = true}) {
+        final button = Builder(
+          builder: (button) => FilledButton.icon(
+            key: ValueKey(main ? 'floating' : 'aside'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 52),
+              padding: const EdgeInsets.symmetric(horizontal: 22),
+              iconSize: 22,
+              textStyle: context.text.titleSmall!.copyWith(fontSize: 16),
+              backgroundColor: main ? null : context.frisk.surface,
+              foregroundColor: main ? null : context.colors.primary,
+              iconColor: main ? null : context.colors.primary,
+              side: main ? null : BorderSide(color: context.frisk.line),
+            ),
+            // the page may have been built again since: its latest
+            onPressed: () => of()?.run(button),
+            icon: Icon(a.icon),
+            label: Text(a.label),
+          ),
+        );
+        return DecoratedBox(
+          decoration: const ShapeDecoration(
+            shape: StadiumBorder(),
+            shadows: [
+              BoxShadow(
+                color: Color(0x55000000),
+                blurRadius: 20,
+                offset: Offset(0, 6),
+              ),
+            ],
+          ),
+          child: button,
+        );
+      }
+
       return Stack(
         children: [
-          if (!covered)
-            Positioned(
-              top: math.max(10, safe.top),
-              left: math.max(12, safe.left),
-              child: Glass(child: round(Ic.menu, l.openMenu, onMenu)),
-            ),
-          if (!covered && now != null && now.tools.isNotEmpty)
+          Positioned(
+            top: math.max(10, safe.top),
+            left: math.max(12, safe.left),
+            child: Glass(child: round(Ic.menu, l.openMenu, (_) => onMenu())),
+          ),
+          if (now != null && now.tools.isNotEmpty)
             Positioned(
               top: math.max(10, safe.top),
               right: math.max(12, safe.right),
@@ -652,32 +717,26 @@ class FloatingButtons extends StatelessWidget {
                     spacing: 2,
                     children: [
                       for (final (i, t) in now.tools.indexed)
-                        round(
-                          t.icon,
-                          t.label,
-                          () => Frame.instance.now?.tools
-                              .elementAtOrNull(i)
-                              ?.onTap(),
-                          onHold: t.onHold == null
-                              ? null
-                              : () => Frame.instance.now?.tools
-                                    .elementAtOrNull(i)
-                                    ?.onHold
-                                    ?.call(),
-                          size: 44,
-                          count: t.count,
-                        ),
+                        round(t.icon, t.label, (button) {
+                          final t = Frame.instance.now?.tools.elementAtOrNull(
+                            i,
+                          );
+                          if (t == null) return;
+                          t.menu.isEmpty
+                              ? t.onTap!()
+                              : openCmds(button, t.menu);
+                        }, size: 44),
                     ],
                   ),
                 ),
               ),
             ),
-          if (!covered && now?.search != null && !typing)
+          if (now?.search != null && !typing)
             Positioned(
               left: 16,
               bottom: math.max(18, safe.bottom),
               child: Glass(
-                child: round(Ic.search, l.search, () {
+                child: round(Ic.search, l.search, (_) {
                   final node = Frame.instance.now?.search;
                   if (node?.context == null) return;
                   Scrollable.ensureVisible(
@@ -689,34 +748,17 @@ class FloatingButtons extends StatelessWidget {
                 }, size: 52),
               ),
             ),
-          if (now?.floating != null && !typing)
+          if (now?.aside case final a? when !typing)
+            Positioned(
+              left: 16,
+              bottom: math.max(18, safe.bottom),
+              child: pill(a, () => Frame.instance.now?.aside, main: false),
+            ),
+          if (now?.action case final a? when !typing)
             Positioned(
               right: 16,
               bottom: math.max(18, safe.bottom),
-              child: DecoratedBox(
-                decoration: const ShapeDecoration(
-                  shape: StadiumBorder(),
-                  shadows: [
-                    BoxShadow(
-                      color: Color(0x55000000),
-                      blurRadius: 20,
-                      offset: Offset(0, 6),
-                    ),
-                  ],
-                ),
-                child: FilledButton.icon(
-                  key: const ValueKey('floating'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 52),
-                    padding: const EdgeInsets.symmetric(horizontal: 22),
-                    iconSize: 22,
-                    textStyle: context.text.titleSmall!.copyWith(fontSize: 16),
-                  ),
-                  onPressed: () => Frame.instance.now?.floating?.onTap(),
-                  icon: Icon(now!.floating!.icon),
-                  label: Text(now.floating!.label),
-                ),
-              ),
+              child: pill(a, () => Frame.instance.now?.action),
             ),
         ],
       );

@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
+import '../rust/api/app.dart' as core;
 import 'theme.dart';
 
 export '../../l10n/l10n.dart';
+export 'cmds.dart';
 export 'frame.dart';
 export 'photo.dart';
 export 'theme.dart';
@@ -46,6 +50,38 @@ Future<bool> change(BuildContext context, Future<void> Function() run) async {
     say(messenger, problem(l, e));
     return false;
   }
+}
+
+/// Takes something away at once and says so, with "Ångra". `kind`: see the core's
+/// `take_away`. `leave`: closes the page first, which must not try to show what is gone.
+Future<void> takeAway(
+  BuildContext context,
+  String kind,
+  String id,
+  String said, {
+  bool leave = false,
+}) async {
+  final l = context.l10n;
+  final messenger = ScaffoldMessenger.of(context);
+  if (leave) Navigator.pop(context);
+  final int number;
+  try {
+    number = await core.takeAway(kind: kind, id: id);
+  } catch (e) {
+    return say(messenger, problem(l, e));
+  }
+  Changes.instance.bump();
+  say(
+    messenger,
+    said,
+    action: SnackBarAction(
+      label: l.undo,
+      onPressed: () async {
+        await core.undo(number: number);
+        Changes.instance.bump();
+      },
+    ),
+  );
 }
 
 /// The core's refusals in words ("bad data: servings" and the like).
@@ -624,10 +660,14 @@ class SearchField extends StatelessWidget {
     this.autofocus = false,
     this.focusNode,
     this.onSubmitted,
+    this.trailing,
   });
 
   final TextEditingController controller;
   final String hint;
+
+  /// At the end while nothing is typed (reading a barcode).
+  final Widget? trailing;
   final ValueChanged<String> onChanged;
   final ValueChanged<String>? onSubmitted;
   final bool autofocus;
@@ -661,7 +701,7 @@ class SearchField extends StatelessWidget {
         suffixIcon: ValueListenableBuilder(
           valueListenable: controller,
           builder: (context, v, _) => v.text.isEmpty
-              ? const SizedBox(width: 16)
+              ? trailing ?? const SizedBox(width: 16)
               : IconButton(
                   icon: const Icon(Ic.close),
                   tooltip: context.l10n.clearSearch,
@@ -1176,8 +1216,12 @@ class Hit extends StatelessWidget {
     this.value = '',
     this.icon,
     this.accent = false,
+    this.goes = false,
     this.leading,
   });
+
+  /// Leads to a page of its own: an arrow at the end.
+  final bool goes;
   final String title, detail, value;
   final VoidCallback? onTap;
   final IconData? icon;
@@ -1221,7 +1265,11 @@ class Hit extends StatelessWidget {
           ),
           if (value.isNotEmpty) ...[
             const SizedBox(width: 10),
-            Text(value, style: context.small),
+            Text(value, style: context.even(context.small)),
+          ],
+          if (goes) ...[
+            const SizedBox(width: 10),
+            Icon(Ic.chevronRight, size: 18, color: context.frisk.muted),
           ],
         ],
       ),
@@ -1462,14 +1510,303 @@ String whenText(L10n l, int seconds) {
 double keyboardOf(BuildContext context) =>
     MediaQuery.viewInsetsOf(context).bottom.clamp(0, double.infinity);
 
-class _SheetHead extends StatelessWidget {
-  const _SheetHead(this.title, {this.sub});
+/// Something to choose or fill in over the page, with a title and a way out: from the
+/// bottom on a phone, where a thumb reaches it; a window in the middle on a computer.
+/// `scroll: false`: what is in it scrolls by itself (and `tall` says how high it is).
+/// `live`: a title that changes as what is in it does. `form`: much may be written in it,
+/// so it isn't dragged away or closed by a tap beside it.
+///
+/// There is never a window on a window: one opened from another becomes a step in it, with
+/// a way back to the one before.
+Future<T?> showAppSheet<T>(
+  BuildContext context,
+  WidgetBuilder builder, {
+  String? title,
+  String? sub,
+  ValueListenable<String>? live,
+  bool scroll = true,
+  bool tall = false,
+  bool form = false,
+  double width = 520,
+}) async {
+  final step = _Step(
+    builder,
+    title: title,
+    sub: sub,
+    live: live,
+    scroll: scroll,
+    tall: tall,
+    width: width,
+  );
+  final within = context.getInheritedWidgetOfExactType<_Within>()?.steps;
+  if (within != null) {
+    within.add(step);
+    return await step.done.future as T?;
+  }
+  final steps = _Steps(step);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final themes = InheritedTheme.capture(from: context, to: navigator.context);
+  final Object? result = await navigator.push<Object?>(
+    context.narrow
+        ? _SheetRoute(
+            steps,
+            form: form,
+            capturedThemes: themes,
+            barrierLabel: context.l10n.close,
+          )
+        : _WindowRoute(
+            steps,
+            form: form,
+            themes: themes,
+            context: navigator.context,
+          ),
+  );
+  steps.end();
+  return result as T?;
+}
+
+/// What a window shows, or showed before something was opened from it.
+class _Step {
+  _Step(
+    this.builder, {
+    required this.title,
+    required this.sub,
+    required this.live,
+    required this.scroll,
+    required this.tall,
+    required this.width,
+  });
+  final WidgetBuilder builder;
   final String? title, sub;
+  final ValueListenable<String>? live;
+  final bool scroll, tall;
+  final double width;
+  final key = GlobalKey();
+  final done = Completer<Object?>();
+}
+
+class _Steps extends ChangeNotifier {
+  _Steps(_Step first) : all = [first];
+  final List<_Step> all;
+
+  void add(_Step s) {
+    all.add(s);
+    notifyListeners();
+  }
+
+  /// Back to the one before, with what was chosen.
+  void back(Object? result) {
+    final s = all.removeLast();
+    notifyListeners();
+    s.done.complete(result);
+  }
+
+  /// The window closed: nothing was chosen in what was open.
+  void end() {
+    for (final s in all.skip(1)) {
+      if (!s.done.isCompleted) s.done.complete(null);
+    }
+  }
+}
+
+class _Within extends InheritedWidget {
+  const _Within(this.steps, {required super.child});
+  final _Steps steps;
+
+  @override
+  bool updateShouldNotify(_Within old) => false;
+}
+
+/// Closing goes one step back, until there is only the first.
+mixin _Stepping on ModalRoute<Object?> {
+  _Steps get steps;
+
+  /// Dragged down on a phone, all of it goes: it is on its way out already.
+  bool get _inside => steps.all.length > 1 && animation!.value > 0.999;
+
+  @override
+  RoutePopDisposition get popDisposition =>
+      steps.all.length > 1 ? RoutePopDisposition.pop : super.popDisposition;
+
+  @override
+  bool didPop(Object? result) {
+    if (!_inside) return super.didPop(result);
+    steps.back(result);
+    return false;
+  }
+}
+
+class _SheetRoute extends ModalBottomSheetRoute<Object?> with _Stepping {
+  _SheetRoute(
+    this.steps, {
+    required bool form,
+    required super.capturedThemes,
+    required super.barrierLabel,
+  }) : super(
+         builder: (_) => _Window(steps, form: form, low: true),
+         isScrollControlled: true,
+         useSafeArea: true,
+         showDragHandle: false,
+         enableDrag: !form,
+         isDismissible: !form,
+         modalBarrierColor: const Color(0x990B110E),
+       );
+  @override
+  final _Steps steps;
+}
+
+class _WindowRoute extends DialogRoute<Object?> with _Stepping {
+  _WindowRoute(
+    this.steps, {
+    required bool form,
+    required super.themes,
+    required super.context,
+  }) : super(
+         builder: (_) => _Window(steps, form: form, low: false),
+         barrierDismissible: !form,
+         barrierColor: const Color(0x990B110E),
+       );
+  @override
+  final _Steps steps;
+}
+
+/// A window and its steps: the last shows, those before keep what is in them.
+class _Window extends StatelessWidget {
+  const _Window(this.steps, {required this.form, required this.low});
+  final _Steps steps;
+  final bool form;
+
+  /// From the bottom of a phone.
+  final bool low;
+
+  @override
+  Widget build(BuildContext context) => _Within(
+    steps,
+    child: ListenableBuilder(
+      listenable: steps,
+      builder: (context, _) {
+        final body = Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            for (final (i, s) in steps.all.indexed)
+              Offstage(
+                key: s.key,
+                offstage: s != steps.all.last,
+                child: ExcludeFocus(
+                  excluding: s != steps.all.last,
+                  child: low
+                      ? _low(context, s, first: i == 0)
+                      : _middle(context, s, first: i == 0),
+                ),
+              ),
+          ],
+        );
+        return low
+            ? body
+            : Dialog(
+                insetPadding: const EdgeInsets.all(24),
+                clipBehavior: Clip.antiAlias,
+                child: body,
+              );
+      },
+    ),
+  );
+
+  Widget _inside(_Step s, double bottom, {required bool first}) => Padding(
+    padding: EdgeInsets.fromLTRB(20, 0, 12, bottom),
+    child: Column(
+      mainAxisSize: s.tall ? MainAxisSize.max : MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (s.live == null)
+          _SheetHead(s.title, sub: s.sub, first: first)
+        else
+          ValueListenableBuilder(
+            valueListenable: s.live!,
+            builder: (_, title, _) => _SheetHead(title, first: first),
+          ),
+        const SizedBox(height: 10),
+        Flexible(
+          fit: s.tall ? FlexFit.tight : FlexFit.loose,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: s.scroll
+                ? SingleChildScrollView(child: Builder(builder: s.builder))
+                : Builder(builder: s.builder),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _low(BuildContext context, _Step s, {required bool first}) {
+    final keyboard = keyboardOf(context);
+    final safe = MediaQuery.viewPaddingOf(context).bottom;
+    final sheet = _inside(
+      s,
+      20 + (keyboard > 0 ? keyboard : safe),
+      first: first,
+    );
+    final body = Padding(
+      padding: EdgeInsets.only(top: form ? 14 : 8),
+      child: form
+          ? sheet
+          : Stack(
+              alignment: Alignment.topCenter,
+              children: [
+                Padding(padding: const EdgeInsets.only(top: 12), child: sheet),
+                Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: context.frisk.muted.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ],
+            ),
+    );
+    return s.tall
+        ? SizedBox(
+            height: MediaQuery.sizeOf(context).height * 0.88,
+            child: body,
+          )
+        : body;
+  }
+
+  Widget _middle(BuildContext context, _Step s, {required bool first}) =>
+      ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: s.width,
+          minWidth: s.width.clamp(0, 520),
+          maxHeight: (MediaQuery.sizeOf(context).height * 0.86).clamp(200, 760),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: _inside(s, 20, first: first),
+        ),
+      );
+}
+
+/// A window's title, and the way out: a cross, or an arrow back to the step before.
+class _SheetHead extends StatelessWidget {
+  const _SheetHead(this.title, {this.sub, this.first = true});
+  final String? title, sub;
+  final bool first;
 
   @override
   Widget build(BuildContext context) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
+      if (!first)
+        Transform.translate(
+          offset: const Offset(-10, 0),
+          child: IconButton(
+            icon: const Icon(Ic.arrowLeft),
+            tooltip: context.l10n.back,
+            onPressed: () => Navigator.maybePop(context),
+          ),
+        ),
       Expanded(
         child: Padding(
           padding: const EdgeInsets.only(top: 8),
@@ -1486,132 +1823,76 @@ class _SheetHead extends StatelessWidget {
           ),
         ),
       ),
-      IconButton(
-        icon: const Icon(Ic.close),
-        tooltip: context.l10n.close,
-        onPressed: () => Navigator.maybePop(context),
+      if (first)
+        IconButton(
+          icon: const Icon(Ic.close),
+          tooltip: context.l10n.close,
+          onPressed: () => Navigator.maybePop(context),
+        ),
+    ],
+  );
+}
+
+/// Something that belongs beside the page: its filters, or what a recipe is made with.
+/// From below on a phone, like everything else; a panel at the right on a computer, where
+/// the page still shows. `actions` stay at its bottom.
+Future<T?> showBeside<T>(
+  BuildContext context, {
+  required String title,
+  required WidgetBuilder builder,
+  WidgetBuilder? actions,
+}) => context.narrow
+    ? showAppSheet<T>(
+        context,
+        (context) => Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Flexible(child: SingleChildScrollView(child: builder(context))),
+            if (actions != null) ...[
+              const SizedBox(height: 14),
+              actions(context),
+            ],
+          ],
+        ),
+        title: title,
+        scroll: false,
+      )
+    : _sidePanel<T>(context, title: title, builder: builder, actions: actions);
+
+/// "Rensa filter" and "Visa …", at the bottom of what is beside a page.
+class BesideActions extends StatelessWidget {
+  const BesideActions({super.key, required this.clear, required this.show});
+
+  /// None: there is nothing to clear.
+  final VoidCallback? clear;
+  final String show;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 10,
+    children: [
+      Expanded(
+        child: OutlinedButton(
+          onPressed: clear,
+          child: Text(context.l10n.clearFilters),
+        ),
+      ),
+      Expanded(
+        child: FilledButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(show),
+        ),
       ),
     ],
   );
 }
 
-/// Something to choose or fill in over the page, with a title and a way out: from the
-/// bottom on a phone, where a thumb reaches it; a window in the middle on a computer.
-/// `scroll: false`: what is in it scrolls by itself (and `tall` says how high it is).
-/// `live`: a title that changes as what is in it does. `form`: much may be written in it,
-/// so it isn't dragged away or closed by a tap beside it.
-Future<T?> showAppSheet<T>(
-  BuildContext context,
-  WidgetBuilder builder, {
-  String? title,
-  String? sub,
-  ValueListenable<String>? live,
-  bool scroll = true,
-  bool tall = false,
-  bool form = false,
-  double width = 520,
-}) {
-  final root = Navigator.of(context, rootNavigator: true).context;
-  Widget inside(BuildContext context, double bottom) => Padding(
-    padding: EdgeInsets.fromLTRB(20, 0, 12, bottom),
-    child: Column(
-      mainAxisSize: tall ? MainAxisSize.max : MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (live == null)
-          _SheetHead(title, sub: sub)
-        else
-          ValueListenableBuilder(
-            valueListenable: live,
-            builder: (_, title, _) => _SheetHead(title),
-          ),
-        const SizedBox(height: 10),
-        Flexible(
-          fit: tall ? FlexFit.tight : FlexFit.loose,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: scroll
-                ? SingleChildScrollView(child: builder(context))
-                : builder(context),
-          ),
-        ),
-      ],
-    ),
-  );
-  if (context.narrow) {
-    return showModalBottomSheet<T>(
-      context: root,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: false,
-      enableDrag: !form,
-      isDismissible: !form,
-      builder: (context) {
-        final keyboard = keyboardOf(context);
-        final safe = MediaQuery.viewPaddingOf(context).bottom;
-        final sheet = inside(context, 20 + (keyboard > 0 ? keyboard : safe));
-        final body = Padding(
-          padding: EdgeInsets.only(top: form ? 14 : 8),
-          child: form
-              ? sheet
-              : Stack(
-                  alignment: Alignment.topCenter,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: sheet,
-                    ),
-                    Container(
-                      width: 36,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: context.frisk.muted.withValues(alpha: 0.5),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ],
-                ),
-        );
-        return tall
-            ? SizedBox(
-                height: MediaQuery.sizeOf(context).height * 0.88,
-                child: body,
-              )
-            : body;
-      },
-    );
-  }
-  return showDialog<T>(
-    context: root,
-    barrierDismissible: !form,
-    barrierColor: const Color(0x990B110E),
-    builder: (context) {
-      final height = MediaQuery.sizeOf(context).height;
-      return Dialog(
-        insetPadding: const EdgeInsets.all(24),
-        clipBehavior: Clip.antiAlias,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: width,
-            minWidth: width.clamp(0, 520),
-            maxHeight: (height * 0.86).clamp(200, 760),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: inside(context, 20),
-          ),
-        ),
-      );
-    },
-  );
-}
-
-/// A full-height panel from the right: the filters. `actions` stay at its bottom.
-Future<T?> showSidePanel<T>(
+Future<T?> _sidePanel<T>(
   BuildContext context, {
   required String title,
   required WidgetBuilder builder,
-  required WidgetBuilder actions,
+  required WidgetBuilder? actions,
 }) => showGeneralDialog<T>(
   context: Navigator.of(context, rootNavigator: true).context,
   barrierDismissible: true,
@@ -1643,12 +1924,19 @@ Future<T?> showSidePanel<T>(
                   child: _SheetHead(title),
                 ),
                 const Divider(),
-                Expanded(child: builder(context)),
-                const Divider(),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
-                  child: actions(context),
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+                    child: builder(context),
+                  ),
                 ),
+                if (actions != null) ...[
+                  const Divider(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+                    child: actions(context),
+                  ),
+                ],
               ],
             ),
           ),
@@ -1775,6 +2063,27 @@ class _AskTextState extends State<_AskText> {
       ),
       const SizedBox(height: 16),
       FilledButton(onPressed: _done, child: Text(context.l10n.save)),
+    ],
+  );
+}
+
+/// What something is for in a line, and the rest folded in under "Så funkar det".
+class Why extends StatelessWidget {
+  const Why(this.short, {super.key, this.more});
+  final String short;
+  final String? more;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(short, style: context.small),
+      if (more != null)
+        Fold(
+          size: FoldSize.small,
+          title: context.l10n.howItWorks,
+          child: Text(more!, style: context.small),
+        ),
     ],
   );
 }

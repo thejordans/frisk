@@ -71,7 +71,7 @@ class Targets extends StatelessWidget {
               style: context.text.titleSmall!.copyWith(fontSize: 17),
             ),
             const SizedBox(height: 4),
-            Text(l.targetsHelp, style: context.small),
+            Why(l.targetsShort, more: l.targetsHelp),
             const SizedBox(height: 8),
             for (final g in t.groups) ...[
               const Divider(height: 1),

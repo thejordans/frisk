@@ -551,10 +551,6 @@ impl App {
         self.store.delete("dish", id)
     }
 
-    pub fn restore_dish(&mut self, id: &str) -> Result<()> {
-        self.store.write("dish", id, &[("deleted", json!(0))])
-    }
-
     /// Places by name with their dishes by name; a built dish as its ingredients are now.
     pub(super) fn places(&mut self) -> Result<Vec<Place>> {
         use crate::food::dishes::{Dish, DishSource};

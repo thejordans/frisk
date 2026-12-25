@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../library/library_page.dart';
+import '../food/food_page.dart';
 import '../library/manage.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
@@ -11,17 +11,15 @@ import 'dish_page.dart';
 /// A place to unfold, asked for from a dish's page.
 final placeWanted = ValueNotifier<String?>(null);
 
-/// Ute: the places we eat at, each with its dishes.
-class OutPage extends StatefulWidget {
-  const OutPage({super.key});
+/// Ute: the dishes one has had, then the places, each with its dishes.
+class OutPart extends StatefulWidget {
+  const OutPart({super.key});
 
   @override
-  State<OutPage> createState() => _OutPageState();
+  State<OutPart> createState() => _OutPartState();
 }
 
-class _OutPageState extends State<OutPage> {
-  final _q = TextEditingController();
-  final _focus = FocusNode();
+class _OutPartState extends State<OutPart> {
   final _open = <String>{};
 
   @override
@@ -34,8 +32,6 @@ class _OutPageState extends State<OutPage> {
   @override
   void dispose() {
     placeWanted.removeListener(_wanted);
-    _q.dispose();
-    _focus.dispose();
     super.dispose();
   }
 
@@ -43,7 +39,7 @@ class _OutPageState extends State<OutPage> {
     final p = placeWanted.value;
     if (p == null) return;
     placeWanted.value = null;
-    _q.clear();
+    FoodQuery.instance.clear();
     _open.add(p);
     if (mounted) setState(() {});
   }
@@ -61,76 +57,52 @@ class _OutPageState extends State<OutPage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final q = _q.text.trim();
-    return Loader<OutView>(
-      watch: q,
-      load: () => core.out(q: q),
-      builder: (context, v) => AppPage(
-        part: Part.library,
-        tabs: libraryTabs(l),
-        title: l.eatOut,
-        search: _focus,
-        action: PageAction(l.newDish, _new),
-        wide: [
-          OutlinedButton.icon(
-            onPressed: _newPlace,
-            icon: const Icon(Ic.pin),
-            label: Text(l.newPlace),
+    return Loader<(OutView, FoodList)>(
+      load: () async => (await core.out(q: ''), await core.myDishes(limit: 6)),
+      builder: (context, data) {
+        final (v, mine) = data;
+        return FoodFrame(
+          Food.out,
+          action: PageAction(
+            l.newDish,
+            null,
+            menu: [
+              Cmd(Ic.utensils, l.newDish, _new),
+              Cmd(Ic.pin, l.newPlace, _newPlace),
+            ],
           ),
-          FilledButton.icon(
-            onPressed: _new,
-            icon: const Icon(Ic.plus),
-            label: Text(l.newDish),
-          ),
-        ],
-        sub: Text(l.outLede, style: context.muted),
-        head: [
-          if (context.narrow) ...[
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: _newPlace,
-                icon: const Icon(Ic.pin),
-                label: Text(l.newPlace),
-              ),
+          slivers: [
+            SliverList.list(
+              children: [
+                if (v.places.isEmpty)
+                  Empty(icon: Ic.pin, title: l.noPlaces, help: l.noPlacesHelp),
+                if (mine.count > 0) ...[
+                  FoodHead(l.yours, per: l.perPortionShort, top: 0),
+                  for (final r in mine.rows) FoodTile(r, key: ValueKey(r.id)),
+                ],
+                if (v.places.isNotEmpty) ...[
+                  FoodHead(
+                    l.allPlaces,
+                    per: l.perPortionShort,
+                    top: mine.count > 0 ? 22 : 0,
+                  ),
+                  const Divider(height: 1),
+                ],
+                for (final p in v.places)
+                  _Place(
+                    p,
+                    key: ValueKey(p.id),
+                    open: _open.contains(p.id),
+                    onToggle: (on) => setState(
+                      () => on ? _open.add(p.id) : _open.remove(p.id),
+                    ),
+                    onNew: () => _new(p.id),
+                  ),
+              ],
             ),
-            const SizedBox(height: 14),
           ],
-          SearchField(
-            controller: _q,
-            focusNode: _focus,
-            hint: l.outSearch,
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 18),
-          const Divider(height: 1),
-        ],
-        children: [
-          if (v.places.isEmpty && v.dishes.isEmpty)
-            q.isEmpty
-                ? Empty(icon: Ic.pin, title: l.noPlaces, help: l.noPlacesHelp)
-                : Empty(icon: Ic.search, title: l.nothingFound(q)),
-          for (final p in v.places)
-            _Place(
-              p,
-              key: ValueKey(p.id),
-              open: _open.contains(p.id),
-              onToggle: (on) =>
-                  setState(() => on ? _open.add(p.id) : _open.remove(p.id)),
-              onNew: () => _new(p.id),
-            ),
-          if (v.dishes.isNotEmpty) ...[
-            Heading(l.dishes),
-            for (final d in v.dishes)
-              Hit(
-                title: d.name,
-                detail: d.place,
-                value: d.kcal == null ? '' : l.kcalValue(n0(d.kcal!)),
-                onTap: () => openDish(context, d.id),
-              ),
-          ],
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -174,7 +146,11 @@ class _Place extends StatelessWidget {
                 child: Text(l.noDishes, style: context.small),
               ),
             for (final d in v.dishes)
-              LibraryRow(name: d.name, onTap: () => openDish(context, d.id)),
+              LibraryRow(
+                name: d.name,
+                kcal: d.kcal,
+                onTap: () => openDish(context, d.id),
+              ),
             Wrap(
               spacing: 18,
               children: [
@@ -237,22 +213,13 @@ class _PlaceSheetState extends State<_PlaceSheet> {
     if (id != null && mounted) Navigator.pop(context, id);
   }
 
-  Future<void> _delete() async {
-    final l = context.l10n;
-    final p = widget.now!;
-    if (!await confirm(
-          context,
-          l.removePlace(p.name),
-          help: l.removePlaceHelp('${p.count}'),
-          yes: l.remove,
-        ) ||
-        !mounted) {
-      return;
-    }
-    if (await change(context, () => core.deletePlace(id: p.id)) && mounted) {
-      Navigator.pop(context);
-    }
-  }
+  void _delete() => takeAway(
+    context,
+    'place',
+    widget.now!.id,
+    context.l10n.placeRemoved(widget.now!.name, '${widget.now!.count}'),
+    leave: true,
+  );
 
   @override
   Widget build(BuildContext context) {
