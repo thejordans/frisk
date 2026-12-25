@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../rust/api/app.dart' as core;
 import 'widgets.dart';
 
 /// How a chart is shown.
@@ -37,13 +38,14 @@ class ChartAverage {
   final String? text;
 }
 
-/// A chart of something over days. Each picks how it is shown, remembered on this device:
-/// Snitt (averages against their goals), Linje, Staplar or Tabell. The trend is dashed in
+/// A chart of something over days. How each is shown is picked under ⋯ and remembered on
+/// this device: Snitt (averages against their goals), Linje, Staplar or Tabell. The trend is dashed in
 /// a line, dotted columns over the others, a column of its own in the table. Tap, drag or
 /// hover to read a day.
 class TrendChart extends StatefulWidget {
   const TrendChart({
     super.key,
+    required this.id,
     required this.name,
     required this.days,
     required this.series,
@@ -59,6 +61,9 @@ class TrendChart extends StatefulWidget {
     this.allLabels = false,
     this.height = 180,
   });
+
+  /// Its choice is remembered under this.
+  final String id;
 
   /// What it shows, for screen readers.
   final String name;
@@ -91,10 +96,25 @@ class TrendChart extends StatefulWidget {
 class _TrendChartState extends State<TrendChart> {
   int? _at;
 
-  /// The averages or the table in place of the chart, picked under ⋯.
   ChartKind? _picked;
 
-  ChartKind get _kind => _picked ?? widget.kind;
+  String get _key => 'chart_${widget.id}';
+
+  ChartKind get _kind {
+    final k = _picked ?? widget.kind;
+    return k == ChartKind.average && widget.averages.isEmpty
+        ? ChartKind.columns
+        : k;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    core.choice(key: _key).then((v) {
+      final k = ChartKind.values.where((k) => k.name == v).firstOrNull;
+      if (mounted && k != null) setState(() => _picked = k);
+    });
+  }
 
   @override
   void didUpdateWidget(TrendChart old) {
@@ -102,10 +122,13 @@ class _TrendChartState extends State<TrendChart> {
     if (old.days.length != widget.days.length) _at = null;
   }
 
-  void _pick(ChartKind? k) => setState(() {
-    _picked = k;
-    _at = null;
-  });
+  void _pick(ChartKind k) {
+    setState(() {
+      _picked = k;
+      _at = null;
+    });
+    core.setChoice(key: _key, value: k.name);
+  }
 
   void _point(double x, double width) {
     final n = widget.days.length;
@@ -175,16 +198,14 @@ class _TrendChartState extends State<TrendChart> {
                 color: context.frisk.muted,
                 tooltip: l.showAs(widget.name),
                 onPressed: () => openCmds(button, [
-                  if (_picked != null)
-                    Cmd(Ic.chart, l.viewChart, () => _pick(null)),
-                  if (kind != ChartKind.average && widget.averages.isNotEmpty)
-                    Cmd(
-                      Ic.scale,
-                      l.showAverage,
-                      () => _pick(ChartKind.average),
-                    ),
-                  if (kind != ChartKind.table)
-                    Cmd(Ic.list, l.showTable, () => _pick(ChartKind.table)),
+                  for (final (k, icon, name) in [
+                    if (widget.averages.isNotEmpty)
+                      (ChartKind.average, Ic.bars, l.viewAverage),
+                    (ChartKind.line, Ic.chart, l.viewLine),
+                    (ChartKind.columns, Ic.columns, l.viewColumns),
+                    (ChartKind.table, Ic.table, l.viewTable),
+                  ])
+                    Cmd(icon, name, () => _pick(k), on: k == kind),
                 ]),
               ),
             ),

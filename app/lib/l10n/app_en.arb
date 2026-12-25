@@ -899,9 +899,6 @@
   "nameWeekShare": "Name, week and sharing",
   "howCounted": "How it is counted",
   "logIt": "Log",
-  "viewChart": "Show chart",
-  "showAverage": "Show averages",
-  "showTable": "Show table",
   "aboutBalance": "About Balance",
   "ofKcal": "{n} of {of} kcal",
   "ofPoints": "{n} of {of} points",
@@ -912,5 +909,9 @@
   "goalAutoShort": "The goals are worked out for you and follow your weight.",
   "goalAdaptiveShort": "The goals follow what you really burn.",
   "removeRecipeLong": "Delete the recipe",
-  "weightRemoved": "Weight removed"
+  "weightRemoved": "Weight removed",
+  "viewLine": "Line",
+  "viewColumns": "Columns",
+  "viewTable": "Table",
+  "openSentRecipe": "Open a recipe you were sent"
 }

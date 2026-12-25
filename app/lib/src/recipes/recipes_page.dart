@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../files/incoming.dart';
 import '../food/food_page.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
@@ -175,7 +176,14 @@ class _RecipesPartState extends State<RecipesPart> {
           picked: [
             for (final (name, without) in picked) (name, () => _set(without)),
           ],
-          action: PageAction(l.newRecipe, () => newRecipe(context)),
+          action: PageAction(
+            l.add,
+            null,
+            menu: [
+              Cmd(Ic.edit, l.newRecipe, () => newRecipe(context)),
+              Cmd(Ic.upload, l.openSentRecipe, () => openRecipeFile(context)),
+            ],
+          ),
           slivers: [
             if (_bubbles.isNotEmpty || b.home != null)
               SliverToBoxAdapter(child: _pictures(l, b.home)),

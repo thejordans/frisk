@@ -315,7 +315,7 @@ void main() {
 
     // ---- an ingredient of one's own
     await food(t, Food.groceries);
-    await tapText(t, 'Ny ingrediens');
+    await tapText(t, 'Lägg till');
     await press(t, find.text('Skriv själv'));
     await type(t, 'Namn', 'havregryn');
     await type(t, 'kcal', '370');
@@ -325,7 +325,8 @@ void main() {
 
     // ---- a recipe with it: one line from the library, one that is only words
     await food(t, Food.recipes);
-    await tapText(t, 'Nytt recept');
+    await tapText(t, 'Lägg till');
+    await press(t, find.text('Nytt recept'));
     await type(t, 'Namn', 'Gröt');
     await type(t, '4', '2');
     Future<void> line(String typed, String choice, String much) async {
@@ -609,17 +610,22 @@ void main() {
     await tapText(t, 'Trender');
     await reach(t, find.text('1 av 7 dagar loggade'));
     await reach(t, find.text('${n0(1210)} kcal'));
-    await tapOn(
-      t,
-      find.descendant(
-        of: find.byWidgetPredicate(
-          (w) => w is TrendChart && w.name == 'Energi',
-        ),
-        matching: find.byIcon(Ic.more),
-      ),
+    final energy = find.byWidgetPredicate(
+      (w) => w is TrendChart && w.name == 'Energi',
     );
-    await press(t, find.text('Visa tabell'));
+    Future<void> showEnergy(String how) async {
+      await tapOn(
+        t,
+        find.descendant(of: energy, matching: find.byIcon(Ic.more)),
+      );
+      await press(t, find.text(how));
+    }
+
+    for (final how in ['Snitt', 'Linje', 'Staplar', 'Tabell']) {
+      await showEnergy(how);
+    }
     await reach(t, find.text(n0(1210)));
+    expect(await core.choice(key: 'chart_energy'), 'table');
     await reach(
       t,
       find.textContaining('Axa Havregryn extra', findRichText: true),
@@ -857,7 +863,7 @@ void main() {
     // ---- the oats: Livsmedelsverket's values, a duplicate, and something made of them
     Future<void> newOne(String name) async {
       await food(t, Food.groceries);
-      await tapText(t, 'Ny ingrediens');
+      await tapText(t, 'Lägg till');
       await press(t, find.text('Skriv själv'));
       await type(t, 'Namn', name);
       await button(t, 'Spara');

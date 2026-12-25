@@ -64,7 +64,7 @@ class _OutPartState extends State<OutPart> {
         return FoodFrame(
           Food.out,
           action: PageAction(
-            l.newDish,
+            l.add,
             null,
             menu: [
               Cmd(Ic.utensils, l.newDish, _new),

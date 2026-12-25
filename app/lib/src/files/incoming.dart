@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,6 +36,29 @@ Future<void> listenForFiles(BuildContext context) async {
   } on MissingPluginException {
     // nobody to ask (tests)
   }
+}
+
+/// Lets one pick a Frisk file on the device.
+Future<String?> pickFrisk() async {
+  final f = await openFile(
+    acceptedTypeGroups: [
+      Platform.isAndroid || Platform.isIOS
+          // phones don't know the file type: any file may be picked, and the core says no
+          ? const XTypeGroup(
+              label: 'Frisk',
+              mimeTypes: ['*/*'],
+              uniformTypeIdentifiers: ['public.data'],
+            )
+          : const XTypeGroup(label: 'Frisk', extensions: ['frisk']),
+    ],
+  );
+  return f?.path;
+}
+
+/// Picks a file someone sent, and shows what is in it.
+Future<void> openRecipeFile(BuildContext context) async {
+  final path = await pickFrisk();
+  if (path != null && context.mounted) await openFrisk(context, path);
 }
 
 /// Shows what is in a Frisk file: a recipe to add, or everything someone has, which

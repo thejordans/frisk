@@ -570,4 +570,7 @@ its own slivers, action and filter; the frame adds what they share:
 - **What something is made of** has one editor (`library/parts_editor.dart`), for a dish and for an ingredient.
 - **A recipe on a phone** has its ingredients on the page; once scrolled past, a button at the left brings them up.
   The screen stays on while a recipe is open, for three hours at most (`ui/awake.dart`).
-- **A chart** has the shape that suits it; its averages and table are under ⋯.
+- **A chart** starts in the shape that suits it. Snitt, Linje, Staplar and Tabell are under ⋯, the one there is ticked
+  (`Cmd.on`), and each chart's choice is remembered on the device (`chart_<id>`).
+- **The green button in Mat** says "Lägg till" in all four parts, so it stays as it is when one switches, and opens the
+  ways to do it. A button that does one thing says which ("Nytt redskap").

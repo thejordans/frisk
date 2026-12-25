@@ -2093,9 +2093,6 @@
   "nameWeekShare": "Namn, vecka och delning",
   "howCounted": "Så räknas det",
   "logIt": "Logga",
-  "viewChart": "Visa diagram",
-  "showAverage": "Visa snitt",
-  "showTable": "Visa tabell",
   "aboutBalance": "Om Balans",
   "ofKcal": "{n} av {of} kcal",
   "@ofKcal": {
@@ -2126,5 +2123,9 @@
   "goalAutoShort": "Målen räknas ut åt dig och följer med vikten.",
   "goalAdaptiveShort": "Målen följer vad du faktiskt gör av med.",
   "removeRecipeLong": "Ta bort receptet",
-  "weightRemoved": "Vikten borttagen"
+  "weightRemoved": "Vikten borttagen",
+  "viewLine": "Linje",
+  "viewColumns": "Staplar",
+  "viewTable": "Tabell",
+  "openSentRecipe": "Öppna ett recept du fått"
 }

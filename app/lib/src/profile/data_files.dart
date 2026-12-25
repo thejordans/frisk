@@ -1,6 +1,3 @@
-import 'dart:io';
-
-import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../files/incoming.dart';
@@ -21,14 +18,6 @@ class DataSection extends StatefulWidget {
 class _DataSectionState extends State<DataSection> {
   bool _busy = false;
 
-  static const _type = XTypeGroup(
-    label: 'Frisk',
-    extensions: ['frisk'],
-    // phones don't know the file type: any file may be picked, and the core says no
-    mimeTypes: ['*/*'],
-    uniformTypeIdentifiers: ['public.data'],
-  );
-
   Future<void> _run(Future<String?> Function(L10n l) work) async {
     final l = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
@@ -44,17 +33,11 @@ class _DataSectionState extends State<DataSection> {
   }
 
   Future<String?> _import(L10n l) async {
-    final f = await openFile(
-      acceptedTypeGroups: Platform.isAndroid || Platform.isIOS
-          ? const [_type]
-          : const [
-              XTypeGroup(label: 'Frisk', extensions: ['frisk']),
-            ],
-    );
-    if (f == null) return null;
-    final recipe = await core.lookAt(path: f.path);
-    if (recipe == null) return mergeFile(l, f.path);
-    if (mounted) await showShared(context, f.path, recipe);
+    final path = await pickFrisk();
+    if (path == null) return null;
+    final recipe = await core.lookAt(path: path);
+    if (recipe == null) return mergeFile(l, path);
+    if (mounted) await showShared(context, path, recipe);
     return null;
   }
 

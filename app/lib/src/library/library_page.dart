@@ -98,7 +98,7 @@ class _GroceriesPartState extends State<GroceriesPart> {
             ),
       builder: (context, data) => FoodFrame(
         Food.groceries,
-        action: PageAction(l.newGrocery, null, menu: addGroceryCmds(context)),
+        action: PageAction(l.add, null, menu: addGroceryCmds(context)),
         onFilter: () => openRank(context, rank, _set),
         picked: [
           if (key != null)
