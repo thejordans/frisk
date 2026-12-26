@@ -7,6 +7,7 @@ replaces it.
 
 - [docs/PLAN.md](docs/PLAN.md): the plan: goals, decisions, architecture, phases. Start here.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): what has been built and how, a section per feature.
+- [docs/DESIGN.md](docs/DESIGN.md): how it looks, works and speaks: the rules for every screen.
 
 **Status**: the daily food app (phase 2) does what Food does and looks as it does, in Swedish and English. One's own
 devices sync directly or through a folder, and shopping lists, weekly menus and collections are shared
@@ -28,7 +29,7 @@ app/                  the Flutter app (lib/, test/, integration_test/, one folde
 app/art/              the icon and the icon font: what they are drawn from, and the scripts that make them
 app/rust_builder/     the Flutter plugin that builds crates/bridge for each platform (cargokit)
 app/lib/src/rust/     Dart bindings generated from crates/bridge/src/api (don't edit)
-docs/                 PLAN.md, ARCHITECTURE.md
+docs/                 PLAN.md, ARCHITECTURE.md, DESIGN.md
 .github/workflows/    ci.yml and apple.yml (both on every push)
 ```
 

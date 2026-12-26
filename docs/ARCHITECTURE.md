@@ -480,7 +480,8 @@ there), the connections in `crates/net`, the app's part in `app/lib/src/sync/pee
 
 Frisk's screens were first made of Flutter's standard parts and never compared with Food's. On 2026-12-24 all of
 them were photographed beside Food, on a phone and on a computer, and rebuilt: **Food's screens are the spec**
-(`thejordans/food`: `src/lib/ui/README.md`, `app.css`, the pages in `src/routes`).
+(`thejordans/food`: `src/lib/ui/README.md`, `app.css`, the pages in `src/routes`). The rules that came of it, for
+these screens and new ones, are in [DESIGN.md](DESIGN.md).
 
 **The parts** (`app/lib/src/ui/`):
 
@@ -518,7 +519,7 @@ entry, amount, unit, its section when it is only words); recipes asking the same
 - No sign-in, so no e-mail or sign-out: the name in the menu and Profil is only what others see when sharing.
 - The first page is Logg, as the app will hold more than food.
 - Windows come from the bottom on a phone.
-- The menu, Mat, and which window is used for what: the next section.
+- The menu and Mat: the next section. Which window is used for what: [DESIGN.md](DESIGN.md).
 - The profile saves each choice as it is made. Leaving a form with changes asks first.
 - Only one's own stars; a button to share a recipe; "Logga" on an ingredient and a dish eaten out.
 - Counts on every filter; kcal on a menu's dishes; the menus in groups (this week on, others, weeks gone by).
@@ -553,39 +554,22 @@ its own slivers, action and filter; the frame adds what they share:
 - **One kind of row** (`FoodTile`): what it is, where, and kcal at the end; what the kcal are per is in the heading.
 - **Planera** (`plan_page.dart`): this week's dinners from today on, the shopping lists, collections, older weeks.
 
-**What to use when**, after Apple's, Google's and Nielsen Norman Group's guidelines:
+The rules for what to use when, the four signs, and how Frisk looks and speaks are in [DESIGN.md](DESIGN.md). How they
+are kept:
 
-| To | Use |
-|---|---|
-| Do one short thing: log, pick, set an amount | `showAppSheet`: from below on a phone, in the middle on a computer |
-| Filter, or look at something beside the page | `showBeside`: the same from below on a phone, a panel at the right on a computer |
-| Fill in a long form | `FormPage` (`openForm`): a page, with "Spara" always showing |
-| Choose between commands for one thing, or ways to do it | `Cmd`s in a small menu at the button |
-| Take something away | `takeAway`: at once, with "Ångra". `confirm` only for what can't be undone or others share |
-| Switch between parts of a page | `PageTabs`; between ways to show or count one thing: `Segmented` |
-| Explain | a line at most, and the small i (`Info`, `Why`): a small window with a few lines |
-
-- **Never a window on a window**: `showAppSheet` called from inside one becomes a step in it (`_Steps`), with an arrow
-  back; what was filled in before is kept. A form opened from a window is a page over it.
-- **Four signs, one meaning each** (settled in a second design session, 2026-12-25). ⌄ opens right under the row
-  tapped, for groups one looks through (`Fold`). › leads further in, to a window or a page (`Hit(goes: true)`, `LinkRow`,
-  `ThinBar`). The small i explains and does nothing else (`Info`). ⋯ is what more can be done. What is a line or two is
-  shown and not folded; content never appears away from what opened it.
-- **Logg's summary** always has the same height, so the meals stay where they are. A bar opens `openDay` at its part of
-  Balans; who counts kcal or points gets the nutrition of the day from the whole card.
-- **Profil** is a short list. A row says what is chosen (`LinkRow.live` when that takes a moment) and opens its own page;
+- **Never a window on a window**: `showAppSheet` called from inside one becomes a step in it (`_Steps`). From a window to
+  a page, `leaveFor` closes the windows first, or the page would open under them.
+- **Logg's summary** always has the same height. A bar opens `openDay` at its part of Balans; who counts kcal or points
+  gets the nutrition of the day from the whole card.
+- **Profil** is a short list: a row says what is chosen (`LinkRow.live` when that takes a moment) and opens its own page;
   the language, which is one choice, a window.
-- **From a window to a page**: `leaveFor` closes the windows first, or the page would open under them.
 - **"Ångra" for anything** (`app/undo.rs`): `App::take_away(kind, id)` writes down what every changed field was
   (`Store::record`) and gives a number; `App::undo` puts back those fields that haven't been changed again since. So it
   covers what a removal does to other things too (an ingredient's children, a place's dishes) and syncs like any change.
 - **What something is made of** has one editor (`library/parts_editor.dart`), for a dish and for an ingredient.
 - **A recipe on a phone** has its ingredients on the page; once scrolled past, a button at the left brings them up.
   The screen stays on while a recipe is open, for three hours at most (`ui/awake.dart`).
-- **A chart** starts in the shape that suits it. Snitt, Linje, Staplar and Tabell are under ⋯, the one there is ticked
-  (`Cmd.on`), and each chart's choice is remembered on the device (`chart_<id>`).
-- **The green button in Mat** says "Lägg till" in all four parts, so it stays as it is when one switches, and opens the
-  ways to do it. A button that does one thing says which ("Nytt redskap").
+- **A chart's shape** (`Cmd.on` ticks the one there is) is remembered on the device (`chart_<id>`).
 
 ## Kropp, and a goal that moves gently (2026-12-25)
 
