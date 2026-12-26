@@ -561,3 +561,191 @@ fn training_syncs_and_is_in_copies() {
     assert_eq!(b.day(DAY).unwrap().training, a.day(DAY).unwrap().training);
     assert_eq!(b.training(0).unwrap(), None);
 }
+
+fn did(app: &mut App, activity: &str, day: &str, minutes: i64, effort: &str) {
+    let mut d = app.session_draft(None, day).unwrap();
+    d.activity = Some(activity.into());
+    d.minutes = minutes;
+    d.effort = effort.into();
+    app.save_session(&d).unwrap();
+}
+
+#[test]
+fn a_week_against_the_advice() {
+    let (mut app, _d) = gym();
+    // 2026-12-26 is a Saturday
+    assert_eq!(app.day(DAY).unwrap().training_week, None);
+    let w = pull(&mut app, "Drag 1", "4-7");
+    train(&mut app, &w, "2026-12-22", &[]);
+    train(&mut app, &w, "2026-12-22", &[]);
+    did(&mut app, "walk", "2026-12-23", 40, "ok");
+    did(&mut app, "walk", "2026-12-23", 40, "easy"); // doesn't raise the pulse
+    did(&mut app, "run", "2026-12-24", 30, "ok"); // hard: twice
+    did(&mut app, "yoga", "2026-12-25", 60, "ok");
+    did(&mut app, "strength", "2026-12-26", 45, "ok");
+    did(&mut app, "run", "2026-12-21", 10, "ok");
+    did(&mut app, "run", "2026-12-20", 60, "ok"); // the week before
+    let week = app.day(DAY).unwrap().training_week.unwrap();
+    assert_eq!((week.minutes, week.minutes_goal), (120.0, 150.0));
+    // twice on the same day is one day
+    assert_eq!((week.strength, week.strength_goal), (2, 2));
+    assert_eq!(week.sessions.len(), 8);
+    // the Thursday knows only what had been done by then
+    let then = app.day("2026-12-24").unwrap().training_week.unwrap();
+    assert_eq!((then.minutes, then.strength), (120.0, 1));
+    // long after, nothing is said
+    assert_eq!(app.day("2027-03-01").unwrap().training_week, None);
+    assert_eq!(app.last_trained().unwrap().as_deref(), Some(DAY));
+}
+
+#[test]
+fn a_circuit_raises_the_pulse_and_is_strength_too() {
+    let (mut app, _d) = gym();
+    let round = BlockDraft {
+        rounds: 4,
+        rest: 60,
+        ..part(
+            &app,
+            "rounds",
+            &[("x/push-up", 1, "10"), ("x/air-squat", 1, "10")],
+        )
+    };
+    let mut d = app.workout_draft(None).unwrap();
+    d.name = "Cirkel".into();
+    d.parts = vec![round];
+    let id = app.save_workout(&d).unwrap();
+    train(&mut app, &id, DAY, &[]);
+    let w = app.day(DAY).unwrap().training_week.unwrap();
+    // eight sets a minute apart
+    assert_eq!((w.minutes, w.strength), (8.0, 1));
+}
+
+#[test]
+fn how_the_training_goes() {
+    let (mut app, _d) = gym();
+    let w = pull(&mut app, "Drag 1", "4-7");
+    train(
+        &mut app,
+        &w,
+        "2026-12-01",
+        &[(1, 5.0, None), (2, 4.0, None)],
+    );
+    train(
+        &mut app,
+        &w,
+        "2026-12-15",
+        &[(1, 7.0, None), (2, 6.0, None)],
+    );
+    did(&mut app, "walk", "2026-12-15", 30, "ok");
+    let t = app.training_trends("2026-12-01", "2026-12-28").unwrap();
+    assert_eq!((t.times, t.sets, t.weeks, t.weekly), (3, 6, 4.0, false));
+    assert_eq!(t.by_minutes.len(), 28);
+    assert_eq!(t.by_times[14].value, Some(2.0));
+    // six sets of the back in four weeks; the biceps in the rows too, by half
+    assert_eq!((&*t.muscles[0].name, t.muscles[0].sets), ("Rygg", 1.5));
+    assert_eq!((&*t.muscles[1].name, t.muscles[1].sets), ("Biceps", 1.25));
+    assert_eq!((&*t.groups[0].name, t.groups[0].sets), ("Drag", 1.5));
+    let p = &t.progress[0];
+    assert_eq!(
+        (&*p.name, &*p.from, &*p.to, p.better),
+        ("Pull-up", "5", "7", true)
+    );
+    assert!(!t.progress[1].better);
+    // a year: by weeks
+    let t = app.training_trends("2026-01-01", "2026-12-31").unwrap();
+    assert!(t.weekly && t.by_times.len() == 53);
+    assert!(app.training_trends("2026-01-01", "2020-01-01").is_err());
+
+    // the exercise's own curve, from the first time; with a weight, once that is the way
+    let e = app.exercise("x/pull-up").unwrap();
+    let curve: Vec<f64> = e.curve.iter().map(|c| c.value).collect();
+    assert_eq!((&*e.curve_of, curve), ("reps", vec![5.0, 7.0]));
+    for (day, kg) in [
+        ("2026-12-17", 5.0),
+        ("2026-12-18", 10.0),
+        ("2026-12-19", 12.5),
+    ] {
+        train(&mut app, &w, day, &[(1, 5.0, Some(kg))]);
+    }
+    let e = app.exercise("x/pull-up").unwrap();
+    let curve: Vec<f64> = e.curve.iter().map(|c| c.value).collect();
+    assert_eq!((&*e.curve_of, curve), ("weight", vec![5.0, 10.0, 12.5]));
+}
+
+#[test]
+fn a_workout_in_a_file() {
+    let (mut a, da) = gym();
+    let (mut b, _db) = gym();
+    // one of my own with a photo, one of Frisk's changed, one as it is, and words
+    let mut d = a.exercise_draft(None).unwrap();
+    d.name = "Säck till axel".into();
+    d.body = false;
+    d.photos = vec![
+        a.draft_photo(&[0, 200, 0, 255].repeat(20 * 10), 20, 10)
+            .unwrap(),
+    ];
+    let own = a.save_exercise(&d).unwrap();
+    let mut d = a.exercise_draft(Some("x/pull-up")).unwrap();
+    d.name = "Räck".into();
+    a.save_exercise(&d).unwrap();
+    let mut d = a.workout_draft(None).unwrap();
+    d.name = "Drag".into();
+    d.note = "Med säck".into();
+    d.groups = vec!["Drag".into(), "Över".into()];
+    let mut work = part(
+        &a,
+        "sets",
+        &[
+            ("x/pull-up", 2, "4-7"),
+            ("x/dips", 3, "8-12"),
+            (&own, 2, "5"),
+        ],
+    );
+    work.rows[2].weight = Some(20.0);
+    work.rows.push(words(&a, "Flow", "5 min"));
+    d.parts = vec![work];
+    let id = a.save_workout(&d).unwrap();
+    let file = da.0.join("Drag.frisk");
+    a.share_workout(&id, &file).unwrap();
+
+    // what one sees before taking it: what is new, and what it will be here
+    let s = b.look_at_workout(&file).unwrap().unwrap();
+    assert_eq!(
+        (&*s.name, s.here, s.minutes),
+        ("Drag", false, a.workout(&id).unwrap().minutes)
+    );
+    assert_eq!(s.exercises, ["Säck till axel"]);
+    let rows: Vec<(&str, &str)> = s.parts[0]
+        .rows
+        .iter()
+        .map(|r| (&*r.title, &*r.detail))
+        .collect();
+    let want = [
+        ("Pull-up", "2 × 4–7 · vila 2 min"),
+        ("Dips", "3 × 8–12 · vila 1:30"),
+        ("Säck till axel", "2 × 5 · 20 kg · vila 2 min"),
+        ("Flow", "5 min"),
+    ];
+    assert_eq!(rows, want);
+    // it is not a recipe, nor a copy of everything
+    assert!(b.look_at(&file).is_err());
+    let here = b.add_shared_workout(&file).unwrap();
+    let w = b.workout(&here).unwrap();
+    let rows: Vec<(&str, &str)> = w.parts[0]
+        .rows
+        .iter()
+        .map(|r| (&*r.title, &*r.detail))
+        .collect();
+    assert_eq!(rows, want);
+    assert_eq!((w.groups.len(), &*w.note), (2, "Med säck"));
+    assert_eq!(b.exercise(&own).unwrap().photos.len(), 1);
+    // once more: another beside it, and no exercise twice
+    let n = b.exercises().unwrap().count;
+    b.add_shared_workout(&file).unwrap();
+    assert_eq!(b.exercises().unwrap().count, n);
+    assert_eq!(b.workouts().unwrap()[0].rows.len(), 2);
+    // a recipe's file is not a workout's
+    let other = da.0.join("copy.frisk");
+    a.write_backup(&other).unwrap();
+    assert_eq!(b.look_at_workout(&other).unwrap(), None);
+}

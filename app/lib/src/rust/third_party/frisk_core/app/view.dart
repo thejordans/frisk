@@ -7,7 +7,7 @@ import '../../../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 class ActivityView {
   final String key;
@@ -1175,6 +1175,24 @@ class CropBox {
           h == other.h;
 }
 
+class CurvePoint {
+  final String day;
+  final double value;
+
+  const CurvePoint({required this.day, required this.value});
+
+  @override
+  int get hashCode => day.hashCode ^ value.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CurvePoint &&
+          runtimeType == other.runtimeType &&
+          day == other.day &&
+          value == other.value;
+}
+
 class DataCounts {
   final PlatformInt64 recipes;
   final PlatformInt64 groceries;
@@ -1235,6 +1253,9 @@ class DayView {
   /// What was trained.
   final List<SessionRow> training;
 
+  /// How its week goes; none when one hasn't trained for a while.
+  final TrainingWeek? trainingWeek;
+
   /// Some entry couldn't be fully counted.
   final bool partly;
   final NutritionView? nutrition;
@@ -1253,6 +1274,7 @@ class DayView {
     this.weight,
     required this.measured,
     required this.training,
+    this.trainingWeek,
     required this.partly,
     this.nutrition,
   });
@@ -1272,6 +1294,7 @@ class DayView {
       weight.hashCode ^
       measured.hashCode ^
       training.hashCode ^
+      trainingWeek.hashCode ^
       partly.hashCode ^
       nutrition.hashCode;
 
@@ -1293,6 +1316,7 @@ class DayView {
           weight == other.weight &&
           measured == other.measured &&
           training == other.training &&
+          trainingWeek == other.trainingWeek &&
           partly == other.partly &&
           nutrition == other.nutrition;
 }
@@ -2142,6 +2166,10 @@ class ExerciseView {
   /// The latest first.
   final List<ExerciseTime> times;
 
+  /// The best of each time, the first first: weight | reps | time | distance.
+  final List<CurvePoint> curve;
+  final String curveOf;
+
   /// One of Frisk's own, and changed: it can be had back as it was.
   final bool changed;
 
@@ -2166,6 +2194,8 @@ class ExerciseView {
     required this.best,
     this.bestDay,
     required this.times,
+    required this.curve,
+    required this.curveOf,
     required this.changed,
     required this.known,
   });
@@ -2189,6 +2219,8 @@ class ExerciseView {
       best.hashCode ^
       bestDay.hashCode ^
       times.hashCode ^
+      curve.hashCode ^
+      curveOf.hashCode ^
       changed.hashCode ^
       known.hashCode;
 
@@ -2214,6 +2246,8 @@ class ExerciseView {
           best == other.best &&
           bestDay == other.bestDay &&
           times == other.times &&
+          curve == other.curve &&
+          curveOf == other.curveOf &&
           changed == other.changed &&
           known == other.known;
 }
@@ -4641,6 +4675,48 @@ class ProfileView {
           floored == other.floored;
 }
 
+/// An exercise at the start of the days picked and at the end.
+class ProgressRow {
+  final String id;
+  final String name;
+  final PlatformInt64 times;
+  final String from;
+  final String to;
+
+  /// More than it was.
+  final bool better;
+
+  const ProgressRow({
+    required this.id,
+    required this.name,
+    required this.times,
+    required this.from,
+    required this.to,
+    required this.better,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      times.hashCode ^
+      from.hashCode ^
+      to.hashCode ^
+      better.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProgressRow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          times == other.times &&
+          from == other.from &&
+          to == other.to &&
+          better == other.better;
+}
+
 class RankRow {
   final String id;
   final String name;
@@ -5517,6 +5593,26 @@ class SetValues {
           warm == other.warm;
 }
 
+class SetsOf {
+  final String key;
+  final String name;
+  final double sets;
+
+  const SetsOf({required this.key, required this.name, required this.sets});
+
+  @override
+  int get hashCode => key.hashCode ^ name.hashCode ^ sets.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SetsOf &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          name == other.name &&
+          sets == other.sets;
+}
+
 /// A recipe in a file someone sent, before it is added.
 class SharedRecipe {
   final String id;
@@ -5581,6 +5677,58 @@ class SharedRecipe {
           steps == other.steps &&
           others == other.others &&
           state == other.state;
+}
+
+/// A workout in a file someone sent, before it is added.
+class SharedWorkout {
+  final String id;
+  final String name;
+  final String note;
+  final PhotoView? photo;
+  final PlatformInt64 minutes;
+  final List<WorkoutPart> parts;
+
+  /// Exercises that come along, those one doesn't have.
+  final List<String> exercises;
+
+  /// There is one with the same id here: this becomes another beside it.
+  final bool here;
+
+  const SharedWorkout({
+    required this.id,
+    required this.name,
+    required this.note,
+    this.photo,
+    required this.minutes,
+    required this.parts,
+    required this.exercises,
+    required this.here,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      note.hashCode ^
+      photo.hashCode ^
+      minutes.hashCode ^
+      parts.hashCode ^
+      exercises.hashCode ^
+      here.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SharedWorkout &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          note == other.note &&
+          photo == other.photo &&
+          minutes == other.minutes &&
+          parts == other.parts &&
+          exercises == other.exercises &&
+          here == other.here;
 }
 
 /// A row of recipes.
@@ -6403,6 +6551,74 @@ class TrainingSummary {
           workout == other.workout;
 }
 
+class TrainingTrends {
+  /// How many times one trained.
+  final PlatformInt64 times;
+  final double minutes;
+  final PlatformInt64 sets;
+  final double? kg;
+
+  /// Weeks in the days picked, at least one.
+  final double weeks;
+
+  /// A slot is a week, by its Monday.
+  final bool weekly;
+  final List<TrendColumn> byMinutes;
+  final List<TrendColumn> byTimes;
+
+  /// Sets a week, the most first.
+  final List<SetsOf> muscles;
+  final List<SetsOf> groups;
+
+  /// The exercises done more than once, the most often first.
+  final List<ProgressRow> progress;
+
+  const TrainingTrends({
+    required this.times,
+    required this.minutes,
+    required this.sets,
+    this.kg,
+    required this.weeks,
+    required this.weekly,
+    required this.byMinutes,
+    required this.byTimes,
+    required this.muscles,
+    required this.groups,
+    required this.progress,
+  });
+
+  @override
+  int get hashCode =>
+      times.hashCode ^
+      minutes.hashCode ^
+      sets.hashCode ^
+      kg.hashCode ^
+      weeks.hashCode ^
+      weekly.hashCode ^
+      byMinutes.hashCode ^
+      byTimes.hashCode ^
+      muscles.hashCode ^
+      groups.hashCode ^
+      progress.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrainingTrends &&
+          runtimeType == other.runtimeType &&
+          times == other.times &&
+          minutes == other.minutes &&
+          sets == other.sets &&
+          kg == other.kg &&
+          weeks == other.weeks &&
+          weekly == other.weekly &&
+          byMinutes == other.byMinutes &&
+          byTimes == other.byTimes &&
+          muscles == other.muscles &&
+          groups == other.groups &&
+          progress == other.progress;
+}
+
 class TrainingView {
   final String title;
   final String day;
@@ -6488,6 +6704,42 @@ class TrainingView {
           last == other.last &&
           lastAt == other.lastAt &&
           alarms == other.alarms;
+}
+
+/// A week against the public advice: minutes that raise the pulse, and days of strength.
+class TrainingWeek {
+  final double minutes;
+  final double minutesGoal;
+  final PlatformInt64 strength;
+  final PlatformInt64 strengthGoal;
+  final List<WeekSession> sessions;
+
+  const TrainingWeek({
+    required this.minutes,
+    required this.minutesGoal,
+    required this.strength,
+    required this.strengthGoal,
+    required this.sessions,
+  });
+
+  @override
+  int get hashCode =>
+      minutes.hashCode ^
+      minutesGoal.hashCode ^
+      strength.hashCode ^
+      strengthGoal.hashCode ^
+      sessions.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrainingWeek &&
+          runtimeType == other.runtimeType &&
+          minutes == other.minutes &&
+          minutesGoal == other.minutesGoal &&
+          strength == other.strength &&
+          strengthGoal == other.strengthGoal &&
+          sessions == other.sessions;
 }
 
 /// One slot of a chart: what was measured, and what smooths it.
@@ -6739,6 +6991,44 @@ class WeekChoice {
           to == other.to &&
           thisWeek == other.thisWeek &&
           suggested == other.suggested;
+}
+
+/// What a session gave the week.
+class WeekSession {
+  final String id;
+  final String title;
+  final String day;
+
+  /// Hard ones count twice.
+  final double minutes;
+  final bool strength;
+
+  const WeekSession({
+    required this.id,
+    required this.title,
+    required this.day,
+    required this.minutes,
+    required this.strength,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      title.hashCode ^
+      day.hashCode ^
+      minutes.hashCode ^
+      strength.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WeekSession &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title &&
+          day == other.day &&
+          minutes == other.minutes &&
+          strength == other.strength;
 }
 
 class WeightChange {

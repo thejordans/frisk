@@ -5,6 +5,7 @@ import '../library/grocery_page.dart';
 import '../recipes/recipe_page.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../training/training_trends.dart';
 import '../ui/trend_chart.dart';
 import '../ui/widgets.dart';
 import 'calendar.dart';
@@ -25,6 +26,8 @@ class TrendsPage extends StatefulWidget {
 }
 
 class _TrendsPageState extends State<TrendsPage> {
+  /// As it was left, for as long as the app runs.
+  static bool _training = false;
   int? _period = 7;
   late String _from = _back(7);
   String _to = today();
@@ -58,6 +61,15 @@ class _TrendsPageState extends State<TrendsPage> {
       action: PageAction(l.logIt, () => logFood(context)),
       head: [
         const LogHead(),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Segmented<bool>(
+            value: _training,
+            options: [(false, l.navFood), (true, l.navTraining)],
+            onChanged: (t) => setState(() => _training = t),
+          ),
+        ),
+        const SizedBox(height: 10),
         Align(
           alignment: Alignment.centerLeft,
           child: Segmented<int?>(
@@ -101,26 +113,29 @@ class _TrendsPageState extends State<TrendsPage> {
           ),
       ],
       children: [
-        Loader<TrendsView>(
-          watch: (_from, _to),
-          load: () => core.trends(from: _from, to: _to, today: today()),
-          builder: (context, t) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _Streak(t),
-              if (t.kcal == null)
-                Empty(icon: Ic.chart, title: l.trNothing)
-              else ...[
-                _Energy(t),
-                _Burn(t.burn),
-                if (t.weekdays.isNotEmpty) _Weekdays(t),
-                _Macros(t),
-                _Sources(from: _from, to: _to),
-                _Balance(from: _from, to: _to, weekly: t.weekly),
+        if (_training)
+          TrainingTrendsView(from: _from, to: _to)
+        else
+          Loader<TrendsView>(
+            watch: (_from, _to),
+            load: () => core.trends(from: _from, to: _to, today: today()),
+            builder: (context, t) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Streak(t),
+                if (t.kcal == null)
+                  Empty(icon: Ic.chart, title: l.trNothing)
+                else ...[
+                  _Energy(t),
+                  _Burn(t.burn),
+                  if (t.weekdays.isNotEmpty) _Weekdays(t),
+                  _Macros(t),
+                  _Sources(from: _from, to: _to),
+                  _Balance(from: _from, to: _to, weekly: t.weekly),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
       ],
     );
   }

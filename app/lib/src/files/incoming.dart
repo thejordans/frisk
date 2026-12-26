@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../recipes/recipe_page.dart';
 import '../rust/api/app.dart' as core;
+import '../rust/api/training.dart' as training;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../training/shared_workout.dart';
 import '../ui/widgets.dart';
 
 /// Files opened with Frisk: tapped in a message, in Files, or double-clicked. The
@@ -61,12 +63,15 @@ Future<void> openRecipeFile(BuildContext context) async {
   if (path != null && context.mounted) await openFrisk(context, path);
 }
 
-/// Shows what is in a Frisk file: a recipe to add, or everything someone has, which
+/// Shows what is in a Frisk file: a recipe or a workout to add, or everything someone has, which
 /// is merged only if they say so.
 Future<void> openFrisk(BuildContext context, String path) async {
   final l = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   try {
+    final w = await training.lookAtWorkout(path: path);
+    if (!context.mounted) return;
+    if (w != null) return await showSharedWorkout(context, path, w);
     final r = await core.lookAt(path: path);
     if (!context.mounted) return;
     if (r != null) return await showShared(context, path, r);

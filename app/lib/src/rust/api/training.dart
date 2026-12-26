@@ -199,3 +199,22 @@ Future<String> saveSession({required SessionDraft draft}) =>
 
 Future<void> changeSet({required String id, required SetValues values}) =>
     RustLib.instance.api.crateApiTrainingChangeSet(id: id, values: values);
+
+Future<TrainingTrends> trainingTrends({
+  required String from,
+  required String to,
+}) => RustLib.instance.api.crateApiTrainingTrainingTrends(from: from, to: to);
+
+/// The day trained last, for the reminder.
+Future<String?> lastTrained() =>
+    RustLib.instance.api.crateApiTrainingLastTrained();
+
+Future<void> shareWorkout({required String id, required String path}) =>
+    RustLib.instance.api.crateApiTrainingShareWorkout(id: id, path: path);
+
+/// The workout in a file, before adding it. None: another kind of file.
+Future<SharedWorkout?> lookAtWorkout({required String path}) =>
+    RustLib.instance.api.crateApiTrainingLookAtWorkout(path: path);
+
+Future<String> addSharedWorkout({required String path}) =>
+    RustLib.instance.api.crateApiTrainingAddSharedWorkout(path: path);

@@ -55,6 +55,15 @@ class Signals {
           ],
         });
 
+  /// What the phone is to say when one hasn't trained for a while; without a time, nothing.
+  static Future<void> remind(DateTime? at, String title, String body) => !_phone
+      ? Future.value()
+      : _ask('remind', {
+          'at': at?.millisecondsSinceEpoch,
+          'title': title,
+          'body': body,
+        });
+
   /// Never stands in the way of the workout.
   static Future<void> _ask(String method, [Object? with_]) async {
     try {

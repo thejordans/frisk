@@ -1,11 +1,16 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../files/incoming.dart' show openRecipeFile;
 import '../rust/api/training.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../ui/movable.dart';
 import '../ui/search_head.dart';
 import '../ui/widgets.dart';
 import 'exercise_editor.dart';
 import 'exercise_page.dart';
+import 'reminder.dart';
 import 'start_sheet.dart';
 import 'trainer.dart';
 import 'workout_editor.dart';
@@ -114,6 +119,9 @@ class _TrainingFrame extends StatelessWidget {
         final more = [
           Cmd(Ic.clock, l.onlyClock, () => openClock(context)),
           Cmd(Ic.settings, l.restByReps, () => openRests(context)),
+          if (Reminder.possible)
+            Cmd(Ic.bell, l.reminder, () => openReminder(context)),
+          Cmd(Ic.upload, l.openSentWorkout, () => openRecipeFile(context)),
         ];
         final going = Trainer.instance.now != null;
         return AppPage(
@@ -226,10 +234,70 @@ class _Workouts extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 16, bottom: 2),
                 child: Kicker(g.name),
               ),
-            for (final w in g.rows)
-              WorkoutTile(w, key: ValueKey('${g.name} ${w.id}')),
+            for (final (i, w) in g.rows.indexed)
+              _Dragged(groups, g, i, key: ValueKey('${g.name} ${w.id}')),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// A workout among the others of its group: dragged to another place (press and hold on a
+/// touch screen), with Alt and the arrows, or by a screen reader.
+class _Dragged extends StatelessWidget {
+  const _Dragged(this.all, this.group, this.at, {super.key});
+  final List<WorkoutGroup> all;
+  final WorkoutGroup group;
+  final int at;
+
+  void _put(BuildContext context, String id, {required bool above}) {
+    final to = group.rows[at].id;
+    if (id == to) return;
+    // one order for all of them: a workout may be in more than one group
+    final ids = <String>{
+      for (final g in all)
+        for (final w in g.rows) w.id,
+    }.toList()..remove(id);
+    ids.insert(ids.indexOf(to) + (above ? 0 : 1), id);
+    change(context, () => core.orderWorkouts(ids: ids));
+  }
+
+  /// Past the one above or below it.
+  void _step(BuildContext context, int by) {
+    final other = group.rows.elementAtOrNull(at + by);
+    if (other == null || at + by < 0) return;
+    _Dragged(
+      all,
+      group,
+      at + by,
+    )._put(context, group.rows[at].id, above: by < 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = group.rows[at], l = context.l10n;
+    return Semantics(
+      customSemanticsActions: {
+        if (at > 0)
+          CustomSemanticsAction(label: l.moveUp): () => _step(context, -1),
+        if (at < group.rows.length - 1)
+          CustomSemanticsAction(label: l.moveDown): () => _step(context, 1),
+      },
+      child: CallbackShortcuts(
+        bindings: {
+          const SingleActivator(LogicalKeyboardKey.arrowUp, alt: true): () =>
+              _step(context, -1),
+          const SingleActivator(LogicalKeyboardKey.arrowDown, alt: true): () =>
+              _step(context, 1),
+        },
+        child: Movable<String>(
+          data: w.id,
+          label: w.name,
+          accepts: (id) => group.rows.any((x) => x.id == id),
+          onDrop: (id, {required above}) => _put(context, id, above: above),
+          child: WorkoutTile(w),
+        ),
       ),
     );
   }

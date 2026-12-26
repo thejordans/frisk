@@ -159,3 +159,24 @@ pub fn save_session(draft: SessionDraft) -> Result<String> {
 pub fn change_set(id: String, values: SetValues) -> Result<()> {
     with(|a| a.change_set(&id, &values))
 }
+
+// ---- how it goes
+pub fn training_trends(from: String, to: String) -> Result<TrainingTrends> {
+    with(|a| a.training_trends(&from, &to))
+}
+/// The day trained last, for the reminder.
+pub fn last_trained() -> Result<Option<String>> {
+    with(|a| a.last_trained())
+}
+
+// ---- a workout in a file
+pub fn share_workout(id: String, path: String) -> Result<()> {
+    with(|a| a.share_workout(&id, path))
+}
+/// The workout in a file, before adding it. None: another kind of file.
+pub fn look_at_workout(path: String) -> Result<Option<SharedWorkout>> {
+    with(|a| a.look_at_workout(path))
+}
+pub fn add_shared_workout(path: String) -> Result<String> {
+    with(|a| a.add_shared_workout(path))
+}

@@ -1,5 +1,9 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../files/deliver.dart';
+import '../rust/api/app.dart' show shareName;
 import '../rust/api/training.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/widgets.dart';
@@ -29,6 +33,25 @@ class WorkoutPage extends StatelessWidget {
     await openWorkout(context, to!);
   }
 
+  /// The workout in a file, for someone else with Frisk.
+  Future<void> _share(BuildContext context, String name) async {
+    final l = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final done = await deliver(
+        context,
+        shareName(title: name),
+        (path) => core.shareWorkout(id: id, path: path),
+      );
+      // on a phone the share sheet has said so itself
+      if (done && !Platform.isIOS && !Platform.isAndroid) {
+        say(messenger, l.workoutSaved);
+      }
+    } catch (e) {
+      say(messenger, problem(l, e));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -52,6 +75,7 @@ class WorkoutPage extends StatelessWidget {
           tools: [
             PageTool(Ic.edit, l.edit, () => openWorkoutEditor(context, id)),
             PageTool.more(l.moreToDo, [
+              Cmd(Ic.share, l.shareWorkout, () => _share(context, w.name)),
               Cmd(Ic.copy, l.makeCopy, () => _copy(context)),
               Cmd(
                 Ic.trash,
@@ -154,12 +178,15 @@ class WorkoutPage extends StatelessWidget {
 
 /// A row of a workout: an exercise, its picture and how much of it; or just words.
 class WorkoutLineRow extends StatelessWidget {
-  const WorkoutLineRow(this.r, {super.key});
+  const WorkoutLineRow(this.r, {super.key, this.bare = false});
   final WorkoutLine r;
+
+  /// In a file still: no picture, and nowhere to go.
+  final bool bare;
 
   @override
   Widget build(BuildContext context) => Hit(
-    leading: ExerciseIcon(r.photo, words: r.exercise == null),
+    leading: bare ? null : ExerciseIcon(r.photo, words: r.exercise == null),
     title: r.title,
     detail: [r.detail, r.note].where((x) => x.isNotEmpty).join(' · '),
     goes: r.exercise != null,

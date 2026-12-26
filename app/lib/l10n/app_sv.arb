@@ -2672,5 +2672,102 @@
         "type": "String"
       }
     }
+  },
+  "noTrainingThen": "Ingen träning de här dagarna",
+  "noTrainingThenHelp": "Det du tränar och loggar visas här: hur mycket, vad som går framåt och vilka muskler som får jobba.",
+  "nTimes": "{n, plural, one{1 gång} other{{n} gånger}}",
+  "@nTimes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesPerDay": "Minuter per dag",
+  "minutesPerWeek": "Minuter per vecka",
+  "progress": "Hur det går framåt",
+  "progressHelp": "Bästa setet första gången och senaste, de här dagarna",
+  "musclesInfo": "Ett set räknas helt för musklerna som övningen tränar mest och halvt för dem den också tränar. Uppvärmning räknas inte. Tio set i veckan för en muskel räcker långt, och då är den helt grön.",
+  "setsPerWeek": "Set per vecka",
+  "weekTitle": "Din vecka",
+  "weekMovement": "Pulsträning i veckan",
+  "weekStrength": "Styrka i veckan",
+  "ofMinutes": "{n} av {goal} min",
+  "@ofMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "ofDays": "{n} av {goal} dagar",
+  "@ofDays": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "strengthWord": "styrka",
+  "weekHelp": "Folkhälsomyndigheten rekommenderar minst 150 minuter i veckan som höjer pulsen, och styrka två dagar. Jobbiga minuter, som löpning, räknas dubbelt. Styrkepass räknas i dagar och inte i minuter.",
+  "reminder": "Påminnelse",
+  "reminderHelp": "Telefonen säger till klockan 17 när du inte har tränat på ett tag.",
+  "reminderOff": "Av",
+  "afterDays": "Efter {n} dagar",
+  "@afterDays": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderTitle": "Dags att röra på sig?",
+  "reminderBody": "Det var ett tag sedan du tränade. Ett kort pass räknas också.",
+  "bestEachTime": "Bästa setet varje gång",
+  "firstTime": "Första gången",
+  "shareWorkout": "Dela passet",
+  "workoutSaved": "Passet är sparat i en fil. Skicka den till någon som har Frisk.",
+  "sharedWorkout": "Ett pass till dig",
+  "newExercisesCome": "Nya övningar som följer med: {names}",
+  "@newExercisesCome": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "workoutHere": "Du har redan det här passet. Lägger du till det får du ett till bredvid.",
+  "openSentWorkout": "Öppna ett pass du fått",
+  "addSharedWorkout": "Lägg till bland mina pass",
+  "latestTime": "Senast",
+  "goalReached": "{n}, målet nått",
+  "@goalReached": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "daysOfStrength": "{n, plural, one{1 dag} other{{n} dagar}}",
+  "@daysOfStrength": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "asBefore": "{v}, som förut",
+  "@asBefore": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
   }
 }

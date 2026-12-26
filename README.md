@@ -10,7 +10,7 @@ replaces it.
 - [docs/DESIGN.md](docs/DESIGN.md): how it looks, works and speaks: the rules for every screen.
 
 **Status**: the daily food app (phase 2) does what Food does and looks as it does, in Swedish and English. Träning has
-exercises, workouts, doing them with timers, and the log of them. One's own
+exercises, workouts, doing them with timers, the log of them, trends and the week's goal. One's own
 devices sync directly or through a folder, and shopping lists, weekly menus and collections are shared
 with others. What is left is in the plan.
 

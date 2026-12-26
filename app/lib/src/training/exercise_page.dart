@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../rust/api/training.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../ui/trend_chart.dart';
 import '../ui/widgets.dart';
 import 'exercise_editor.dart';
 import 'muscles.dart';
@@ -148,6 +151,7 @@ class _ExercisePageState extends State<ExercisePage> {
               value: e.best,
               onTap: null,
             ),
+            if (e.curve.length > 1) _Curve(e),
             for (final t in _all ? e.times : e.times.take(_few))
               Hit(
                 title: t.text,
@@ -175,6 +179,43 @@ class _ExercisePageState extends State<ExercisePage> {
               ),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// The best of each time, over the times.
+class _Curve extends StatelessWidget {
+  const _Curve(this.e);
+  final ExerciseView e;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final (unit, String Function(double) say) = switch (e.curveOf) {
+      'weight' => ('kg', n1),
+      'time' => ('s', n0),
+      'distance' => ('m', n0),
+      _ => ('reps', n0),
+    };
+    final values = [for (final p in e.curve) p.value];
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 6),
+      child: TrendChart(
+        id: 'exercise',
+        name: l.bestEachTime,
+        days: [for (final p in e.curve) p.day],
+        series: [ChartSeries(l.bestEachTime, values)],
+        averages: [
+          ChartAverage(l.firstTime, values.first),
+          ChartAverage(l.latestTime, values.last),
+          ChartAverage(l.trHighest, values.reduce(math.max)),
+        ],
+        kind: ChartKind.line,
+        fitted: true,
+        format: (v) => '${say(v)} $unit',
+        dayLabel: shortDay,
+        height: 150,
       ),
     );
   }

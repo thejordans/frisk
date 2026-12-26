@@ -552,6 +552,7 @@ impl App {
                     .map(|s| (t.day.clone(), s.did))
             })
             .collect();
+        let curve = curve(&times, e.count);
         let top = best(e.count, &all.iter().map(|a| a.1).collect::<Vec<_>>());
         Ok(ExerciseView {
             photos: self
@@ -565,6 +566,8 @@ impl App {
             main: names(&e.main),
             also: names(&e.also),
             workouts,
+            curve_of: curve.0.into(),
+            curve: curve.1,
             best: top.map_or(String::new(), |b| set_text(&b, e.count, e.body)),
             // the first time it was done so well
             best_day: top.and_then(|b| {
@@ -1211,6 +1214,40 @@ impl App {
     }
 }
 
+/// The best of each time, and what it is of: the weight when that is how it mostly is done,
+/// else how many, how long or how far.
+fn curve(times: &[super::sessions::TimeOf], count: Count) -> (&'static str, Vec<CurvePoint>) {
+    let tops: Vec<(&String, Did)> = times
+        .iter()
+        .rev()
+        .filter_map(|t| {
+            let sets: Vec<Did> = t.sets.iter().filter(|s| !s.warm).map(|s| s.did).collect();
+            Some((&t.day, best(count, &sets)?))
+        })
+        .collect();
+    let heavy = |d: &Did| d.weight.filter(|w| *w != 0.0);
+    let weight = tops.iter().filter(|t| heavy(&t.1).is_some()).count() * 2 > tops.len();
+    let of = match count {
+        _ if weight => "weight",
+        Count::Reps => "reps",
+        c => c.key(),
+    };
+    let points = tops
+        .into_iter()
+        .filter_map(|(day, d)| {
+            Some(CurvePoint {
+                day: day.clone(),
+                value: if weight {
+                    heavy(&d)?
+                } else {
+                    d.amount(count).filter(|_| heavy(&d).is_none())?
+                },
+            })
+        })
+        .collect();
+    (of, points)
+}
+
 /// How a part is done, in words; nothing when set by set.
 pub fn part_words(p: &BlockDraft) -> String {
     part_text(Mode::of(&p.mode).unwrap_or_default(), p.rounds, p.seconds)
@@ -1254,6 +1291,27 @@ pub(super) fn row_title(r: &RowDraft) -> String {
         Some(v) => format!("{}, {}", r.title, v.to_lowercase()),
         None => r.title.clone(),
     }
+}
+
+/// A row whose exercise isn't here yet, worded.
+pub(super) fn worded(r: &RowDraft, mode: &str, rests: &[i64; 5]) -> RowDraft {
+    let count = Count::of(&r.count).unwrap_or_default();
+    let aims = aim::read(&r.aim, count).unwrap_or_default();
+    let mut out = RowDraft {
+        auto_rest: if r.exercise.is_some() {
+            aim::rest_after(count, aim::at(&aims, 0), rests)
+        } else {
+            0
+        },
+        ..r.clone()
+    };
+    out.detail = row_text(&out, Mode::of(mode).unwrap_or_default());
+    out
+}
+
+/// About how many minutes it takes.
+pub(super) fn minutes_of(parts: &[BlockDraft]) -> i64 {
+    minutes(takes(parts))
 }
 
 /// A stored row with what its exercise says, worded.

@@ -58,7 +58,8 @@ impl App {
 
     /// What is chosen on this device only: "theme" (light, dark), "menu" (folded),
     /// "random" (smart), "aisles" (the shopping list's folded sections), "chart_…" (how a chart is
-    /// shown), "training_sound" (off), "clock" (the clock used last).
+    /// shown), "training_sound" (off), "clock" (the clock used last),
+    /// "training_reminder" (after how many days without training).
     pub fn choice(&self, key: &str) -> Result<Option<String>> {
         self.store.note(&choice_key(key)?)
     }
@@ -244,13 +245,14 @@ impl Drop for Taken {
 }
 
 fn choice_key(key: &str) -> Result<String> {
-    const KNOWN: [&str; 6] = [
+    const KNOWN: [&str; 7] = [
         "theme",
         "menu",
         "random",
         "aisles",
         "training_sound",
         "clock",
+        "training_reminder",
     ];
     if !KNOWN.contains(&key) && !key.starts_with("chart_") {
         return Err(Error::Bad("choice".into()));

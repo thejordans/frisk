@@ -8,6 +8,7 @@ import '../rust/third_party/frisk_core/app/view.dart';
 import '../tips/tips.dart';
 import '../training/session_page.dart';
 import '../training/set_form.dart' show effortName;
+import '../training/training_trends.dart';
 import '../ui/widgets.dart';
 import 'body_page.dart';
 import 'calendar.dart';
@@ -201,6 +202,7 @@ class _Training extends StatelessWidget {
               goes: true,
               onTap: () => openSession(context, s.id),
             ),
+          if (d.trainingWeek case final w?) WeekBars(w),
         ],
       ),
     );

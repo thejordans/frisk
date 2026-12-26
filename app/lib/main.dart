@@ -16,6 +16,7 @@ import 'src/shell.dart';
 import 'src/rust/api/peers.dart' as net;
 import 'src/sync/peers.dart';
 import 'src/sync/sync.dart';
+import 'src/training/reminder.dart';
 import 'src/training/trainer.dart';
 import 'src/ui/widgets.dart';
 
@@ -54,6 +55,7 @@ Future<void> main(List<String> args) async {
     Syncing.instance.begin();
     Peers.instance.begin();
     Trainer.instance.begin();
+    Reminder.plan();
     _life = AppLifecycleListener(
       onResume: () {
         makeCopy();
@@ -61,7 +63,10 @@ Future<void> main(List<String> args) async {
         net.wakePeers();
       },
       // what was just done goes along before the app sleeps
-      onHide: Syncing.instance.run,
+      onHide: () {
+        Syncing.instance.run();
+        Reminder.plan();
+      },
     );
   }
 }

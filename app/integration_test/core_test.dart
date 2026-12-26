@@ -727,10 +727,56 @@ void main() {
     await amount(t, '45');
     await button(t, 'Logga');
     await reach(t, find.text('Promenad'));
+    // the week against the advice: the walk in minutes, two sets are not a day of strength
+    await reach(t, find.text('45 av 150 min'));
+    await reach(t, find.text('0 av 2 dagar'));
+    await tapText(t, 'Pulsträning i veckan');
+    await seen(t, find.text('Din vecka'));
+    await close(t);
+    await quiet(t);
+
+    // ---- a workout given away and taken in again, beside the one there is
+    final given = '${dir.path}/Kort pass.frisk';
+    final short = (await training.trainingSearch(q: 'kort pass')).workouts;
+    await training.shareWorkout(id: short.single.id, path: given);
+    openFrisk(Frame.instance.navigator.currentContext!, given);
+    await seen(t, find.text('Ett pass till dig'));
+    await button(t, 'Lägg till bredvid mitt');
+    await seen(t, find.text('ca 4 min'));
+    Future<List<String>> order() async => [
+      for (final g in await training.workouts())
+        for (final w in g.rows) w.id,
+    ];
+    final was = await order();
+    expect(was.length, 2);
+    // the first past the second, with the keyboard
+    await section(t, Part.training);
+    final first = find.byKey(ValueKey(' ${was.first}'));
+    await seen(t, first);
+    Focus.of(
+      t.element(find.descendant(of: first, matching: find.text('Kort pass'))),
+    ).requestFocus();
+    await rest(t);
+    await t.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await t.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await rest(t);
+    expect(await order(), was.reversed);
+    await section(t, Part.log);
     await quiet(t);
 
     // ---- the trends, from the same entries, as a chart or a table
     await tapText(t, 'Trender');
+    final trendsOf = find.byType(Segmented<bool>);
+    await press(
+      t,
+      find.descendant(of: trendsOf, matching: find.text('Träning')),
+    );
+    await reach(t, find.text('2 gånger'));
+    await reach(t, find.text('Muskler'));
+    pageScroll()!.jumpTo(0);
+    await rest(t);
+    await press(t, find.descendant(of: trendsOf, matching: find.text('Mat')));
     await reach(t, find.text('1 av 7 dagar loggade'));
     await reach(t, find.text('${n0(1210)} kcal'));
     final energy = find.byWidgetPredicate(

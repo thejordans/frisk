@@ -26,6 +26,8 @@ pub struct DayView {
     pub measured: Vec<BodyValue>,
     /// What was trained.
     pub training: Vec<SessionRow>,
+    /// How its week goes; none when one hasn't trained for a while.
+    pub training_week: Option<TrainingWeek>,
     /// Some entry couldn't be fully counted.
     pub partly: bool,
     pub nutrition: Option<NutritionView>,
@@ -1845,10 +1847,19 @@ pub struct ExerciseView {
     pub best_day: Option<String>,
     /// The latest first.
     pub times: Vec<ExerciseTime>,
+    /// The best of each time, the first first: weight | reps | time | distance.
+    pub curve: Vec<CurvePoint>,
+    pub curve_of: String,
     /// One of Frisk's own, and changed: it can be had back as it was.
     pub changed: bool,
     /// One of Frisk's own.
     pub known: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct CurvePoint {
+    pub day: String,
+    pub value: f64,
 }
 
 /// One time an exercise was done.
@@ -2199,4 +2210,79 @@ pub struct ActivityView {
     pub name: String,
     /// One may want to say how far.
     pub far: bool,
+}
+
+/// A week against the public advice: minutes that raise the pulse, and days of strength.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TrainingWeek {
+    pub minutes: f64,
+    pub minutes_goal: f64,
+    pub strength: i64,
+    pub strength_goal: i64,
+    pub sessions: Vec<WeekSession>,
+}
+
+/// What a session gave the week.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WeekSession {
+    pub id: String,
+    pub title: String,
+    pub day: String,
+    /// Hard ones count twice.
+    pub minutes: f64,
+    pub strength: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct TrainingTrends {
+    /// How many times one trained.
+    pub times: i64,
+    pub minutes: f64,
+    pub sets: i64,
+    pub kg: Option<f64>,
+    /// Weeks in the days picked, at least one.
+    pub weeks: f64,
+    /// A slot is a week, by its Monday.
+    pub weekly: bool,
+    pub by_minutes: Vec<TrendColumn>,
+    pub by_times: Vec<TrendColumn>,
+    /// Sets a week, the most first.
+    pub muscles: Vec<SetsOf>,
+    pub groups: Vec<SetsOf>,
+    /// The exercises done more than once, the most often first.
+    pub progress: Vec<ProgressRow>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SetsOf {
+    pub key: String,
+    pub name: String,
+    pub sets: f64,
+}
+
+/// An exercise at the start of the days picked and at the end.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ProgressRow {
+    pub id: String,
+    pub name: String,
+    pub times: i64,
+    pub from: String,
+    pub to: String,
+    /// More than it was.
+    pub better: bool,
+}
+
+/// A workout in a file someone sent, before it is added.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SharedWorkout {
+    pub id: String,
+    pub name: String,
+    pub note: String,
+    pub photo: Option<PhotoView>,
+    pub minutes: i64,
+    pub parts: Vec<WorkoutPart>,
+    /// Exercises that come along, those one doesn't have.
+    pub exercises: Vec<String>,
+    /// There is one with the same id here: this becomes another beside it.
+    pub here: bool,
 }

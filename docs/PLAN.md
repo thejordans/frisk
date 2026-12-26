@@ -263,7 +263,7 @@ compared with Food side by side and rebuilt (docs/ARCHITECTURE.md, "Food's desig
 Mat, and what to use when"), so that Träning gets a place beside Logg and Mat and is built of the same parts. Then
 Kropp, Profil as a list and four signs with one meaning each, from a second design session ("Kropp, and a goal that
 moves gently"). Exercises, workouts, doing them with timers and the log were built 2026-12-26 after a third design
-session (ARCHITECTURE, "Träning"); trends, the week's goal, a reminder and sharing are left*
+session (ARCHITECTURE, "Träning"), and after them trends, the week's goal, a reminder and sharing a workout in a file*
 - Exercises, templates, logging sessions and sets, history and progress charts.
 
 **5. Health integrations**

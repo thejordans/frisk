@@ -120,6 +120,7 @@ Food's design is where it comes from (`thejordans/food`): white, a calm deep gre
   screen readers have not been tried on every screen yet.)
 - The screen stays on only where one reads with busy hands (a recipe, a workout), and not for ever (`ui/awake.dart`).
 - What a clock says is heard and felt too, over the music, and can be turned off; it is right also after the phone slept.
+- The app says nothing by itself unless asked to: a reminder is off until one picks when, and never comes more often than that.
 - What a device remembers of how things are shown (theme, folded menu, a chart's shape) stays on it (`choice`); what one
   has decided about oneself syncs.
 

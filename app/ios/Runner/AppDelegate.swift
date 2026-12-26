@@ -129,6 +129,8 @@ class PickedFolder: NSObject, UIDocumentPickerDelegate {
 /// when it is locked or another app shows. Dart: `training/signals.dart`.
 class Signals {
   static let shared = Signals()
+  /// As many as the core tells beforehand.
+  private static let most = 40
   private var player: AVAudioPlayer?
 
   func attach(_ messenger: FlutterBinaryMessenger) {
@@ -140,6 +142,7 @@ class Signals {
           UNUserNotificationCenter.current()
             .requestAuthorization(options: [.alert, .sound]) { _, _ in }
         case "alarms": self?.plan(call.arguments as? [String: Any] ?? [:])
+        case "remind": self?.remind(call.arguments as? [String: Any] ?? [:])
         default: return result(FlutterMethodNotImplemented)
         }
         result(nil)
@@ -160,21 +163,34 @@ class Signals {
   /// app says it itself.
   private func plan(_ what: [String: Any]) {
     let center = UNUserNotificationCenter.current()
-    center.removeAllPendingNotificationRequests()
-    center.removeAllDeliveredNotifications()
+    let old = (0..<Signals.most).map { "training-\($0)" }
+    center.removePendingNotificationRequests(withIdentifiers: old)
+    center.removeDeliveredNotifications(withIdentifiers: old)
     let loud = what["sound"] as? Bool ?? true
-    for (i, a) in (what["alarms"] as? [[String: Any]] ?? []).enumerated() {
-      guard let at = a["at"] as? Int else { continue }
-      let wait = Double(at) / 1000 - Date().timeIntervalSince1970
-      if wait < 0.5 { continue }
-      let words = UNMutableNotificationContent()
-      words.title = a["title"] as? String ?? ""
-      words.body = a["body"] as? String ?? ""
-      words.sound = loud ? .default : nil
-      center.add(
-        UNNotificationRequest(
-          identifier: "training-\(i)", content: words,
-          trigger: UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)))
+    for (i, a) in (what["alarms"] as? [[String: Any]] ?? []).prefix(Signals.most).enumerated() {
+      say(a, as: "training-\(i)", loud: loud)
     }
+  }
+
+  /// "It has been a while", once; without a time, not at all.
+  private func remind(_ what: [String: Any]) {
+    let center = UNUserNotificationCenter.current()
+    center.removePendingNotificationRequests(withIdentifiers: ["reminder"])
+    center.removeDeliveredNotifications(withIdentifiers: ["reminder"])
+    say(what, as: "reminder", loud: true)
+  }
+
+  private func say(_ a: [String: Any], as id: String, loud: Bool) {
+    guard let at = a["at"] as? Int else { return }
+    let wait = Double(at) / 1000 - Date().timeIntervalSince1970
+    if wait < 0.5 { return }
+    let words = UNMutableNotificationContent()
+    words.title = a["title"] as? String ?? ""
+    words.body = a["body"] as? String ?? ""
+    words.sound = loud ? .default : nil
+    UNUserNotificationCenter.current().add(
+      UNNotificationRequest(
+        identifier: id, content: words,
+        trigger: UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)))
   }
 }

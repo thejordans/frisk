@@ -29,6 +29,9 @@ class Language {
   static Locale get locale =>
       spoken.firstWhere((l) => l.languageCode == current);
 
+  /// The app's words where there is no screen to ask.
+  static L10n get words => lookupL10n(locale);
+
   /// Dates, numbers and the core in the language in use.
   static void apply() {
     Intl.defaultLocale = locale.toString();

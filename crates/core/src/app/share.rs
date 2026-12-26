@@ -18,7 +18,7 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use super::backup::{DB, PHOTOS, zip_error};
 use super::giveaway::to_give_away;
-use super::photos::{RECIPE, is_hash, read_crop};
+use super::photos::{Album, RECIPE, is_hash, read_crop};
 use super::recipes::{kind_for, line_text};
 use super::view::{PhotoView, SharedRecipe};
 use super::{App, now, text};
@@ -79,10 +79,10 @@ struct Recipe {
 
 #[derive(Serialize, Deserialize, Default, PartialEq)]
 #[serde(default)]
-struct Shot {
-    id: Id,
-    blob: String,
-    turns: i64,
+pub(super) struct Shot {
+    pub id: Id,
+    pub blob: String,
+    pub turns: i64,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -238,20 +238,63 @@ struct Opened {
     photos: HashMap<String, Vec<u8>>,
 }
 
-fn not_ours(why: &str) -> Error {
+pub(super) fn not_ours(why: &str) -> Error {
     Error::Bad(format!("not a Frisk file: {why}"))
 }
 
-/// `None`: it is a Frisk file, but with everything in it (`merge_backup`).
-fn read(file: &Path) -> Result<Option<Opened>> {
-    let mut z = ZipArchive::new(File::open(file)?).map_err(zip_error)?;
-    let names: HashSet<String> = z.file_names().map(str::to_string).collect();
-    if names.contains(DB) {
-        return Ok(None);
+/// Writes a file to give away: a text and the photos it speaks of, by their hashes.
+pub(super) fn pack(
+    to: &Path,
+    name: &str,
+    text: &Value,
+    photos: BTreeMap<String, Vec<u8>>,
+) -> Result<()> {
+    let mut z = ZipWriter::new(File::create(to)?);
+    let put = |z: &mut ZipWriter<File>, name: &str, how, bytes: &[u8]| -> Result<()> {
+        let options = SimpleFileOptions::default().compression_method(how);
+        z.start_file(name, options).map_err(zip_error)?;
+        Ok(z.write_all(bytes)?)
+    };
+    put(
+        &mut z,
+        name,
+        CompressionMethod::Deflated,
+        text.to_string().as_bytes(),
+    )?;
+    for (hash, bytes) in photos {
+        let name = format!("{PHOTOS}{hash}");
+        put(&mut z, &name, CompressionMethod::Stored, &bytes)?;
     }
-    let mut unpack = |name: &str, most: u64| -> Result<Vec<u8>> {
+    z.finish().map_err(zip_error)?;
+    Ok(())
+}
+
+/// A file someone sent, being unpacked: nothing in it is taken for granted.
+pub(super) struct Package {
+    z: ZipArchive<File>,
+    names: HashSet<String>,
+    /// How many photos have come out of it.
+    photos: usize,
+}
+
+impl Package {
+    pub fn open(file: &Path) -> Result<Package> {
+        let z = ZipArchive::new(File::open(file)?).map_err(zip_error)?;
+        Ok(Package {
+            names: z.file_names().map(str::to_string).collect(),
+            z,
+            photos: 0,
+        })
+    }
+
+    pub fn has(&self, name: &str) -> bool {
+        self.names.contains(name)
+    }
+
+    fn unpack(&mut self, name: &str, most: u64) -> Result<Vec<u8>> {
         let mut out = vec![];
-        z.by_name(name)
+        self.z
+            .by_name(name)
             .map_err(zip_error)?
             .take(most + 1)
             .read_to_end(&mut out)?;
@@ -259,18 +302,47 @@ fn read(file: &Path) -> Result<Option<Opened>> {
             return Err(not_ours("too large"));
         }
         Ok(out)
-    };
-    let raw: Value =
-        serde_json::from_slice(&unpack(FILE, MAX_TEXT)?).map_err(|_| not_ours("no recipe"))?;
-    if raw["format"] != FORMAT {
-        return Err(not_ours("no recipe"));
     }
-    if raw["version"]
-        .as_u64()
-        .is_none_or(|v| v > u64::from(VERSION))
-    {
-        return Err(Error::Bad("newer".into()));
+
+    /// The text of a file of this format, no newer than this version.
+    pub fn text(&mut self, name: &str, format: &str, version: u32) -> Result<Value> {
+        let none = || not_ours("nothing to read");
+        let raw: Value =
+            serde_json::from_slice(&self.unpack(name, MAX_TEXT)?).map_err(|_| none())?;
+        if raw["format"] != format {
+            return Err(none());
+        }
+        if raw["version"]
+            .as_u64()
+            .is_none_or(|v| v > u64::from(version))
+        {
+            return Err(Error::Bad("newer".into()));
+        }
+        Ok(raw)
     }
+
+    /// A photo by its hash; none when it isn't there, or isn't one.
+    pub fn photo(&mut self, blob: &str) -> Result<Option<Vec<u8>>> {
+        let name = format!("{PHOTOS}{blob}");
+        if !is_hash(blob) || !self.has(&name) || self.photos >= MAX_PHOTOS {
+            return Ok(None);
+        }
+        self.photos += 1;
+        let bytes = self.unpack(&name, MAX_PHOTO)?;
+        // its name is its hash, and it is a JPEG: anything else is not a photo of ours
+        let good =
+            blake3::hash(&bytes).to_hex().as_str() == blob && bytes.starts_with(b"\xff\xd8\xff");
+        Ok(good.then_some(bytes))
+    }
+}
+
+/// `None`: it is a Frisk file, but with everything in it (`merge_backup`).
+fn read(file: &Path) -> Result<Option<Opened>> {
+    let mut z = Package::open(file)?;
+    if z.has(DB) {
+        return Ok(None);
+    }
+    let raw = z.text(FILE, FORMAT, VERSION)?;
     let s: Shared = serde_json::from_value(raw).map_err(|_| not_ours("no recipe"))?;
     if s.recipes.len() + s.groceries.len() + s.tools.len() > MAX_ITEMS {
         return Err(not_ours("too large"));
@@ -289,16 +361,10 @@ fn read(file: &Path) -> Result<Option<Opened>> {
     let mut photos = HashMap::new();
     for r in std::iter::once(&mut main).chain(others.values_mut()) {
         for p in &r.photos {
-            let name = format!("{PHOTOS}{}", p.blob);
-            if photos.contains_key(&p.blob) || !names.contains(&name) || photos.len() >= MAX_PHOTOS
-            {
+            if photos.contains_key(&p.blob) {
                 continue;
             }
-            let bytes = unpack(&name, MAX_PHOTO)?;
-            // its name is its hash, and it is a JPEG: anything else is not a photo of ours
-            if blake3::hash(&bytes).to_hex().as_str() == p.blob
-                && bytes.starts_with(b"\xff\xd8\xff")
-            {
+            if let Some(bytes) = z.photo(&p.blob)? {
                 photos.insert(p.blob.clone(), bytes);
             }
         }
@@ -323,7 +389,7 @@ fn read(file: &Path) -> Result<Option<Opened>> {
     }))
 }
 
-fn is_id(s: &str) -> bool {
+pub(super) fn is_id(s: &str) -> bool {
     (1..=64).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
 }
 
@@ -397,20 +463,37 @@ impl App {
             tools: self.tools_to_share(&recipes)?,
             recipes,
         };
-        let mut z = ZipWriter::new(File::create(to)?);
-        let put = |z: &mut ZipWriter<File>, name: &str, how, bytes: &[u8]| -> Result<()> {
-            let options = SimpleFileOptions::default().compression_method(how);
-            z.start_file(name, options).map_err(zip_error)?;
-            Ok(z.write_all(bytes)?)
-        };
-        let text = json!(shared).to_string();
-        put(&mut z, FILE, CompressionMethod::Deflated, text.as_bytes())?;
-        for (hash, bytes) in photos {
-            let name = format!("{PHOTOS}{hash}");
-            put(&mut z, &name, CompressionMethod::Stored, &bytes)?;
+        pack(to.as_ref(), FILE, &json!(shared), photos)
+    }
+
+    /// The photos of something, as they are given away: put in `photos` by their hashes.
+    pub(super) fn shots(
+        &self,
+        album: Album,
+        of: &str,
+        photos: &mut BTreeMap<String, Vec<u8>>,
+    ) -> Result<Vec<Shot>> {
+        let mut out = vec![];
+        for (image, _, blob, rotation, crop) in self.photo_rows(album, of)? {
+            let Some(path) = self.photo(blob) else {
+                continue;
+            };
+            let crop = read_crop(crop.as_deref());
+            // one that can't be redrawn stays at home: it may show what was cut away
+            let Ok((bytes, turns)) =
+                to_give_away(std::fs::read(path)?, rotation.div_euclid(90), crop.as_ref())
+            else {
+                continue;
+            };
+            let blob = blake3::hash(&bytes).to_hex().to_string();
+            out.push(Shot {
+                id: image,
+                blob: blob.clone(),
+                turns,
+            });
+            photos.insert(blob, bytes);
         }
-        z.finish().map_err(zip_error)?;
-        Ok(())
+        Ok(out)
     }
 
     fn recipe_to_share(&self, id: &str, photos: &mut BTreeMap<String, Vec<u8>>) -> Result<Recipe> {
@@ -431,25 +514,7 @@ impl App {
             },
         )?;
         r.tags = self.tags_by_recipe()?.remove(id).unwrap_or_default();
-        for (image, _, blob, rotation, crop) in self.photo_rows(RECIPE, id)? {
-            let Some(path) = self.photo(blob) else {
-                continue;
-            };
-            let crop = read_crop(crop.as_deref());
-            // one that can't be redrawn stays at home: it may show what was cut away
-            let Ok((bytes, turns)) =
-                to_give_away(std::fs::read(path)?, rotation.div_euclid(90), crop.as_ref())
-            else {
-                continue;
-            };
-            let blob = blake3::hash(&bytes).to_hex().to_string();
-            r.photos.push(Shot {
-                id: image,
-                blob: blob.clone(),
-                turns,
-            });
-            photos.insert(blob, bytes);
-        }
+        r.photos = self.shots(RECIPE, id, photos)?;
         r.lines = self
             .lines(id)?
             .into_iter()

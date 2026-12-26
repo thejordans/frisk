@@ -608,7 +608,7 @@ when single days left the four weeks it looked at.
 
 A device with an older version refuses changes it has no table for, so all of one's devices need this version to sync.
 
-## Träning (phase 4, first part, 2026-12-26)
+## Träning (phase 4: workouts, 2026-12-26)
 
 Settled with the user in a third design session (2026-12-26): **a workout is a recipe one trains**. An exercise is what an
 ingredient is, a workout ("pass") what a recipe is, "Starta" is cooking it, and it ends up in Logg. The rules are in
@@ -662,5 +662,29 @@ and stretching 2.3, walking 3.5, running 8.4 (between jogging, 7.0, and 9.7 km/h
 as field hockey 7.8, football 7.0, tennis 6.8, hiking 5.3, cross-country skiing 9.0, climbing 5.8, dancing 7.3. How hard
 it was moves it by our own guess (0.8, 1, 1.3); in tens.
 
-Left of what was decided: trends for training in Trender with the muscles trained, each exercise's curve, the week's goal
-(150 minutes and two days of strength), a reminder, sharing a workout in a file. Then runs, with a design session first.
+**The week** (`app/training_trends.rs`, `WeekBars` under the day's training in Logg): against the public advice
+(Folkhälsomyndigheten 2021, as WHO's), 150 minutes that raise the pulse and strength on two days. A minute counts from 3
+METs and twice from 6, with how hard it was in it, so an easy walk gives nothing. Lifting is counted in days, from three sets, and not
+in minutes; a workout that is mostly rounds is both, and of others only the exercises in Kondition give minutes. A day shows its
+own week as it was by then. After four weeks without training the log says nothing of it.
+
+**Trender** has Mat | Träning, for the same days. Minutes in columns; what each exercise was the first time and the last (the best
+set of each); sets a week for each muscle, drawn on the figure and in bars, and for one's own groups. A set counts in full for the
+muscles an exercise trains most and by half for the others; warming up doesn't count. All green is ten sets a week (ACSM's
+advice for a muscle to grow). An exercise's page has a curve of the best of each time: of the weight when that is how it mostly is
+done, else of the reps, seconds or metres.
+
+**The reminder** (`reminder.dart`, phones only: a computer can't say it with the app closed) comes at 17 so many days after one trained
+last, and then only as often again, so opening the app for the food never makes it nag. The phone is told anew when the app starts and
+when it is left. It is this device's own choice. Android forgets its alarms when it is turned off, so `Reminder` in
+`Signals.kt` keeps it and `Restarted` tells it again. Not tried on a real phone yet.
+
+**A workout in a file** (`app/training_share.rs`, `workout.json` in a `.frisk`): opened as a recipe's is (`share.rs` has the
+unpacking and its limits for both). With it come the exercises that are one's own or changed, and their photos; not when it was
+done, nor how heavy. Whoever gets it keeps their own exercise when they have the same one or one called the same, and a workout that is
+there already gets another beside it.
+
+**In order**: workouts are dragged on the page, or moved with Alt and the arrows or a screen reader's actions; one order for all of them, as one may be
+in several groups.
+
+Left: runs, with a design session first.

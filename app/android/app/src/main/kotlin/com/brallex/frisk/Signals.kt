@@ -31,6 +31,12 @@ class Signals(private val activity: Activity, messenger: BinaryMessenger) {
                 "sound" -> play(call.arguments as? ByteArray)
                 "allow" -> allow()
                 "alarms" -> plan(call.argument("sound") ?: true, call.argument("alarms") ?: listOf())
+                "remind" -> Reminder.set(
+                    activity,
+                    (call.argument<Any>("at") as? Number)?.toLong(),
+                    call.argument("title"),
+                    call.argument("body"),
+                )
                 else -> return@setMethodCallHandler result.notImplemented()
             }
             result.success(null)
@@ -71,7 +77,7 @@ class Signals(private val activity: Activity, messenger: BinaryMessenger) {
             val old = said(i, null, PendingIntent.FLAG_NO_CREATE)
             if (old != null) alarm.cancel(old)
         }
-        (activity.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancelAll()
+        (activity.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(1)
         val now = System.currentTimeMillis()
         for ((i, a) in alarms.take(MOST).withIndex()) {
             val at = (a["at"] as Number).toLong()
@@ -118,13 +124,55 @@ class Signals(private val activity: Activity, messenger: BinaryMessenger) {
     }
 }
 
-/** Says that a rest is over, or a time. */
+/** "It has been a while": kept, since the phone forgets its alarms when it is turned off. */
+object Reminder {
+    fun set(context: Context, at: Long?, title: String?, body: String?) {
+        val kept = context.getSharedPreferences("reminder", Context.MODE_PRIVATE).edit()
+        if (at == null) {
+            kept.clear().apply()
+        } else {
+            kept.putLong("at", at).putString("title", title).putString("body", body).apply()
+        }
+        plan(context)
+    }
+
+    fun plan(context: Context) {
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val kept = context.getSharedPreferences("reminder", Context.MODE_PRIVATE)
+        val at = kept.getLong("at", 0)
+        val say = PendingIntent.getBroadcast(
+            context,
+            1000,
+            Intent(context, SayIt::class.java)
+                .putExtra("reminder", true)
+                .putExtra("title", kept.getString("title", ""))
+                .putExtra("body", kept.getString("body", "")),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        // about then is good enough; one whose time has been isn't said late
+        if (at > System.currentTimeMillis()) {
+            alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, say)
+        } else {
+            alarm.cancel(say)
+        }
+    }
+}
+
+/** The phone was turned on again. */
+class Restarted : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED) Reminder.plan(context)
+    }
+}
+
+/** Says that a rest is over, or a time, or that it has been a while. */
 class SayIt : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (Signals.showing) return
         val loud = intent.getBooleanExtra("loud", true)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val id = if (loud) "training" else "training-quiet"
+        val reminder = intent.getBooleanExtra("reminder", false)
+        val id = if (reminder) "reminder" else if (loud) "training" else "training-quiet"
         manager.createNotificationChannel(
             NotificationChannel(
                 id,
@@ -139,7 +187,7 @@ class SayIt : BroadcastReceiver() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         manager.notify(
-            1,
+            if (reminder) 2 else 1,
             Notification.Builder(context, id)
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(intent.getStringExtra("title"))

@@ -33,8 +33,10 @@ pub mod tips;
 pub mod toolbox;
 mod train;
 pub mod training;
+mod training_share;
 #[cfg(test)]
 mod training_tests;
+mod training_trends;
 mod trends;
 mod undo;
 pub mod view;

@@ -189,6 +189,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SharedRecipe dco_decode_box_autoadd_shared_recipe(dynamic raw);
 
   @protected
+  SharedWorkout dco_decode_box_autoadd_shared_workout(dynamic raw);
+
+  @protected
   SyncFolder dco_decode_box_autoadd_sync_folder(dynamic raw);
 
   @protected
@@ -202,6 +205,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TrainingView dco_decode_box_autoadd_training_view(dynamic raw);
+
+  @protected
+  TrainingWeek dco_decode_box_autoadd_training_week(dynamic raw);
 
   @protected
   int dco_decode_box_autoadd_u_32(dynamic raw);
@@ -277,6 +283,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CropBox dco_decode_crop_box(dynamic raw);
+
+  @protected
+  CurvePoint dco_decode_curve_point(dynamic raw);
 
   @protected
   DataCounts dco_decode_data_counts(dynamic raw);
@@ -495,6 +504,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CopyView> dco_decode_list_copy_view(dynamic raw);
 
   @protected
+  List<CurvePoint> dco_decode_list_curve_point(dynamic raw);
+
+  @protected
   List<DishRow> dco_decode_list_dish_row(dynamic raw);
 
   @protected
@@ -654,6 +666,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ProductHit> dco_decode_list_product_hit(dynamic raw);
 
   @protected
+  List<ProgressRow> dco_decode_list_progress_row(dynamic raw);
+
+  @protected
   List<RankRow> dco_decode_list_rank_row(dynamic raw);
 
   @protected
@@ -682,6 +697,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SessionSet> dco_decode_list_session_set(dynamic raw);
+
+  @protected
+  List<SetsOf> dco_decode_list_sets_of(dynamic raw);
 
   @protected
   List<Shelf> dco_decode_list_shelf(dynamic raw);
@@ -736,6 +754,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<WeekChoice> dco_decode_list_week_choice(dynamic raw);
+
+  @protected
+  List<WeekSession> dco_decode_list_week_session(dynamic raw);
 
   @protected
   List<WorkedView> dco_decode_list_worked_view(dynamic raw);
@@ -885,6 +906,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SharedRecipe? dco_decode_opt_box_autoadd_shared_recipe(dynamic raw);
 
   @protected
+  SharedWorkout? dco_decode_opt_box_autoadd_shared_workout(dynamic raw);
+
+  @protected
   SyncFolder? dco_decode_opt_box_autoadd_sync_folder(dynamic raw);
 
   @protected
@@ -895,6 +919,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TrainingView? dco_decode_opt_box_autoadd_training_view(dynamic raw);
+
+  @protected
+  TrainingWeek? dco_decode_opt_box_autoadd_training_week(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
@@ -948,6 +975,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProfileView dco_decode_profile_view(dynamic raw);
 
   @protected
+  ProgressRow dco_decode_progress_row(dynamic raw);
+
+  @protected
   RankRow dco_decode_rank_row(dynamic raw);
 
   @protected
@@ -996,7 +1026,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SetValues dco_decode_set_values(dynamic raw);
 
   @protected
+  SetsOf dco_decode_sets_of(dynamic raw);
+
+  @protected
   SharedRecipe dco_decode_shared_recipe(dynamic raw);
+
+  @protected
+  SharedWorkout dco_decode_shared_workout(dynamic raw);
 
   @protected
   Shelf dco_decode_shelf(dynamic raw);
@@ -1071,7 +1107,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TrainingSummary dco_decode_training_summary(dynamic raw);
 
   @protected
+  TrainingTrends dco_decode_training_trends(dynamic raw);
+
+  @protected
   TrainingView dco_decode_training_view(dynamic raw);
+
+  @protected
+  TrainingWeek dco_decode_training_week(dynamic raw);
 
   @protected
   TrendColumn dco_decode_trend_column(dynamic raw);
@@ -1099,6 +1141,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WeekChoice dco_decode_week_choice(dynamic raw);
+
+  @protected
+  WeekSession dco_decode_week_session(dynamic raw);
 
   @protected
   WeightChange dco_decode_weight_change(dynamic raw);
@@ -1315,6 +1360,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SharedWorkout sse_decode_box_autoadd_shared_workout(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SyncFolder sse_decode_box_autoadd_sync_folder(SseDeserializer deserializer);
 
   @protected
@@ -1330,6 +1380,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TrainingView sse_decode_box_autoadd_training_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TrainingWeek sse_decode_box_autoadd_training_week(
     SseDeserializer deserializer,
   );
 
@@ -1413,6 +1468,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CropBox sse_decode_crop_box(SseDeserializer deserializer);
+
+  @protected
+  CurvePoint sse_decode_curve_point(SseDeserializer deserializer);
 
   @protected
   DataCounts sse_decode_data_counts(SseDeserializer deserializer);
@@ -1645,6 +1703,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CopyView> sse_decode_list_copy_view(SseDeserializer deserializer);
 
   @protected
+  List<CurvePoint> sse_decode_list_curve_point(SseDeserializer deserializer);
+
+  @protected
   List<DishRow> sse_decode_list_dish_row(SseDeserializer deserializer);
 
   @protected
@@ -1826,6 +1887,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ProductHit> sse_decode_list_product_hit(SseDeserializer deserializer);
 
   @protected
+  List<ProgressRow> sse_decode_list_progress_row(SseDeserializer deserializer);
+
+  @protected
   List<RankRow> sse_decode_list_rank_row(SseDeserializer deserializer);
 
   @protected
@@ -1854,6 +1918,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<SessionSet> sse_decode_list_session_set(SseDeserializer deserializer);
+
+  @protected
+  List<SetsOf> sse_decode_list_sets_of(SseDeserializer deserializer);
 
   @protected
   List<Shelf> sse_decode_list_shelf(SseDeserializer deserializer);
@@ -1908,6 +1975,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<WeekChoice> sse_decode_list_week_choice(SseDeserializer deserializer);
+
+  @protected
+  List<WeekSession> sse_decode_list_week_session(SseDeserializer deserializer);
 
   @protected
   List<WorkedView> sse_decode_list_worked_view(SseDeserializer deserializer);
@@ -2085,6 +2155,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SharedWorkout? sse_decode_opt_box_autoadd_shared_workout(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SyncFolder? sse_decode_opt_box_autoadd_sync_folder(
     SseDeserializer deserializer,
   );
@@ -2099,6 +2174,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   TrainingView? sse_decode_opt_box_autoadd_training_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  TrainingWeek? sse_decode_opt_box_autoadd_training_week(
     SseDeserializer deserializer,
   );
 
@@ -2162,6 +2242,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ProfileView sse_decode_profile_view(SseDeserializer deserializer);
 
   @protected
+  ProgressRow sse_decode_progress_row(SseDeserializer deserializer);
+
+  @protected
   RankRow sse_decode_rank_row(SseDeserializer deserializer);
 
   @protected
@@ -2212,7 +2295,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   SetValues sse_decode_set_values(SseDeserializer deserializer);
 
   @protected
+  SetsOf sse_decode_sets_of(SseDeserializer deserializer);
+
+  @protected
   SharedRecipe sse_decode_shared_recipe(SseDeserializer deserializer);
+
+  @protected
+  SharedWorkout sse_decode_shared_workout(SseDeserializer deserializer);
 
   @protected
   Shelf sse_decode_shelf(SseDeserializer deserializer);
@@ -2287,7 +2376,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   TrainingSummary sse_decode_training_summary(SseDeserializer deserializer);
 
   @protected
+  TrainingTrends sse_decode_training_trends(SseDeserializer deserializer);
+
+  @protected
   TrainingView sse_decode_training_view(SseDeserializer deserializer);
+
+  @protected
+  TrainingWeek sse_decode_training_week(SseDeserializer deserializer);
 
   @protected
   TrendColumn sse_decode_trend_column(SseDeserializer deserializer);
@@ -2315,6 +2410,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WeekChoice sse_decode_week_choice(SseDeserializer deserializer);
+
+  @protected
+  WeekSession sse_decode_week_session(SseDeserializer deserializer);
 
   @protected
   WeightChange sse_decode_weight_change(SseDeserializer deserializer);
@@ -2605,6 +2703,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_shared_workout(
+    SharedWorkout self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_sync_folder(
     SyncFolder self,
     SseSerializer serializer,
@@ -2631,6 +2735,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_training_view(
     TrainingView self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_training_week(
+    TrainingWeek self,
     SseSerializer serializer,
   );
 
@@ -2732,6 +2842,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_crop_box(CropBox self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_curve_point(CurvePoint self, SseSerializer serializer);
 
   @protected
   void sse_encode_data_counts(DataCounts self, SseSerializer serializer);
@@ -3010,6 +3123,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_copy_view(List<CopyView> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_curve_point(
+    List<CurvePoint> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_dish_row(List<DishRow> self, SseSerializer serializer);
 
   @protected
@@ -3280,6 +3399,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_progress_row(
+    List<ProgressRow> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_rank_row(List<RankRow> self, SseSerializer serializer);
 
   @protected
@@ -3326,6 +3451,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     List<SessionSet> self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_sets_of(List<SetsOf> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_shelf(List<Shelf> self, SseSerializer serializer);
@@ -3414,6 +3542,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_week_choice(
     List<WeekChoice> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_week_session(
+    List<WeekSession> self,
     SseSerializer serializer,
   );
 
@@ -3637,6 +3771,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_shared_workout(
+    SharedWorkout? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_sync_folder(
     SyncFolder? self,
     SseSerializer serializer,
@@ -3657,6 +3797,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_training_view(
     TrainingView? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_training_week(
+    TrainingWeek? self,
     SseSerializer serializer,
   );
 
@@ -3727,6 +3873,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_profile_view(ProfileView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_progress_row(ProgressRow self, SseSerializer serializer);
+
+  @protected
   void sse_encode_rank_row(RankRow self, SseSerializer serializer);
 
   @protected
@@ -3778,7 +3927,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_set_values(SetValues self, SseSerializer serializer);
 
   @protected
+  void sse_encode_sets_of(SetsOf self, SseSerializer serializer);
+
+  @protected
   void sse_encode_shared_recipe(SharedRecipe self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_shared_workout(SharedWorkout self, SseSerializer serializer);
 
   @protected
   void sse_encode_shelf(Shelf self, SseSerializer serializer);
@@ -3859,7 +4014,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_training_trends(
+    TrainingTrends self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_training_view(TrainingView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_training_week(TrainingWeek self, SseSerializer serializer);
 
   @protected
   void sse_encode_trend_column(TrendColumn self, SseSerializer serializer);
@@ -3887,6 +4051,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_week_choice(WeekChoice self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_week_session(WeekSession self, SseSerializer serializer);
 
   @protected
   void sse_encode_weight_change(WeightChange self, SseSerializer serializer);
