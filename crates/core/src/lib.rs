@@ -5,6 +5,7 @@ pub mod app;
 pub mod chart;
 pub mod food;
 pub mod store;
+pub mod training;
 
 /// The id of anything stored: a UUIDv7 as text (docs/PLAN.md, "Decisions").
 pub type Id = String;

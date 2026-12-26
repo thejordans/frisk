@@ -2245,5 +2245,432 @@
         "type": "String"
       }
     }
+  },
+  "navTraining": "Träning",
+  "workoutsTab": "Pass",
+  "exercisesTab": "Övningar",
+  "trainingSearch": "Sök pass och övningar",
+  "exerciseSearch": "Sök övning, muskel eller grupp",
+  "myWorkouts": "Mina pass",
+  "newWorkout": "Nytt pass",
+  "editWorkout": "Ändra pass",
+  "noWorkouts": "Inga pass än",
+  "noWorkoutsHelp": "Ett pass är övningar, egen text eller båda.",
+  "myExercises": "Mina övningar",
+  "myExercisesHelp": "Det du skapar, ändrar eller har i dina pass dyker upp här.",
+  "newExercise": "Ny övning",
+  "editExercise": "Ändra övning",
+  "allExercises": "Alla övningar",
+  "makeNamed": "Skapa ”{name}”",
+  "@makeNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nExercises": "{n, plural, one{1 övning} other{{n} övningar}}",
+  "@nExercises": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "nSets": "{n, plural, one{1 set} other{{n} set}}",
+  "@nSets": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutMinutes": "ca {n} min",
+  "@aboutMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutKcal": "ca {n} kcal",
+  "@aboutKcal": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "about": "ca {n}",
+  "@about": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "daysAgo": "{n, plural, one{1 dag sedan} other{{n} dagar sedan}}",
+  "@daysAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "weeksAgo": "{n, plural, one{1 vecka sedan} other{{n} veckor sedan}}",
+  "@weeksAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "monthsAgo": "{n, plural, one{1 månad sedan} other{{n} månader sedan}}",
+  "@monthsAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "start": "Starta",
+  "startWorkout": "Starta ett pass",
+  "toTheWorkout": "Till passet som pågår",
+  "withoutWorkout": "Utan pass",
+  "withoutWorkoutHelp": "Lägg till övningar medan du tränar",
+  "onlyClock": "Bara en klocka",
+  "onlyClockHelp": "Intervaller, nedräkning eller stoppur",
+  "intervals": "Intervaller",
+  "countdown": "Nedräkning",
+  "stopwatch": "Stoppur",
+  "work": "Arbete",
+  "rest": "Vila",
+  "rounds": "Varv",
+  "timeWord": "Tid",
+  "distance": "Sträcka",
+  "reps": "reps",
+  "sets": "set",
+  "fName": "Namn",
+  "whatCounts": "Vad räknar du?",
+  "countReps": "Räknas i reps",
+  "countTime": "Räknas i tid",
+  "countDistance": "Räknas i sträcka",
+  "bodyWeight": "Kroppen är vikten",
+  "bodyWeightHelp": "Som armhävningar och plankan. Du kan ändå lägga till vikt.",
+  "oneSide": "En sida i taget",
+  "oneSideHelp": "Som utfall eller sidoplanka. Klockan går en gång för varje sida.",
+  "perSide": "per sida",
+  "repsPerSide": "reps per sida",
+  "usualAim": "Så många brukar det vara",
+  "aimTitle": "Vad du siktar på",
+  "aimHelp": "Skriv ett tal (8), ett spann (8–12), öppet uppåt (21+) eller olika för varje set (12/10/8). Tid skrivs som 30–60 s eller 5 min. Med ett spann räknar klockan uppåt och säger till när du nått det lägsta.",
+  "aimFor": "Sikta på {aim}",
+  "@aimFor": {
+    "placeholders": {
+      "aim": {
+        "type": "String"
+      }
+    }
+  },
+  "groups": "Grupper",
+  "groupsHelp": "Dina egna ord för hur du delar upp träningen, till exempel Drag, Över eller Rotation.",
+  "workoutGroupsHelp": "Pass i samma grupp visas ihop.",
+  "newGroup": "Ny grupp",
+  "muscles": "Muskler",
+  "musclesHelp": "En tryckning: tränas mest. Två: också.",
+  "alsoMuscle": "{name} också",
+  "@alsoMuscle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "alsoMuscles": "Också {names}",
+  "@alsoMuscles": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "howTo": "Så gör du",
+  "howToHint": "Ett steg per rad",
+  "noHow": "Det står inget om övningen än.",
+  "linkLabel": "Länk, till exempel till en film",
+  "openLink": "Öppna länken",
+  "variants": "Varianter",
+  "variantsHelp": "Samma övning på olika sätt, till exempel Ringar, Bred eller Smal. Du väljer i passet, och varje variant minns sina egna siffror.",
+  "newVariant": "Ny variant",
+  "howItWent": "Så har det gått",
+  "notDoneYet": "När du har gjort övningen ser du varje gång här.",
+  "best": "Bästa",
+  "inWorkouts": "Finns i",
+  "resetExercise": "Som den var från början",
+  "exerciseReset": "{name} är som från början.",
+  "@exerciseReset": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeExercise": "Ta bort övningen",
+  "exerciseRemoved": "{name} är borttagen.",
+  "@exerciseRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "removeWorkout": "Ta bort passet",
+  "workoutRemoved": "{name} är borttaget.",
+  "@workoutRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "makeCopy": "Gör en kopia",
+  "workoutCopied": "En kopia att ändra i.",
+  "workoutNameHint": "Drag 1",
+  "workoutName": "Passets namn",
+  "workoutNote": "Om passet",
+  "inTheWorkout": "I passet",
+  "addPart": "Ny del",
+  "editPart": "Ändra del",
+  "partN": "Del {n}",
+  "@partN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "partEmpty": "Lägg till övningar eller egen text.",
+  "partRemoved": "Delen är borttagen.",
+  "partName": "Namn på delen",
+  "partNameHint": "Uppvärmning",
+  "addExercise": "Lägg till övning",
+  "addWords": "Egen text",
+  "ownWords": "Egen text",
+  "whatToDo": "Vad ska du göra?",
+  "whatToDoHint": "Rodd eller cykel",
+  "howLongOptional": "Hur länge?",
+  "howLongHelp": "Då finns en klocka. Lämna tomt för att bara bocka av.",
+  "howIsItDone": "Hur görs delen?",
+  "modeSets": "Set för set",
+  "modeSetsHelp": "Alla set av en övning, sedan nästa",
+  "modeRounds": "I varv",
+  "modeRoundsHelp": "Ett set av varje, runt och runt: superset, cirkel, intervaller",
+  "modeAmrap": "Så många varv du hinner",
+  "modeAmrapHelp": "Under en bestämd tid (AMRAP)",
+  "modeEvery": "Ett varv i taget på klockan",
+  "modeEveryHelp": "Till exempel varje minut, och vila det som blir över (EMOM)",
+  "howManyRounds": "Hur många varv?",
+  "restBetweenRounds": "Vila mellan varven",
+  "newRoundEvery": "Nytt varv var",
+  "flowTitle": "Klockan går vidare själv",
+  "flowHelp": "Nästa övning på tid börjar utan att du rör telefonen. Bra för intervaller, stretch och yoga.",
+  "howManyReps": "Hur många reps?",
+  "howLongSet": "Hur länge?",
+  "howFar": "Hur långt?",
+  "rowNote": "Att tänka på",
+  "rowNoteHint": "Långsamt ner",
+  "restAndWeight": "Vila, vikt och sida",
+  "byReps": "Efter reps ({time})",
+  "@byReps": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "noRest": "Ingen",
+  "startWeightHelp": "Fylls i första gången. Sedan gäller det du lyfte senast.",
+  "swapExercise": "Byt övning",
+  "swapFor": "Byt till",
+  "restByReps": "Vila efter reps",
+  "restByRepsHelp": "Hur länge du vilar när passet inte säger något annat.",
+  "repsN": "{range} reps",
+  "@repsN": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "weightKg": "Vikt (kg)",
+  "extraWeight": "Extra vikt",
+  "addWeight": "Vikt",
+  "warmUpSet": "Uppvärmningsset",
+  "timeMinSec": "Tid (min:sek)",
+  "putAside": "Lägg åt sidan",
+  "soundOff": "Stäng av ljudet",
+  "soundOn": "Sätt på ljudet",
+  "endTitle": "Avsluta passet",
+  "endHelp": "Det du har gjort sparas i loggen.",
+  "endHelpNothing": "Du har inte gjort något än, så inget sparas.",
+  "endAndSave": "Avsluta",
+  "throwIt": "Kasta",
+  "goOn": "Fortsätt",
+  "goOnTraining": "Fortsätt träna",
+  "pause": "Pausa",
+  "wholeWorkout": "Hela passet",
+  "timeLeft": "{time} kvar",
+  "@timeLeft": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nextRoundIn": "Nästa varv om {time}",
+  "@nextRoundIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "remainingTime": "kvar",
+  "sinceLast": "{time} sedan förra setet",
+  "@sinceLast": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "startClock": "Starta klockan",
+  "startNow": "Starta nu",
+  "doneSet": "Klart",
+  "tickOff": "Klart utan klocka",
+  "skipRest": "Hoppa över",
+  "oneMoreSet": "Ett set till",
+  "oneSetLess": "Ett set färre",
+  "skipExercise": "Hoppa över övningen",
+  "setN": "Set {n}",
+  "@setN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "roundN": "Varv {n}",
+  "@roundN": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
+  "setOf": "set {n} av {of}",
+  "@setOf": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "roundOf": "varv {n} av {of}",
+  "@roundOf": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
+  },
+  "doAgain": "Gör om setet",
+  "getReady": "Gör dig redo",
+  "changeSide": "Byt sida",
+  "otherSide": "Andra sidan",
+  "emptyTraining": "Inget i passet än",
+  "emptyTrainingHelp": "Lägg till det du ska göra, en övning i taget.",
+  "timeIsUp": "Tiden är ute",
+  "trainingDone": "Klart",
+  "kgLifted": "kg lyft",
+  "newBest": "{n, plural, one{Nytt bästa} other{Nya bästa}}",
+  "@newBest": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "howWasIt": "Hur kändes det?",
+  "effortEasy": "Lätt",
+  "effortOk": "Lagom",
+  "effortHard": "Tungt",
+  "trainingNote": "Anteckning",
+  "trainingNoteHint": "Något till nästa gång",
+  "saveAsWorkout": "Spara som ett pass",
+  "changeWorkoutToo": "Ändra passet också",
+  "saveInLog": "Spara i loggen",
+  "trainingLogged": "Passet är i loggen.",
+  "logTraining": "Logga träning",
+  "alreadyDone": "Något du redan gjort",
+  "howLong": "Hur länge?",
+  "howHard": "Hur hårt?",
+  "whatWasItHint": "Gräva i trädgården",
+  "editSession": "Ändra",
+  "showWorkout": "Visa passet",
+  "removeSession": "Ta bort ur loggen",
+  "sessionRemoved": "{name} är borttaget ur loggen.",
+  "@sessionRemoved": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "setRemoved": "Setet är borttaget.",
+  "aboutExercise": "Om övningen",
+  "hoursMin": "{h} h {m} min",
+  "@hoursMin": {
+    "placeholders": {
+      "h": {
+        "type": "String"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "kcalNotAdded": "Räknas inte till det du får äta.",
+  "kcalFromTraining": "Kcal från träning",
+  "kcalFromTrainingHelp": "Uppskattat från vad du gjorde, hur länge, hur hårt och din vikt. Det kan slå rätt fel, särskilt för styrka. Ditt kcalmål har redan med hur aktiv du är, så träningen skulle räknas två gånger om den lades till.",
+  "errAim": "Det går inte att läsa. Skriv till exempel 8, 8–12, 21+ eller 30–60 s.",
+  "errLink": "Länken ska gå till en webbsida.",
+  "errTraining": "Ett pass pågår redan.",
+  "errMinutes": "Skriv hur många minuter det var.",
+  "whatDidYouDo": "Vad gjorde du?",
+  "lastSet": "Förra setet: {exercise}",
+  "roundNOf": "Varv {n} av {of}",
+  "@lastSet": {
+    "placeholders": {
+      "exercise": {
+        "type": "String"
+      }
+    }
+  },
+  "@roundNOf": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "of": {
+        "type": "String"
+      }
+    }
   }
 }

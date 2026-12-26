@@ -1,7 +1,9 @@
-import os
+import AVFoundation
 import Flutter
 import UIKit
 import UniformTypeIdentifiers
+import UserNotifications
+import os
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -16,6 +18,7 @@ import UniformTypeIdentifiers
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     OpenedFiles.shared.attach(engineBridge.applicationRegistrar.messenger())
     PickedFolder.shared.attach(engineBridge.applicationRegistrar.messenger())
+    Signals.shared.attach(engineBridge.applicationRegistrar.messenger())
   }
 }
 
@@ -119,5 +122,59 @@ class PickedFolder: NSObject, UIDocumentPickerDelegate {
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
     picked?(nil)
     picked = nil
+  }
+}
+
+/// The sounds of a workout, over whatever music plays, and what the phone says by itself
+/// when it is locked or another app shows. Dart: `training/signals.dart`.
+class Signals {
+  static let shared = Signals()
+  private var player: AVAudioPlayer?
+
+  func attach(_ messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(name: "frisk/training", binaryMessenger: messenger)
+      .setMethodCallHandler { [weak self] call, result in
+        switch call.method {
+        case "sound": self?.play((call.arguments as? FlutterStandardTypedData)?.data)
+        case "allow":
+          UNUserNotificationCenter.current()
+            .requestAuthorization(options: [.alert, .sound]) { _, _ in }
+        case "alarms": self?.plan(call.arguments as? [String: Any] ?? [:])
+        default: return result(FlutterMethodNotImplemented)
+        }
+        result(nil)
+      }
+  }
+
+  private func play(_ wav: Data?) {
+    guard let wav else { return }
+    // beside the music and not in place of it; also when the phone is on silent
+    let session = AVAudioSession.sharedInstance()
+    try? session.setCategory(.playback, options: [.mixWithOthers])
+    try? session.setActive(true)
+    player = try? AVAudioPlayer(data: wav)
+    player?.play()
+  }
+
+  /// In place of what was planned before. None of it shows while the app does: there the
+  /// app says it itself.
+  private func plan(_ what: [String: Any]) {
+    let center = UNUserNotificationCenter.current()
+    center.removeAllPendingNotificationRequests()
+    center.removeAllDeliveredNotifications()
+    let loud = what["sound"] as? Bool ?? true
+    for (i, a) in (what["alarms"] as? [[String: Any]] ?? []).enumerated() {
+      guard let at = a["at"] as? Int else { continue }
+      let wait = Double(at) / 1000 - Date().timeIntervalSince1970
+      if wait < 0.5 { continue }
+      let words = UNMutableNotificationContent()
+      words.title = a["title"] as? String ?? ""
+      words.body = a["body"] as? String ?? ""
+      words.sound = loud ? .default : nil
+      center.add(
+        UNNotificationRequest(
+          identifier: "training-\(i)", content: words,
+          trigger: UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)))
+    }
   }
 }

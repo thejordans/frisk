@@ -1,6 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- asking Open Food Facts about a product; the camera is asked for by the scanner -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- saying that a rest is over when the phone is locked, to the second -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
         android:label="Frisk"
@@ -41,6 +46,7 @@
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
         </activity>
+        <receiver android:name=".SayIt" android:exported="false"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -64,6 +64,42 @@ class BodyFigure extends StatelessWidget {
   }
 }
 
+/// A body from the front (or the back), in a box of 240 × 430; the head by itself.
+final bodyShape = Path()
+  ..moveTo(108, 66)
+  ..lineTo(108, 82)
+  ..quadraticBezierTo(80, 86, 72, 100)
+  ..lineTo(52, 190)
+  ..lineTo(44, 238)
+  ..quadraticBezierTo(52, 246, 60, 238)
+  ..lineTo(70, 194)
+  ..lineTo(84, 138)
+  ..quadraticBezierTo(88, 176, 82, 204)
+  ..quadraticBezierTo(74, 236, 78, 270)
+  ..lineTo(84, 340)
+  ..lineTo(86, 412)
+  ..quadraticBezierTo(98, 420, 108, 412)
+  ..lineTo(114, 340)
+  ..lineTo(120, 262)
+  ..lineTo(126, 340)
+  ..lineTo(132, 412)
+  ..quadraticBezierTo(142, 420, 154, 412)
+  ..lineTo(156, 340)
+  ..lineTo(162, 270)
+  ..quadraticBezierTo(166, 236, 158, 204)
+  ..quadraticBezierTo(152, 176, 156, 138)
+  ..lineTo(170, 194)
+  ..lineTo(180, 238)
+  ..quadraticBezierTo(188, 246, 196, 238)
+  ..lineTo(188, 190)
+  ..lineTo(168, 100)
+  ..quadraticBezierTo(160, 86, 132, 82)
+  ..lineTo(132, 66)
+  ..quadraticBezierTo(120, 72, 108, 66)
+  ..close();
+const headAt = Offset(120, 42);
+const headSize = 26.0;
+
 /// Drawn in a box of 300 × 430.
 class _Figure extends CustomPainter {
   const _Figure({
@@ -95,38 +131,6 @@ class _Figure extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final k = size.width / 300;
     canvas.scale(k);
-    final body = Path()
-      ..moveTo(108, 66)
-      ..lineTo(108, 82)
-      ..quadraticBezierTo(80, 86, 72, 100)
-      ..lineTo(52, 190)
-      ..lineTo(44, 238)
-      ..quadraticBezierTo(52, 246, 60, 238)
-      ..lineTo(70, 194)
-      ..lineTo(84, 138)
-      ..quadraticBezierTo(88, 176, 82, 204)
-      ..quadraticBezierTo(74, 236, 78, 270)
-      ..lineTo(84, 340)
-      ..lineTo(86, 412)
-      ..quadraticBezierTo(98, 420, 108, 412)
-      ..lineTo(114, 340)
-      ..lineTo(120, 262)
-      ..lineTo(126, 340)
-      ..lineTo(132, 412)
-      ..quadraticBezierTo(142, 420, 154, 412)
-      ..lineTo(156, 340)
-      ..lineTo(162, 270)
-      ..quadraticBezierTo(166, 236, 158, 204)
-      ..quadraticBezierTo(152, 176, 156, 138)
-      ..lineTo(170, 194)
-      ..lineTo(180, 238)
-      ..quadraticBezierTo(188, 246, 196, 238)
-      ..lineTo(188, 190)
-      ..lineTo(168, 100)
-      ..quadraticBezierTo(160, 86, 132, 82)
-      ..lineTo(132, 66)
-      ..quadraticBezierTo(120, 72, 108, 66)
-      ..close();
     final inside = Paint()..color = fill;
     final around = Paint()
       ..style = PaintingStyle.stroke
@@ -135,8 +139,8 @@ class _Figure extends CustomPainter {
       ..color = edge;
     for (final p in [inside, around]) {
       canvas
-        ..drawPath(body, p)
-        ..drawCircle(const Offset(120, 42), 26, p);
+        ..drawPath(bodyShape, p)
+        ..drawCircle(headAt, headSize, p);
     }
     final thin = Paint()
       ..strokeWidth = 1.4

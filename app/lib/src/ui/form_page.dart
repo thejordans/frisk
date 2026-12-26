@@ -19,6 +19,7 @@ class FormPage extends StatefulWidget {
     super.key,
     required this.part,
     this.food,
+    this.training,
     required this.back,
     required this.title,
     this.sub,
@@ -29,6 +30,7 @@ class FormPage extends StatefulWidget {
   });
   final Part part;
   final Food? food;
+  final Training? training;
   final String back, title;
   final Widget? sub;
 
@@ -80,6 +82,7 @@ class _FormPageState extends State<FormPage> {
     child: AppPage(
       part: widget.part,
       food: widget.food,
+      training: widget.training,
       back: widget.back,
       onBack: _leave,
       title: widget.title,

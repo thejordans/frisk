@@ -17,7 +17,128 @@
 
 /// Migrations in order; `PRAGMA user_version` says how many have run. Never
 /// change one that has shipped: add a new one.
-pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4];
+pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5];
+
+/// Training: exercises, workouts, and what has been done.
+const V5: &str = r#"
+CREATE TABLE exercise (              -- id "x/…": one of Frisk's own (training::known), changed
+  id         TEXT PRIMARY KEY,
+  deleted    INTEGER NOT NULL DEFAULT 0, -- of Frisk's own: as it was again
+  hidden     INTEGER NOT NULL DEFAULT 0, -- one of Frisk's own, taken away
+  name       TEXT,
+  how        TEXT,                   -- a step per line
+  link       TEXT,
+  count      TEXT,                   -- reps | time | distance
+  body       INTEGER,                -- one's own body is the weight
+  sides      INTEGER,                -- one side at a time
+  aim        TEXT,                   -- training::aim: "8-12", "21+", "12/10/8"
+  groups     TEXT,                   -- JSON: training::known::GROUPS, or words of one's own
+  main       TEXT,                   -- JSON: training::known::MUSCLES
+  also       TEXT,                   -- JSON
+  variants   TEXT,                   -- JSON: ways to do it
+  created_at TEXT
+);
+
+CREATE TABLE training_image (        -- photos of an exercise or a workout
+  id       TEXT PRIMARY KEY,
+  deleted  INTEGER NOT NULL DEFAULT 0,
+  owner_id TEXT,
+  position REAL,
+  blob     TEXT,
+  rotation INTEGER NOT NULL DEFAULT 0,
+  crop     TEXT
+);
+
+CREATE TABLE workout (
+  id         TEXT PRIMARY KEY,
+  deleted    INTEGER NOT NULL DEFAULT 0,
+  name       TEXT,
+  note       TEXT,
+  groups     TEXT,                   -- JSON, as an exercise's
+  position   REAL,
+  created_at TEXT
+);
+
+CREATE TABLE workout_part (
+  id         TEXT PRIMARY KEY,
+  deleted    INTEGER NOT NULL DEFAULT 0,
+  workout_id TEXT,
+  position   REAL,
+  name       TEXT,
+  mode       TEXT,                   -- training::Mode
+  rounds     INTEGER,
+  seconds    INTEGER,                -- how long (amrap), how often (every)
+  rest       INTEGER,                -- between rounds
+  flow       INTEGER                 -- the clocks go on by themselves
+);
+
+CREATE TABLE workout_row (
+  id          TEXT PRIMARY KEY,
+  deleted     INTEGER NOT NULL DEFAULT 0,
+  workout_id  TEXT,
+  part_id     TEXT,
+  position    REAL,
+  exercise_id TEXT,                  -- null: only words
+  text        TEXT,
+  sets        INTEGER,
+  aim         TEXT,
+  rest        INTEGER,               -- seconds; null: by the reps
+  note        TEXT,
+  variant     TEXT,
+  sides       INTEGER,
+  weight      REAL                   -- to begin with
+);
+
+CREATE TABLE session (               -- what has been done
+  id         TEXT PRIMARY KEY,
+  deleted    INTEGER NOT NULL DEFAULT 0,
+  day        TEXT,
+  started_at TEXT,                   -- UTC
+  workout_id TEXT,
+  activity   TEXT,                   -- training::burn::ACTIVITIES; null: a workout
+  title      TEXT,
+  seconds    REAL,
+  meters     REAL,
+  effort     TEXT,                   -- easy | ok | hard
+  note       TEXT,
+  kcal       REAL                    -- about, frozen when logged
+);
+
+CREATE TABLE session_set (           -- frozen: what the exercise was then
+  id          TEXT PRIMARY KEY,
+  deleted     INTEGER NOT NULL DEFAULT 0,
+  session_id  TEXT,
+  position    REAL,
+  part        TEXT,
+  grp         INTEGER,               -- sets that belong together
+  nr          INTEGER,
+  round       INTEGER,               -- 1: nr is a round
+  row_id      TEXT,                  -- the workout's row
+  exercise_id TEXT,                  -- null: only words
+  title       TEXT,
+  variant     TEXT,
+  count       TEXT,
+  body        INTEGER,
+  sides       INTEGER,
+  aim         TEXT,
+  reps        REAL,
+  seconds     REAL,
+  meters      REAL,
+  weight      REAL,
+  warm        INTEGER
+);
+
+ALTER TABLE profile ADD COLUMN rests TEXT; -- JSON: seconds to rest, by training::aim::RANGES
+
+CREATE INDEX training_image_owner ON training_image(owner_id);
+CREATE INDEX workout_part_workout ON workout_part(workout_id);
+CREATE INDEX workout_row_workout ON workout_row(workout_id);
+CREATE INDEX workout_row_exercise ON workout_row(exercise_id);
+CREATE INDEX session_day ON session(day);
+CREATE INDEX session_workout ON session(workout_id);
+CREATE INDEX session_set_session ON session_set(session_id);
+CREATE INDEX session_set_exercise ON session_set(exercise_id);
+"#;
 
 /// What a tape measure says, and which measurements are followed.
 const V4: &str = r#"

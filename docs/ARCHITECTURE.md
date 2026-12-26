@@ -607,3 +607,60 @@ when single days left the four weeks it looked at.
 - Trender's "Intag mot förbrukning" is counted the same way, or it would say something else than the goal.
 
 A device with an older version refuses changes it has no table for, so all of one's devices need this version to sync.
+
+## Träning (phase 4, first part, 2026-12-26)
+
+Settled with the user in a third design session (2026-12-26): **a workout is a recipe one trains**. An exercise is what an
+ingredient is, a workout ("pass") what a recipe is, "Starta" is cooking it, and it ends up in Logg. The rules are in
+`crates/core/src/training/`, what is stored and shown in `app/training.rs` (exercises, workouts), `app/train.rs` (doing
+one) and `app/sessions.rs` (what has been done); the screens in `app/lib/src/training/`.
+
+**What it takes to fit most ways to train** (from the user's plans and what others do: pull, push and legs, planes of
+movement, holds, rep ranges with a rest each, circuits and intervals):
+
+- **What is counted** is reps, time or distance, and any of them can have a weight (`Count`, `Did`). `body`: one's own
+  body is the weight, and what is written is on top of it ("+20 kg"; less than nothing is help from a band). `sides`:
+  one side at a time, where the clock runs once for each and the shorter of the two is noted.
+- **What to aim for** (`aim.rs`) is written as people do: 8, 8–12, 21+, max, 12/10/8 for sets that differ; 30–60 s,
+  1:30, 5 min; 400 m, 2 km. Kept as text in reps, seconds or metres.
+- **The rest goes by the reps** (`RESTS`: 3 min for 1–3, down to 30 s from 21), can be changed for all (`profile.rests`)
+  or for a row. A hold rests like the reps that take about as long; that part is our own choice.
+- **A part of a workout** is done set by set, in rounds (supersets, circuits, intervals), as many rounds as there is time
+  for (AMRAP), or a round every so often (EMOM). `flow`: clocks go on by themselves.
+- **A row** is an exercise or just words, which can have a time ("Flow 5 min"). It can say which variation ("ringar"), a
+  weight to begin with, and something to keep in mind.
+- **Groups** are words of one's own beside Frisk's six (`known::GROUPS`): muscles alone say nothing of planes or rotation.
+
+**Frisk's own exercises** (`data/exercises.tsv`, 98, written for Frisk in Swedish and English) aren't in the database. One
+that is changed gets a row with the same id (`x/pull-up`), which goes before it; `hidden` takes it away, `deleted` gives
+it back as it was. Without photos: none was found whose licence is certain.
+
+**Doing one** (`run.rs`): `Run` is the whole workout as steps, with the clocks as the times they end, never as what is
+left, so it is right again after the phone has been locked or the app closed. It is kept as a note on the device between
+every tap and doesn't sync. `tick` lets happen what has had its time, however late; `alarms` says it beforehand. A test
+taps at random and checks that it never gets lost.
+
+- What one did last is filled in: from the same row or with the same aim first, so a heavy day and a light one remember
+  their own; else only the weight.
+- A range of time counts up, with a sound at the least and the end at the most; one time counts down. An exercise has
+  5 seconds to get into place first.
+- A best is heavier than ever, or more than ever with a weight one has had before. Never the first time, nor warming up.
+- Changes on the way only change today; at the end one can let the workout change too, or keep what was made up as one.
+
+**The app's part**: `trainer.dart` is the time passing (five times a second), the sounds and the bar under the pages.
+`signals.dart` makes the tones and asks the platform to play them over the music, and to say what will happen while the
+app sleeps: a small part in Swift (`Signals` in `AppDelegate`) and one in Kotlin (`Signals.kt`), so no plugin. A computer
+beeps by itself. Not tried on a real phone yet: the sound beside music, and what a locked phone says.
+
+**In the log** a session is frozen as it was, with its sets (`session`, `session_set`), and each set can be corrected.
+Something done without the app is an activity with minutes and how hard it was, or one of one's workouts.
+
+**Kcal** (`burn.rs`) are shown as "ca" and never added to what one may eat: the goal has how active one is in it, and "Mät
+min förbrukning" follows the weight, so it would count twice. METs from the 2024 Adult Compendium of Physical Activities
+and the one of 2011, read through search as their own site is closed to the workspace: weights 3.5, a circuit 5.8, yoga
+and stretching 2.3, walking 3.5, running 8.4 (between jogging, 7.0, and 9.7 km/h, 9.8), cycling 7.0, swimming 6.0, floorball
+as field hockey 7.8, football 7.0, tennis 6.8, hiking 5.3, cross-country skiing 9.0, climbing 5.8, dancing 7.3. How hard
+it was moves it by our own guess (0.8, 1, 1.3); in tens.
+
+Left of what was decided: trends for training in Trender with the muscles trained, each exercise's curve, the week's goal
+(150 minutes and two days of strength), a reminder, sharing a workout in a file. Then runs, with a design session first.

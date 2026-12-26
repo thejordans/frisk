@@ -58,7 +58,7 @@ impl App {
 
     /// What is chosen on this device only: "theme" (light, dark), "menu" (folded),
     /// "random" (smart), "aisles" (the shopping list's folded sections), "chart_…" (how a chart is
-    /// shown).
+    /// shown), "training_sound" (off), "clock" (the clock used last).
     pub fn choice(&self, key: &str) -> Result<Option<String>> {
         self.store.note(&choice_key(key)?)
     }
@@ -244,7 +244,15 @@ impl Drop for Taken {
 }
 
 fn choice_key(key: &str) -> Result<String> {
-    if !["theme", "menu", "random", "aisles"].contains(&key) && !key.starts_with("chart_") {
+    const KNOWN: [&str; 6] = [
+        "theme",
+        "menu",
+        "random",
+        "aisles",
+        "training_sound",
+        "clock",
+    ];
+    if !KNOWN.contains(&key) && !key.starts_with("chart_") {
         return Err(Error::Bad("choice".into()));
     }
     Ok(format!("choice_{key}"))

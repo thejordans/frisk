@@ -7,7 +7,33 @@ import '../../../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+
+class ActivityView {
+  final String key;
+  final String name;
+
+  /// One may want to say how far.
+  final bool far;
+
+  const ActivityView({
+    required this.key,
+    required this.name,
+    required this.far,
+  });
+
+  @override
+  int get hashCode => key.hashCode ^ name.hashCode ^ far.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ActivityView &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          name == other.name &&
+          far == other.far;
+}
 
 /// A piece of Livsmedelsverket's advice.
 class AdviceView {
@@ -38,6 +64,36 @@ class AdviceView {
           text == other.text &&
           measure == other.measure &&
           url == other.url;
+}
+
+class AlarmView {
+  final PlatformInt64 at;
+
+  /// go | mark | stop | end
+  final String kind;
+  final String title;
+  final String body;
+
+  const AlarmView({
+    required this.at,
+    required this.kind,
+    required this.title,
+    required this.body,
+  });
+
+  @override
+  int get hashCode =>
+      at.hashCode ^ kind.hashCode ^ title.hashCode ^ body.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AlarmView &&
+          runtimeType == other.runtimeType &&
+          at == other.at &&
+          kind == other.kind &&
+          title == other.title &&
+          body == other.body;
 }
 
 class BalanceBar {
@@ -281,6 +337,57 @@ class BarcodeHit {
           runtimeType == other.runtimeType &&
           code == other.code &&
           groceryId == other.groceryId;
+}
+
+class BlockDraft {
+  final String? id;
+  final String name;
+
+  /// sets | rounds | amrap | every
+  final String mode;
+  final PlatformInt64 rounds;
+  final PlatformInt64 seconds;
+
+  /// Between rounds.
+  final PlatformInt64 rest;
+  final bool flow;
+  final List<RowDraft> rows;
+
+  const BlockDraft({
+    this.id,
+    required this.name,
+    required this.mode,
+    required this.rounds,
+    required this.seconds,
+    required this.rest,
+    required this.flow,
+    required this.rows,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      mode.hashCode ^
+      rounds.hashCode ^
+      seconds.hashCode ^
+      rest.hashCode ^
+      flow.hashCode ^
+      rows.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BlockDraft &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          mode == other.mode &&
+          rounds == other.rounds &&
+          seconds == other.seconds &&
+          rest == other.rest &&
+          flow == other.flow &&
+          rows == other.rows;
 }
 
 class BodyField {
@@ -669,6 +776,37 @@ class ChoiceSection {
           runtimeType == other.runtimeType &&
           name == other.name &&
           choices == other.choices;
+}
+
+class ClockView {
+  /// ready | down | up | rest | part | round
+  final String kind;
+  final PlatformInt64 from;
+  final PlatformInt64? until;
+
+  /// Enough: the least to aim for.
+  final PlatformInt64? mark;
+
+  const ClockView({
+    required this.kind,
+    required this.from,
+    this.until,
+    this.mark,
+  });
+
+  @override
+  int get hashCode =>
+      kind.hashCode ^ from.hashCode ^ until.hashCode ^ mark.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ClockView &&
+          runtimeType == other.runtimeType &&
+          kind == other.kind &&
+          from == other.from &&
+          until == other.until &&
+          mark == other.mark;
 }
 
 class CollectionDay {
@@ -1094,6 +1232,9 @@ class DayView {
   /// What was measured with a tape on the day itself.
   final List<BodyValue> measured;
 
+  /// What was trained.
+  final List<SessionRow> training;
+
   /// Some entry couldn't be fully counted.
   final bool partly;
   final NutritionView? nutrition;
@@ -1111,6 +1252,7 @@ class DayView {
     this.balance,
     this.weight,
     required this.measured,
+    required this.training,
     required this.partly,
     this.nutrition,
   });
@@ -1129,6 +1271,7 @@ class DayView {
       balance.hashCode ^
       weight.hashCode ^
       measured.hashCode ^
+      training.hashCode ^
       partly.hashCode ^
       nutrition.hashCode;
 
@@ -1149,6 +1292,7 @@ class DayView {
           balance == other.balance &&
           weight == other.weight &&
           measured == other.measured &&
+          training == other.training &&
           partly == other.partly &&
           nutrition == other.nutrition;
 }
@@ -1743,6 +1887,335 @@ class EntryView {
           colors == other.colors &&
           changed == other.changed &&
           picks == other.picks;
+}
+
+/// What an exercise can be: to choose from.
+class ExerciseChoices {
+  /// The names of Frisk's groups and one's own.
+  final List<String> groups;
+  final List<KeyName> muscles;
+
+  /// "1–3", "4–7" …
+  final List<String> ranges;
+
+  const ExerciseChoices({
+    required this.groups,
+    required this.muscles,
+    required this.ranges,
+  });
+
+  @override
+  int get hashCode => groups.hashCode ^ muscles.hashCode ^ ranges.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExerciseChoices &&
+          runtimeType == other.runtimeType &&
+          groups == other.groups &&
+          muscles == other.muscles &&
+          ranges == other.ranges;
+}
+
+class ExerciseDraft {
+  final String? id;
+  final String name;
+
+  /// A step per line.
+  final String how;
+  final String link;
+  final String count;
+  final bool body;
+  final bool sides;
+  final String aim;
+
+  /// Their names.
+  final List<String> groups;
+
+  /// Their keys.
+  final List<String> main;
+  final List<String> also;
+  final List<String> variants;
+  final List<DraftPhoto> photos;
+
+  const ExerciseDraft({
+    this.id,
+    required this.name,
+    required this.how,
+    required this.link,
+    required this.count,
+    required this.body,
+    required this.sides,
+    required this.aim,
+    required this.groups,
+    required this.main,
+    required this.also,
+    required this.variants,
+    required this.photos,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      how.hashCode ^
+      link.hashCode ^
+      count.hashCode ^
+      body.hashCode ^
+      sides.hashCode ^
+      aim.hashCode ^
+      groups.hashCode ^
+      main.hashCode ^
+      also.hashCode ^
+      variants.hashCode ^
+      photos.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExerciseDraft &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          how == other.how &&
+          link == other.link &&
+          count == other.count &&
+          body == other.body &&
+          sides == other.sides &&
+          aim == other.aim &&
+          groups == other.groups &&
+          main == other.main &&
+          also == other.also &&
+          variants == other.variants &&
+          photos == other.photos;
+}
+
+class ExerciseGroup {
+  final String key;
+  final String name;
+  final List<ExerciseRow> rows;
+
+  const ExerciseGroup({
+    required this.key,
+    required this.name,
+    required this.rows,
+  });
+
+  @override
+  int get hashCode => key.hashCode ^ name.hashCode ^ rows.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExerciseGroup &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          name == other.name &&
+          rows == other.rows;
+}
+
+class ExerciseList {
+  /// Made or changed by me, in a workout of mine, or done.
+  final List<ExerciseRow> mine;
+
+  /// All of them, by group: one can be in several.
+  final List<ExerciseGroup> groups;
+  final PlatformInt64 count;
+
+  const ExerciseList({
+    required this.mine,
+    required this.groups,
+    required this.count,
+  });
+
+  @override
+  int get hashCode => mine.hashCode ^ groups.hashCode ^ count.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExerciseList &&
+          runtimeType == other.runtimeType &&
+          mine == other.mine &&
+          groups == other.groups &&
+          count == other.count;
+}
+
+class ExerciseRow {
+  final String id;
+  final String name;
+
+  /// "Rygg, Biceps"
+  final String detail;
+  final PhotoView? photo;
+
+  /// The day it was done last.
+  final String? lastDay;
+
+  const ExerciseRow({
+    required this.id,
+    required this.name,
+    required this.detail,
+    this.photo,
+    this.lastDay,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      detail.hashCode ^
+      photo.hashCode ^
+      lastDay.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExerciseRow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          detail == other.detail &&
+          photo == other.photo &&
+          lastDay == other.lastDay;
+}
+
+/// One time an exercise was done.
+class ExerciseTime {
+  final String session;
+  final String day;
+
+  /// "60 kg × 8, 8, 7"
+  final String text;
+
+  /// "Ringar"
+  final String? variant;
+
+  const ExerciseTime({
+    required this.session,
+    required this.day,
+    required this.text,
+    this.variant,
+  });
+
+  @override
+  int get hashCode =>
+      session.hashCode ^ day.hashCode ^ text.hashCode ^ variant.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExerciseTime &&
+          runtimeType == other.runtimeType &&
+          session == other.session &&
+          day == other.day &&
+          text == other.text &&
+          variant == other.variant;
+}
+
+class ExerciseView {
+  final String id;
+  final String name;
+  final List<String> how;
+  final String? link;
+  final List<PhotoView> photos;
+
+  /// reps | time | distance
+  final String count;
+  final bool body;
+  final bool sides;
+
+  /// "8–12"
+  final String aim;
+  final List<String> groups;
+  final List<KeyName> main;
+  final List<KeyName> also;
+  final List<String> variants;
+
+  /// The workouts it is in.
+  final List<LinkView> workouts;
+
+  /// "62,5 kg × 6", and when.
+  final String best;
+  final String? bestDay;
+
+  /// The latest first.
+  final List<ExerciseTime> times;
+
+  /// One of Frisk's own, and changed: it can be had back as it was.
+  final bool changed;
+
+  /// One of Frisk's own.
+  final bool known;
+
+  const ExerciseView({
+    required this.id,
+    required this.name,
+    required this.how,
+    this.link,
+    required this.photos,
+    required this.count,
+    required this.body,
+    required this.sides,
+    required this.aim,
+    required this.groups,
+    required this.main,
+    required this.also,
+    required this.variants,
+    required this.workouts,
+    required this.best,
+    this.bestDay,
+    required this.times,
+    required this.changed,
+    required this.known,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      how.hashCode ^
+      link.hashCode ^
+      photos.hashCode ^
+      count.hashCode ^
+      body.hashCode ^
+      sides.hashCode ^
+      aim.hashCode ^
+      groups.hashCode ^
+      main.hashCode ^
+      also.hashCode ^
+      variants.hashCode ^
+      workouts.hashCode ^
+      best.hashCode ^
+      bestDay.hashCode ^
+      times.hashCode ^
+      changed.hashCode ^
+      known.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExerciseView &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          how == other.how &&
+          link == other.link &&
+          photos == other.photos &&
+          count == other.count &&
+          body == other.body &&
+          sides == other.sides &&
+          aim == other.aim &&
+          groups == other.groups &&
+          main == other.main &&
+          also == other.also &&
+          variants == other.variants &&
+          workouts == other.workouts &&
+          best == other.best &&
+          bestDay == other.bestDay &&
+          times == other.times &&
+          changed == other.changed &&
+          known == other.known;
 }
 
 class FilterChoice {
@@ -2565,6 +3038,25 @@ class InsertText {
           runtimeType == other.runtimeType &&
           text == other.text &&
           ownLines == other.ownLines;
+}
+
+/// Something to choose, by its key: a muscle, a group, an activity.
+class KeyName {
+  final String key;
+  final String name;
+
+  const KeyName({required this.key, required this.name});
+
+  @override
+  int get hashCode => key.hashCode ^ name.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyName &&
+          runtimeType == other.runtimeType &&
+          key == other.key &&
+          name == other.name;
 }
 
 /// A kind of food in the library, with what is in it as a tree.
@@ -4591,6 +5083,112 @@ class RecipeView {
           saved == other.saved;
 }
 
+/// How long to rest after how many reps.
+class RestView {
+  final String range;
+  final PlatformInt64 seconds;
+
+  const RestView({required this.range, required this.seconds});
+
+  @override
+  int get hashCode => range.hashCode ^ seconds.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RestView &&
+          runtimeType == other.runtimeType &&
+          range == other.range &&
+          seconds == other.seconds;
+}
+
+class RowDraft {
+  final String? id;
+
+  /// None: only words (`title`), which can have a time (`aim`).
+  final String? exercise;
+  final String title;
+  final PlatformInt64 sets;
+
+  /// As it is written: "8–12", "30 s", "12/10/8".
+  final String aim;
+
+  /// None: by the reps.
+  final PlatformInt64? rest;
+  final String note;
+  final String? variant;
+  final bool sides;
+  final double? weight;
+
+  /// Of the exercise.
+  final String count;
+  final bool body;
+  final List<String> variants;
+
+  /// What `rest` is when it goes by the reps.
+  final PlatformInt64 autoRest;
+
+  /// "3 × 8–12 · vila 1:30"
+  final String detail;
+
+  const RowDraft({
+    this.id,
+    this.exercise,
+    required this.title,
+    required this.sets,
+    required this.aim,
+    this.rest,
+    required this.note,
+    this.variant,
+    required this.sides,
+    this.weight,
+    required this.count,
+    required this.body,
+    required this.variants,
+    required this.autoRest,
+    required this.detail,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      exercise.hashCode ^
+      title.hashCode ^
+      sets.hashCode ^
+      aim.hashCode ^
+      rest.hashCode ^
+      note.hashCode ^
+      variant.hashCode ^
+      sides.hashCode ^
+      weight.hashCode ^
+      count.hashCode ^
+      body.hashCode ^
+      variants.hashCode ^
+      autoRest.hashCode ^
+      detail.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RowDraft &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          exercise == other.exercise &&
+          title == other.title &&
+          sets == other.sets &&
+          aim == other.aim &&
+          rest == other.rest &&
+          note == other.note &&
+          variant == other.variant &&
+          sides == other.sides &&
+          weight == other.weight &&
+          count == other.count &&
+          body == other.body &&
+          variants == other.variants &&
+          autoRest == other.autoRest &&
+          detail == other.detail;
+}
+
 class SearchHint {
   /// tag | grocery | recipe
   final String kind;
@@ -4620,6 +5218,303 @@ class SearchHint {
           id == other.id &&
           name == other.name &&
           path == other.path;
+}
+
+/// Something done without the app, or what can be changed of what was done with it.
+class SessionDraft {
+  final String? id;
+  final String day;
+
+  /// None: a workout.
+  final String? activity;
+  final String? workout;
+  final String title;
+  final PlatformInt64 minutes;
+  final double? km;
+  final String effort;
+  final String note;
+
+  const SessionDraft({
+    this.id,
+    required this.day,
+    this.activity,
+    this.workout,
+    required this.title,
+    required this.minutes,
+    this.km,
+    required this.effort,
+    required this.note,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      day.hashCode ^
+      activity.hashCode ^
+      workout.hashCode ^
+      title.hashCode ^
+      minutes.hashCode ^
+      km.hashCode ^
+      effort.hashCode ^
+      note.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SessionDraft &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          day == other.day &&
+          activity == other.activity &&
+          workout == other.workout &&
+          title == other.title &&
+          minutes == other.minutes &&
+          km == other.km &&
+          effort == other.effort &&
+          note == other.note;
+}
+
+/// An exercise as it was done.
+class SessionLine {
+  /// The part of the workout it was in.
+  final String section;
+  final String title;
+  final String? exercise;
+  final String? variant;
+
+  /// "60 kg × 8, 8, 7"
+  final String text;
+  final List<SessionSet> sets;
+
+  const SessionLine({
+    required this.section,
+    required this.title,
+    this.exercise,
+    this.variant,
+    required this.text,
+    required this.sets,
+  });
+
+  @override
+  int get hashCode =>
+      section.hashCode ^
+      title.hashCode ^
+      exercise.hashCode ^
+      variant.hashCode ^
+      text.hashCode ^
+      sets.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SessionLine &&
+          runtimeType == other.runtimeType &&
+          section == other.section &&
+          title == other.title &&
+          exercise == other.exercise &&
+          variant == other.variant &&
+          text == other.text &&
+          sets == other.sets;
+}
+
+/// Something in the log's day that was training.
+class SessionRow {
+  final String id;
+  final String title;
+
+  /// None: a workout.
+  final String? activity;
+  final PlatformInt64 sets;
+  final PlatformInt64 minutes;
+  final double? meters;
+  final double? kcal;
+
+  /// easy | ok | hard
+  final String? effort;
+
+  const SessionRow({
+    required this.id,
+    required this.title,
+    this.activity,
+    required this.sets,
+    required this.minutes,
+    this.meters,
+    this.kcal,
+    this.effort,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      title.hashCode ^
+      activity.hashCode ^
+      sets.hashCode ^
+      minutes.hashCode ^
+      meters.hashCode ^
+      kcal.hashCode ^
+      effort.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SessionRow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          title == other.title &&
+          activity == other.activity &&
+          sets == other.sets &&
+          minutes == other.minutes &&
+          meters == other.meters &&
+          kcal == other.kcal &&
+          effort == other.effort;
+}
+
+class SessionSet {
+  final String id;
+  final PlatformInt64 nr;
+  final String text;
+  final String count;
+  final bool body;
+  final bool sides;
+  final SetValues values;
+
+  const SessionSet({
+    required this.id,
+    required this.nr,
+    required this.text,
+    required this.count,
+    required this.body,
+    required this.sides,
+    required this.values,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      nr.hashCode ^
+      text.hashCode ^
+      count.hashCode ^
+      body.hashCode ^
+      sides.hashCode ^
+      values.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SessionSet &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          nr == other.nr &&
+          text == other.text &&
+          count == other.count &&
+          body == other.body &&
+          sides == other.sides &&
+          values == other.values;
+}
+
+class SessionView {
+  final String id;
+  final String day;
+  final String title;
+  final String? activity;
+
+  /// The workout it was, if it is there.
+  final String? workout;
+  final double seconds;
+  final double? meters;
+  final String? effort;
+  final String note;
+  final double? kcal;
+  final double? kg;
+  final PlatformInt64 sets;
+  final List<SessionLine> rows;
+
+  const SessionView({
+    required this.id,
+    required this.day,
+    required this.title,
+    this.activity,
+    this.workout,
+    required this.seconds,
+    this.meters,
+    this.effort,
+    required this.note,
+    this.kcal,
+    this.kg,
+    required this.sets,
+    required this.rows,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      day.hashCode ^
+      title.hashCode ^
+      activity.hashCode ^
+      workout.hashCode ^
+      seconds.hashCode ^
+      meters.hashCode ^
+      effort.hashCode ^
+      note.hashCode ^
+      kcal.hashCode ^
+      kg.hashCode ^
+      sets.hashCode ^
+      rows.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SessionView &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          day == other.day &&
+          title == other.title &&
+          activity == other.activity &&
+          workout == other.workout &&
+          seconds == other.seconds &&
+          meters == other.meters &&
+          effort == other.effort &&
+          note == other.note &&
+          kcal == other.kcal &&
+          kg == other.kg &&
+          sets == other.sets &&
+          rows == other.rows;
+}
+
+/// What a set says, to change.
+class SetValues {
+  final double? reps;
+  final double? seconds;
+  final double? meters;
+  final double? weight;
+  final bool warm;
+
+  const SetValues({
+    this.reps,
+    this.seconds,
+    this.meters,
+    this.weight,
+    required this.warm,
+  });
+
+  @override
+  int get hashCode =>
+      reps.hashCode ^
+      seconds.hashCode ^
+      meters.hashCode ^
+      weight.hashCode ^
+      warm.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SetValues &&
+          runtimeType == other.runtimeType &&
+          reps == other.reps &&
+          seconds == other.seconds &&
+          meters == other.meters &&
+          weight == other.weight &&
+          warm == other.warm;
 }
 
 /// A recipe in a file someone sent, before it is added.
@@ -5214,6 +6109,387 @@ class ToolView {
           recipes == other.recipes;
 }
 
+class TrainNow {
+  final PlatformInt64 index;
+  final PlatformInt64 group;
+
+  /// The part of the workout it is in.
+  final String section;
+  final String title;
+
+  /// None: only words.
+  final String? exercise;
+  final String note;
+  final String? variant;
+  final PhotoView? photo;
+
+  /// "4–7"; what to aim for.
+  final String aim;
+  final PlatformInt64 nr;
+
+  /// 0: nobody knows how many.
+  final PlatformInt64 of;
+
+  /// The sets are rounds.
+  final bool round;
+
+  /// The part has a clock to start first.
+  final bool startsPart;
+
+  /// "12 min, så många varv du hinner"
+  final String partText;
+
+  /// It has a clock.
+  final bool timed;
+
+  /// The first side is done.
+  final bool otherSide;
+
+  /// "60 kg × 8, 8, 7"
+  final String last;
+  final String? lastDay;
+
+  const TrainNow({
+    required this.index,
+    required this.group,
+    required this.section,
+    required this.title,
+    this.exercise,
+    required this.note,
+    this.variant,
+    this.photo,
+    required this.aim,
+    required this.nr,
+    required this.of,
+    required this.round,
+    required this.startsPart,
+    required this.partText,
+    required this.timed,
+    required this.otherSide,
+    required this.last,
+    this.lastDay,
+  });
+
+  @override
+  int get hashCode =>
+      index.hashCode ^
+      group.hashCode ^
+      section.hashCode ^
+      title.hashCode ^
+      exercise.hashCode ^
+      note.hashCode ^
+      variant.hashCode ^
+      photo.hashCode ^
+      aim.hashCode ^
+      nr.hashCode ^
+      of.hashCode ^
+      round.hashCode ^
+      startsPart.hashCode ^
+      partText.hashCode ^
+      timed.hashCode ^
+      otherSide.hashCode ^
+      last.hashCode ^
+      lastDay.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrainNow &&
+          runtimeType == other.runtimeType &&
+          index == other.index &&
+          group == other.group &&
+          section == other.section &&
+          title == other.title &&
+          exercise == other.exercise &&
+          note == other.note &&
+          variant == other.variant &&
+          photo == other.photo &&
+          aim == other.aim &&
+          nr == other.nr &&
+          of == other.of &&
+          round == other.round &&
+          startsPart == other.startsPart &&
+          partText == other.partText &&
+          timed == other.timed &&
+          otherSide == other.otherSide &&
+          last == other.last &&
+          lastDay == other.lastDay;
+}
+
+/// A row of the workout, with its sets.
+class TrainRow {
+  final PlatformInt64 group;
+
+  /// The part of the workout it is in.
+  final String section;
+  final String title;
+  final String? exercise;
+
+  /// Done set by set, so there can be more or fewer.
+  final bool bySets;
+
+  /// "Förra gången 60 kg × 8, 8, 7"
+  final String last;
+  final List<TrainSet> sets;
+
+  const TrainRow({
+    required this.group,
+    required this.section,
+    required this.title,
+    this.exercise,
+    required this.bySets,
+    required this.last,
+    required this.sets,
+  });
+
+  @override
+  int get hashCode =>
+      group.hashCode ^
+      section.hashCode ^
+      title.hashCode ^
+      exercise.hashCode ^
+      bySets.hashCode ^
+      last.hashCode ^
+      sets.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrainRow &&
+          runtimeType == other.runtimeType &&
+          group == other.group &&
+          section == other.section &&
+          title == other.title &&
+          exercise == other.exercise &&
+          bySets == other.bySets &&
+          last == other.last &&
+          sets == other.sets;
+}
+
+class TrainSet {
+  final PlatformInt64 index;
+  final PlatformInt64 nr;
+  final bool done;
+  final bool skipped;
+  final bool warm;
+
+  /// "8 × 60 kg"
+  final String text;
+  final String count;
+  final bool body;
+  final bool sides;
+  final double? reps;
+  final double? seconds;
+  final double? meters;
+  final double? weight;
+
+  const TrainSet({
+    required this.index,
+    required this.nr,
+    required this.done,
+    required this.skipped,
+    required this.warm,
+    required this.text,
+    required this.count,
+    required this.body,
+    required this.sides,
+    this.reps,
+    this.seconds,
+    this.meters,
+    this.weight,
+  });
+
+  @override
+  int get hashCode =>
+      index.hashCode ^
+      nr.hashCode ^
+      done.hashCode ^
+      skipped.hashCode ^
+      warm.hashCode ^
+      text.hashCode ^
+      count.hashCode ^
+      body.hashCode ^
+      sides.hashCode ^
+      reps.hashCode ^
+      seconds.hashCode ^
+      meters.hashCode ^
+      weight.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrainSet &&
+          runtimeType == other.runtimeType &&
+          index == other.index &&
+          nr == other.nr &&
+          done == other.done &&
+          skipped == other.skipped &&
+          warm == other.warm &&
+          text == other.text &&
+          count == other.count &&
+          body == other.body &&
+          sides == other.sides &&
+          reps == other.reps &&
+          seconds == other.seconds &&
+          meters == other.meters &&
+          weight == other.weight;
+}
+
+class TrainingSearch {
+  final List<WorkoutRow> workouts;
+  final List<ExerciseRow> exercises;
+
+  const TrainingSearch({required this.workouts, required this.exercises});
+
+  @override
+  int get hashCode => workouts.hashCode ^ exercises.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrainingSearch &&
+          runtimeType == other.runtimeType &&
+          workouts == other.workouts &&
+          exercises == other.exercises;
+}
+
+/// How it went, before it is saved.
+class TrainingSummary {
+  final String title;
+  final double seconds;
+  final PlatformInt64 sets;
+
+  /// Lifted in all; none when no weight was.
+  final double? kg;
+
+  /// "Bänkpress: 62,5 kg × 6"
+  final List<String> bests;
+
+  /// Another exercise, more sets or fewer: the workout can be changed too.
+  final bool changed;
+  final bool workout;
+
+  const TrainingSummary({
+    required this.title,
+    required this.seconds,
+    required this.sets,
+    this.kg,
+    required this.bests,
+    required this.changed,
+    required this.workout,
+  });
+
+  @override
+  int get hashCode =>
+      title.hashCode ^
+      seconds.hashCode ^
+      sets.hashCode ^
+      kg.hashCode ^
+      bests.hashCode ^
+      changed.hashCode ^
+      workout.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrainingSummary &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          seconds == other.seconds &&
+          sets == other.sets &&
+          kg == other.kg &&
+          bests == other.bests &&
+          changed == other.changed &&
+          workout == other.workout;
+}
+
+class TrainingView {
+  final String title;
+  final String day;
+
+  /// None: without a workout.
+  final String? workout;
+
+  /// Only a clock.
+  final bool timer;
+
+  /// Milliseconds since 1970, like all times here.
+  final PlatformInt64 started;
+  final List<TrainRow> rows;
+
+  /// None: everything is done (or there is nothing yet).
+  final TrainNow? now;
+
+  /// The clock of the set, the rest or the wait before it.
+  final ClockView? clock;
+
+  /// The part's own clock: what is left of it, or of this round.
+  final ClockView? partClock;
+
+  /// The clocks stand still since then.
+  final PlatformInt64? paused;
+
+  /// The set done last, to correct while resting.
+  final PlatformInt64? last;
+
+  /// When, so one sees how long it has been.
+  final PlatformInt64? lastAt;
+
+  /// What will happen by itself.
+  final List<AlarmView> alarms;
+
+  const TrainingView({
+    required this.title,
+    required this.day,
+    this.workout,
+    required this.timer,
+    required this.started,
+    required this.rows,
+    this.now,
+    this.clock,
+    this.partClock,
+    this.paused,
+    this.last,
+    this.lastAt,
+    required this.alarms,
+  });
+
+  @override
+  int get hashCode =>
+      title.hashCode ^
+      day.hashCode ^
+      workout.hashCode ^
+      timer.hashCode ^
+      started.hashCode ^
+      rows.hashCode ^
+      now.hashCode ^
+      clock.hashCode ^
+      partClock.hashCode ^
+      paused.hashCode ^
+      last.hashCode ^
+      lastAt.hashCode ^
+      alarms.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TrainingView &&
+          runtimeType == other.runtimeType &&
+          title == other.title &&
+          day == other.day &&
+          workout == other.workout &&
+          timer == other.timer &&
+          started == other.started &&
+          rows == other.rows &&
+          now == other.now &&
+          clock == other.clock &&
+          partClock == other.partClock &&
+          paused == other.paused &&
+          last == other.last &&
+          lastAt == other.lastAt &&
+          alarms == other.alarms;
+}
+
 /// One slot of a chart: what was measured, and what smooths it.
 class TrendColumn {
   final String day;
@@ -5610,4 +6886,224 @@ class WorkedView {
           level == other.level &&
           change == other.change &&
           needs == other.needs;
+}
+
+class WorkoutDraft {
+  final String? id;
+  final String name;
+  final String note;
+  final List<String> groups;
+  final List<DraftPhoto> photos;
+  final List<BlockDraft> parts;
+
+  const WorkoutDraft({
+    this.id,
+    required this.name,
+    required this.note,
+    required this.groups,
+    required this.photos,
+    required this.parts,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      note.hashCode ^
+      groups.hashCode ^
+      photos.hashCode ^
+      parts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkoutDraft &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          note == other.note &&
+          groups == other.groups &&
+          photos == other.photos &&
+          parts == other.parts;
+}
+
+/// Workouts that go together ("Drag"); one group without a name when none has any.
+class WorkoutGroup {
+  final String name;
+  final List<WorkoutRow> rows;
+
+  const WorkoutGroup({required this.name, required this.rows});
+
+  @override
+  int get hashCode => name.hashCode ^ rows.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkoutGroup &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          rows == other.rows;
+}
+
+class WorkoutLine {
+  /// None: only words, or an exercise that is gone.
+  final String? exercise;
+  final String title;
+
+  /// "3 × 8–12 · vila 1:30"
+  final String detail;
+  final String note;
+  final PhotoView? photo;
+
+  const WorkoutLine({
+    this.exercise,
+    required this.title,
+    required this.detail,
+    required this.note,
+    this.photo,
+  });
+
+  @override
+  int get hashCode =>
+      exercise.hashCode ^
+      title.hashCode ^
+      detail.hashCode ^
+      note.hashCode ^
+      photo.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkoutLine &&
+          runtimeType == other.runtimeType &&
+          exercise == other.exercise &&
+          title == other.title &&
+          detail == other.detail &&
+          note == other.note &&
+          photo == other.photo;
+}
+
+class WorkoutPart {
+  final String name;
+
+  /// "3 varv", "12 min", "10 varv, ett varje minut"; empty when done set by set.
+  final String text;
+  final List<WorkoutLine> rows;
+
+  const WorkoutPart({
+    required this.name,
+    required this.text,
+    required this.rows,
+  });
+
+  @override
+  int get hashCode => name.hashCode ^ text.hashCode ^ rows.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkoutPart &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          text == other.text &&
+          rows == other.rows;
+}
+
+class WorkoutRow {
+  final String id;
+  final String name;
+  final PlatformInt64 minutes;
+  final PlatformInt64 exercises;
+  final String? lastDay;
+  final PhotoView? photo;
+
+  const WorkoutRow({
+    required this.id,
+    required this.name,
+    required this.minutes,
+    required this.exercises,
+    this.lastDay,
+    this.photo,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      minutes.hashCode ^
+      exercises.hashCode ^
+      lastDay.hashCode ^
+      photo.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkoutRow &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          minutes == other.minutes &&
+          exercises == other.exercises &&
+          lastDay == other.lastDay &&
+          photo == other.photo;
+}
+
+class WorkoutView {
+  final String id;
+  final String name;
+  final String note;
+  final List<PhotoView> photos;
+  final List<String> groups;
+
+  /// About how long it takes.
+  final PlatformInt64 minutes;
+  final PlatformInt64 exercises;
+  final String? lastDay;
+
+  /// How many times it has been done.
+  final PlatformInt64 times;
+  final List<WorkoutPart> parts;
+
+  const WorkoutView({
+    required this.id,
+    required this.name,
+    required this.note,
+    required this.photos,
+    required this.groups,
+    required this.minutes,
+    required this.exercises,
+    this.lastDay,
+    required this.times,
+    required this.parts,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      note.hashCode ^
+      photos.hashCode ^
+      groups.hashCode ^
+      minutes.hashCode ^
+      exercises.hashCode ^
+      lastDay.hashCode ^
+      times.hashCode ^
+      parts.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WorkoutView &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          note == other.note &&
+          photos == other.photos &&
+          groups == other.groups &&
+          minutes == other.minutes &&
+          exercises == other.exercises &&
+          lastDay == other.lastDay &&
+          times == other.times &&
+          parts == other.parts;
 }

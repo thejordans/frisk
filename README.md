@@ -9,7 +9,8 @@ replaces it.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): what has been built and how, a section per feature.
 - [docs/DESIGN.md](docs/DESIGN.md): how it looks, works and speaks: the rules for every screen.
 
-**Status**: the daily food app (phase 2) does what Food does and looks as it does, in Swedish and English. One's own
+**Status**: the daily food app (phase 2) does what Food does and looks as it does, in Swedish and English. Träning has
+exercises, workouts, doing them with timers, and the log of them. One's own
 devices sync directly or through a folder, and shopping lists, weekly menus and collections are shared
 with others. What is left is in the plan.
 
@@ -19,6 +20,7 @@ with others. What is left is in the plan.
 Cargo.toml            the Rust workspace (crates/*); rust-toolchain.toml pins Rust
 crates/core/          frisk_core: all the rules
   src/food/           Food's logic, a module per Food file (parse, nutrients, balance, trends …)
+  src/training/       training: what to aim for, rests, a workout while it is done, Frisk's own exercises
   src/store/          the SQLite database: schema, change log, merge, reading the kitchen
   src/app/            what the screens show and do: view models and commands
   src/chart.rs        curve helpers for charts

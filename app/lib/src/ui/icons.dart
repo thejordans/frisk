@@ -105,4 +105,10 @@ abstract final class Ic {
   static const star = IconData(0xe04e, fontFamily: 'FriskIcons');
   static const bookmarkFill = IconData(0xe04f, fontFamily: 'FriskIcons');
   static const info = IconData(0xe050, fontFamily: 'FriskIcons');
+  static const dumbbell = IconData(0xe051, fontFamily: 'FriskIcons');
+  static const play = IconData(0xe052, fontFamily: 'FriskIcons');
+  static const pause = IconData(0xe053, fontFamily: 'FriskIcons');
+  static const skip = IconData(0xe054, fontFamily: 'FriskIcons');
+  static const bell = IconData(0xe055, fontFamily: 'FriskIcons');
+  static const bellOff = IconData(0xe056, fontFamily: 'FriskIcons');
 }

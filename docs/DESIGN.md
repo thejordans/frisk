@@ -1,7 +1,7 @@
 # Frisk — design rules
 
 How Frisk looks, works and speaks, for every screen there is and every one to come. The rules were settled with the
-user in design sessions (2026-12-24 and 2026-12-25), after a comparison with Food and with Apple's, Google's and
+user in design sessions (2026-12-24 to 2026-12-26), after a comparison with Food and with Apple's, Google's and
 Nielsen Norman Group's guidelines. Read this before drawing or building anything that shows. How it is built is in
 [ARCHITECTURE.md](ARCHITECTURE.md); a rule that changes is changed here.
 
@@ -24,13 +24,16 @@ Nielsen Norman Group's guidelines. Read this before drawing or building anything
 
 ## Where things are
 
-- **The menu only goes places**: Logg, Mat, (Träning), Profil, and "Just nu", what is going on at the moment. Always at
+- **The menu only goes places**: Logg, Mat, Träning, Profil, and "Just nu", what is going on at the moment. Always at
   the side on a computer, a drawer on a phone. What can be *done* is on the page.
-- **Logg is what has happened**, Mat (and Träning) what there is and what is planned, Profil what one has chosen.
+- **Logg is what has happened**, Mat and Träning what there is and what is planned, Profil what one has chosen. Träning is
+  built as Mat: an exercise is like an ingredient, a workout like a recipe.
 - **A page** (`AppPage`) has, in this order: the way back, its name, its tools, one green button, what is on it.
   - **One green button** (`PageAction`), for what one comes to the page to do. At the bottom right on a phone, last in
     the page's head on a computer. Where several parts share a page it keeps its name between them ("Lägg till" in all
-    of Mat); a button that does one thing says which ("Nytt redskap"). Several ways to do it: a small menu at it.
+    of Mat, "Starta" in all of Träning); a button that does one thing says which ("Nytt redskap"). Several ways to do it: a
+    small menu at it, or a window when they are many.
+  - **A + after a heading** adds to what is under it ("Lunch +", "Mina pass +").
   - **A pencil** changes the thing shown. **⋯** has the rest, and "Ta bort" is last there.
 - **Parts of a page** are tabs (`PageTabs`), at most four.
 - **One's own first**, then everything. One search per section, over all its parts.
@@ -46,7 +49,7 @@ Nielsen Norman Group's guidelines. Read this before drawing or building anything
 | Fill in a long form | `FormPage` (`openForm`): a page, with "Spara" always showing |
 | Choose between commands for one thing, or ways to do it | `Cmd`s in a small menu at the button |
 | Take something away | `takeAway`: at once, with "Ångra". `confirm` only for what can't be undone or others share |
-| Take the whole screen, away from the menu | `pushFull`: the camera, and what one does with the phone at a distance |
+| Take the whole screen, away from the menu | `pushFull`: the camera, and a workout (`TrainPage`): what one does with the phone at a distance. What goes on is put aside to a bar under the pages, not closed |
 | Switch between parts of a page | `PageTabs` |
 | Switch between ways to show or count one thing | `Segmented` |
 | Choose one of a few values in a form or a filter | `Pick` in `Chips` |
@@ -94,7 +97,8 @@ Food's design is where it comes from (`thejordans/food`): white, a calm deep gre
 - **Icons** are `Ic`, Food's own, drawn with one line. One with text beside it goes before the text, centred on it; one
   alone has a name for the tooltip and the screen reader. A new one is a line in `app/art/icons.txt`.
 - **Photos** are one's own. Without one: a green tile with an icon. Nothing whose licence isn't known is bundled.
-- **To hit**: at least 44 × 44, larger for what is used with wet, busy or shaking hands (48 and up).
+- **To hit**: at least 44 × 44, larger for what is used with wet, busy or shaking hands: while training the one button is
+  66 high, the steps 58, and the number between them 38 (`BigStep`).
 - **Charts** start in the shape that suits them. Snitt, Linje, Staplar and Tabell are under ⋯, the one there is ticked,
   and each chart remembers its own (`TrendCard`). Averages are only over days with something logged.
 
@@ -114,7 +118,8 @@ Food's design is where it comes from (`thejordans/food`): white, a calm deep gre
 - With larger text rows grow and nothing is cut; to a screen reader everything has a name; on a computer the keyboard is
   enough: Enter saves, Escape goes back, and rows that are dragged can be moved with Alt and the arrows. (Larger text and
   screen readers have not been tried on every screen yet.)
-- The screen stays on only where one reads with busy hands (a recipe, later a workout), and not for ever (`ui/awake.dart`).
+- The screen stays on only where one reads with busy hands (a recipe, a workout), and not for ever (`ui/awake.dart`).
+- What a clock says is heard and felt too, over the music, and can be turned off; it is right also after the phone slept.
 - What a device remembers of how things are shown (theme, folded menu, a chart's shape) stays on it (`choice`); what one
   has decided about oneself syncs.
 
@@ -140,6 +145,7 @@ In `app/lib/src/ui/`, each with a comment saying what it is for.
 | `cmds.dart` | `Cmd`, the small menu at a button |
 | `widgets.dart` | windows (`showAppSheet`, `showBeside`, `SheetActions`), `Info`, `Why`, `Fold`, rows (`Hit`, `ChoiceRow`, `CheckRow`), fields (`TextBox`, `NumberField`, `SearchField`, `AddField`, `Select`, `Pick`), `AmountRow`, `Counter`, `Segmented`, `Panel`, `Heading`, `Kicker`, `Tag`, `Notice`, `Empty`, `Loader`, `change`, `takeAway`, `confirm`, `say` |
 | `trend_chart.dart` | `TrendCard` and its chart |
+| `search_head.dart` | the top of a section with a search, on a phone |
 | `movable.dart`, `hints.dart` | rows to drag; suggestions under a field |
 | `photo.dart`, `nutrition_table.dart` | a photo or its green tile; the nutrition of anything |
 | `theme.dart`, `icons.dart` | colours, type and shapes; `Ic` |

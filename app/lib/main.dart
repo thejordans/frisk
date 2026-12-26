@@ -16,6 +16,7 @@ import 'src/shell.dart';
 import 'src/rust/api/peers.dart' as net;
 import 'src/sync/peers.dart';
 import 'src/sync/sync.dart';
+import 'src/training/trainer.dart';
 import 'src/ui/widgets.dart';
 
 /// Kept for as long as the app runs.
@@ -52,6 +53,7 @@ Future<void> main(List<String> args) async {
     Future.delayed(const Duration(seconds: 3), makeCopy);
     Syncing.instance.begin();
     Peers.instance.begin();
+    Trainer.instance.begin();
     _life = AppLifecycleListener(
       onResume: () {
         makeCopy();

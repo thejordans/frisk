@@ -7,6 +7,7 @@ import '../ui/trend_chart.dart';
 import '../ui/widgets.dart';
 import 'body_form.dart';
 import 'log_page.dart';
+import 'log_sheet.dart' show Loggable;
 
 String _back(int days) =>
     dayText(dayOf(today()).subtract(Duration(days: days - 1)));
@@ -46,7 +47,10 @@ class _BodyPageState extends State<BodyPage> {
           part: Part.log,
           maxWidth: 640,
           title: l.navLog,
-          action: PageAction(l.logIt, () => logFood(context, body: true)),
+          action: PageAction(
+            l.logIt,
+            () => logFood(context, first: Loggable.body),
+          ),
           head: [
             const LogHead(),
             if (b.since != null)
@@ -95,7 +99,7 @@ class _BodyPageState extends State<BodyPage> {
       detail: v == null ? l.notMeasured : _since(l, m.key, m.change),
       value: v == null ? '' : '${numText(v)} ${m.unit}',
       onTap: v == null
-          ? () => logFood(context, body: true)
+          ? () => logFood(context, first: Loggable.body)
           : () => openMeasure(context, m.key, from),
     );
   }

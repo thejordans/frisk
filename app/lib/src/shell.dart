@@ -9,6 +9,9 @@ import 'profile/profile_page.dart';
 import 'rust/api/about.dart';
 import 'rust/api/app.dart' as core;
 import 'rust/third_party/frisk_core/app/view.dart';
+import 'training/train_page.dart';
+import 'training/trainer.dart';
+import 'training/training_page.dart';
 import 'ui/widgets.dart';
 
 /// The frame of every page: the menu (always at the side on a wide screen, a drawer on a
@@ -63,6 +66,7 @@ class _ShellState extends State<Shell> {
             children: [
               const LogPage(),
               const FoodPage(),
+              const TrainingPage(),
               ProfilePage(about: widget.about),
             ],
           ),
@@ -104,15 +108,25 @@ class _ShellState extends State<Shell> {
             ),
           Expanded(
             key: const ValueKey('pages'),
-            child: Stack(
+            child: Column(
               children: [
-                Positioned.fill(child: _pages),
-                if (narrow)
-                  Positioned.fill(
-                    child: FloatingButtons(
-                      onMenu: () => _scaffold.currentState?.openDrawer(),
+                Expanded(
+                  child: _OverBar(
+                    child: Stack(
+                      children: [
+                        Positioned.fill(child: _pages),
+                        if (narrow)
+                          Positioned.fill(
+                            child: FloatingButtons(
+                              onMenu: () =>
+                                  _scaffold.currentState?.openDrawer(),
+                            ),
+                          ),
+                      ],
                     ),
                   ),
+                ),
+                const TrainBar(),
               ],
             ),
           ),
@@ -120,6 +134,31 @@ class _ShellState extends State<Shell> {
       ),
     );
   }
+}
+
+/// What is over the bar of a workout going on: the bar has the bottom of the phone, so
+/// nothing over it makes room for that.
+class _OverBar extends StatelessWidget {
+  const _OverBar({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Trainer.instance,
+    builder: (context, _) {
+      final media = MediaQuery.of(context);
+      final bar = Trainer.instance.now != null && media.viewInsets.bottom == 0;
+      return MediaQuery(
+        data: !bar
+            ? media
+            : media.copyWith(
+                padding: media.padding.copyWith(bottom: 0),
+                viewPadding: media.viewPadding.copyWith(bottom: 0),
+              ),
+        child: child,
+      );
+    },
+  );
 }
 
 /// Tells when a page opens or closes.
@@ -159,7 +198,12 @@ class SideMenu extends StatelessWidget {
     final l = context.l10n;
     final f = Frame.instance;
     return ListenableBuilder(
-      listenable: Listenable.merge([f, f.part, f.tabs[Part.food]]),
+      listenable: Listenable.merge([
+        f,
+        f.part,
+        f.tabs[Part.food],
+        f.tabs[Part.training],
+      ]),
       builder: (context, _) {
         final now = f.now;
         final part = now?.part ?? f.part.value;
@@ -239,6 +283,30 @@ class SideMenu extends StatelessWidget {
                                 onTap: () => go(() {
                                   FoodQuery.instance.clear();
                                   f.goFood(x);
+                                }),
+                              ),
+                          _Item(
+                            key: const ValueKey(Part.training),
+                            icon: Ic.dumbbell,
+                            name: l.navTraining,
+                            folded: folded,
+                            on:
+                                part == Part.training &&
+                                !(parts && now?.training != null),
+                            onTap: () => go(() {
+                              TrainingQuery.instance.clear();
+                              f.go(Part.training);
+                            }),
+                          ),
+                          if (parts)
+                            for (final x in Training.values)
+                              _Item(
+                                key: ValueKey(x),
+                                name: trainingName(l, x),
+                                on: part == Part.training && now?.training == x,
+                                onTap: () => go(() {
+                                  TrainingQuery.instance.clear();
+                                  f.goTraining(x);
                                 }),
                               ),
                           if (!folded && shortcuts.isNotEmpty) ...[

@@ -7,6 +7,7 @@ use rusqlite::OptionalExtension;
 use serde_json::json;
 
 use super::log::{nutrition_view, picks_of};
+use super::photos::RECIPE;
 use super::picks::read_picks;
 use super::tips::color_key;
 use super::view::*;
@@ -658,7 +659,7 @@ impl App {
         .and_then(|mut d| {
             d.tags = self.tags_by_recipe()?.remove(id).unwrap_or_default();
             d.tools = self.recipe_tools(id)?;
-            d.photos = self.draft_photos(id)?;
+            d.photos = self.draft_photos(RECIPE, id)?;
             d.lines = Some(
                 self.lines(id)?
                     .into_iter()
@@ -817,8 +818,8 @@ impl App {
         }
 
         out.extend(self.tool_changes(&id, &d.tools)?);
-        let photos_before = self.draft_photos(&id)?;
-        out.extend(self.photo_changes(&id, &d.photos)?);
+        let photos_before = self.draft_photos(RECIPE, &id)?;
+        out.extend(self.photo_changes(RECIPE, &id, &d.photos)?);
         self.store.write_changed(&out)?;
         self.drop_unused_photos(&photos_before)?;
         self.kitchen_changed();

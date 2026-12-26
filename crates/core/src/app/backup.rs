@@ -90,9 +90,7 @@ impl App {
     }
 
     pub(super) fn used_photos(&self) -> Result<HashSet<String>> {
-        let mut st = self.store.conn().prepare(
-            "SELECT DISTINCT blob FROM recipe_image WHERE deleted = 0 AND blob IS NOT NULL",
-        )?;
+        let mut st = self.store.conn().prepare(super::photos::USED)?;
         let v = st
             .query_map([], |r| r.get(0))?
             .collect::<std::result::Result<_, _>>()?;

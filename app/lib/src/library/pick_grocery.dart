@@ -34,7 +34,7 @@ Future<String?> pickRecipe(BuildContext context, {required String title}) =>
     );
 
 /// Searches for something in a sheet and gives the one tapped. `none`: what to say when
-/// nothing is found, and when nothing is asked for yet.
+/// nothing is found, and when nothing is asked for yet. `last`: something under what is found.
 Future<String?> pickOne(
   BuildContext context, {
   required String title,
@@ -42,19 +42,29 @@ Future<String?> pickOne(
   required Future<List<Found>> Function(String q) find,
   String q = '',
   Widget Function(BuildContext context, String q)? none,
+  Widget Function(BuildContext context, String q)? last,
+  bool autofocus = true,
 }) => showAppSheet<String>(
   context,
-  (_) => _Pick(hint, find, q, none),
+  (_) => _Pick(hint, find, q, none, last, autofocus),
   title: title,
   scroll: false,
   tall: true,
 );
 
 class _Pick extends StatefulWidget {
-  const _Pick(this.hint, this.find, this.q, this.none);
+  const _Pick(
+    this.hint,
+    this.find,
+    this.q,
+    this.none,
+    this.last,
+    this.autofocus,
+  );
   final String hint, q;
   final Future<List<Found>> Function(String q) find;
-  final Widget Function(BuildContext, String)? none;
+  final Widget Function(BuildContext, String)? none, last;
+  final bool autofocus;
 
   @override
   State<_Pick> createState() => _PickState();
@@ -81,7 +91,7 @@ class _PickState extends State<_Pick> {
           SearchField(
             controller: _q,
             hint: widget.hint,
-            autofocus: true,
+            autofocus: widget.autofocus,
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 10),
@@ -104,6 +114,7 @@ class _PickState extends State<_Pick> {
                     value: r.value,
                     onTap: () => Navigator.pop(context, r.id),
                   ),
+                ?widget.last?.call(context, q),
               ],
             ),
           ),

@@ -22,6 +22,7 @@ pub mod photos;
 mod picks;
 mod profile;
 mod recipes;
+mod sessions;
 pub mod share;
 pub mod sync;
 mod targets;
@@ -30,6 +31,10 @@ pub mod tending;
 mod tests;
 pub mod tips;
 pub mod toolbox;
+mod train;
+pub mod training;
+#[cfg(test)]
+mod training_tests;
 mod trends;
 mod undo;
 pub mod view;

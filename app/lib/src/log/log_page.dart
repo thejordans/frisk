@@ -6,6 +6,8 @@ import '../profile/copies.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../tips/tips.dart';
+import '../training/session_page.dart';
+import '../training/set_form.dart' show effortName;
 import '../ui/widgets.dart';
 import 'body_page.dart';
 import 'calendar.dart';
@@ -17,15 +19,14 @@ import 'body_form.dart';
 /// The day the log shows: what "Logga" logs to.
 final logDay = ValueNotifier(today());
 
-/// "Logga": food to the day shown and the meal by the clock, or what is measured. `body`:
-/// that first, and for today.
-Future<void> logFood(BuildContext context, {bool body = false}) =>
+/// "Logga": food to the day shown and the meal by the clock, training, or what is measured
+/// (then for today): `first`.
+Future<void> logFood(BuildContext context, {Loggable first = Loggable.food}) =>
     openLogSearch(
       context,
-      body ? today() : logDay.value,
+      first == Loggable.body ? today() : logDay.value,
       core.mealAt(hour: DateTime.now().hour),
-      all: true,
-      body: body,
+      first: first,
     );
 
 /// Logg: a day's meals and how it stands against the goals, Trender, or Kropp.
@@ -125,6 +126,7 @@ class _LogPageState extends State<LogPage> with WidgetsBindingObserver {
                   if (_day == today()) const CopyReminder(),
                   _Summary(d),
                   for (final m in d.meals) _Meal(day: d, meal: m),
+                  _Training(d),
                   _Measured(d),
                 ],
               ),
@@ -150,6 +152,56 @@ class LogHead extends StatelessWidget {
           at: tab.value,
           onTap: (t) => tab.value = t,
         ),
+      ),
+    );
+  }
+}
+
+/// What was trained on the day, after its meals and as one of them.
+class _Training extends StatelessWidget {
+  const _Training(this.d);
+  final DayView d;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            spacing: 10,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  l.navTraining,
+                  style: context.text.titleMedium!.copyWith(fontSize: 19),
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Ic.plus),
+                tooltip: l.logTraining,
+                onPressed: () => logFood(context, first: Loggable.training),
+              ),
+            ],
+          ),
+          if (d.training.isNotEmpty) const Divider(height: 1),
+          for (final s in d.training)
+            Hit(
+              title: s.title,
+              detail: [
+                if (s.sets > 0) l.nSets(s.sets),
+                if (s.meters != null) kmText(s.meters!),
+                if (s.kcal != null) l.aboutKcal(n0(s.kcal!)),
+                if (s.effort != null) effortName(l, s.effort!).toLowerCase(),
+              ].join(' · '),
+              value: durationText(l, s.minutes),
+              goes: true,
+              onTap: () => openSession(context, s.id),
+            ),
+        ],
       ),
     );
   }

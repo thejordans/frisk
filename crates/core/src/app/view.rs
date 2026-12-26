@@ -24,6 +24,8 @@ pub struct DayView {
     pub weight: Option<WeightView>,
     /// What was measured with a tape on the day itself.
     pub measured: Vec<BodyValue>,
+    /// What was trained.
+    pub training: Vec<SessionRow>,
     /// Some entry couldn't be fully counted.
     pub partly: bool,
     pub nutrition: Option<NutritionView>,
@@ -1758,4 +1760,443 @@ pub struct MacroDay {
 pub struct WeightChange {
     pub kg: f64,
     pub days: i64,
+}
+
+// ---------------------------------------------------------------------- training
+
+/// Something to choose, by its key: a muscle, a group, an activity.
+#[derive(Clone, Debug, PartialEq)]
+pub struct KeyName {
+    pub key: String,
+    pub name: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExerciseRow {
+    pub id: String,
+    pub name: String,
+    /// "Rygg, Biceps"
+    pub detail: String,
+    pub photo: Option<PhotoView>,
+    /// The day it was done last.
+    pub last_day: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExerciseGroup {
+    pub key: String,
+    pub name: String,
+    pub rows: Vec<ExerciseRow>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExerciseList {
+    /// Made or changed by me, in a workout of mine, or done.
+    pub mine: Vec<ExerciseRow>,
+    /// All of them, by group: one can be in several.
+    pub groups: Vec<ExerciseGroup>,
+    pub count: i64,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct WorkoutRow {
+    pub id: String,
+    pub name: String,
+    pub minutes: i64,
+    pub exercises: i64,
+    pub last_day: Option<String>,
+    pub photo: Option<PhotoView>,
+}
+
+/// Workouts that go together ("Drag"); one group without a name when none has any.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WorkoutGroup {
+    pub name: String,
+    pub rows: Vec<WorkoutRow>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct TrainingSearch {
+    pub workouts: Vec<WorkoutRow>,
+    pub exercises: Vec<ExerciseRow>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExerciseView {
+    pub id: String,
+    pub name: String,
+    pub how: Vec<String>,
+    pub link: Option<String>,
+    pub photos: Vec<PhotoView>,
+    /// reps | time | distance
+    pub count: String,
+    pub body: bool,
+    pub sides: bool,
+    /// "8–12"
+    pub aim: String,
+    pub groups: Vec<String>,
+    pub main: Vec<KeyName>,
+    pub also: Vec<KeyName>,
+    pub variants: Vec<String>,
+    /// The workouts it is in.
+    pub workouts: Vec<LinkView>,
+    /// "62,5 kg × 6", and when.
+    pub best: String,
+    pub best_day: Option<String>,
+    /// The latest first.
+    pub times: Vec<ExerciseTime>,
+    /// One of Frisk's own, and changed: it can be had back as it was.
+    pub changed: bool,
+    /// One of Frisk's own.
+    pub known: bool,
+}
+
+/// One time an exercise was done.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExerciseTime {
+    pub session: String,
+    pub day: String,
+    /// "60 kg × 8, 8, 7"
+    pub text: String,
+    /// "Ringar"
+    pub variant: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExerciseDraft {
+    pub id: Option<String>,
+    pub name: String,
+    /// A step per line.
+    pub how: String,
+    pub link: String,
+    pub count: String,
+    pub body: bool,
+    pub sides: bool,
+    pub aim: String,
+    /// Their names.
+    pub groups: Vec<String>,
+    /// Their keys.
+    pub main: Vec<String>,
+    pub also: Vec<String>,
+    pub variants: Vec<String>,
+    pub photos: Vec<DraftPhoto>,
+}
+
+/// What an exercise can be: to choose from.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExerciseChoices {
+    /// The names of Frisk's groups and one's own.
+    pub groups: Vec<String>,
+    pub muscles: Vec<KeyName>,
+    /// "1–3", "4–7" …
+    pub ranges: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct WorkoutView {
+    pub id: String,
+    pub name: String,
+    pub note: String,
+    pub photos: Vec<PhotoView>,
+    pub groups: Vec<String>,
+    /// About how long it takes.
+    pub minutes: i64,
+    pub exercises: i64,
+    pub last_day: Option<String>,
+    /// How many times it has been done.
+    pub times: i64,
+    pub parts: Vec<WorkoutPart>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct WorkoutPart {
+    pub name: String,
+    /// "3 varv", "12 min", "10 varv, ett varje minut"; empty when done set by set.
+    pub text: String,
+    pub rows: Vec<WorkoutLine>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct WorkoutLine {
+    /// None: only words, or an exercise that is gone.
+    pub exercise: Option<String>,
+    pub title: String,
+    /// "3 × 8–12 · vila 1:30"
+    pub detail: String,
+    pub note: String,
+    pub photo: Option<PhotoView>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct WorkoutDraft {
+    pub id: Option<String>,
+    pub name: String,
+    pub note: String,
+    pub groups: Vec<String>,
+    pub photos: Vec<DraftPhoto>,
+    pub parts: Vec<BlockDraft>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct BlockDraft {
+    pub id: Option<String>,
+    pub name: String,
+    /// sets | rounds | amrap | every
+    pub mode: String,
+    pub rounds: i64,
+    pub seconds: i64,
+    /// Between rounds.
+    pub rest: i64,
+    pub flow: bool,
+    pub rows: Vec<RowDraft>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RowDraft {
+    pub id: Option<String>,
+    /// None: only words (`title`), which can have a time (`aim`).
+    pub exercise: Option<String>,
+    pub title: String,
+    pub sets: i64,
+    /// As it is written: "8–12", "30 s", "12/10/8".
+    pub aim: String,
+    /// None: by the reps.
+    pub rest: Option<i64>,
+    pub note: String,
+    pub variant: Option<String>,
+    pub sides: bool,
+    pub weight: Option<f64>,
+    /// Of the exercise.
+    pub count: String,
+    pub body: bool,
+    pub variants: Vec<String>,
+    /// What `rest` is when it goes by the reps.
+    pub auto_rest: i64,
+    /// "3 × 8–12 · vila 1:30"
+    pub detail: String,
+}
+
+/// How long to rest after how many reps.
+#[derive(Clone, Debug, PartialEq)]
+pub struct RestView {
+    pub range: String,
+    pub seconds: i64,
+}
+
+// ---------------------------------------------------------------------- while training
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct TrainingView {
+    pub title: String,
+    pub day: String,
+    /// None: without a workout.
+    pub workout: Option<String>,
+    /// Only a clock.
+    pub timer: bool,
+    /// Milliseconds since 1970, like all times here.
+    pub started: i64,
+    pub rows: Vec<TrainRow>,
+    /// None: everything is done (or there is nothing yet).
+    pub now: Option<TrainNow>,
+    /// The clock of the set, the rest or the wait before it.
+    pub clock: Option<ClockView>,
+    /// The part's own clock: what is left of it, or of this round.
+    pub part_clock: Option<ClockView>,
+    /// The clocks stand still since then.
+    pub paused: Option<i64>,
+    /// The set done last, to correct while resting.
+    pub last: Option<i64>,
+    /// When, so one sees how long it has been.
+    pub last_at: Option<i64>,
+    /// What will happen by itself.
+    pub alarms: Vec<AlarmView>,
+}
+
+/// A row of the workout, with its sets.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TrainRow {
+    pub group: i64,
+    /// The part of the workout it is in.
+    pub section: String,
+    pub title: String,
+    pub exercise: Option<String>,
+    /// Done set by set, so there can be more or fewer.
+    pub by_sets: bool,
+    /// "Förra gången 60 kg × 8, 8, 7"
+    pub last: String,
+    pub sets: Vec<TrainSet>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct TrainSet {
+    pub index: i64,
+    pub nr: i64,
+    pub done: bool,
+    pub skipped: bool,
+    pub warm: bool,
+    /// "8 × 60 kg"
+    pub text: String,
+    pub count: String,
+    pub body: bool,
+    pub sides: bool,
+    pub reps: Option<f64>,
+    pub seconds: Option<f64>,
+    pub meters: Option<f64>,
+    pub weight: Option<f64>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct TrainNow {
+    pub index: i64,
+    pub group: i64,
+    /// The part of the workout it is in.
+    pub section: String,
+    pub title: String,
+    /// None: only words.
+    pub exercise: Option<String>,
+    pub note: String,
+    pub variant: Option<String>,
+    pub photo: Option<PhotoView>,
+    /// "4–7"; what to aim for.
+    pub aim: String,
+    pub nr: i64,
+    /// 0: nobody knows how many.
+    pub of: i64,
+    /// The sets are rounds.
+    pub round: bool,
+    /// The part has a clock to start first.
+    pub starts_part: bool,
+    /// "12 min, så många varv du hinner"
+    pub part_text: String,
+    /// It has a clock.
+    pub timed: bool,
+    /// The first side is done.
+    pub other_side: bool,
+    /// "60 kg × 8, 8, 7"
+    pub last: String,
+    pub last_day: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ClockView {
+    /// ready | down | up | rest | part | round
+    pub kind: String,
+    pub from: i64,
+    pub until: Option<i64>,
+    /// Enough: the least to aim for.
+    pub mark: Option<i64>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct AlarmView {
+    pub at: i64,
+    /// go | mark | stop | end
+    pub kind: String,
+    pub title: String,
+    pub body: String,
+}
+
+/// What a set says, to change.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SetValues {
+    pub reps: Option<f64>,
+    pub seconds: Option<f64>,
+    pub meters: Option<f64>,
+    pub weight: Option<f64>,
+    pub warm: bool,
+}
+
+/// How it went, before it is saved.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TrainingSummary {
+    pub title: String,
+    pub seconds: f64,
+    pub sets: i64,
+    /// Lifted in all; none when no weight was.
+    pub kg: Option<f64>,
+    /// "Bänkpress: 62,5 kg × 6"
+    pub bests: Vec<String>,
+    /// Another exercise, more sets or fewer: the workout can be changed too.
+    pub changed: bool,
+    pub workout: bool,
+}
+
+/// Something in the log's day that was training.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SessionRow {
+    pub id: String,
+    pub title: String,
+    /// None: a workout.
+    pub activity: Option<String>,
+    pub sets: i64,
+    pub minutes: i64,
+    pub meters: Option<f64>,
+    pub kcal: Option<f64>,
+    /// easy | ok | hard
+    pub effort: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SessionView {
+    pub id: String,
+    pub day: String,
+    pub title: String,
+    pub activity: Option<String>,
+    /// The workout it was, if it is there.
+    pub workout: Option<String>,
+    pub seconds: f64,
+    pub meters: Option<f64>,
+    pub effort: Option<String>,
+    pub note: String,
+    pub kcal: Option<f64>,
+    pub kg: Option<f64>,
+    pub sets: i64,
+    pub rows: Vec<SessionLine>,
+}
+
+/// An exercise as it was done.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SessionLine {
+    /// The part of the workout it was in.
+    pub section: String,
+    pub title: String,
+    pub exercise: Option<String>,
+    pub variant: Option<String>,
+    /// "60 kg × 8, 8, 7"
+    pub text: String,
+    pub sets: Vec<SessionSet>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SessionSet {
+    pub id: String,
+    pub nr: i64,
+    pub text: String,
+    pub count: String,
+    pub body: bool,
+    pub sides: bool,
+    pub values: SetValues,
+}
+
+/// Something done without the app, or what can be changed of what was done with it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SessionDraft {
+    pub id: Option<String>,
+    pub day: String,
+    /// None: a workout.
+    pub activity: Option<String>,
+    pub workout: Option<String>,
+    pub title: String,
+    pub minutes: i64,
+    pub km: Option<f64>,
+    pub effort: String,
+    pub note: String,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ActivityView {
+    pub key: String,
+    pub name: String,
+    /// One may want to say how far.
+    pub far: bool,
 }

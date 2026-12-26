@@ -6,10 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import 'widgets.dart';
 
 /// The sections in the menu.
-enum Part { log, food, profile }
+enum Part { log, food, training, profile }
 
 /// The parts of Mat, in the order of its tabs.
 enum Food { recipes, groceries, out, plan }
+
+/// The parts of Träning, in the order of its tabs.
+enum Training { workouts, exercises }
 
 /// What a page has buttons for: round ones floating at the top right on a phone, in the
 /// page's head on a wide screen. A pencil changes it, ⋯ (`menu`) is for the rest.
@@ -53,6 +56,7 @@ class PageInfo {
   const PageInfo({
     required this.part,
     this.food,
+    this.training,
     this.id,
     this.tools = const [],
     this.action,
@@ -61,6 +65,7 @@ class PageInfo {
   });
   final Part part;
   final Food? food;
+  final Training? training;
 
   /// "list/…" or "collection/…": marked in the menu.
   final String? id;
@@ -77,6 +82,7 @@ class PageInfo {
   Object get _looks => (
     part,
     food,
+    training,
     id,
     tools.map((t) => '${t.icon.codePoint} ${t.label}').join('|'),
     action?.label,
@@ -132,6 +138,7 @@ class Frame extends ChangeNotifier {
   }
 
   Future<void> goFood(Food f) => go(Part.food, tab: f.index);
+  Future<void> goTraining(Training t) => go(Part.training, tab: t.index);
 
   /// From the menu: a page of its own, straight from the start.
   Future<void> open(void Function(BuildContext) push) async {
@@ -202,6 +209,7 @@ class AppPage extends StatefulWidget {
     super.key,
     required this.part,
     this.food,
+    this.training,
     this.id,
     this.bar,
     this.back,
@@ -223,8 +231,9 @@ class AppPage extends StatefulWidget {
 
   final Part part;
 
-  /// Which part of Mat it belongs to: marked in the menu.
+  /// Which part of Mat or Träning it belongs to: marked in the menu.
   final Food? food;
+  final Training? training;
   final String? id;
 
   /// In place of the title on a phone: a sliver that may stay at the top.
@@ -297,6 +306,7 @@ class _AppPageState extends State<AppPage> {
   PageInfo get _info => PageInfo(
     part: widget.part,
     food: widget.food,
+    training: widget.training,
     id: widget.id,
     tools: widget.tools,
     action: widget.action,

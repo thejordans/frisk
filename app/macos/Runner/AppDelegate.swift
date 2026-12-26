@@ -1,6 +1,7 @@
-import os
+import AVFoundation
 import Cocoa
 import FlutterMacOS
+import os
 
 @main
 class AppDelegate: FlutterAppDelegate {
@@ -105,5 +106,28 @@ class PickedFolder: NSObject {
     panel.begin { [weak self] answer in
       result(answer == .OK ? panel.url.flatMap { self?.keep($0) } : nil)
     }
+  }
+}
+
+/// The sounds of a workout, over whatever music plays. Dart: `training/signals.dart`.
+class Signals {
+  static let shared = Signals()
+  private var player: AVAudioPlayer?
+
+  func attach(_ messenger: FlutterBinaryMessenger) {
+    FlutterMethodChannel(name: "frisk/training", binaryMessenger: messenger)
+      .setMethodCallHandler { [weak self] call, result in
+        switch call.method {
+        case "sound": self?.play((call.arguments as? FlutterStandardTypedData)?.data)
+        default: return result(FlutterMethodNotImplemented)
+        }
+        result(nil)
+      }
+  }
+
+  private func play(_ wav: Data?) {
+    guard let wav else { return }
+    player = try? AVAudioPlayer(data: wav)
+    player?.play()
   }
 }

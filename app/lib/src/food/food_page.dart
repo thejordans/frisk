@@ -1,6 +1,3 @@
-import 'dart:math' as math;
-import 'dart:ui' show lerpDouble;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../library/grocery_page.dart';
@@ -13,6 +10,7 @@ import '../recipes/recipe_page.dart';
 import '../recipes/recipes_page.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
+import '../ui/search_head.dart';
 import '../ui/widgets.dart';
 import 'plan_page.dart';
 
@@ -127,8 +125,7 @@ class FoodFrame extends StatefulWidget {
   final double maxWidth;
 
   /// How much of the top of a phone the search and the parts cover while scrolling.
-  static double pinned(BuildContext context) =>
-      _Bar.rowTop(MediaQuery.viewPaddingOf(context).top) + 104;
+  static double pinned(BuildContext context) => SearchHead.pinned(context);
 
   @override
   State<FoodFrame> createState() => _FoodFrameState();
@@ -233,7 +230,7 @@ class _FoodFrameState extends State<FoodFrame> {
               ? null
               : SliverPersistentHeader(
                   pinned: true,
-                  delegate: _Bar(
+                  delegate: SearchHead(
                     safe: MediaQuery.viewPaddingOf(context).top,
                     title: l.navFood,
                     more: _more(l),
@@ -321,111 +318,6 @@ class _FilterButton extends StatelessWidget {
       ],
     );
   }
-}
-
-/// The top of Mat on a phone. The title scrolls away; the search moves up beside the menu
-/// button and stays there with the parts under it.
-class _Bar extends SliverPersistentHeaderDelegate {
-  _Bar({
-    required this.safe,
-    required this.title,
-    required this.more,
-    required this.moreLabel,
-    required this.search,
-    required this.filter,
-    required this.tabs,
-  });
-  final double safe;
-  final String title, moreLabel;
-  final List<Cmd> more;
-  final Widget search, tabs;
-  final Widget? filter;
-
-  static const _row = 48.0, _tabs = 40.0, _title = 46.0;
-
-  /// Where the menu button is, and the search when it has moved up.
-  static double rowTop(double safe) => math.max(10, safe);
-
-  @override
-  double get minExtent => rowTop(safe) + _row + 8 + _tabs + 8;
-  @override
-  double get maxExtent => safe + 70 + _title + 6 + _row + 8 + _tabs + 18;
-
-  @override
-  Widget build(BuildContext context, double shrink, bool overlaps) {
-    final up = shrink.clamp(0.0, maxExtent - minExtent);
-    final low = safe + 70 + _title + 6, high = rowTop(safe);
-    final top = math.max(high, low - up);
-    // has made room for the menu button before it comes beside it
-    final beside = ((high + _row + 44 - top) / 40).clamp(0.0, 1.0);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
-        border: Border(
-          bottom: BorderSide(
-            color: context.frisk.line.withValues(alpha: top == high ? 1 : 0),
-          ),
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            top: safe + 70 - up,
-            left: 16,
-            right: 6,
-            height: _title,
-            child: Opacity(
-              opacity: (1 - up / 24).clamp(0.0, 1.0),
-              child: IgnorePointer(
-                ignoring: up > 12,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: PageTitle(title),
-                      ),
-                    ),
-                    Builder(
-                      builder: (button) => IconButton(
-                        icon: const Icon(Ic.more),
-                        tooltip: moreLabel,
-                        onPressed: () => openCmds(button, more),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: top,
-            left: lerpDouble(16, 68, beside),
-            right: 16,
-            height: _row,
-            child: Row(
-              spacing: 8,
-              children: [
-                Expanded(child: search),
-                ?filter,
-              ],
-            ),
-          ),
-          Positioned(
-            top: top + _row + 8,
-            left: 16,
-            right: 8,
-            height: _tabs,
-            child: Align(alignment: Alignment.centerLeft, child: tabs),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  bool shouldRebuild(_Bar old) => true;
 }
 
 /// Opens what was tapped, whatever it is.

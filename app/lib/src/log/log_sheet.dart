@@ -8,6 +8,7 @@ import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../products/products.dart';
 import '../tips/tips.dart';
+import '../training/session_form.dart';
 import '../ui/widgets.dart';
 import 'line_sheet.dart';
 import 'body_form.dart';
@@ -21,23 +22,25 @@ String entryAmount(L10n l, EntryView e) => e.kind == 'grocery'
     ? l.onePortion
     : l.portions(e.amountText);
 
-/// "Lägg till i lunch": finding something to log, and how much of it. `all`: "Logga", with
-/// what else a day can hold beside the food; `body`: that first.
+/// What a day can hold.
+enum Loggable { food, training, body }
+
+/// "Lägg till i lunch": finding something to log, and how much of it. With `first` it is
+/// "Logga": everything a day can hold, that first.
 Future<void> openLogSearch(
   BuildContext context,
   String day,
   String meal, {
-  bool all = false,
-  bool body = false,
+  Loggable? first,
 }) async {
   final l = context.l10n;
   final messenger = ScaffoldMessenger.of(context);
   final title = ValueNotifier(
-    all ? l.logIt : l.addTo(mealName(l, meal).toLowerCase()),
+    first != null ? l.logIt : l.addTo(mealName(l, meal).toLowerCase()),
   );
   final to = await showAppSheet<String>(
     context,
-    (_) => _AddSheet(day: day, meal: meal, title: title, all: all, body: body),
+    (_) => _AddSheet(day: day, meal: meal, title: title, first: first),
     live: title,
     scroll: false,
     tall: true,
@@ -174,10 +177,9 @@ class _AddSheet extends StatefulWidget {
     required this.day,
     required this.meal,
     required this.title,
-    required this.all,
-    required this.body,
+    required this.first,
   });
-  final bool all, body;
+  final Loggable? first;
   final String day, meal;
   final ValueNotifier<String> title;
 
@@ -189,8 +191,8 @@ class _AddSheetState extends State<_AddSheet> {
   final _q = TextEditingController();
   final List<_Step> _steps = [_Search()];
 
-  /// The weight and measurements, and not food.
-  late bool _body = widget.body;
+  /// Food, training, or the weight and measurements.
+  late Loggable _what = widget.first ?? Loggable.food;
 
   @override
   void dispose() {
@@ -202,7 +204,9 @@ class _AddSheetState extends State<_AddSheet> {
     final l = context.l10n;
     return switch (s) {
       _Search() =>
-        widget.all ? l.logIt : l.addTo(mealName(l, widget.meal).toLowerCase()),
+        widget.first != null
+            ? l.logIt
+            : l.addTo(mealName(l, widget.meal).toLowerCase()),
       _Out(:final place) => place?.name ?? l.eatingOut,
       _Amount(:final options) => options.title,
       _Quick() => l.quickAdd,
@@ -264,26 +268,33 @@ class _AddSheetState extends State<_AddSheet> {
         if (!done) _back();
       },
       child: switch (step) {
-        _Search() when !widget.all => _search(context),
+        _Search() when widget.first == null => _search(context),
         _Search() => Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Align(
               alignment: Alignment.centerLeft,
-              child: Segmented<bool>(
-                value: _body,
+              child: Segmented<Loggable>(
+                value: _what,
                 options: [
-                  (false, context.l10n.navFood),
-                  (true, context.l10n.bodyTab),
+                  (Loggable.food, context.l10n.navFood),
+                  (Loggable.training, context.l10n.navTraining),
+                  (Loggable.body, context.l10n.bodyTab),
                 ],
-                onChanged: (v) => setState(() => _body = v),
+                onChanged: (v) => setState(() => _what = v),
               ),
             ),
             const SizedBox(height: 14),
             Expanded(
-              child: _body
-                  ? SingleChildScrollView(child: BodyFields(widget.day))
-                  : _search(context),
+              child: switch (_what) {
+                Loggable.food => _search(context),
+                Loggable.training => SingleChildScrollView(
+                  child: SessionFields(day: widget.day),
+                ),
+                Loggable.body => SingleChildScrollView(
+                  child: BodyFields(widget.day),
+                ),
+              },
             ),
           ],
         ),

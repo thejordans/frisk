@@ -35,6 +35,17 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
+        Signals(this, flutterEngine.dartExecutor.binaryMessenger)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Signals.showing = true
+    }
+
+    override fun onPause() {
+        Signals.showing = false
+        super.onPause()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

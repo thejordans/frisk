@@ -19,10 +19,13 @@ import 'package:frisk/src/products/products.dart' as products;
 import 'package:frisk/src/rust/api/about.dart';
 import 'package:frisk/src/rust/api/app.dart' as core;
 import 'package:frisk/src/rust/api/peers.dart' as net;
+import 'package:frisk/src/rust/api/training.dart' as training;
 import 'package:frisk/src/rust/frb_generated.dart';
 import 'package:frisk/src/rust/third_party/frisk_core/app/view.dart';
 import 'package:frisk/src/shell.dart';
 import 'package:frisk/src/sync/sync.dart';
+import 'package:frisk/src/training/trainer.dart';
+import 'package:frisk/src/training/training_page.dart';
 import 'package:frisk/src/ui/movable.dart';
 import 'package:frisk/src/ui/trend_chart.dart';
 import 'package:frisk/src/ui/widgets.dart';
@@ -313,6 +316,8 @@ void main() {
     }
     Frame.instance.part.value = Part.log;
     FoodQuery.instance.clear();
+    TrainingQuery.instance.clear();
+    await Trainer.instance.gone();
     final reported = await about();
     expect(reported.sqliteVersion, startsWith('3.'));
     await t.pumpWidget(FriskApp(key: UniqueKey(), about: reported));
@@ -667,6 +672,62 @@ void main() {
     await close(t);
     await reach(t, find.text('ca 18 %'));
     await tab('Dag');
+
+    // ---- a workout: words for two seconds, and two sets of an exercise there is
+    await section(t, Part.training);
+    await press(t, find.byTooltip('Nytt pass'));
+    await type(t, 'Namn', 'Kort pass');
+    await tapText(t, 'Egen text');
+    await type(t, 'Vad ska du göra?', 'Flow');
+    await type(t, 'Hur länge?', '2 s');
+    await button(t, 'Spara');
+    await tapText(t, 'Lägg till övning');
+    await write(t, find.byType(TextField).last, 'räckhäv');
+    await press(t, find.text('Pull-up'));
+    // three sets of 4–7 as it comes; two of 1–3, and then the rest is longer
+    await reach(t, find.text('3 × 4–7 · vila 2 min'));
+    await tapText(t, 'Pull-up');
+    await press(t, find.byTooltip('Färre'));
+    await press(t, find.text('1–3'));
+    await button(t, 'Spara');
+    await reach(t, find.text('2 × 1–3 · vila 3 min'));
+    await press(t, find.byKey(const ValueKey('save')));
+    await seen(t, find.text('ca 4 min'));
+    await tool(t, 'Starta');
+    await press(t, find.text('Starta klockan'));
+    // it ends by itself, and the exercise comes
+    await until(t, () => find.text('Set 1').evaluate().isNotEmpty);
+    await press(t, find.byTooltip('Fler: reps'));
+    await press(t, find.text('Klart'));
+    await seen(t, find.text('Vila'));
+    // aside, and back by the bar under the pages
+    await press(t, find.byTooltip('Lägg åt sidan'));
+    await section(t, Part.log);
+    await press(t, find.byKey(const ValueKey('training')));
+    await press(t, find.text('Hoppa över'));
+    // the set that is done: it was one more
+    await press(t, find.text('2').last);
+    await write(t, find.byKey(const ValueKey('amount')).first, '3');
+    await button(t, 'Spara');
+    await press(t, find.text('Klart'));
+    await seen(t, find.text('Hur kändes det?'));
+    await press(t, find.text('Tungt'));
+    await press(t, find.text('Spara i loggen'));
+    expect(Trainer.instance.now, null);
+    expect((await training.exercise(id: 'x/pull-up')).best, '3');
+    await tapText(t, 'Kort pass');
+    await tapText(t, 'Pull-up');
+    await seen(t, find.text('Om övningen'));
+    await close(t);
+    // away and back, and something done without the app
+    await more(t, 'Ta bort ur loggen');
+    await press(t, find.text('Ångra'));
+    await reach(t, find.text('Kort pass'));
+    await tapOn(t, find.byTooltip('Logga träning'));
+    await amount(t, '45');
+    await button(t, 'Logga');
+    await reach(t, find.text('Promenad'));
+    await quiet(t);
 
     // ---- the trends, from the same entries, as a chart or a table
     await tapText(t, 'Trender');

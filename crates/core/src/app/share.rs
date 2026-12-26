@@ -18,7 +18,7 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 use super::backup::{DB, PHOTOS, zip_error};
 use super::giveaway::to_give_away;
-use super::photos::{is_hash, read_crop};
+use super::photos::{RECIPE, is_hash, read_crop};
 use super::recipes::{kind_for, line_text};
 use super::view::{PhotoView, SharedRecipe};
 use super::{App, now, text};
@@ -431,7 +431,7 @@ impl App {
             },
         )?;
         r.tags = self.tags_by_recipe()?.remove(id).unwrap_or_default();
-        for (image, _, blob, rotation, crop) in self.photo_rows(id)? {
+        for (image, _, blob, rotation, crop) in self.photo_rows(RECIPE, id)? {
             let Some(path) = self.photo(blob) else {
                 continue;
             };
@@ -639,7 +639,7 @@ impl App {
             out: vec![],
         };
         let id = if as_new { new_id() } else { f.main.id.clone() };
-        let photos_before = self.draft_photos(&id)?;
+        let photos_before = self.draft_photos(RECIPE, &id)?;
         self.add_recipe(&mut a, &f.main, &id)?;
         // a row never points at a photo that isn't there
         for (hash, bytes) in &f.photos {

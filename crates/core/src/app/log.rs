@@ -677,6 +677,7 @@ impl App {
             balance,
             weight: self.weight_on(day)?,
             measured: self.measured_on(day)?,
+            training: self.sessions_on(day)?,
             partly: entries.iter().any(|e| !e.complete),
             nutrition: nutrition_view(&sum, false).filter(|_| !entries.is_empty()),
             tracking: profile.tracking,

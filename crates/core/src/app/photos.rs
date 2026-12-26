@@ -1,4 +1,4 @@
-//! A recipe's photos. The app decodes whatever was picked (upright, at most
+//! A recipe's photos, and an exercise's and a workout's. The app decodes whatever was picked (upright, at most
 //! `MAX_PX`); here it becomes a JPEG named by its hash. Nothing but the pixels is
 //! kept: where and when it was taken is not. The file never changes afterwards: a turn
 //! and a crop are kept beside it, so the original can always be had back.
@@ -86,6 +86,24 @@ pub(super) fn encode(rgb: &[u8], width: usize, height: usize) -> Result<Vec<u8>>
     Ok(out)
 }
 
+/// Where photos are kept, and whose they are.
+#[derive(Clone, Copy)]
+pub(super) struct Album {
+    table: &'static str,
+    owner: &'static str,
+}
+pub(super) const RECIPE: Album = Album {
+    table: "recipe_image",
+    owner: "recipe_id",
+};
+/// Of exercises and workouts.
+pub(super) const TRAINING: Album = Album {
+    table: "training_image",
+    owner: "owner_id",
+};
+/// Whether a photo is used by anything.
+pub(super) const USED: &str = "SELECT blob FROM recipe_image WHERE deleted = 0 AND blob IS NOT NULL UNION SELECT blob FROM training_image WHERE deleted = 0 AND blob IS NOT NULL";
+
 impl App {
     pub(super) fn drafts(&self) -> PathBuf {
         self.blobs.with_file_name("drafts")
@@ -126,10 +144,11 @@ impl App {
         })
     }
 
-    /// A recipe's photos for the editor, those whose file isn't on this device too.
-    pub(super) fn draft_photos(&self, recipe: &str) -> Result<Vec<DraftPhoto>> {
+    /// The photos of a recipe (or what it is) for the editor, those whose file isn't on this
+    /// device too.
+    pub(super) fn draft_photos(&self, album: Album, of: &str) -> Result<Vec<DraftPhoto>> {
         Ok(self
-            .photo_rows(recipe)?
+            .photo_rows(album, of)?
             .into_iter()
             .map(|(id, _, blob, rotation, crop)| DraftPhoto {
                 id: Some(id),
@@ -145,27 +164,38 @@ impl App {
     #[allow(clippy::type_complexity)]
     pub(super) fn photo_rows(
         &self,
-        recipe: &str,
+        album: Album,
+        of: &str,
     ) -> Result<Vec<(String, f64, Option<String>, i64, Option<String>)>> {
-        let mut st = self.store.conn().prepare_cached(
-            "SELECT id, coalesce(position, 0), blob, rotation, crop FROM recipe_image WHERE recipe_id = ?1 AND deleted = 0 ORDER BY position, id",
-        )?;
+        let mut st = self.store.conn().prepare_cached(&format!(
+            "SELECT id, coalesce(position, 0), blob, rotation, crop FROM {} WHERE {} = ?1 AND deleted = 0 ORDER BY position, id",
+            album.table, album.owner
+        ))?;
         let v = st
-            .query_map([recipe], |r| {
+            .query_map([of], |r| {
                 Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
             })?
             .collect::<std::result::Result<_, _>>()?;
         Ok(v)
     }
 
-    /// What to write for a recipe to have `photos`, in that order. The files of new
-    /// ones are moved in place first: a row never points at one that isn't there.
+    /// The first photo of an exercise or a workout, if it is on this device.
+    pub(super) fn cover(&self, album: Album, of: &str) -> Result<Option<PhotoView>> {
+        Ok(self
+            .photo_rows(album, of)?
+            .into_iter()
+            .find_map(|(_, _, blob, turn, crop)| self.photo_view(blob, Some(turn), crop)))
+    }
+
+    /// What to write for a recipe (or what it is) to have `photos`, in that order. The files
+    /// of new ones are moved in place first: a row never points at one that isn't there.
     pub(super) fn photo_changes(
         &self,
-        recipe: &str,
+        album: Album,
+        of: &str,
         photos: &[DraftPhoto],
     ) -> Result<Vec<Fields<'static>>> {
-        let old = self.photo_rows(recipe)?;
+        let old = self.photo_rows(album, of)?;
         let was = |p: &DraftPhoto| {
             let id = p.id.as_ref()?;
             old.iter().find(|o| &o.0 == id)
@@ -202,7 +232,7 @@ impl App {
         for (p, position) in photos.iter().zip(at) {
             let mut f = vec![
                 ("deleted", json!(0)),
-                ("recipe_id", json!(recipe)),
+                (album.owner, json!(of)),
                 ("position", json!(position)),
                 ("rotation", json!(p.quarter_turns.rem_euclid(4) * 90)),
             ];
@@ -213,21 +243,21 @@ impl App {
             if p.id.is_none() {
                 f.push(("blob", json!(p.blob)));
             }
-            out.push(("recipe_image", p.id.clone().unwrap_or_else(new_id), f));
+            out.push((album.table, p.id.clone().unwrap_or_else(new_id), f));
         }
         for o in &old {
             if !photos.iter().any(|p| p.id.as_ref() == Some(&o.0)) {
-                out.push(("recipe_image", o.0.clone(), vec![("deleted", json!(1))]));
+                out.push((album.table, o.0.clone(), vec![("deleted", json!(1))]));
             }
         }
         Ok(out)
     }
 
-    /// The files of photos taken away, unless another recipe has the same one.
+    /// The files of photos taken away, unless something else has the same one.
     pub(super) fn drop_unused_photos(&self, before: &[DraftPhoto]) -> Result<()> {
         for p in before.iter().filter(|p| is_hash(&p.blob)) {
             let used: Option<i64> = self.one(
-                "SELECT count(*) FROM recipe_image WHERE blob = ?1 AND deleted = 0",
+                &format!("SELECT count(*) FROM ({USED}) WHERE blob = ?1"),
                 [&p.blob],
             )?;
             if used == Some(0) {
