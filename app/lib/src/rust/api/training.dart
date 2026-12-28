@@ -118,7 +118,7 @@ Future<TrainingView> startExercise({
   now: now,
 );
 
-/// down | up | intervals
+/// down | up | intervals. `rounds`: 0 for intervals until one stops.
 Future<TrainingView> startTimer({
   required String kind,
   required PlatformInt64 seconds,

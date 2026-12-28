@@ -13,7 +13,7 @@ use crate::food::format::say;
 use crate::food::shopping::name_key;
 use crate::food::sv;
 use crate::store::{Error, Fields, Result, new_id};
-use crate::training::aim::{self, Aim, RANGES, RESTS};
+use crate::training::aim::{self, Aim, RANGES, RESTS, Rests};
 use crate::training::known::{self, GROUPS, Known, MUSCLES, PREFIX};
 use crate::training::run::ROUND_REST;
 use crate::training::{Count, Did, Mode, best};
@@ -575,7 +575,6 @@ impl App {
                     variant: t.variant,
                 })
                 .collect(),
-            changed: e.own && id.starts_with(PREFIX),
             known: id.starts_with(PREFIX),
             id: e.id,
             name: e.name,
@@ -688,39 +687,32 @@ impl App {
         }
     }
 
-    /// One of Frisk's own as it was before it was changed.
-    pub(super) fn reset_exercise(&mut self, id: &str) -> Result<()> {
-        if known::get(id).is_none() {
-            return Err(Error::Bad("no such exercise".into()));
-        }
-        self.store.delete("exercise", id)
-    }
-
     // ------------------------------------------------------------ how long to rest
 
-    pub(super) fn rests(&self) -> Result<[i64; 5]> {
+    pub(super) fn rests(&self) -> Result<Rests> {
         let own: Option<Vec<i64>> = parse(self.one(
             "SELECT rests FROM profile WHERE id = 'profile' AND deleted = 0",
             [],
         )?);
-        Ok(own.and_then(|v| v.try_into().ok()).unwrap_or(RESTS))
+        Ok(own.and_then(|v| Rests::read(&v)).unwrap_or(RESTS))
     }
 
-    /// How long to rest, by how many reps.
+    /// How long to rest, by how many reps, how long or how far.
     pub fn rest_table(&self) -> Result<Vec<RestView>> {
         Ok(self
             .rests()?
-            .iter()
-            .zip(RANGES)
-            .map(|(s, r)| RestView {
-                range: aim::show(&aim::read(r, Count::Reps).unwrap_or_default(), Count::Reps),
-                seconds: *s,
+            .table()
+            .into_iter()
+            .map(|(count, r, seconds)| RestView {
+                count: count.key().into(),
+                range: aim::show(&aim::read(r, count).unwrap_or_default(), count),
+                seconds,
             })
             .collect())
     }
 
     pub fn set_rests(&mut self, seconds: &[i64]) -> Result<()> {
-        if seconds.len() != RESTS.len() || seconds.iter().any(|s| !(0..=3600).contains(s)) {
+        if seconds.len() != RESTS.list().len() || seconds.iter().any(|s| !(0..=3600).contains(s)) {
             return Err(Error::Bad("rest".into()));
         }
         self.store.write_changed(&[(
@@ -1482,7 +1474,7 @@ pub(super) fn row_title(r: &RowDraft) -> String {
 }
 
 /// A row whose exercise isn't here yet, worded.
-pub(super) fn worded(r: &RowDraft, mode: &str, rests: &[i64; 5]) -> RowDraft {
+pub(super) fn worded(r: &RowDraft, mode: &str, rests: &Rests) -> RowDraft {
     let count = Count::of(&r.count).unwrap_or_default();
     let aims = aim::read(&r.aim, count).unwrap_or_default();
     let mut out = RowDraft {
@@ -1503,7 +1495,7 @@ pub(super) fn minutes_of(parts: &[BlockDraft]) -> i64 {
 }
 
 /// A stored row with what its exercise says, worded.
-fn filled(r: RowDraft, e: Option<&Exercise>, mode: Mode, rests: &[i64; 5]) -> RowDraft {
+fn filled(r: RowDraft, e: Option<&Exercise>, mode: Mode, rests: &Rests) -> RowDraft {
     // words are to be ticked off, or done for a time
     let count = match (e, r.aim.is_empty()) {
         (Some(e), _) => Count::of(&r.count).unwrap_or(e.count),

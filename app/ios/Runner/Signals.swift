@@ -1,0 +1,272 @@
+import AVFoundation
+import ActivityKit
+import Flutter
+import UIKit
+import UserNotifications
+import os
+
+/// The sounds of a workout, over whatever music plays, and what the phone shows and says when
+/// it is locked or another app shows. Dart: `training/signals.dart`.
+///
+/// While a clock runs the app is kept going in the background by a sound without a sound, so
+/// that it gives the signals itself: to the second, over the music, and also when the phone is
+/// on silent. If iOS stops it all the same (a phone call), the phone says it instead.
+class Signals {
+  static let shared = Signals()
+  /// As many as the core tells beforehand.
+  private static let most = 40
+  /// So long after a signal should have come the phone gives it, if the app hasn't.
+  private static let late = 3.0
+
+  private var channel: FlutterMethodChannel?
+  private var player: AVAudioPlayer?
+  /// What keeps the app going.
+  private var silence: AVAudioPlayer?
+  /// Locked, or another app shows.
+  private var away = false
+  /// How it stands, as last told.
+  private var alarms: [[String: Any]] = []
+  private var loud = true
+  private var shown: Task<Void, Never>?
+
+  func attach(_ messenger: FlutterBinaryMessenger) {
+    let channel = FlutterMethodChannel(name: "frisk/training", binaryMessenger: messenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard let self else { return result(nil) }
+      switch call.method {
+      case "sound":
+        self.play((call.arguments as? FlutterStandardTypedData)?.data)
+        result(nil)
+      case "allow":
+        UNUserNotificationCenter.current()
+          .requestAuthorization(options: [.alert, .sound]) { _, _ in
+            DispatchQueue.main.async { result(nil) }
+          }
+      case "allowed":
+        UNUserNotificationCenter.current().getNotificationSettings { s in
+          DispatchQueue.main.async { result(s.authorizationStatus != .denied) }
+        }
+      case "plan": self.told(call.arguments as? [String: Any] ?? [:]) { result(nil) }
+      case "remind":
+        self.remind(call.arguments as? [String: Any] ?? [:])
+        result(nil)
+      default: result(FlutterMethodNotImplemented)
+      }
+    }
+    self.channel = channel
+    let center = NotificationCenter.default
+    let on = { (name: Notification.Name, f: @escaping (Notification) -> Void) in
+      _ = center.addObserver(forName: name, object: nil, queue: .main, using: f)
+    }
+    on(UIApplication.willResignActiveNotification) { [weak self] _ in self?.leave(true) }
+    on(UIApplication.didBecomeActiveNotification) { [weak self] _ in self?.leave(false) }
+    on(AVAudioSession.interruptionNotification) { [weak self] note in
+      let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+      if type == AVAudioSession.InterruptionType.began.rawValue { self?.silence = nil }
+      self?.keepGoing()
+      self?.plan()
+    }
+    if #available(iOS 17.0, *) {
+      Task { @MainActor in
+        TrainingTap.run = { [weak self] act, index in await self?.tapped(act, index) }
+      }
+    }
+  }
+
+  // MARK: - sounds
+
+  private func session() {
+    // beside the music and not in place of it; also when the phone is on silent
+    let session = AVAudioSession.sharedInstance()
+    try? session.setCategory(.playback, options: [.mixWithOthers])
+    try? session.setActive(true)
+  }
+
+  private func play(_ wav: Data?) {
+    guard let wav else { return }
+    session()
+    player = try? AVAudioPlayer(data: wav)
+    let heard = player?.play() ?? false
+    if away { os_log("signal in the background, heard: %d", heard ? 1 : 0) }
+  }
+
+  private var going: Bool { silence?.isPlaying ?? false }
+
+  /// Keeps the app going for as long as there is something to say.
+  private func keepGoing() {
+    guard away, !alarms.isEmpty else {
+      silence?.stop()
+      silence = nil
+      return
+    }
+    if going { return }
+    session()
+    silence = try? AVAudioPlayer(data: Signals.nothing)
+    silence?.numberOfLoops = -1
+    let on = silence?.play() ?? false
+    os_log("kept going in the background: %d", on ? 1 : 0)
+  }
+
+  /// A second of silence, 16 bits at 8 000 Hz.
+  private static let nothing: Data = {
+    let n: UInt32 = 16000
+    var d = Data()
+    func put<T: FixedWidthInteger>(_ v: T) {
+      withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) }
+    }
+    d.append(contentsOf: Array("RIFF".utf8))
+    put(UInt32(36) + n)
+    d.append(contentsOf: Array("WAVEfmt ".utf8))
+    put(UInt32(16))
+    put(UInt16(1))
+    put(UInt16(1))
+    put(UInt32(8000))
+    put(UInt32(16000))
+    put(UInt16(2))
+    put(UInt16(16))
+    d.append(contentsOf: Array("data".utf8))
+    put(n)
+    d.append(Data(count: Int(n)))
+    return d
+  }()
+
+  // MARK: - away
+
+  private func leave(_ gone: Bool) {
+    away = gone
+    keepGoing()
+    plan()
+  }
+
+  /// How the workout stands now.
+  private func told(_ what: [String: Any], then: @escaping () -> Void) {
+    alarms = what["alarms"] as? [[String: Any]] ?? []
+    loud = what["sound"] as? Bool ?? true
+    guard #available(iOS 17.0, *) else {
+      keepGoing()
+      plan()
+      return then()
+    }
+    let state = (what["show"] as? [String: Any]).flatMap(Shown.state)
+    let before = shown
+    shown = Task { @MainActor in
+      await before?.value
+      // first, since iOS lets nothing be shown once there is sound
+      await Shown.put(state)
+      self.keepGoing()
+      self.plan()
+      then()
+    }
+  }
+
+  /// A tap on what the phone shows. The app may have slept until now.
+  @MainActor
+  private func tapped(_ act: String, _ index: Int) async {
+    guard let channel else { return }
+    silence?.stop()
+    silence = nil
+    try? AVAudioSession.sharedInstance().setActive(false)
+    await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+      channel.invokeMethod("act", arguments: ["act": act, "index": index]) { _ in done.resume() }
+    }
+  }
+
+  // MARK: - what the phone says by itself
+
+  /// In place of what was planned before. None of it shows while the app does: there the app
+  /// says it itself. Kept going it does so when away too; then the phone only lights up when it
+  /// is one's turn again, and gives a signal if the app is late with it.
+  private func plan() {
+    let center = UNUserNotificationCenter.current()
+    let old = (0..<Signals.most).map { "training-\($0)" }
+    center.removePendingNotificationRequests(withIdentifiers: old + ["training-turn"])
+    center.removeDeliveredNotifications(withIdentifiers: old)
+    if !away || !alarms.isEmpty {
+      center.removeDeliveredNotifications(withIdentifiers: ["training-turn"])
+    }
+    let kept = going
+    for (i, a) in alarms.prefix(Signals.most).enumerated() {
+      say(a, as: "training-\(i)", loud: loud, late: kept ? Signals.late : 0)
+    }
+    if kept, let last = alarms.last { say(last, as: "training-turn", loud: false) }
+  }
+
+  /// "It has been a while", once; without a time, not at all.
+  private func remind(_ what: [String: Any]) {
+    let center = UNUserNotificationCenter.current()
+    center.removePendingNotificationRequests(withIdentifiers: ["reminder"])
+    center.removeDeliveredNotifications(withIdentifiers: ["reminder"])
+    say(what, as: "reminder", loud: true)
+  }
+
+  private func say(_ a: [String: Any], as id: String, loud: Bool, late: Double = 0) {
+    guard let at = a["at"] as? Int else { return }
+    let wait = Double(at) / 1000 - Date().timeIntervalSince1970 + late
+    if wait < 0.5 { return }
+    let words = UNMutableNotificationContent()
+    words.title = a["title"] as? String ?? ""
+    words.body = a["body"] as? String ?? ""
+    words.sound = loud ? .default : nil
+    UNUserNotificationCenter.current().add(
+      UNNotificationRequest(
+        identifier: id, content: words,
+        trigger: UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)))
+  }
+}
+
+/// The workout on the locked phone (`TrainingAttributes`).
+@available(iOS 17.0, *)
+private enum Shown {
+  /// The workout it was shown for: one who has swiped it away doesn't get it back.
+  @MainActor private static var began: Date?
+
+  static func state(_ show: [String: Any]) -> TrainingAttributes.ContentState? {
+    func time(_ v: Any?) -> Date? {
+      (v as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }
+    }
+    guard let started = time(show["started"]) else { return nil }
+    return TrainingAttributes.ContentState(
+      name: show["name"] as? String ?? "",
+      timer: show["timer"] as? Bool ?? false,
+      started: started,
+      paused: time(show["paused"]),
+      moments: (show["moments"] as? [[String: Any]] ?? []).map { m in
+        TrainingAttributes.Moment(
+          title: m["title"] as? String ?? "",
+          detail: m["detail"] as? String ?? "",
+          kind: m["kind"] as? String ?? "",
+          from: time(m["from"]),
+          until: time(m["until"]),
+          ends: time(m["ends"]),
+          act: m["act"] as? String ?? "",
+          index: m["index"] as? Int ?? -1)
+      },
+      words: show["words"] as? [String: String] ?? [:])
+  }
+
+  @MainActor
+  static func put(_ state: TrainingAttributes.ContentState?) async {
+    let all = Activity<TrainingAttributes>.activities
+    guard let state else {
+      began = nil
+      for a in all { await a.end(nil, dismissalPolicy: .immediate) }
+      return
+    }
+    // drawn again when the first moment ends
+    let content = ActivityContent(
+      state: state, staleDate: state.paused == nil ? state.moments.first?.ends : nil,
+      relevanceScore: 100)
+    if let a = all.first(where: { $0.activityState == .active || $0.activityState == .stale }) {
+      began = state.started
+      return await a.update(content)
+    }
+    guard began != state.started, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
+    do {
+      _ = try Activity.request(attributes: TrainingAttributes(), content: content)
+      began = state.started
+      os_log("shown on the locked phone")
+    } catch {
+      os_log("not shown on the locked phone: %{public}@", "\(error)")
+    }
+  }
+}

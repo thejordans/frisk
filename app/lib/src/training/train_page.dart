@@ -52,7 +52,14 @@ class _TrainPageState extends State<TrainPage> {
   Future<void> _end(TrainingView v) async {
     final l = context.l10n;
     final navigator = Navigator.of(context);
-    if (v.timer) return _throw(navigator);
+    if (v.timer) {
+      // nobody had said how many: now one knows
+      final n = v.now;
+      if (n != null && n.of == 0 && n.nr > 1) {
+        say(ScaffoldMessenger.of(context), l.roundsDone(n.nr - 1));
+      }
+      return _throw(navigator);
+    }
     final done = v.rows.any((r) => r.sets.any((s) => s.done));
     final save = await showAppSheet<bool>(
       context,
@@ -1204,9 +1211,11 @@ class _Clock extends StatelessWidget {
                         fontSize: 26,
                       ),
                     ),
-                  if (v.timer && n.of > 1)
+                  if (v.timer && n.of != 1)
                     Text(
-                      l.roundNOf('${n.nr}', '${n.of}'),
+                      n.of == 0
+                          ? l.roundN('${n.nr}')
+                          : l.roundNOf('${n.nr}', '${n.of}'),
                       style: context.text.headlineMedium!.copyWith(
                         fontSize: 26,
                       ),

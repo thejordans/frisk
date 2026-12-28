@@ -57,6 +57,52 @@ jobs:
           # did the tapped file reach the app? (twice: running, and at start)
           echo "::notice title=Tapped file, iOS::handed over $(grep -c 'opened file handed over' ../ios-simulator.log || true) of 2 times"
           xcrun simctl terminate "$SIM" com.brallex.frisk || true
+      # A workout and a clock while another app shows, and on the locked phone (ios/Widgets).
+      # Photos to look at; the log says whether the app was kept going and gave its signals.
+      - name: Photograph a locked phone
+        timeout-minutes: 12
+        continue-on-error: true
+        working-directory: .
+        run: |
+          brew install cameroncooke/axe/axe
+          cargo build --example going -p frisk_core
+          photo() { xcrun simctl io "$SIM" screenshot "ios-$1.png"; }
+          for kind in rest intervals; do
+            dir=$(mktemp -d)
+            target/debug/examples/going "$dir" $kind
+            SIMCTL_CHILD_FRISK_DIR="$dir" xcrun simctl launch "$SIM" com.brallex.frisk
+            sleep 9
+            photo $kind-app
+            xcrun simctl launch "$SIM" com.apple.Preferences
+            sleep 4
+            photo $kind-island
+            axe button lock --udid "$SIM"
+            sleep 2
+            axe button lock --udid "$SIM"
+            sleep 2
+            photo $kind-locked
+            axe describe-ui --udid "$SIM" > "ios-$kind-ui.json" || true
+            sleep 50
+            axe button lock --udid "$SIM"
+            sleep 2
+            axe button lock --udid "$SIM"
+            sleep 2
+            photo $kind-later
+            if [ $kind = rest ]; then
+              # it is one's turn: the set is ticked off without the app being opened
+              axe tap --label Done --udid "$SIM" || axe tap --label Klart --udid "$SIM" || true
+              sleep 4
+              photo $kind-tapped
+            fi
+            axe button home --udid "$SIM"
+            sleep 2
+            xcrun simctl terminate "$SIM" com.brallex.frisk || true
+            sleep 2
+          done
+          xcrun simctl spawn "$SIM" log show --last 6m --style compact \
+            --predicate 'process == "Runner" OR process == "FriskWidgets"' > ios-locked.log || true
+          grep -i 'locked phone\|in the background' ios-locked.log | cut -c1-200 || true
+          echo "::notice title=Locked phone, iOS::$(grep -c 'signal in the background, heard: 1' ios-locked.log || true) signals heard in the background"
       - name: Integration test
         timeout-minutes: 20 # the test itself gives up after 11, and says where
         run: flutter test integration_test -d "$SIM"
@@ -65,10 +111,9 @@ jobs:
         with:
           name: ios
           path: |
-            ios-simulator.png
-            ios-opened.png
-            ios-opened-cold.png
-            ios-simulator.log
+            ios-*.png
+            ios-*.log
+            ios-*.json
           retention-days: 14
 
   ipa:

@@ -90,7 +90,7 @@ pub fn start_training(workout: Option<String>, day: String, now: i64) -> Result<
 pub fn start_exercise(row: RowDraft, day: String, now: i64) -> Result<TrainingView> {
     with(|a| a.start_exercise(&row, &day, now))
 }
-/// down | up | intervals
+/// down | up | intervals. `rounds`: 0 for intervals until one stops.
 pub fn start_timer(
     kind: String,
     seconds: i64,

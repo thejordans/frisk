@@ -1,0 +1,101 @@
+# A workout on a locked Android phone (Going.kt), in an emulator: photos to look at, and what
+# happens when its button is tapped. Only when Android's own part changes.
+name: Android phone
+
+on:
+  push:
+    paths:
+      - 'app/android/app/src/**'
+      - '.github/workflows/android-phone.yml'
+
+concurrency:
+  group: android-phone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  locked:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+    steps:
+      - name: Free disk space (preinstalled tools we don't use)
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost && df -h /
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: rustup toolchain install
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version-file: app/pubspec.yaml
+          cache: true
+      - run: cargo build --example going -p frisk_core
+      - run: flutter build apk --debug --target-platform android-x64
+        working-directory: app
+      - name: Start an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          bin="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-36;google_apis;x86_64'
+          yes | "$bin/sdkmanager" --licenses > /dev/null || true
+          "$bin/sdkmanager" emulator platform-tools "$image" > /dev/null
+          echo no | "$bin/avdmanager" create avd -n phone -k "$image" -d pixel_7
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect > emulator.log 2>&1 &
+          "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+      - name: Photograph a locked phone
+        run: |
+          adb install -g app/build/app/outputs/flutter-apk/app-debug.apk
+          photo() { adb exec-out screencap -p > "android-$1.png"; }
+          for kind in rest intervals; do
+            adb shell pm clear com.brallex.frisk
+            adb shell pm grant com.brallex.frisk android.permission.POST_NOTIFICATIONS
+            rm -rf going && target/debug/examples/going going $kind
+            adb shell rm -rf /data/local/tmp/going
+            adb push going /data/local/tmp/going > /dev/null
+            adb shell "run-as com.brallex.frisk sh -c 'mkdir -p files && cp -r /data/local/tmp/going/. files/'"
+            adb shell am start -W -n com.brallex.frisk/.MainActivity
+            sleep 12
+            photo $kind-app
+            adb shell input keyevent HOME
+            sleep 2
+            adb shell cmd statusbar expand-notifications
+            sleep 2
+            photo $kind-over
+            adb shell dumpsys activity services com.brallex.frisk | grep -i 'foreground\|Going' | head || true
+            adb shell cmd statusbar collapse
+            adb shell input keyevent SLEEP
+            sleep 3
+            adb shell input keyevent WAKEUP
+            sleep 2
+            photo $kind-locked
+            adb shell input keyevent SLEEP
+            sleep 45
+            adb shell input keyevent WAKEUP
+            sleep 2
+            photo $kind-later
+            if [ $kind = rest ]; then
+              # it is one's turn: the set is ticked off without the app being opened
+              adb shell uiautomator dump /sdcard/ui.xml > /dev/null && adb pull /sdcard/ui.xml android-ui.xml > /dev/null
+              at=$(python3 -c "import re; s=open('android-ui.xml').read(); m=re.search(r'text=\"(?:Done|Klart)\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]', s, re.I); print((int(m[1])+int(m[3]))//2, (int(m[2])+int(m[4]))//2) if m else print('')")
+              echo "The button is at: $at"
+              [ -n "$at" ] && adb shell input tap $at
+              sleep 4
+              photo $kind-tapped
+            fi
+          done
+          adb logcat -d > android.log
+          grep -i 'frisk' android.log | grep -i 'exception\|error\|denied\|not kept\| E ' | head -20 || true
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: android-phone
+          path: |
+            android-*.png
+            android-ui.xml
+            android.log
+          retention-days: 14

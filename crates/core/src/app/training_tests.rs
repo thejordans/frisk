@@ -133,7 +133,7 @@ fn there_are_exercises_from_the_start() {
     assert!(like.iter().take(4).any(|e| e.id == "x/chin-up"));
     assert!(like.iter().all(|e| e.id != "x/pull-up"));
 
-    // changed, it is mine; and it can be had back
+    // changed, it is mine
     let mut d = app.exercise_draft(Some("x/pull-up")).unwrap();
     assert_eq!(d.groups, ["Drag"]);
     d.groups.push("Över".into());
@@ -142,7 +142,6 @@ fn there_are_exercises_from_the_start() {
     let v = app.exercise("x/pull-up").unwrap();
     assert_eq!(v.groups, ["Drag", "Över"]);
     assert_eq!(v.variants, ["Ringar", "Bred"]);
-    assert!(v.changed);
     let all = app.exercises().unwrap();
     assert_eq!(all.mine.len(), 1);
     assert_eq!(all.groups.last().unwrap().name, "Över");
@@ -152,8 +151,6 @@ fn there_are_exercises_from_the_start() {
             .groups
             .contains(&"Över".into())
     );
-    app.take_away("exercise_changes", "x/pull-up").unwrap();
-    assert_eq!(app.exercise("x/pull-up").unwrap().groups, ["Drag"]);
 
     // taken away and back
     let n = app.exercises().unwrap().count;
@@ -498,6 +495,103 @@ fn only_a_clock() {
 }
 
 #[test]
+fn intervals_until_one_stops() {
+    let (mut app, _d) = gym();
+    let v = app.start_timer("intervals", 20, 10, 0, 0).unwrap();
+    let n = v.now.unwrap();
+    assert_eq!((n.nr, n.of), (1, 0));
+    // as many sounds as a phone takes, and never an end
+    assert_eq!(v.alarms.len(), 40);
+    assert!(v.alarms.iter().all(|a| a.kind != "end"));
+    // the wait of five seconds, and then half a minute each
+    let v = app.training(5_000 + 30_000 * 6 + 21_000).unwrap().unwrap();
+    assert_eq!(v.clock.unwrap().kind, "rest");
+    // resting before the eighth
+    assert_eq!(v.now.unwrap().nr, 8);
+    // left on for a week, it is still right, and what it keeps doesn't grow
+    let week = 7 * 24 * 3600 * 1000;
+    let v = app.training(5_000 + week + 1_000).unwrap().unwrap();
+    let n = v.now.unwrap();
+    assert_eq!(n.nr, week / 30_000 + 1);
+    assert_eq!(v.clock.unwrap().from, 5_000 + week);
+    assert!(v.rows[0].sets.len() < 60);
+    // held, and let go
+    app.train_pause(5_000 + week + 2_000).unwrap();
+    let v = app.train_pause(5_000 + week + 9_000).unwrap().unwrap();
+    assert_eq!(v.clock.unwrap().from, 12_000 + week);
+}
+
+/// "title | detail | kind | seconds it takes | act"
+fn glances(v: &TrainingView) -> Vec<String> {
+    v.glance
+        .iter()
+        .map(|g| {
+            let c = g.clock.as_ref();
+            format!(
+                "{} | {} | {} | {} | {}",
+                g.title,
+                g.detail,
+                c.map_or("", |c| &c.kind),
+                match (c, g.ends) {
+                    (Some(c), Some(e)) => ((e - c.from) / 1000).to_string(),
+                    _ => "-".into(),
+                },
+                g.act
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn what_a_locked_phone_says() {
+    let (mut app, _d) = gym();
+    let id = pull(&mut app, "Drag 1", "4-7");
+    let v = app.start_training(Some(&id), DAY, 0).unwrap();
+    assert_eq!(glances(&v), ["Flow | 5 min |  | - | clock"]);
+    // the clock, after a few seconds; and what comes when it is over
+    let v = app.train_clock(1000).unwrap().unwrap();
+    assert_eq!(
+        glances(&v),
+        [
+            "Flow |  | down | 300 | done",
+            "Pull-up | Set 1 av 2 · 4 |  | - | done"
+        ]
+    );
+    let v = app.train_done(20_000).unwrap().unwrap();
+    assert_eq!(v.glance[0].index, 1);
+    app.train_set(1, &values(6.0, Some(10.0)), 21_000).unwrap();
+    // resting, and the set after it
+    let v = app.train_done(30_000).unwrap().unwrap();
+    assert_eq!(
+        glances(&v),
+        [
+            "Vila | Sedan Pull-up · Set 2 av 2 | rest | 120 | skip",
+            "Pull-up | Set 2 av 2 · 10 kg × 4 |  | - | done"
+        ]
+    );
+    // held it says only how it is, and lets go
+    let v = app.train_pause(40_000).unwrap().unwrap();
+    assert_eq!(
+        glances(&v),
+        ["Vila | Sedan Pull-up · Set 2 av 2 | rest | - | go"]
+    );
+    app.train_pause(41_000).unwrap();
+    app.throw_training().unwrap();
+
+    let v = app.start_timer("intervals", 20, 10, 2, 0).unwrap();
+    assert_eq!(
+        glances(&v),
+        [
+            "Gör dig redo | Varv 1 av 2 | ready | 5 | pause",
+            "Arbete | Varv 1 av 2 | down | 20 | pause",
+            "Vila | Sedan varv 2 av 2 | rest | 10 | pause",
+            "Arbete | Varv 2 av 2 | down | 20 | pause",
+            "Tiden är ute |  |  | - | "
+        ]
+    );
+}
+
+#[test]
 fn something_done_without_the_app() {
     let (mut app, _d) = gym();
     app.set_weight(DAY, Some(80.0)).unwrap();
@@ -540,8 +634,21 @@ fn how_long_to_rest_is_ones_own() {
     let (mut app, _d) = gym();
     let t = app.rest_table().unwrap();
     assert_eq!((&*t[4].range, t[4].seconds), ("21+", 30));
-    app.set_rests(&[240, 150, 90, 60, 30]).unwrap();
+    let time: Vec<_> = t.iter().filter(|r| r.count == "time").collect();
+    assert_eq!(
+        time.iter().map(|r| &*r.range).collect::<Vec<_>>(),
+        ["1–10 s", "10–30 s", "30–60 s", "1–2 min", "2+ min"]
+    );
+    assert_eq!((&*t[10].count, &*t[10].range), ("distance", ""));
+    let mut own: Vec<i64> = t.iter().map(|r| r.seconds).collect();
+    (own[0], own[1], own[7], own[10]) = (240, 150, 75, 100);
+    app.set_rests(&own).unwrap();
     assert_eq!(app.new_row("x/pull-up", 2, "sets").unwrap().auto_rest, 150);
+    let mut r = app.new_row("x/pull-up", 2, "sets").unwrap();
+    (r.count, r.aim) = ("time".into(), "30–60 s".into());
+    assert_eq!(app.check_row(&r, "sets").unwrap().auto_rest, 75);
+    (r.count, r.aim) = ("distance".into(), "400 m".into());
+    assert_eq!(app.check_row(&r, "sets").unwrap().auto_rest, 100);
     assert!(app.set_rests(&[1, 2]).is_err());
 }
 

@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::aim::{self, Aim};
+use super::aim::{self, Aim, Rests};
 use super::{Count, Did, Mode};
 use crate::Id;
 use crate::food::format::say;
@@ -45,6 +45,7 @@ pub struct PlanRow {
 pub struct PlanPart {
     pub name: String,
     pub mode: Mode,
+    /// 0 (`Rounds`): until one stops.
     pub rounds: usize,
     /// How long (`Amrap`), or how often (`Every`).
     pub seconds: i64,
@@ -70,6 +71,11 @@ impl Part {
     /// Has a clock of its own, to be started before the first set.
     fn timed(&self) -> bool {
         matches!(self.mode, Mode::Amrap | Mode::Every)
+    }
+
+    /// Nobody knows how many rounds it will be.
+    fn open(&self) -> bool {
+        self.mode == Mode::Amrap || self.mode == Mode::Rounds && self.rounds == 0
     }
 }
 
@@ -237,7 +243,7 @@ fn step(r: &PlanRow, part: usize, group: usize, set: usize, of: usize) -> Step {
 }
 
 /// The rest after a set done set by set.
-fn row_rest(r: &PlanRow, set: usize, rests: &[i64; 5]) -> i64 {
+fn row_rest(r: &PlanRow, set: usize, rests: &Rests) -> i64 {
     match (r.rest, &r.exercise) {
         (Some(s), _) => s,
         (None, None) => 0,
@@ -261,7 +267,7 @@ impl Run {
         title: String,
         day: String,
         parts: &[PlanPart],
-        rests: &[i64; 5],
+        rests: &Rests,
         now: i64,
     ) -> Run {
         let mut run = Run {
@@ -287,12 +293,12 @@ impl Run {
         run
     }
 
-    fn add_part(&mut self, p: &PlanPart, rests: &[i64; 5]) {
+    fn add_part(&mut self, p: &PlanPart, rests: &Rests) {
         let at = self.parts.len();
         self.parts.push(Part {
             name: p.name.clone(),
             mode: p.mode,
-            rounds: p.rounds.max(1),
+            rounds: p.rounds.max((p.mode != Mode::Rounds) as usize),
             seconds: p.seconds,
             flow: p.flow,
             started: None,
@@ -317,7 +323,7 @@ impl Run {
         }
     }
 
-    fn add_steps(&mut self, p: &PlanPart, at: usize, group: usize, rests: &[i64; 5]) {
+    fn add_steps(&mut self, p: &PlanPart, at: usize, group: usize, rests: &Rests) {
         if p.mode == Mode::Sets {
             for (j, r) in p.rows.iter().enumerate() {
                 let sets = if r.exercise.is_none() {
@@ -334,11 +340,8 @@ impl Run {
             }
             return;
         }
-        let rounds = if p.mode == Mode::Amrap {
-            1
-        } else {
-            p.rounds.max(1)
-        };
+        let open = self.parts[at].open();
+        let rounds = if open { 1 } else { p.rounds.max(1) };
         for k in 0..rounds {
             for (j, r) in p.rows.iter().enumerate() {
                 let last = j + 1 == p.rows.len();
@@ -348,13 +351,7 @@ impl Run {
                         Mode::Rounds => r.rest.unwrap_or(0),
                         _ => 0,
                     },
-                    ..step(
-                        r,
-                        at,
-                        group + j,
-                        k,
-                        if p.mode == Mode::Amrap { 0 } else { rounds },
-                    )
+                    ..step(r, at, group + j, k, if open { 0 } else { rounds })
                 });
             }
         }
@@ -491,7 +488,7 @@ impl Run {
         let part = self.steps[i].part;
         let round_over = self.steps[i].part != self.steps.get(i + 1).map_or(usize::MAX, |s| s.part)
             || self.steps[i + 1].nr != self.steps[i].nr;
-        if self.parts[part].mode == Mode::Amrap && round_over {
+        if self.parts[part].open() && round_over {
             self.one_more_round(part);
         }
         self.at = self.next_after(Some(i));
@@ -510,6 +507,18 @@ impl Run {
         } else {
             self.begin(at, false);
         }
+        self.forget();
+    }
+
+    /// Rounds without an end, of a clock: what is long done isn't kept.
+    fn forget(&mut self) {
+        let Some(at) = self.at.filter(|at| self.timer && *at > 50) else {
+            return;
+        };
+        let n = at - 1;
+        self.steps.drain(..n);
+        self.at = Some(at - n);
+        self.last = self.last.and_then(|(i, t)| Some((i.checked_sub(n)?, t)));
     }
 
     /// The weight just used is what the next sets begin with.
@@ -781,7 +790,7 @@ impl Run {
     /// Another exercise, or the same one done in another way, for what is left of a row. What
     /// is left becomes a row of its own when it can't be told together with what is done.
     /// Returns the row it is in then.
-    pub fn swap(&mut self, group: usize, r: &PlanRow, rests: &[i64; 5], now: i64) -> usize {
+    pub fn swap(&mut self, group: usize, r: &PlanRow, rests: &Rests, now: i64) -> usize {
         self.resume(now);
         let was = self.steps.iter().rev().find(|s| s.group == group);
         let same = was.is_some_and(|s| s.exercise == r.exercise);
@@ -851,7 +860,7 @@ impl Run {
     }
 
     /// Another exercise, last, and done as `r` says.
-    pub fn add(&mut self, r: &PlanRow, rests: &[i64; 5]) {
+    pub fn add(&mut self, r: &PlanRow, rests: &Rests) {
         if self.parts.last().is_none_or(|p| p.mode != Mode::Sets) {
             self.parts.push(Part {
                 name: String::new(),
@@ -962,10 +971,10 @@ impl Run {
         }
     }
 
-    /// "Bänkpress, set 2 av 3".
-    fn name(&self, s: &Step) -> String {
+    /// "set 2 av 3"; nothing for the only one.
+    pub fn which(&self, s: &Step) -> String {
         if s.of == 1 {
-            return s.title.clone();
+            return String::new();
         }
         let round = self.parts[s.part].mode != Mode::Sets;
         let what = if round {
@@ -974,9 +983,38 @@ impl Run {
             say("set", "set")
         };
         match s.of {
-            0 => format!("{}, {what} {}", s.title, s.nr),
-            of => format!("{}, {what} {} {} {of}", s.title, s.nr, say("av", "of")),
+            0 => format!("{what} {}", s.nr),
+            of => format!("{what} {} {} {of}", s.nr, say("av", "of")),
         }
+    }
+
+    /// "Bänkpress, set 2 av 3".
+    fn name(&self, s: &Step) -> String {
+        match self.which(s) {
+            w if w.is_empty() => s.title.clone(),
+            w => format!("{}, {w}", s.title),
+        }
+    }
+
+    /// How it is now, and then after each thing that happens by itself, at most so many: each
+    /// with when the next one comes.
+    pub fn ahead(&self, now: i64, most: usize) -> Vec<(Run, Option<i64>)> {
+        let mut out: Vec<(Run, Option<i64>)> = vec![];
+        let mut run = self.clone();
+        if self.paused.is_some() {
+            return vec![(run, None)];
+        }
+        run.tick(now);
+        while out.len() < most {
+            let next = run.event();
+            // what takes no time isn't seen
+            if next.is_none() || out.last().is_none_or(|l| l.1 != next.map(|n| n.0)) {
+                out.push((run.clone(), next.map(|n| n.0)));
+            }
+            let Some((at, e)) = next else { break };
+            run.happen(at, e);
+        }
+        out
     }
 
     /// What will happen by itself from now on, until one has to do something.

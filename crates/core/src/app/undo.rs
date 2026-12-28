@@ -19,7 +19,7 @@ impl App {
     /// grocery, place, dish, tool, list, collection, entry, list_item, collection_item,
     /// barcode, body (what was weighed and measured on a day), measure ("<day>/<kind>", also
     /// for the weight), exercise, workout, session, session_set; list_all and list_done: what is on
-    /// a list, or ticked on it; exercise_changes: one of Frisk's own as it was again.
+    /// a list, or ticked on it.
     pub fn take_away(&mut self, kind: &str, id: &str) -> Result<i64> {
         self.store.record();
         let done = match kind {
@@ -39,7 +39,6 @@ impl App {
             "body" => self.forget_body(id),
             "measure" => self.forget_measure(id),
             "exercise" => self.delete_exercise(id),
-            "exercise_changes" => self.reset_exercise(id),
             "workout" => self.delete_workout(id),
             "session" => self.delete_session(id),
             "session_set" => self.delete_set(id),

@@ -20,6 +20,8 @@ use crate::training::run::{Clock, PlanPart, PlanRow, Run, Step, aims_of};
 use crate::training::{Count, Did, Mode, best, is_best};
 
 const NOTE: &str = "training";
+/// So many moments ahead are told: a locked phone can show them without the app.
+const AHEAD: usize = 10;
 
 fn clock(c: Clock) -> ClockView {
     ClockView {
@@ -273,7 +275,7 @@ impl App {
         Ok((r, row))
     }
 
-    /// Only a clock: down | up | intervals.
+    /// Only a clock: down | up | intervals. `rounds`: 0 for intervals until one stops.
     pub fn start_timer(
         &mut self,
         kind: &str,
@@ -284,7 +286,7 @@ impl App {
     ) -> Result<TrainingView> {
         if !(1..=24 * 3600).contains(&seconds)
             || !(0..=3600).contains(&rest)
-            || !(1..=100).contains(&rounds)
+            || !(0..=100).contains(&rounds)
         {
             return Err(Error::Bad("amount".into()));
         }
@@ -432,6 +434,11 @@ impl App {
                 .filter(|(i, _)| run.steps.get(*i).is_some_and(|s| s.done))
                 .map(|l| l.0 as i64),
             last_at: run.last.map(|l| l.1),
+            glance: run
+                .ahead(now, AHEAD)
+                .iter()
+                .map(|(r, ends)| glance(r, *ends))
+                .collect(),
             alarms: run
                 .alarms(now)
                 .into_iter()
@@ -874,6 +881,90 @@ impl App {
         }
         Ok(out)
     }
+}
+
+/// How it stands, in few words.
+fn glance(r: &Run, ends: Option<i64>) -> GlanceView {
+    let Some(s) = r.now() else {
+        return GlanceView {
+            title: if r.timer {
+                say("Tiden är ute", "Time is up")
+            } else if r.steps.is_empty() {
+                say("Inget i passet än", "Nothing in the workout yet")
+            } else {
+                say("Alla set är klara", "All sets are done")
+            }
+            .into(),
+            detail: String::new(),
+            clock: None,
+            ends: None,
+            act: String::new(),
+            index: -1,
+        };
+    };
+    // "Set 2 av 4", or the part's own words before its clock has started
+    let which = match r.which(s) {
+        _ if r.starts_part() => {
+            let p = &r.parts[s.part];
+            part_text(p.mode, p.rounds as i64, p.seconds)
+        }
+        w => capital(&w),
+    };
+    let own = r.shown_clock();
+    let (name, detail) = match own.map(|c| c.kind) {
+        Some("rest") if r.timer => (
+            say("Vila", "Rest").to_string(),
+            vec![format!("{} {}", say("Sedan", "Then"), r.which(s))],
+        ),
+        Some("rest") => (
+            say("Vila", "Rest").into(),
+            vec![format!("{} {}", say("Sedan", "Then"), title(s)), which],
+        ),
+        Some("ready") if r.side.is_some() => {
+            (say("Byt sida", "Change side").into(), vec![title(s)])
+        }
+        Some("ready") if r.timer => (say("Gör dig redo", "Get ready").into(), vec![which]),
+        Some("ready") => (
+            say("Gör dig redo", "Get ready").into(),
+            vec![title(s), which],
+        ),
+        Some(_) => (title(s), vec![which]),
+        None => {
+            let much = if s.did != Did::default() {
+                set_text(&s.did, s.count)
+            } else {
+                String::new()
+            };
+            (title(s), vec![which, much])
+        }
+    };
+    GlanceView {
+        title: name,
+        detail: detail
+            .into_iter()
+            .filter(|d| !d.is_empty())
+            .collect::<Vec<_>>()
+            .join(" · "),
+        clock: own.or(r.part_clock()).map(clock),
+        ends,
+        act: match own.map(|c| c.kind) {
+            _ if r.paused.is_some() => "go",
+            Some("rest") if !r.timer => "skip",
+            // what one does with a clock is to hold it
+            _ if r.timer => "pause",
+            Some("ready") => "",
+            None if r.starts_part() || s.timed() => "clock",
+            _ => "done",
+        }
+        .into(),
+        index: r.at.map_or(-1, |i| i as i64),
+    }
+}
+
+fn capital(s: &str) -> String {
+    let mut c = s.chars();
+    c.next()
+        .map_or_else(String::new, |f| f.to_uppercase().chain(c).collect())
 }
 
 fn title(s: &Step) -> String {

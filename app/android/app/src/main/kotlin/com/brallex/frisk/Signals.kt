@@ -20,17 +20,35 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * The sounds of a workout, and what the phone says by itself when it is locked or another
- * app shows. Dart: `training/signals.dart`.
+ * app shows. While there is a workout `Going` shows it, and keeps the app going so that it
+ * gives the signals itself; the phone only does it if the app is late. Dart:
+ * `training/signals.dart`.
  */
 class Signals(private val activity: Activity, messenger: BinaryMessenger) {
     private var player: MediaPlayer? = null
+    private val channel = MethodChannel(messenger, "frisk/training")
+
+    /** How it stands, as last told. */
+    private var alarms: List<Map<String, Any>> = listOf()
+    private var loud = true
+
+    /** Waits for the answer to whether Frisk may say anything. */
+    private var asked: MethodChannel.Result? = null
 
     init {
-        MethodChannel(messenger, "frisk/training").setMethodCallHandler { call, result ->
+        now = this
+        channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "sound" -> play(call.arguments as? ByteArray)
-                "allow" -> allow()
-                "alarms" -> plan(call.argument("sound") ?: true, call.argument("alarms") ?: listOf())
+                "allow" -> return@setMethodCallHandler allow(result)
+                "allowed" -> return@setMethodCallHandler result.success(manager().areNotificationsEnabled())
+                "plan" -> {
+                    alarms = call.argument("alarms") ?: listOf()
+                    loud = call.argument("sound") ?: true
+                    val last = (alarms.lastOrNull()?.get("at") as? Number)?.toLong() ?: 0
+                    Going.show(activity.applicationContext, call.argument("show"), last)
+                    plan()
+                }
                 "remind" -> Reminder.set(
                     activity,
                     (call.argument<Any>("at") as? Number)?.toLong(),
@@ -64,23 +82,40 @@ class Signals(private val activity: Activity, messenger: BinaryMessenger) {
         }
     }
 
-    private fun allow() {
-        if (Build.VERSION.SDK_INT >= 33) {
-            activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7)
-        }
+    private fun manager() = activity.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+    private fun allow(result: MethodChannel.Result) {
+        if (Build.VERSION.SDK_INT < 33 || manager().areNotificationsEnabled()) return result.success(null)
+        asked?.success(null)
+        asked = result
+        activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK)
     }
 
+    /** One has answered. */
+    fun answered(code: Int) {
+        if (code != ASK) return
+        asked?.success(null)
+        asked = null
+        // what is going on can be seen now
+        channel.invokeMethod("again", null)
+    }
+
+    /** A tap on what stays on the locked phone. */
+    fun tapped(act: String, index: Int) = channel.invokeMethod("act", mapOf("act" to act, "index" to index))
+
     /** In place of what was planned before. */
-    private fun plan(loud: Boolean, alarms: List<Map<String, Any>>) {
+    fun plan() {
         val alarm = activity.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         for (i in 0 until MOST) {
             val old = said(i, null, PendingIntent.FLAG_NO_CREATE)
             if (old != null) alarm.cancel(old)
         }
-        (activity.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(1)
+        manager().cancel(1)
         val now = System.currentTimeMillis()
+        // kept going the app says it itself, and has taken these back by then
+        val late = if (Going.on) LATE else 0
         for ((i, a) in alarms.take(MOST).withIndex()) {
-            val at = (a["at"] as Number).toLong()
+            val at = (a["at"] as Number).toLong() + late
             if (at < now + 500) continue
             val words = Intent(activity, SayIt::class.java)
                 .putExtra("title", a["title"] as? String)
@@ -118,6 +153,11 @@ class Signals(private val activity: Activity, messenger: BinaryMessenger) {
     companion object {
         /** As many as the core tells beforehand. */
         const val MOST = 40
+        private const val ASK = 7
+        private const val LATE = 3000L
+
+        /** That of the app now open. */
+        var now: Signals? = null
 
         /** The app shows: it says it itself. */
         var showing = false
@@ -189,7 +229,7 @@ class SayIt : BroadcastReceiver() {
         manager.notify(
             if (reminder) 2 else 1,
             Notification.Builder(context, id)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_note)
                 .setContentTitle(intent.getStringExtra("title"))
                 .setContentText(intent.getStringExtra("body"))
                 .setContentIntent(open)

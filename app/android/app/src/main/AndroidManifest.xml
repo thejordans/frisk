@@ -6,6 +6,13 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- a workout that stays on the locked phone and gives its signals there (Going); the sensors
+         are not used, but Android wants one of a list of permissions for a service of this type -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
+    <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS"/>
     <!-- the reminder to train, which the phone forgets when it is turned off -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
@@ -48,6 +55,7 @@
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
         </activity>
+        <service android:name=".Going" android:exported="false" android:foregroundServiceType="health"/>
         <receiver android:name=".SayIt" android:exported="false"/>
         <receiver android:name=".Restarted" android:exported="false">
             <intent-filter>

@@ -8757,8 +8757,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ExerciseView dco_decode_exercise_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 14)
-      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
+    if (arr.length != 13)
+      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
     return ExerciseView(
       id: dco_decode_String(arr[0]),
       name: dco_decode_String(arr[1]),
@@ -8772,8 +8772,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       workouts: dco_decode_list_link_view(arr[9]),
       times: dco_decode_list_exercise_time(arr[10]),
       ways: dco_decode_list_exercise_way(arr[11]),
-      changed: dco_decode_bool(arr[12]),
-      known: dco_decode_bool(arr[13]),
+      known: dco_decode_bool(arr[12]),
     );
   }
 
@@ -8909,6 +8908,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       name: dco_decode_String(arr[1]),
       met: dco_decode_opt_String(arr[2]),
       shares: dco_decode_list_String(arr[3]),
+    );
+  }
+
+  @protected
+  GlanceView dco_decode_glance_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return GlanceView(
+      title: dco_decode_String(arr[0]),
+      detail: dco_decode_String(arr[1]),
+      clock: dco_decode_opt_box_autoadd_clock_view(arr[2]),
+      ends: dco_decode_opt_box_autoadd_i_64(arr[3]),
+      act: dco_decode_String(arr[4]),
+      index: dco_decode_i_64(arr[5]),
     );
   }
 
@@ -9460,6 +9475,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<FriendView> dco_decode_list_friend_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_friend_view).toList();
+  }
+
+  @protected
+  List<GlanceView> dco_decode_list_glance_view(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_glance_view).toList();
   }
 
   @protected
@@ -10828,11 +10849,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RestView dco_decode_rest_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 2)
-      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
     return RestView(
-      range: dco_decode_String(arr[0]),
-      seconds: dco_decode_i_64(arr[1]),
+      count: dco_decode_String(arr[0]),
+      range: dco_decode_String(arr[1]),
+      seconds: dco_decode_i_64(arr[2]),
     );
   }
 
@@ -11415,8 +11437,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TrainingView dco_decode_training_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 14)
+      throw Exception('unexpected arr length: expect 14 but see ${arr.length}');
     return TrainingView(
       title: dco_decode_String(arr[0]),
       day: dco_decode_String(arr[1]),
@@ -11431,6 +11453,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       last: dco_decode_opt_box_autoadd_i_64(arr[10]),
       lastAt: dco_decode_opt_box_autoadd_i_64(arr[11]),
       alarms: dco_decode_list_alarm_view(arr[12]),
+      glance: dco_decode_list_glance_view(arr[13]),
     );
   }
 
@@ -13040,7 +13063,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_workouts = sse_decode_list_link_view(deserializer);
     var var_times = sse_decode_list_exercise_time(deserializer);
     var var_ways = sse_decode_list_exercise_way(deserializer);
-    var var_changed = sse_decode_bool(deserializer);
     var var_known = sse_decode_bool(deserializer);
     return ExerciseView(
       id: var_id,
@@ -13055,7 +13077,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       workouts: var_workouts,
       times: var_times,
       ways: var_ways,
-      changed: var_changed,
       known: var_known,
     );
   }
@@ -13192,6 +13213,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       name: var_name,
       met: var_met,
       shares: var_shares,
+    );
+  }
+
+  @protected
+  GlanceView sse_decode_glance_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_title = sse_decode_String(deserializer);
+    var var_detail = sse_decode_String(deserializer);
+    var var_clock = sse_decode_opt_box_autoadd_clock_view(deserializer);
+    var var_ends = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_act = sse_decode_String(deserializer);
+    var var_index = sse_decode_i_64(deserializer);
+    return GlanceView(
+      title: var_title,
+      detail: var_detail,
+      clock: var_clock,
+      ends: var_ends,
+      act: var_act,
+      index: var_index,
     );
   }
 
@@ -14032,6 +14072,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <FriendView>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_friend_view(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<GlanceView> sse_decode_list_glance_view(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <GlanceView>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_glance_view(deserializer));
     }
     return ans_;
   }
@@ -16136,9 +16188,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   RestView sse_decode_rest_view(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_count = sse_decode_String(deserializer);
     var var_range = sse_decode_String(deserializer);
     var var_seconds = sse_decode_i_64(deserializer);
-    return RestView(range: var_range, seconds: var_seconds);
+    return RestView(count: var_count, range: var_range, seconds: var_seconds);
   }
 
   @protected
@@ -16789,6 +16842,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_last = sse_decode_opt_box_autoadd_i_64(deserializer);
     var var_lastAt = sse_decode_opt_box_autoadd_i_64(deserializer);
     var var_alarms = sse_decode_list_alarm_view(deserializer);
+    var var_glance = sse_decode_list_glance_view(deserializer);
     return TrainingView(
       title: var_title,
       day: var_day,
@@ -16803,6 +16857,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       last: var_last,
       lastAt: var_lastAt,
       alarms: var_alarms,
+      glance: var_glance,
     );
   }
 
@@ -18182,7 +18237,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_link_view(self.workouts, serializer);
     sse_encode_list_exercise_time(self.times, serializer);
     sse_encode_list_exercise_way(self.ways, serializer);
-    sse_encode_bool(self.changed, serializer);
     sse_encode_bool(self.known, serializer);
   }
 
@@ -18274,6 +18328,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.name, serializer);
     sse_encode_opt_String(self.met, serializer);
     sse_encode_list_String(self.shares, serializer);
+  }
+
+  @protected
+  void sse_encode_glance_view(GlanceView self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.detail, serializer);
+    sse_encode_opt_box_autoadd_clock_view(self.clock, serializer);
+    sse_encode_opt_box_autoadd_i_64(self.ends, serializer);
+    sse_encode_String(self.act, serializer);
+    sse_encode_i_64(self.index, serializer);
   }
 
   @protected
@@ -18935,6 +19000,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_friend_view(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_glance_view(
+    List<GlanceView> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_glance_view(item, serializer);
     }
   }
 
@@ -20714,6 +20791,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   void sse_encode_rest_view(RestView self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.count, serializer);
     sse_encode_String(self.range, serializer);
     sse_encode_i_64(self.seconds, serializer);
   }
@@ -21138,6 +21216,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_i_64(self.last, serializer);
     sse_encode_opt_box_autoadd_i_64(self.lastAt, serializer);
     sse_encode_list_alarm_view(self.alarms, serializer);
+    sse_encode_list_glance_view(self.glance, serializer);
   }
 
   @protected

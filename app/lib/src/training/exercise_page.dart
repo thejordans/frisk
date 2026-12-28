@@ -92,17 +92,6 @@ class _ExercisePageState extends State<ExercisePage> {
       tools: [
         PageTool(Ic.edit, l.edit, () => openExerciseEditor(context, id)),
         PageTool.more(l.moreToDo, [
-          if (e.changed)
-            Cmd(
-              Ic.undo,
-              l.resetExercise,
-              () => takeAway(
-                context,
-                'exercise_changes',
-                id,
-                l.exerciseReset(e.name),
-              ),
-            ),
           Cmd(
             Ic.trash,
             l.removeExercise,

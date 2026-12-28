@@ -8312,7 +8312,6 @@ const _: fn() = || {
         let _: Vec<frisk_core::app::view::LinkView> = ExerciseView.workouts;
         let _: Vec<frisk_core::app::view::ExerciseTime> = ExerciseView.times;
         let _: Vec<frisk_core::app::view::ExerciseWay> = ExerciseView.ways;
-        let _: bool = ExerciseView.changed;
         let _: bool = ExerciseView.known;
     }
     {
@@ -8380,6 +8379,15 @@ const _: fn() = || {
         let _: String = FriendView.name;
         let _: Option<String> = FriendView.met;
         let _: Vec<String> = FriendView.shares;
+    }
+    {
+        let GlanceView = None::<frisk_core::app::view::GlanceView>.unwrap();
+        let _: String = GlanceView.title;
+        let _: String = GlanceView.detail;
+        let _: Option<frisk_core::app::view::ClockView> = GlanceView.clock;
+        let _: Option<i64> = GlanceView.ends;
+        let _: String = GlanceView.act;
+        let _: i64 = GlanceView.index;
     }
     {
         let GoalWay = None::<frisk_core::app::view::GoalWay>.unwrap();
@@ -8957,6 +8965,7 @@ const _: fn() = || {
     }
     {
         let RestView = None::<frisk_core::app::view::RestView>.unwrap();
+        let _: String = RestView.count;
         let _: String = RestView.range;
         let _: i64 = RestView.seconds;
     }
@@ -9298,6 +9307,7 @@ const _: fn() = || {
         let _: Option<i64> = TrainingView.last;
         let _: Option<i64> = TrainingView.last_at;
         let _: Vec<frisk_core::app::view::AlarmView> = TrainingView.alarms;
+        let _: Vec<frisk_core::app::view::GlanceView> = TrainingView.glance;
     }
     {
         let TrainingWeek = None::<frisk_core::app::view::TrainingWeek>.unwrap();
@@ -10560,7 +10570,6 @@ impl SseDecode for frisk_core::app::view::ExerciseView {
         let mut var_workouts = <Vec<frisk_core::app::view::LinkView>>::sse_decode(deserializer);
         let mut var_times = <Vec<frisk_core::app::view::ExerciseTime>>::sse_decode(deserializer);
         let mut var_ways = <Vec<frisk_core::app::view::ExerciseWay>>::sse_decode(deserializer);
-        let mut var_changed = <bool>::sse_decode(deserializer);
         let mut var_known = <bool>::sse_decode(deserializer);
         return frisk_core::app::view::ExerciseView {
             id: var_id,
@@ -10575,7 +10584,6 @@ impl SseDecode for frisk_core::app::view::ExerciseView {
             workouts: var_workouts,
             times: var_times,
             ways: var_ways,
-            changed: var_changed,
             known: var_known,
         };
     }
@@ -10736,6 +10744,26 @@ impl SseDecode for frisk_core::app::view::FriendView {
             name: var_name,
             met: var_met,
             shares: var_shares,
+        };
+    }
+}
+
+impl SseDecode for frisk_core::app::view::GlanceView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_detail = <String>::sse_decode(deserializer);
+        let mut var_clock = <Option<frisk_core::app::view::ClockView>>::sse_decode(deserializer);
+        let mut var_ends = <Option<i64>>::sse_decode(deserializer);
+        let mut var_act = <String>::sse_decode(deserializer);
+        let mut var_index = <i64>::sse_decode(deserializer);
+        return frisk_core::app::view::GlanceView {
+            title: var_title,
+            detail: var_detail,
+            clock: var_clock,
+            ends: var_ends,
+            act: var_act,
+            index: var_index,
         };
     }
 }
@@ -11636,6 +11664,20 @@ impl SseDecode for Vec<frisk_core::app::view::FriendView> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<frisk_core::app::view::FriendView>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<frisk_core::app::view::GlanceView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<frisk_core::app::view::GlanceView>::sse_decode(
                 deserializer,
             ));
         }
@@ -13884,9 +13926,11 @@ impl SseDecode for (String, i64) {
 impl SseDecode for frisk_core::app::view::RestView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_count = <String>::sse_decode(deserializer);
         let mut var_range = <String>::sse_decode(deserializer);
         let mut var_seconds = <i64>::sse_decode(deserializer);
         return frisk_core::app::view::RestView {
+            count: var_count,
             range: var_range,
             seconds: var_seconds,
         };
@@ -14630,6 +14674,7 @@ impl SseDecode for frisk_core::app::view::TrainingView {
         let mut var_last = <Option<i64>>::sse_decode(deserializer);
         let mut var_lastAt = <Option<i64>>::sse_decode(deserializer);
         let mut var_alarms = <Vec<frisk_core::app::view::AlarmView>>::sse_decode(deserializer);
+        let mut var_glance = <Vec<frisk_core::app::view::GlanceView>>::sse_decode(deserializer);
         return frisk_core::app::view::TrainingView {
             title: var_title,
             day: var_day,
@@ -14644,6 +14689,7 @@ impl SseDecode for frisk_core::app::view::TrainingView {
             last: var_last,
             last_at: var_lastAt,
             alarms: var_alarms,
+            glance: var_glance,
         };
     }
 }
@@ -16641,7 +16687,6 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::Exercis
             self.0.workouts.into_into_dart().into_dart(),
             self.0.times.into_into_dart().into_dart(),
             self.0.ways.into_into_dart().into_dart(),
-            self.0.changed.into_into_dart().into_dart(),
             self.0.known.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -16865,6 +16910,31 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::FriendV
     for frisk_core::app::view::FriendView
 {
     fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::FriendView> {
+        self.into()
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::GlanceView> {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.0.title.into_into_dart().into_dart(),
+            self.0.detail.into_into_dart().into_dart(),
+            self.0.clock.into_into_dart().into_dart(),
+            self.0.ends.into_into_dart().into_dart(),
+            self.0.act.into_into_dart().into_dart(),
+            self.0.index.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for FrbWrapper<frisk_core::app::view::GlanceView>
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::GlanceView>>
+    for frisk_core::app::view::GlanceView
+{
+    fn into_into_dart(self) -> FrbWrapper<frisk_core::app::view::GlanceView> {
         self.into()
     }
 }
@@ -18477,6 +18547,7 @@ impl flutter_rust_bridge::IntoIntoDart<FrbWrapper<frisk_core::app::view::RecipeV
 impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::RestView> {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
+            self.0.count.into_into_dart().into_dart(),
             self.0.range.into_into_dart().into_dart(),
             self.0.seconds.into_into_dart().into_dart(),
         ]
@@ -19410,6 +19481,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::Trainin
             self.0.last.into_into_dart().into_dart(),
             self.0.last_at.into_into_dart().into_dart(),
             self.0.alarms.into_into_dart().into_dart(),
+            self.0.glance.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -20547,7 +20619,6 @@ impl SseEncode for frisk_core::app::view::ExerciseView {
         <Vec<frisk_core::app::view::LinkView>>::sse_encode(self.workouts, serializer);
         <Vec<frisk_core::app::view::ExerciseTime>>::sse_encode(self.times, serializer);
         <Vec<frisk_core::app::view::ExerciseWay>>::sse_encode(self.ways, serializer);
-        <bool>::sse_encode(self.changed, serializer);
         <bool>::sse_encode(self.known, serializer);
     }
 }
@@ -20649,6 +20720,18 @@ impl SseEncode for frisk_core::app::view::FriendView {
         <String>::sse_encode(self.name, serializer);
         <Option<String>>::sse_encode(self.met, serializer);
         <Vec<String>>::sse_encode(self.shares, serializer);
+    }
+}
+
+impl SseEncode for frisk_core::app::view::GlanceView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.title, serializer);
+        <String>::sse_encode(self.detail, serializer);
+        <Option<frisk_core::app::view::ClockView>>::sse_encode(self.clock, serializer);
+        <Option<i64>>::sse_encode(self.ends, serializer);
+        <String>::sse_encode(self.act, serializer);
+        <i64>::sse_encode(self.index, serializer);
     }
 }
 
@@ -21268,6 +21351,16 @@ impl SseEncode for Vec<frisk_core::app::view::FriendView> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <frisk_core::app::view::FriendView>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<frisk_core::app::view::GlanceView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <frisk_core::app::view::GlanceView>::sse_encode(item, serializer);
         }
     }
 }
@@ -22859,6 +22952,7 @@ impl SseEncode for (String, i64) {
 impl SseEncode for frisk_core::app::view::RestView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.count, serializer);
         <String>::sse_encode(self.range, serializer);
         <i64>::sse_encode(self.seconds, serializer);
     }
@@ -23311,6 +23405,7 @@ impl SseEncode for frisk_core::app::view::TrainingView {
         <Option<i64>>::sse_encode(self.last, serializer);
         <Option<i64>>::sse_encode(self.last_at, serializer);
         <Vec<frisk_core::app::view::AlarmView>>::sse_encode(self.alarms, serializer);
+        <Vec<frisk_core::app::view::GlanceView>>::sse_encode(self.glance, serializer);
     }
 }
 

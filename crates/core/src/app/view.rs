@@ -1840,8 +1840,6 @@ pub struct ExerciseView {
     pub times: Vec<ExerciseTime>,
     /// How it has gone, for each way it has been counted; the latest first.
     pub ways: Vec<ExerciseWay>,
-    /// One of Frisk's own, and changed: it can be had back as it was.
-    pub changed: bool,
     /// One of Frisk's own.
     pub known: bool,
 }
@@ -1991,6 +1989,9 @@ pub struct RowDraft {
 /// How long to rest after how many reps.
 #[derive(Clone, Debug, PartialEq)]
 pub struct RestView {
+    /// reps | time | distance
+    pub count: String,
+    /// "4–7", "30–60 s"; nothing for all of them.
     pub range: String,
     pub seconds: i64,
 }
@@ -2022,6 +2023,25 @@ pub struct TrainingView {
     pub last_at: Option<i64>,
     /// What will happen by itself.
     pub alarms: Vec<AlarmView>,
+    /// What a small place says, such as a locked phone: now, and then what comes after by
+    /// itself.
+    pub glance: Vec<GlanceView>,
+}
+
+/// A moment of a workout, in few words.
+#[derive(Clone, Debug, PartialEq)]
+pub struct GlanceView {
+    /// "Bänkpress", "Vila"
+    pub title: String,
+    /// "Set 2 av 4 · 60 kg × 8"
+    pub detail: String,
+    pub clock: Option<ClockView>,
+    /// When the next one comes by itself.
+    pub ends: Option<i64>,
+    /// What can be done with one tap: done | clock | skip | pause | go, or nothing. And which
+    /// set it is for, so that a tap that comes late does nothing to another.
+    pub act: String,
+    pub index: i64,
 }
 
 /// A row of the workout, with its sets.

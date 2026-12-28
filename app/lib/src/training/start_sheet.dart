@@ -108,13 +108,16 @@ class _ClockFormState extends State<_ClockForm> {
   String _kind = 'intervals';
   int _down = 300, _work = 20, _rest = 10, _rounds = 8;
 
+  /// Rounds until one stops.
+  bool _open = false;
+
   @override
   void initState() {
     super.initState();
     // as it was last time
     choice(key: 'clock').then((v) {
       final p = v?.split(' ') ?? const [];
-      if (!mounted || p.length != 5) return;
+      if (!mounted || p.length < 5) return;
       int n(int i, int or) => int.tryParse(p[i]) ?? or;
       setState(() {
         _kind = p[0];
@@ -122,19 +125,23 @@ class _ClockFormState extends State<_ClockForm> {
         _work = n(2, 20);
         _rest = n(3, 10);
         _rounds = n(4, 8);
+        _open = p.elementAtOrNull(5) == 'open';
       });
     });
   }
 
   Future<void> _start() async {
-    setChoice(key: 'clock', value: '$_kind $_down $_work $_rest $_rounds');
+    setChoice(
+      key: 'clock',
+      value: '$_kind $_down $_work $_rest $_rounds${_open ? ' open' : ''}',
+    );
     final ok = await Trainer.instance.act(
       context,
       (t) => core.startTimer(
         kind: _kind,
         seconds: _kind == 'down' ? _down : _work,
         rest: _rest,
-        rounds: _rounds,
+        rounds: _open && _kind == 'intervals' ? 0 : _rounds,
         now: t,
       ),
     );
@@ -202,8 +209,17 @@ class _ClockFormState extends State<_ClockForm> {
               ),
               row(
                 l.rounds,
-                '$_rounds',
-                (d) => setState(() => _rounds = (_rounds + d).clamp(1, 100)),
+                _open ? '∞' : '$_rounds',
+                (d) => setState(() {
+                  // back to how many it was
+                  if (!_open) _rounds = (_rounds + d).clamp(1, 100);
+                  _open = false;
+                }),
+              ),
+              CheckRow(
+                l.untilIStop,
+                on: _open,
+                onChanged: (on) => setState(() => _open = on),
               ),
             ],
           ),

@@ -25,6 +25,7 @@ import 'package:frisk/src/rust/third_party/frisk_core/app/view.dart';
 import 'package:frisk/src/shell.dart';
 import 'package:frisk/src/sync/sync.dart';
 import 'package:frisk/src/training/set_form.dart' show DistanceRow;
+import 'package:frisk/src/training/reminder.dart';
 import 'package:frisk/src/training/trainer.dart';
 import 'package:frisk/src/training/training_page.dart';
 import 'package:frisk/src/ui/movable.dart';
@@ -837,6 +838,52 @@ void main() {
     await t.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
     await rest(t);
     expect(await order(), was.reversed);
+    // ---- how long to rest: also after so long, and however far
+    await more(t, 'Vila mellan set');
+    final minute = find.ancestor(
+      of: find.text('30–60 s'),
+      matching: find.byType(Row),
+    );
+    await press(
+      t,
+      find.descendant(of: minute.first, matching: find.byTooltip('Fler')),
+    );
+    await seen(
+      t,
+      find.descendant(of: minute.first, matching: find.text('1:15')),
+    );
+    await seen(t, find.text('Oavsett hur långt'));
+    await close(t);
+    expect((await training.restTable())[7].seconds, 75);
+
+    // ---- only a clock: rounds until one stops, which then says how many
+    await more(t, 'Bara en klocka');
+    await tapText(t, 'Tills jag stoppar');
+    await seen(t, rich('∞'));
+    await button(t, 'Starta');
+    await press(t, find.text('Starta nu'));
+    await seen(t, find.text('Varv 1'));
+    await press(t, find.text('Klart'));
+    await seen(t, find.textContaining('varv 2'));
+    await press(t, find.byTooltip('Avsluta passet'));
+    await until(t, () => Trainer.instance.now == null);
+    await seen(t, find.text('1 varv klart'));
+
+    // ---- a reminder after as many days as one likes; only a phone gives it
+    openReminder(Frame.instance.navigator.currentContext!);
+    await tapText(t, 'Påminn mig');
+    await write(t, find.byKey(const ValueKey('amount')), '45');
+    await until(
+      t,
+      () => find.textContaining('säger den till').evaluate().isNotEmpty,
+    );
+    await write(t, find.byKey(const ValueKey('amount')), '400');
+    await seen(t, find.text('Mellan 1 och 365 dagar'));
+    expect(await Reminder.after(), 45);
+    await tapText(t, 'Påminn mig');
+    await until(t, () => find.byType(AmountRow).evaluate().isEmpty);
+    await close(t);
+    expect(await Reminder.after(), null);
     await section(t, Part.log);
     await quiet(t);
 

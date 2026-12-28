@@ -381,6 +381,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FriendView dco_decode_friend_view(dynamic raw);
 
   @protected
+  GlanceView dco_decode_glance_view(dynamic raw);
+
+  @protected
   GoalWay dco_decode_goal_way(dynamic raw);
 
   @protected
@@ -550,6 +553,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FriendView> dco_decode_list_friend_view(dynamic raw);
+
+  @protected
+  List<GlanceView> dco_decode_list_glance_view(dynamic raw);
 
   @protected
   List<GroceryRow> dco_decode_list_grocery_row(dynamic raw);
@@ -1575,6 +1581,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   FriendView sse_decode_friend_view(SseDeserializer deserializer);
 
   @protected
+  GlanceView sse_decode_glance_view(SseDeserializer deserializer);
+
+  @protected
   GoalWay sse_decode_goal_way(SseDeserializer deserializer);
 
   @protected
@@ -1764,6 +1773,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<FriendView> sse_decode_list_friend_view(SseDeserializer deserializer);
+
+  @protected
+  List<GlanceView> sse_decode_list_glance_view(SseDeserializer deserializer);
 
   @protected
   List<GroceryRow> sse_decode_list_grocery_row(SseDeserializer deserializer);
@@ -2961,6 +2973,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_friend_view(FriendView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_glance_view(GlanceView self, SseSerializer serializer);
+
+  @protected
   void sse_encode_goal_way(GoalWay self, SseSerializer serializer);
 
   @protected
@@ -3221,6 +3236,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_friend_view(
     List<FriendView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_glance_view(
+    List<GlanceView> self,
     SseSerializer serializer,
   );
 

@@ -2399,15 +2399,6 @@
   "notDoneYet": "När du har gjort övningen ser du varje gång här.",
   "best": "Bästa",
   "inWorkouts": "Finns i",
-  "resetExercise": "Som den var från början",
-  "exerciseReset": "{name} är som från början.",
-  "@exerciseReset": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "removeExercise": "Ta bort övningen",
   "exerciseRemoved": "{name} är borttagen.",
   "@exerciseRemoved": {
@@ -2483,7 +2474,7 @@
   "startWeightHelp": "Fylls i första gången. Sedan gäller det du lyfte senast.",
   "swapExercise": "Byt övning",
   "swapFor": "Byt till",
-  "restByReps": "Vila efter reps",
+  "restByReps": "Vila mellan set",
   "restByRepsHelp": "Hur länge du vilar när passet inte säger något annat.",
   "repsN": "{range} reps",
   "@repsN": {
@@ -2706,16 +2697,7 @@
   "strengthWord": "styrka",
   "weekHelp": "Folkhälsomyndigheten rekommenderar minst 150 minuter i veckan som höjer pulsen, och styrka två dagar. Jobbiga minuter, som löpning, räknas dubbelt. Styrkepass räknas i dagar och inte i minuter.",
   "reminder": "Påminnelse",
-  "reminderHelp": "Telefonen säger till klockan 17 när du inte har tränat på ett tag.",
-  "reminderOff": "Av",
-  "afterDays": "Efter {n} dagar",
-  "@afterDays": {
-    "placeholders": {
-      "n": {
-        "type": "String"
-      }
-    }
-  },
+  "reminderHelp": "Telefonen säger till klockan 17 när du inte har tränat på så många dagar.",
   "reminderTitle": "Dags att röra på sig?",
   "reminderBody": "Det var ett tag sedan du tränade. Ett kort pass räknas också.",
   "bestEachTime": "Bästa setet varje gång",
@@ -2777,5 +2759,35 @@
   "whichWorkout": "Vilket pass?",
   "workoutSearch": "Sök bland dina pass",
   "trainWithout": "Träna utan pass",
-  "warmUpShort": "Uppvärmning"
+  "warmUpShort": "Uppvärmning",
+  "anyDistance": "Oavsett hur långt",
+  "reminderOn": "Påminn mig",
+  "reminderAfter": "Efter så många dagar utan träning",
+  "reminderNext": "Tränar du inte innan dess säger den till {day}.",
+  "@reminderNext": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderDays": "{n, plural, one{dag} other{dagar}}",
+  "reminderRange": "Mellan 1 och 365 dagar",
+  "notAllowed": "Frisk får inte skicka notiser. Tillåt det i telefonens inställningar.",
+  "untilIStop": "Tills jag stoppar",
+  "roundsDone": "{n, plural, one{1 varv klart} other{{n} varv klara}}",
+  "@reminderDays": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "@roundsDone": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

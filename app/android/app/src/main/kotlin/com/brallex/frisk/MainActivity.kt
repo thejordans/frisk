@@ -17,6 +17,7 @@ import kotlin.concurrent.thread
  */
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
+    private var signals: Signals? = null
     private var listening = false
 
     /** One that came before Dart listened. */
@@ -35,7 +36,17 @@ class MainActivity : FlutterActivity() {
                 }
             }
         }
-        Signals(this, flutterEngine.dartExecutor.binaryMessenger)
+        signals = Signals(this, flutterEngine.dartExecutor.binaryMessenger)
+    }
+
+    override fun onRequestPermissionsResult(code: Int, what: Array<String>, may: IntArray) {
+        super.onRequestPermissionsResult(code, what, may)
+        signals?.answered(code)
+    }
+
+    override fun onDestroy() {
+        if (Signals.now === signals) Signals.now = null
+        super.onDestroy()
     }
 
     override fun onResume() {

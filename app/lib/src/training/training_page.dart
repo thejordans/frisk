@@ -429,7 +429,7 @@ class _Results extends StatelessWidget {
   }
 }
 
-/// How long to rest, by how many reps.
+/// How long to rest, by how many reps, how long or how far.
 Future<void> openRests(BuildContext context) => showAppSheet<void>(
   context,
   (context) => Loader<List<RestView>>(
@@ -448,13 +448,23 @@ Future<void> openRests(BuildContext context) => showAppSheet<void>(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(l.restByRepsHelp, style: context.small),
-          const SizedBox(height: 10),
-          for (final (i, r) in rows.indexed)
+          for (final (i, r) in rows.indexed) ...[
+            if (i == 0 || rows[i - 1].count != r.count)
+              Padding(
+                padding: const EdgeInsets.only(top: 18, bottom: 4),
+                child: Kicker(countName(l, r.count)),
+              ),
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Row(
                 children: [
-                  Expanded(child: Text(l.repsN(r.range))),
+                  Expanded(
+                    child: Text(switch (r.count) {
+                      'reps' => l.repsN(r.range),
+                      'time' => r.range,
+                      _ => l.anyDistance,
+                    }),
+                  ),
                   Counter(
                     value: mmss(r.seconds),
                     label: '',
@@ -466,6 +476,7 @@ Future<void> openRests(BuildContext context) => showAppSheet<void>(
                 ],
               ),
             ),
+          ],
         ],
       );
     },

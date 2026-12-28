@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../language.dart';
 import '../rust/api/app.dart' show choice, setChoice;
 import '../rust/api/training.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
@@ -57,6 +58,7 @@ class Trainer extends ChangeNotifier with WidgetsBindingObserver {
   /// When the app starts: one may have been going on when it was closed.
   Future<void> begin() async {
     WidgetsBinding.instance.addObserver(this);
+    Signals.listen(onTap: _tapped, again: refresh);
     sound = await choice(key: 'training_sound') != 'off';
     await refresh();
   }
@@ -113,7 +115,29 @@ class Trainer extends ChangeNotifier with WidgetsBindingObserver {
     _plan();
   }
 
-  void _plan() => Signals.plan(now?.alarms ?? const [], sound: sound);
+  /// Tells the phone how it stands.
+  void _plan() => _told = Signals.plan(now, Language.words, sound: sound);
+  Future<void> _told = Future.value();
+
+  /// A tap on the locked phone, or on what shows over another app. It is done when the phone
+  /// has been told what came of it.
+  Future<void> _tapped(String act, int index) async {
+    await refresh();
+    final g = now?.glance.firstOrNull;
+    // one that came late is about something else than what is there now
+    final holds = act == 'pause' || act == 'go';
+    if (g != null && g.act == act && (holds || g.index == index)) {
+      await _do(
+        (t) => switch (act) {
+          'done' => core.trainDone(now: t),
+          'clock' => core.trainClock(now: t),
+          'skip' => core.trainSkipRest(now: t),
+          _ => core.trainPause(now: t),
+        },
+      );
+    }
+    await _told;
+  }
 
   void _tick() {
     if (now == null) {
@@ -142,7 +166,8 @@ class Trainer extends ChangeNotifier with WidgetsBindingObserver {
       if (!_rung.add(a.at)) continue;
       // not for what happened while the app slept: the phone has said it
       if (t - a.at < 2500) Signals.give(a.kind, sound: sound);
-      if (a.kind != 'mark') refresh();
+      // the phone needn't say it then
+      a.kind == 'mark' ? _plan() : refresh();
     }
   }
 }

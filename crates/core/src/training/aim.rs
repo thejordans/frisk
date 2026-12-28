@@ -27,33 +27,77 @@ impl Aim {
     }
 }
 
-/// The ranges offered to choose from, each with a rest of its own (`RESTS`).
+/// The ranges offered to choose from, each with a rest of its own (`Rests`).
 pub const RANGES: [&str; 5] = ["1-3", "4-7", "8-12", "13-20", "21+"];
+/// The same for what is done for a time.
+pub const TIME_RANGES: [&str; 5] = ["1-10", "10-30", "30-60", "60-120", "120+"];
 
-/// Seconds to rest after a set in each of `RANGES`: the fewer reps, the longer.
-pub const RESTS: [i64; 5] = [180, 120, 90, 60, 30];
+/// Seconds to rest after a set.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Rests {
+    /// By `RANGES`: the fewer reps, the longer.
+    pub reps: [i64; 5],
+    /// By `TIME_RANGES`: a hold rests like the reps that take about as long.
+    pub time: [i64; 5],
+    /// However far it is.
+    pub distance: i64,
+}
 
-/// How long to rest after a set with this aim. A hold rests like the reps that take about
-/// as long.
-pub fn rest_after(count: Count, aim: Option<Aim>, rests: &[i64; 5]) -> i64 {
-    let Some(a) = aim.filter(|a| a.lo > 0.0) else {
-        return rests[2];
+pub const RESTS: Rests = Rests {
+    reps: [180, 120, 90, 60, 30],
+    time: [120, 90, 60, 30, 30],
+    distance: 90,
+};
+
+impl Rests {
+    /// Each with what it is counted in and its range, in the order of `list`.
+    pub fn table(&self) -> Vec<(Count, &'static str, i64)> {
+        let of = |count, ranges: [&'static str; 5], rests: [i64; 5]| {
+            ranges
+                .into_iter()
+                .zip(rests)
+                .map(move |(r, s)| (count, r, s))
+        };
+        of(Count::Reps, RANGES, self.reps)
+            .chain(of(Count::Time, TIME_RANGES, self.time))
+            .chain([(Count::Distance, "", self.distance)])
+            .collect()
+    }
+
+    /// As they are kept.
+    pub fn list(&self) -> Vec<i64> {
+        self.table().into_iter().map(|t| t.2).collect()
+    }
+
+    /// What `list` gave; from before there were any by time, only those by reps.
+    pub fn read(list: &[i64]) -> Option<Rests> {
+        let five = |i: usize| list.get(i..i + 5)?.try_into().ok();
+        match list.len() {
+            5 => Some(Rests {
+                reps: five(0)?,
+                ..RESTS
+            }),
+            11 => Some(Rests {
+                reps: five(0)?,
+                time: five(5)?,
+                distance: list[10],
+            }),
+            _ => None,
+        }
+    }
+}
+
+/// How long to rest after a set with this aim; without one like the middle of them.
+pub fn rest_after(count: Count, aim: Option<Aim>, rests: &Rests) -> i64 {
+    let top = aim.filter(|a| a.lo > 0.0).map(|a| a.hi.unwrap_or(a.lo));
+    let at = |most: [f64; 4], none: usize| {
+        top.map_or(none, |t| most.iter().position(|m| t <= *m).unwrap_or(4))
     };
-    let top = a.hi.unwrap_or(a.lo);
-    let at = match count {
-        Count::Reps => match top {
-            t if t <= 3.0 => 0,
-            t if t <= 7.0 => 1,
-            t if t <= 12.0 => 2,
-            t if t <= 20.0 => 3,
-            _ => 4,
-        },
-        Count::Time if top <= 30.0 => 2,
-        Count::Time if top <= 60.0 => 3,
-        Count::Time => 4,
-        Count::Distance => 2,
-    };
-    rests[at]
+    match count {
+        Count::Reps => rests.reps[at([3.0, 7.0, 12.0, 20.0], 2)],
+        Count::Time => rests.time[at([10.0, 30.0, 60.0, 120.0], 1)],
+        Count::Distance => rests.distance,
+    }
 }
 
 /// One number with its unit, in reps, seconds or metres. `unit`: what the other end of a
@@ -277,16 +321,32 @@ mod tests {
     #[test]
     fn the_fewer_reps_the_longer_the_rest() {
         let rest = |t: &str, c| rest_after(c, at(&read(t, c).unwrap(), 0), &RESTS);
-        for (range, want) in RANGES.into_iter().zip(RESTS) {
+        for (range, want) in RANGES.into_iter().zip(RESTS.reps) {
             assert_eq!(rest(range, Count::Reps), want, "{range}");
+        }
+        for (range, want) in TIME_RANGES.into_iter().zip(RESTS.time) {
+            assert_eq!(rest(range, Count::Time), want, "{range}");
         }
         assert_eq!(rest("5", Count::Reps), 120);
         assert_eq!(rest("8", Count::Reps), 90);
         assert_eq!(rest("", Count::Reps), 90);
         assert_eq!(rest("max", Count::Reps), 90);
+        assert_eq!(rest("max", Count::Time), 90);
+        assert_eq!(rest("400 m", Count::Distance), 90);
         assert_eq!(rest("10-30", Count::Time), 90);
         assert_eq!(rest("30-60", Count::Time), 60);
         assert_eq!(rest("5 min", Count::Time), 30);
+    }
+
+    #[test]
+    fn rests_are_kept_and_read_again() {
+        let mut r = RESTS;
+        (r.reps[1], r.time[2], r.distance) = (150, 45, 100);
+        assert_eq!(Rests::read(&r.list()), Some(r));
+        // from before the ones by time
+        let old = Rests::read(&[240, 150, 90, 60, 30]).unwrap();
+        assert_eq!((old.reps[0], old.time), (240, RESTS.time));
+        assert_eq!(Rests::read(&[1, 2]), None);
     }
 
     #[test]
