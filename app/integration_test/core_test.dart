@@ -167,6 +167,16 @@ void main() {
     await rest(t);
   }
 
+  /// The keyboard comes up, where none does by itself.
+  void keyboard(WidgetTester t, {required bool up}) {
+    if (Platform.isIOS || Platform.isAndroid) return;
+    up
+        ? t.view.viewInsets = FakeViewPadding(
+            bottom: 300 * t.view.devicePixelRatio,
+          )
+        : t.view.resetViewInsets();
+  }
+
   final amountField = find.byKey(const ValueKey('amount'));
 
   Finder rich(String text) => find.textContaining(text, findRichText: true);
@@ -712,8 +722,15 @@ void main() {
     await seen(t, find.text('Vikt'));
     await press(t, find.text('Vikt'));
     await press(t, rich('1 kg'));
+    keyboard(t, up: true);
     await write(t, find.byKey(const ValueKey('amount')), '12,5');
-    await press(t, find.text('Pull-up'));
+    // what isn't needed makes room (a simulator may have its keyboard hidden)
+    if (!Platform.isIOS && !Platform.isAndroid) {
+      await until(t, () => find.text('Hela passet').evaluate().isEmpty);
+      expect(find.text('Hela passet'), findsNothing);
+    }
+    await press(t, find.text('Kort pass'));
+    keyboard(t, up: false);
     await seen(t, rich('12,5 kg'));
     await press(t, find.byTooltip('Ta bort vikten'));
     await seen(t, find.text('Vikt'));
@@ -728,12 +745,18 @@ void main() {
     await press(t, find.text('2').last);
     await write(t, find.byKey(const ValueKey('amount')).first, '3');
     await button(t, 'Spara');
+    // written, and done with the same tap
+    await press(t, rich('1 reps'));
+    keyboard(t, up: true);
+    await write(t, find.byKey(const ValueKey('amount')), '2');
     await press(t, find.text('Klart'));
+    keyboard(t, up: false);
     await seen(t, find.text('Hur kändes det?'));
     await press(t, find.text('Tungt'));
     await press(t, find.text('Spara i loggen'));
     expect(Trainer.instance.now, null);
-    expect((await training.exercise(id: 'x/pull-up')).ways.single.best, '3');
+    final ups = await training.exercise(id: 'x/pull-up');
+    expect((ups.ways.single.best, ups.times.single.text), ('3', '3, 2'));
     await tapText(t, 'Kort pass');
     await tapText(t, 'Pull-up');
     // the exercise alone: begun as it was done last, and thrown away

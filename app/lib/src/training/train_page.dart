@@ -89,51 +89,56 @@ class _TrainPageState extends State<TrainPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    resizeToAvoidBottomInset: true,
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: ListenableBuilder(
-            listenable: _it,
-            builder: (context, _) {
-              final v = _it.now;
-              if (v == null) return const SizedBox.shrink();
-              final over =
-                  _ending || (v.now == null && v.rows.isNotEmpty && !v.timer);
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Head(v, onEnd: () => _end(v)),
-                  Expanded(
-                    child: over
-                        ? _Finish(
-                            v,
-                            onBack: _ending && v.now != null
-                                ? () => setState(() => _ending = false)
-                                : null,
-                          )
-                        : Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-                            child: _body(context, v),
-                          ),
-                  ),
-                ],
-              );
-            },
+  Widget build(BuildContext context) {
+    // asked here: inside the page the keyboard has been taken account of
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return Scaffold(
+      resizeToAvoidBottomInset: true,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: ListenableBuilder(
+              listenable: _it,
+              builder: (context, _) {
+                final v = _it.now;
+                if (v == null) return const SizedBox.shrink();
+                final over =
+                    _ending || (v.now == null && v.rows.isNotEmpty && !v.timer);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Head(v, onEnd: () => _end(v)),
+                    Expanded(
+                      child: over
+                          ? _Finish(
+                              v,
+                              onBack: _ending && v.now != null
+                                  ? () => setState(() => _ending = false)
+                                  : null,
+                            )
+                          : Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+                              child: _body(context, v, typing),
+                            ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
-  Widget _body(BuildContext context, TrainingView v) {
+  /// `typing`: the keyboard is up, and needs the room.
+  Widget _body(BuildContext context, TrainingView v, bool typing) {
     final n = v.now;
     if (n == null) return v.timer ? _TimeIsUp(v) : const _Nothing();
     return switch (v.clock?.kind) {
-      'rest' => _Rest(v, n),
-      null => _Do(v, n),
+      'rest' => _Rest(v, n, typing),
+      null => _Do(v, n, typing),
       _ => _Clock(v, n),
     };
   }
@@ -286,7 +291,10 @@ class _Piece extends StatelessWidget {
 
 /// The one large button of each moment.
 class _Big extends StatelessWidget {
-  const _Big(this.label, this.icon, this.onTap);
+  /// Always the same one, also when what is round it comes and goes: a tap that began while
+  /// the keyboard was up still counts.
+  const _Big(this.label, this.icon, this.onTap)
+    : super(key: const ValueKey('big'));
   final String label;
   final IconData icon;
   final VoidCallback onTap;
@@ -377,9 +385,10 @@ class _Much extends StatelessWidget {
 
 /// What to do now: the exercise, its sets, how many and how heavy.
 class _Do extends StatefulWidget {
-  const _Do(this.v, this.n);
+  const _Do(this.v, this.n, this.typing);
   final TrainingView v;
   final TrainNow n;
+  final bool typing;
 
   @override
   State<_Do> createState() => _DoState();
@@ -417,7 +426,7 @@ class _DoState extends State<_Do> {
       );
     }
 
-    final writing = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final typing = widget.typing;
     final clock = n.timed || n.startsPart;
     final small = MediaQuery.sizeOf(context).height < 640;
     void set(SetValues x) => it.act(
@@ -434,7 +443,7 @@ class _DoState extends State<_Do> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (n.photo != null && !small)
+                  if (n.photo != null && !small && !typing)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 14),
                       child: Center(
@@ -515,8 +524,7 @@ class _DoState extends State<_Do> {
             ),
           ),
         ),
-        // the keyboard needs the room
-        if (v.lastAt != null && !clock && !writing)
+        if (v.lastAt != null && !clock && !typing)
           Beat(
             (context, now) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -549,7 +557,7 @@ class _DoState extends State<_Do> {
             ),
             child: Text(s.count == 'distance' ? l.startClock : l.tickOff),
           ),
-        if (!writing) _Under(v),
+        if (!typing) _Under(v),
       ],
     );
   }
@@ -1006,9 +1014,10 @@ class _RingPainter extends CustomPainter {
 
 /// Resting: how long is left, what is next, and what one just did, to correct.
 class _Rest extends StatelessWidget {
-  const _Rest(this.v, this.n);
+  const _Rest(this.v, this.n, this.typing);
   final TrainingView v;
   final TrainNow n;
+  final bool typing;
 
   @override
   Widget build(BuildContext context) {
@@ -1149,7 +1158,7 @@ class _Rest extends StatelessWidget {
             Ic.play,
             () => it.act(context, (t) => core.trainPause(now: t)),
           ),
-        _Under(v),
+        if (!typing) _Under(v),
       ],
     );
   }
