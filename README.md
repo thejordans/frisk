@@ -28,11 +28,12 @@ crates/net/           frisk_net: devices talking to each other directly (iroh)
 crates/bridge/        frisk_bridge: the thin API the app calls (flutter_rust_bridge)
 crates/cli/           frisk_cli: the `frisk` command-line tool
 app/                  the Flutter app (lib/, test/, integration_test/, one folder per platform)
+app/ios/Widgets/      a workout on the locked iPhone (a widget extension); Android's is Going.kt
 app/art/              the icon and the icon font: what they are drawn from, and the scripts that make them
 app/rust_builder/     the Flutter plugin that builds crates/bridge for each platform (cargokit)
 app/lib/src/rust/     Dart bindings generated from crates/bridge/src/api (don't edit)
 docs/                 PLAN.md, ARCHITECTURE.md, DESIGN.md
-.github/workflows/    ci.yml and apple.yml (both on every push)
+.github/workflows/    ci.yml and apple.yml (both on every push), android-phone.yml (when Android's own part changes)
 ```
 
 The plan's other crates (exchange, geo, net, wasm) and `native/` arrive with the phases that

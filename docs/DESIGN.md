@@ -70,6 +70,11 @@ Nielsen Norman Group's guidelines. Read this before drawing or building anything
 
 - **A thing describes itself**; what is personal is said where it is used: how much of an ingredient in the recipe, how
   many reps of an exercise in the workout. What one said last is filled in, and can be changed.
+- **A number is a number**: when any would do (days, minutes, reps) one writes it or steps to it, with what it comes to said under
+  it ("säger den till fredag 1 januari"). `Pick` is for things that are few by nature, never for a handful of numbers of ours.
+- **No end** is a tick by the number ("Tills jag stoppar"), which then shows ∞; the number is there again when it is unticked.
+- **What one changes stays changed.** A way back is only there where one sees what one goes back to (a goal beside what is
+  suggested), never "as it was at first": nobody remembers what that was.
 - **Something there may or may not be** (a weight) comes with a "+ …" right where it will stand, not in a window, and goes
   with its cross or when it is stepped down to nothing. Added again, it is what it was.
 - **While training** a number is written where it stands. A window is only for a set that is done.
@@ -128,6 +133,8 @@ Food's design is where it comes from (`thejordans/food`): white, a calm deep gre
   screen readers have not been tried on every screen yet.)
 - The screen stays on only where one reads with busy hands (a recipe, a workout), and not for ever (`ui/awake.dart`).
 - What a clock says is heard and felt too, over the music, and can be turned off; it is right also after the phone slept.
+- **What goes on shows on the locked phone** and over other apps: what it is, which set, its clock, and one button for what one
+  would do next. No more: the rest is in the app. It goes when the workout does, and one who swipes it away is left alone.
 - The app says nothing by itself unless asked to: a reminder is off until one picks when, and never comes more often than that.
 - What a device remembers of how things are shown (theme, folded menu, a chart's shape) stays on it (`choice`); what one
   has decided about oneself syncs.

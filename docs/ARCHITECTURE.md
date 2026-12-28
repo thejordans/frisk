@@ -628,8 +628,9 @@ movement, holds, rep ranges with a rest each, circuits and intervals):
   (Frisk's for its own exercises, 8–12 reps for others). Counted in another way, what one usually aims for then.
 - **What to aim for** (`aim.rs`) is written as people do: 8, 8–12, 21+, max, 12/10/8 for sets that differ; 30–60 s,
   1:30, 5 min; 400 m, 2 km. Kept as text in reps, seconds or metres.
-- **The rest goes by the reps** (`RESTS`: 3 min for 1–3, down to 30 s from 21), can be changed for all (`profile.rests`)
-  or for a row. A hold rests like the reps that take about as long; that part is our own choice.
+- **The rest goes by the reps** (`aim::Rests`: 3 min for 1–3, down to 30 s from 21), by the time (2 min for up to 10 s, down to
+  30 s from a minute: a hold rests like the reps that take about as long, our own choice), or is one for all distances. Each
+  can be changed for all (`profile.rests`: a list of eleven; one of five is from before there were any by time) or for a row.
 - **A part of a workout** is done set by set, in rounds (supersets, circuits, intervals), as many rounds as there is time
   for (AMRAP), or a round every so often (EMOM). `flow`: clocks go on by themselves.
 - **A row** is an exercise or just words, which can have a time ("Flow 5 min"). It can say which variation ("ringar"), a
@@ -637,8 +638,8 @@ movement, holds, rep ranges with a rest each, circuits and intervals):
 - **Groups** are words of one's own beside Frisk's six (`known::GROUPS`): muscles alone say nothing of planes or rotation.
 
 **Frisk's own exercises** (`data/exercises.tsv`, 98, written for Frisk in Swedish and English) aren't in the database. One
-that is changed gets a row with the same id (`x/pull-up`), which goes before it; `hidden` takes it away, `deleted` gives
-it back as it was. Without photos: none was found whose licence is certain. What they are counted in and mostly aimed for is in the file as that
+that is changed gets a row with the same id (`x/pull-up`), which goes before it; `hidden` takes it away. What one changes stays:
+there is no way back to Frisk's own words in the app, since nobody remembers what they were (the user, 2026-12-28). Without photos: none was found whose licence is certain. What they are counted in and mostly aimed for is in the file as that
 first guess and is never shown on the exercise. In the database `exercise.count`, `sides` and `aim` are the same for what was
 made before version 6, and `body` is not used; a row without `count` is counted as its exercise said.
 
@@ -657,13 +658,33 @@ taps at random and checks that it never gets lost.
   5 seconds to get into place first.
 - A best is heavier than ever, or more than ever with a weight one has had before, among those counted in the same way.
   Never the first time, nor warming up.
+- **Only a clock** is a `Run` with one row and nothing to log: a countdown, a stopwatch or intervals. Without a number of
+  rounds (`Part.rounds` 0) each round makes the next, and what is long done is forgotten so that it doesn't grow (`forget`).
 - What is left of an exercise can be done in another way. Counted otherwise after some sets, it becomes a row of its own.
 - Changes on the way only change today; at the end one can let the workout change too, or keep what was made up as one.
 
 **The app's part**: `trainer.dart` is the time passing (five times a second), the sounds and the bar under the pages.
-`signals.dart` makes the tones and asks the platform to play them over the music, and to say what will happen while the
-app sleeps: a small part in Swift (`Signals` in `AppDelegate`) and one in Kotlin (`Signals.kt`), so no plugin. A computer
-beeps by itself. Not tried on a real phone yet: the sound beside music, and what a locked phone says.
+`signals.dart` makes the tones and asks the platform to play them over the music, and tells it after every change how the
+workout stands. The phones have a part of their own for it, in Swift and Kotlin, so no plugin. A computer beeps by itself.
+
+**On the locked phone, and over other apps** (2026-12-28). What it says is the core's (`Run::ahead`, `GlanceView`): this
+moment and up to nine more that come by themselves, each with its words, its clock, when it ends and what one tap does
+(done, start the clock, skip the rest, pause). A tap says which set it was about, and does nothing if that is over.
+
+- **iPhone** (`ios/Runner/Signals.swift`; `ios/Widgets`, a widget extension, iOS 17): a Live Activity. While a clock runs the
+  app plays silence in the background (`UIBackgroundModes` audio) and so gives the signals itself, over the music and on
+  silent too. iOS lets no app change its Live Activity while it plays in the background (Apple's forum, threads 724483 and
+  822999), so it is made not to need it: iOS draws it again when the first moment ends (`staleDate`), and it goes on to the next by
+  itself. Clocks that follow each other have a bar each, which fill in turn; after the second moment only the bars are
+  right until the app has been opened. A tap (`TrainingAct`) stops the silence first, does its thing and starts it again.
+  If iOS has closed the app altogether a tap does nothing.
+- **Android** (`Going.kt`): a notification that stays, of a service of the type `health`, which keeps the app going, with a wake lock
+  only while there is a signal to give. In Android 16 it asks to be shown in the status bar too.
+- **If the app can't** the phone says it: every signal is also planned as a notification three seconds late, and taken back
+  when the app has given it. When it isn't kept going they are planned to the second.
+- Without a Mac or a phone here, `apple.yml` and `android-phone.yml` start a workout and a clock (`crates/core/examples/going.rs`)
+  in a simulator and an emulator, lock them and take photos. What they can't show: sound beside music, a phone on
+  silent, and whether iOS keeps the app going for a whole workout.
 
 **In the log** a session is frozen as it was, with its sets (`session`, `session_set`), and each set can be corrected.
 Something done without the app is an activity with minutes, how hard it was and how far (`training::far`: m, km, mil, miles,
@@ -688,7 +709,7 @@ muscles an exercise trains most and by half for the others; warming up doesn't c
 advice for a muscle to grow). An exercise's page has a curve of the best of each time: of the weight when that is how it mostly is
 done, else of the reps, seconds or metres; one for each way it has been counted.
 
-**The reminder** (`reminder.dart`, phones only: a computer can't say it with the app closed) comes at 17 so many days after one trained
+**The reminder** (`reminder.dart`, phones only: a computer can't say it with the app closed) comes at 17 so many days (1–365) after one trained
 last, and then only as often again, so opening the app for the food never makes it nag. The phone is told anew when the app starts and
 when it is left. It is this device's own choice. Android forgets its alarms when it is turned off, so `Reminder` in
 `Signals.kt` keeps it and `Restarted` tells it again. Not tried on a real phone yet.
