@@ -7,6 +7,9 @@ name: Apple
 
 on:
   push:
+    paths-ignore:
+      - '**.md'
+      - '.github/workflows/android-phone.yml'
   workflow_dispatch:
 
 concurrency:
@@ -64,6 +67,7 @@ jobs:
         continue-on-error: true
         working-directory: .
         run: |
+          set +e # one thing that doesn't work is no reason to see nothing of the rest
           brew install cameroncooke/axe/axe
           cargo build --example going -p frisk_core
           photo() { xcrun simctl io "$SIM" screenshot "ios-$1.png"; }
@@ -94,15 +98,33 @@ jobs:
               sleep 4
               photo $kind-tapped
             fi
-            axe button home --udid "$SIM"
+            # unlocked again: up from the bottom
+            axe swipe --start-x 200 --start-y 840 --end-x 200 --end-y 200 --udid "$SIM"
             sleep 2
-            xcrun simctl terminate "$SIM" com.brallex.frisk || true
+            xcrun simctl terminate "$SIM" com.brallex.frisk
             sleep 2
           done
           xcrun simctl spawn "$SIM" log show --last 6m --style compact \
             --predicate 'process == "Runner" OR process == "FriskWidgets"' > ios-locked.log || true
           grep -i 'locked phone\|in the background' ios-locked.log | cut -c1-200 || true
+          # as it was, for the test
+          xcrun simctl shutdown "$SIM"
+          xcrun simctl boot "$SIM"
+          xcrun simctl bootstatus "$SIM" > /dev/null
           echo "::notice title=Locked phone, iOS::$(grep -c 'signal in the background, heard: 1' ios-locked.log || true) signals heard in the background"
+      # for who can't download them
+      - name: The photos, small, in the log
+        if: always()
+        continue-on-error: true
+        working-directory: .
+        run: |
+          for f in ios-rest-*.png ios-intervals-*.png; do
+            [ -f "$f" ] || continue
+            sips -Z 900 -s format jpeg -s formatOptions 60 "$f" --out small.jpg > /dev/null
+            echo "PHOTO ${f%.png}"
+            base64 -i small.jpg | fold -w 2000
+            echo "PHOTO END"
+          done
       - name: Integration test
         timeout-minutes: 20 # the test itself gives up after 11, and says where
         run: flutter test integration_test -d "$SIM"
@@ -133,6 +155,11 @@ jobs:
         run: |
           flutter build ios --release --no-codesign
           mkdir -p Payload && cp -R build/ios/iphoneos/Runner.app Payload/
+          # what shows a workout on the locked phone; it must be of the same version to be installed
+          for p in Payload/Runner.app Payload/Runner.app/PlugIns/FriskWidgets.appex; do
+            plutil -extract CFBundleIdentifier raw "$p/Info.plist"
+            plutil -extract CFBundleShortVersionString raw "$p/Info.plist"
+          done
           zip -qr ../Frisk-unsigned.ipa Payload
       - uses: actions/upload-artifact@v5
         with:

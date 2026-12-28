@@ -33,7 +33,7 @@ app/art/              the icon and the icon font: what they are drawn from, and 
 app/rust_builder/     the Flutter plugin that builds crates/bridge for each platform (cargokit)
 app/lib/src/rust/     Dart bindings generated from crates/bridge/src/api (don't edit)
 docs/                 PLAN.md, ARCHITECTURE.md, DESIGN.md
-.github/workflows/    ci.yml and apple.yml (both on every push), android-phone.yml (when Android's own part changes)
+.github/workflows/    ci.yml and apple.yml (on every push of more than words), android-phone.yml (when Android's own part changes)
 ```
 
 The plan's other crates (exchange, geo, net, wasm) and `native/` arrive with the phases that
