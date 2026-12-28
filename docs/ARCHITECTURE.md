@@ -618,9 +618,14 @@ one) and `app/sessions.rs` (what has been done); the screens in `app/lib/src/tra
 **What it takes to fit most ways to train** (from the user's plans and what others do: pull, push and legs, planes of
 movement, holds, rep ranges with a rest each, circuits and intervals):
 
-- **What is counted** is reps, time or distance, and any of them can have a weight (`Count`, `Did`). `body`: one's own
-  body is the weight, and what is written is on top of it ("+20 kg"; less than nothing is help from a band). `sides`:
-  one side at a time, where the clock runs once for each and the shorter of the two is noted.
+- **An exercise only describes itself** (changed 2026-12-28, after the user had tried it): its name, steps, photos,
+  groups, muscles and variations. How it is done belongs to the row of the workout, or to the moment it is started by
+  itself: what is counted, how much, how many sets, one side at a time, the rest, a weight.
+- **What is counted** is reps, time or distance, and any of them can have a weight (`Count`, `Did`). A weight is there or
+  it isn't; no exercise is said to be for one's own body. `sides`: one side at a time, where the clock runs once for each and
+  the shorter of the two is noted.
+- **It begins as last time** (`App::how_usually`): as it was done last, else as in the workout it is in, else a first guess
+  (Frisk's for its own exercises, 8–12 reps for others). Counted in another way, what one usually aims for then.
 - **What to aim for** (`aim.rs`) is written as people do: 8, 8–12, 21+, max, 12/10/8 for sets that differ; 30–60 s,
   1:30, 5 min; 400 m, 2 km. Kept as text in reps, seconds or metres.
 - **The rest goes by the reps** (`RESTS`: 3 min for 1–3, down to 30 s from 21), can be changed for all (`profile.rests`)
@@ -633,7 +638,13 @@ movement, holds, rep ranges with a rest each, circuits and intervals):
 
 **Frisk's own exercises** (`data/exercises.tsv`, 98, written for Frisk in Swedish and English) aren't in the database. One
 that is changed gets a row with the same id (`x/pull-up`), which goes before it; `hidden` takes it away, `deleted` gives
-it back as it was. Without photos: none was found whose licence is certain.
+it back as it was. Without photos: none was found whose licence is certain. What they are counted in and mostly aimed for is in the file as that
+first guess and is never shown on the exercise. In the database `exercise.count`, `sides` and `aim` are the same for what was
+made before version 6, and `body` is not used; a row without `count` is counted as its exercise said.
+
+**One window** (`row_sheet.dart`, `openRow`) adds an exercise to a workout, changes how it is done, starts one by itself and
+changes it on the way (`train_row`, `train_as`), as `openRecipeLine` does for an ingredient. A new exercise needs only a name
+(`RowDraft.fresh`) and is made when what it is in is saved, so nothing is left if one changes one's mind.
 
 **Doing one** (`run.rs`): `Run` is the whole workout as steps, with the clocks as the times they end, never as what is
 left, so it is right again after the phone has been locked or the app closed. It is kept as a note on the device between
@@ -644,7 +655,9 @@ taps at random and checks that it never gets lost.
   their own; else only the weight.
 - A range of time counts up, with a sound at the least and the end at the most; one time counts down. An exercise has
   5 seconds to get into place first.
-- A best is heavier than ever, or more than ever with a weight one has had before. Never the first time, nor warming up.
+- A best is heavier than ever, or more than ever with a weight one has had before, among those counted in the same way.
+  Never the first time, nor warming up.
+- What is left of an exercise can be done in another way. Counted otherwise after some sets, it becomes a row of its own.
 - Changes on the way only change today; at the end one can let the workout change too, or keep what was made up as one.
 
 **The app's part**: `trainer.dart` is the time passing (five times a second), the sounds and the bar under the pages.
@@ -653,7 +666,8 @@ app sleeps: a small part in Swift (`Signals` in `AppDelegate`) and one in Kotlin
 beeps by itself. Not tried on a real phone yet: the sound beside music, and what a locked phone says.
 
 **In the log** a session is frozen as it was, with its sets (`session`, `session_set`), and each set can be corrected.
-Something done without the app is an activity with minutes and how hard it was, or one of one's workouts.
+Something done without the app is an activity with minutes, how hard it was and how far (`training::far`: m, km, mil, miles,
+kept in metres with the unit it was written in), or one of one's workouts, found by its name.
 
 **Kcal** (`burn.rs`) are shown as "ca" and never added to what one may eat: the goal has how active one is in it, and "Mät
 min förbrukning" follows the weight, so it would count twice. METs from the 2024 Adult Compendium of Physical Activities
@@ -672,7 +686,7 @@ own week as it was by then. After four weeks without training the log says nothi
 set of each); sets a week for each muscle, drawn on the figure and in bars, and for one's own groups. A set counts in full for the
 muscles an exercise trains most and by half for the others; warming up doesn't count. All green is ten sets a week (ACSM's
 advice for a muscle to grow). An exercise's page has a curve of the best of each time: of the weight when that is how it mostly is
-done, else of the reps, seconds or metres.
+done, else of the reps, seconds or metres; one for each way it has been counted.
 
 **The reminder** (`reminder.dart`, phones only: a computer can't say it with the app closed) comes at 17 so many days after one trained
 last, and then only as often again, so opening the app for the food never makes it nag. The phone is told anew when the app starts and
@@ -680,7 +694,7 @@ when it is left. It is this device's own choice. Android forgets its alarms when
 `Signals.kt` keeps it and `Restarted` tells it again. Not tried on a real phone yet.
 
 **A workout in a file** (`app/training_share.rs`, `workout.json` in a `.frisk`): opened as a recipe's is (`share.rs` has the
-unpacking and its limits for both). With it come the exercises that are one's own or changed, and their photos; not when it was
+unpacking and its limits for both). Version 2 says in each row what is counted; version 1 is still read. With it come the exercises that are one's own or changed, and their photos; not when it was
 done, nor how heavy. Whoever gets it keeps their own exercise when they have the same one or one called the same, and a workout that is
 there already gets another beside it.
 

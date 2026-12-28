@@ -9,7 +9,6 @@ import '../ui/form_page.dart';
 import '../ui/movable.dart';
 import '../ui/widgets.dart';
 import 'exercise_editor.dart';
-import 'pick_exercise.dart';
 import 'row_sheet.dart';
 
 /// Changes a workout (null: a new one). Returns its id when saved.
@@ -94,7 +93,7 @@ class _WorkoutEditorState extends State<_WorkoutEditor> {
     for (final b in _blocks) ...[
       '${b.part.name} ${core.partWords(block: b.part)} ${b.part.rest} ${b.part.flow}',
       for (final r in b.rows)
-        '${r.row.title} ${r.row.detail} ${r.row.note} ${r.row.variant} ${r.row.rest}',
+        '${r.row.title} ${r.row.count} ${r.row.detail} ${r.row.note} ${r.row.variant} ${r.row.rest}',
     ],
   ].join('\u0000');
 
@@ -103,51 +102,36 @@ class _WorkoutEditorState extends State<_WorkoutEditor> {
   /// What the next row begins with: as many sets as the one before it.
   int _sets(_Block b) =>
       b.rows.reversed
-          .where((r) => r.row.exercise != null)
+          .where((r) => r.row.exercise != null || r.row.fresh)
           .firstOrNull
           ?.row
           .sets ??
       _blocks.reversed
           .expand((b) => b.rows.reversed)
-          .where((r) => r.row.exercise != null)
+          .where((r) => r.row.exercise != null || r.row.fresh)
           .firstOrNull
           ?.row
           .sets ??
       3;
 
-  Future<void> _addExercise(_Block b) async {
-    final id = await pickExercise(context, title: context.l10n.addExercise);
-    if (id == null || !mounted) return;
-    RowDraft? row;
-    await change(
+  Future<void> _add(_Block b) async {
+    final row = await openRow(
       context,
-      () async => row = await core.newRow(
-        exercise: id,
-        sets: _sets(b),
-        mode: b.part.mode,
-      ),
+      use: RowUse.add,
+      mode: b.part.mode,
+      sets: _sets(b),
     );
-    if (row == null || !mounted) return;
-    setState(() => b.rows.add(_Edit(row!)));
-  }
-
-  Future<void> _addWords(_Block b) async {
-    final row = await openWords(context, null);
     if (row != null && mounted) setState(() => b.rows.add(_Edit(row)));
   }
 
   Future<void> _editRow(_Edit r) async {
-    final b = _blockOf(r);
-    void remove() => _remove(r);
-    final got = r.row.exercise == null
-        ? await openWords(context, r.row, onRemove: remove)
-        : await openRow(
-            context,
-            r.row,
-            mode: b.part.mode,
-            ranges: widget.choices.ranges,
-            onRemove: remove,
-          );
+    final got = await openRow(
+      context,
+      row: r.row,
+      use: RowUse.change,
+      mode: _blockOf(r).part.mode,
+      onRemove: () => _remove(r),
+    );
     if (got != null && mounted) setState(() => r.row = got);
   }
 
@@ -418,20 +402,13 @@ class _WorkoutEditorState extends State<_WorkoutEditor> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                 child: Text(l.partEmpty, style: context.small),
               ),
-            Wrap(
-              spacing: 4,
-              children: [
-                TextButton.icon(
-                  onPressed: () => _addExercise(b),
-                  icon: const Icon(Ic.plus),
-                  label: Text(l.addExercise),
-                ),
-                TextButton.icon(
-                  onPressed: () => _addWords(b),
-                  icon: const Icon(Ic.plus),
-                  label: Text(l.addWords),
-                ),
-              ],
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: () => _add(b),
+                icon: const Icon(Ic.plus),
+                label: Text(l.addExercise),
+              ),
             ),
           ],
         ),

@@ -22,7 +22,7 @@ pub mod photos;
 mod picks;
 mod profile;
 mod recipes;
-mod sessions;
+pub mod sessions;
 pub mod share;
 pub mod sync;
 mod targets;

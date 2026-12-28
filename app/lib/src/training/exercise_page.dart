@@ -9,7 +9,11 @@ import '../ui/trend_chart.dart';
 import '../ui/widgets.dart';
 import 'exercise_editor.dart';
 import 'muscles.dart';
+import 'row_sheet.dart';
 import 'session_page.dart';
+import 'set_form.dart' show capital;
+import 'start_sheet.dart';
+import 'trainer.dart';
 import 'workout_page.dart';
 
 Future<void> openExercise(BuildContext context, String id) =>
@@ -50,161 +54,196 @@ class _ExercisePageState extends State<ExercisePage> {
   static const _few = 5;
   bool _all = false;
 
+  /// What it was counted in, for one that has been done in more ways than one.
+  String? _way;
+
+  /// "Starta": how it is to be done, and then it alone.
+  Future<void> _start() async {
+    RowDraft? row;
+    await change(
+      context,
+      () async => row = await core.newRow(exercise: id, sets: 3, mode: 'sets'),
+    );
+    if (row == null || !mounted) return;
+    final how = await openRow(context, row: row, use: RowUse.start);
+    if (how != null && mounted) await startExercise(context, how);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Loader<ExerciseView>(
       load: () => core.exercise(id: id),
-      builder: (context, e) => AppPage(
-        part: Part.training,
-        training: Training.exercises,
-        maxWidth: 720,
-        back: l.exercisesTab,
-        tools: [
-          PageTool(Ic.edit, l.edit, () => openExerciseEditor(context, id)),
-          PageTool.more(l.moreToDo, [
-            if (e.changed)
-              Cmd(
-                Ic.undo,
-                l.resetExercise,
-                () => takeAway(
-                  context,
-                  'exercise_changes',
-                  id,
-                  l.exerciseReset(e.name),
-                ),
-              ),
+      builder: (context, e) => ListenableBuilder(
+        listenable: Trainer.instance,
+        builder: (context, _) => _page(context, l, e),
+      ),
+    );
+  }
+
+  Widget _page(BuildContext context, L10n l, ExerciseView e) {
+    final way =
+        e.ways.where((w) => w.count == _way).firstOrNull ?? e.ways.firstOrNull;
+    return AppPage(
+      part: Part.training,
+      training: Training.exercises,
+      maxWidth: 720,
+      back: l.exercisesTab,
+      tools: [
+        PageTool(Ic.edit, l.edit, () => openExerciseEditor(context, id)),
+        PageTool.more(l.moreToDo, [
+          if (e.changed)
             Cmd(
-              Ic.trash,
-              l.removeExercise,
+              Ic.undo,
+              l.resetExercise,
               () => takeAway(
                 context,
-                'exercise',
+                'exercise_changes',
                 id,
-                l.exerciseRemoved(e.name),
-                leave: true,
+                l.exerciseReset(e.name),
               ),
-              danger: true,
             ),
-          ]),
+          Cmd(
+            Ic.trash,
+            l.removeExercise,
+            () => takeAway(
+              context,
+              'exercise',
+              id,
+              l.exerciseRemoved(e.name),
+              leave: true,
+            ),
+            danger: true,
+          ),
+        ]),
+      ],
+      // with one going on the bar leads to it
+      action: Trainer.instance.now != null
+          ? null
+          : PageAction(l.start, _start, icon: Ic.play),
+      head: [
+        if (e.photos.isNotEmpty) ...[
+          _Photos(e.photos),
+          const SizedBox(height: 14),
         ],
-        head: [
-          if (e.photos.isNotEmpty) ...[
-            _Photos(e.photos),
-            const SizedBox(height: 14),
-          ],
-          if (e.groups.isNotEmpty) ...[
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [for (final g in e.groups) Tag(g)],
+        if (e.groups.isNotEmpty) ...[
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [for (final g in e.groups) Tag(g)],
+          ),
+          const SizedBox(height: 8),
+        ],
+        PageTitle(e.name),
+        if (e.variants.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '${l.variants}: ${e.variants.join(', ')}',
+              style: context.muted,
             ),
-            const SizedBox(height: 8),
-          ],
-          PageTitle(e.name),
-          const SizedBox(height: 4),
+          ),
+      ],
+      children: [
+        if (e.how.isNotEmpty || e.link != null) ...[
+          Heading(l.howTo),
+          HowSteps(e),
+        ],
+        if (e.main.isNotEmpty) ...[
+          Heading(l.muscles),
           Text(
             [
-              countName(l, e.count),
-              if (e.aim.isNotEmpty) l.aimFor(e.aim),
-              if (e.sides) l.perSide,
-              if (e.body) l.bodyWeight,
-            ].join(' · '),
-            style: context.muted,
+              e.main.map((m) => m.name).join(', '),
+              if (e.also.isNotEmpty)
+                l.alsoMuscles(
+                  e.also.map((m) => m.name.toLowerCase()).join(', '),
+                ),
+            ].join('. '),
           ),
-          if (e.variants.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                '${l.variants}: ${e.variants.join(', ')}',
-                style: context.muted,
-              ),
-            ),
+          const SizedBox(height: 12),
+          MuscleFigure(musclesOf(e)),
         ],
-        children: [
-          if (e.how.isNotEmpty || e.link != null) ...[
-            Heading(l.howTo),
-            HowSteps(e),
-          ],
-          if (e.main.isNotEmpty) ...[
-            Heading(l.muscles),
-            Text(
-              [
-                e.main.map((m) => m.name).join(', '),
-                if (e.also.isNotEmpty)
-                  l.alsoMuscles(
-                    e.also.map((m) => m.name.toLowerCase()).join(', '),
-                  ),
-              ].join('. '),
-            ),
-            const SizedBox(height: 12),
-            MuscleFigure(musclesOf(e)),
-          ],
-          Heading(l.howItWent),
-          if (e.times.isEmpty)
-            Text(l.notDoneYet, style: context.small)
-          else ...[
-            Hit(
-              icon: Ic.star,
-              title: l.best,
-              detail: e.bestDay == null ? '' : longDay(l, e.bestDay!),
-              value: e.best,
-              onTap: null,
-            ),
-            if (e.curve.length > 1) _Curve(e),
-            for (final t in _all ? e.times : e.times.take(_few))
-              Hit(
-                title: t.text,
-                detail: [longDay(l, t.day), ?t.variant].join(' · '),
-                goes: true,
-                onTap: () => openSession(context, t.session),
-              ),
-            if (e.times.length > _few && !_all)
+        Heading(l.howItWent),
+        if (e.times.isEmpty)
+          Text(l.notDoneYet, style: context.small)
+        else ...[
+          if (way != null) ...[
+            if (e.ways.length > 1)
               Align(
                 alignment: Alignment.centerLeft,
-                child: TextButton(
-                  style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                  onPressed: () => setState(() => _all = true),
-                  child: Text(l.showAllN('${e.times.length}')),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Segmented<String>(
+                    value: way.count,
+                    options: [
+                      for (final w in e.ways) (w.count, countName(l, w.count)),
+                    ],
+                    onChanged: (c) => setState(() => _way = c),
+                  ),
                 ),
               ),
-          ],
-          if (e.workouts.isNotEmpty) ...[
-            Heading(l.inWorkouts),
-            for (final w in e.workouts)
+            if (way.best.isNotEmpty)
               Hit(
-                title: w.title,
-                goes: true,
-                onTap: () => openWorkout(context, w.id),
+                icon: Ic.star,
+                title: l.best,
+                detail: way.bestDay == null ? '' : longDay(l, way.bestDay!),
+                value: way.best,
+                onTap: null,
               ),
+            if (way.curve.length > 1) _Curve(way, key: ValueKey(way.count)),
           ],
+          for (final t in _all ? e.times : e.times.take(_few))
+            Hit(
+              title: t.text,
+              detail: [longDay(l, t.day), ?t.variant].join(' · '),
+              goes: true,
+              onTap: () => openSession(context, t.session),
+            ),
+          if (e.times.length > _few && !_all)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                onPressed: () => setState(() => _all = true),
+                child: Text(l.showAllN('${e.times.length}')),
+              ),
+            ),
         ],
-      ),
+        if (e.workouts.isNotEmpty) ...[
+          Heading(l.inWorkouts),
+          for (final w in e.workouts)
+            Hit(
+              title: w.title,
+              goes: true,
+              onTap: () => openWorkout(context, w.id),
+            ),
+        ],
+      ],
     );
   }
 }
 
 /// The best of each time, over the times.
 class _Curve extends StatelessWidget {
-  const _Curve(this.e);
-  final ExerciseView e;
+  const _Curve(this.w, {super.key});
+  final ExerciseWay w;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final (unit, String Function(double) say) = switch (e.curveOf) {
+    final (unit, String Function(double) say) = switch (w.curveOf) {
       'weight' => ('kg', n1),
       'time' => ('s', n0),
       'distance' => ('m', n0),
       _ => ('reps', n0),
     };
-    final values = [for (final p in e.curve) p.value];
+    final values = [for (final p in w.curve) p.value];
     return Padding(
       padding: const EdgeInsets.only(top: 6, bottom: 6),
       child: TrendChart(
         id: 'exercise',
         name: l.bestEachTime,
-        days: [for (final p in e.curve) p.day],
+        days: [for (final p in w.curve) p.day],
         series: [ChartSeries(l.bestEachTime, values)],
         averages: [
           ChartAverage(l.firstTime, values.first),
@@ -222,11 +261,11 @@ class _Curve extends StatelessWidget {
 }
 
 /// What is counted, in words.
-String countName(L10n l, String count) => switch (count) {
-  'time' => l.countTime,
-  'distance' => l.countDistance,
-  _ => l.countReps,
-};
+String countName(L10n l, String count) => capital(switch (count) {
+  'time' => l.timeWord,
+  'distance' => l.distance,
+  _ => l.reps,
+});
 
 class _Photos extends StatelessWidget {
   const _Photos(this.photos);

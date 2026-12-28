@@ -194,7 +194,7 @@ class _Training extends StatelessWidget {
               title: s.title,
               detail: [
                 if (s.sets > 0) l.nSets(s.sets),
-                if (s.meters != null) kmText(s.meters!),
+                ?s.distance,
                 if (s.kcal != null) l.aboutKcal(n0(s.kcal!)),
                 if (s.effort != null) effortName(l, s.effort!).toLowerCase(),
               ].join(' · '),

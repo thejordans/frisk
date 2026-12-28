@@ -29,8 +29,9 @@ pub(super) struct Exercise {
     pub name: String,
     pub how: Vec<String>,
     pub link: Option<String>,
+    /// A first guess at how it is done (`how_usually`), never shown on the exercise itself: Frisk's
+    /// for its own, and what was written on others before it belonged to the row.
     pub count: Count,
-    pub body: bool,
     pub sides: bool,
     pub aim: Vec<Aim>,
     pub groups: Vec<String>,
@@ -54,7 +55,6 @@ impl From<&Known> for Exercise {
             how: k.how().into_iter().map(Into::into).collect(),
             link: None,
             count: k.count,
-            body: k.body,
             sides: k.sides,
             aim: aim::read(&k.aim, k.count).unwrap_or_default(),
             groups: list(&k.groups),
@@ -113,18 +113,15 @@ fn names(keys: &[String]) -> Vec<KeyName> {
         .collect()
 }
 
-/// "+20 kg" on top of one's own body, "60 kg" otherwise.
-pub(super) fn weight_text(kg: f64, body: bool) -> String {
+/// "60 kg"; "−20 kg" is help from a band or a machine.
+pub(super) fn weight_text(kg: f64) -> String {
     let n = super::editor::write_amount(Some(kg.abs()), None);
-    match (body, kg < 0.0) {
-        (true, false) => format!("+{n} kg"),
-        (_, true) => format!("−{n} kg"),
-        _ => format!("{n} kg"),
-    }
+    let less = if kg < 0.0 { "−" } else { "" };
+    format!("{less}{n} kg")
 }
 
-/// "60 kg × 8", "+20 kg × 5", "12", "45 s".
-pub(super) fn set_text(d: &Did, count: Count, body: bool) -> String {
+/// "60 kg × 8", "12", "45 s".
+pub(super) fn set_text(d: &Did, count: Count) -> String {
     let much = d.amount(count).map(|a| aim::amount_text(a, count));
     // how long a distance took
     let took = d
@@ -136,22 +133,22 @@ pub(super) fn set_text(d: &Did, count: Count, body: bool) -> String {
         (a, b) => a.or(b),
     };
     match (d.weight.filter(|w| *w != 0.0), much) {
-        (Some(w), Some(m)) => format!("{} × {m}", weight_text(w, body)),
-        (Some(w), None) => weight_text(w, body),
+        (Some(w), Some(m)) => format!("{} × {m}", weight_text(w)),
+        (Some(w), None) => weight_text(w),
         (None, m) => m.unwrap_or_else(|| "–".into()),
     }
 }
 
 /// Sets in a row, saying a weight once: "60 kg × 8, 8, 7".
-pub(super) fn sets_text(sets: &[Did], count: Count, body: bool) -> String {
+pub(super) fn sets_text(sets: &[Did], count: Count) -> String {
     let mut out: Vec<String> = vec![];
     let mut weight = None;
     for d in sets {
         let w = d.weight.filter(|w| *w != 0.0);
         out.push(if !out.is_empty() && w == weight {
-            set_text(&Did { weight: None, ..*d }, count, body)
+            set_text(&Did { weight: None, ..*d }, count)
         } else {
-            set_text(d, count, body)
+            set_text(d, count)
         });
         weight = w;
     }
@@ -188,12 +185,19 @@ pub(super) fn part_text(mode: Mode, rounds: i64, seconds: i64) -> String {
     }
 }
 
+impl RowDraft {
+    /// Not an exercise.
+    pub(super) fn words(&self) -> bool {
+        self.exercise.is_none() && !self.fresh
+    }
+}
+
 /// "3 × 8–12 · vila 1:30"; without the rest in rounds.
 fn row_text(r: &RowDraft, mode: Mode) -> String {
     let count = Count::of(&r.count).unwrap_or_default();
     let aims = aim::read(&r.aim, count).unwrap_or_default();
     let much = aim::show(&aims, count);
-    if r.exercise.is_none() {
+    if r.words() {
         return much;
     }
     let mut out = vec![];
@@ -206,7 +210,7 @@ fn row_text(r: &RowDraft, mode: Mode) -> String {
         (_, m) => m.into(),
     });
     if let Some(w) = r.weight.filter(|w| *w != 0.0) {
-        out.push(weight_text(w, r.body));
+        out.push(weight_text(w));
     }
     if r.sides {
         out.push(say("per sida", "per side").into());
@@ -228,14 +232,14 @@ fn takes(parts: &[BlockDraft]) -> i64 {
         let aim = aim::at(&aim::read(&r.aim, count).unwrap_or_default(), set);
         let much = aim.map_or(0.0, |a| a.hi.unwrap_or(a.lo));
         let s = match count {
-            _ if r.exercise.is_none() && count == Count::Reps => 60.0,
+            _ if r.words() && count == Count::Reps => 60.0,
             Count::Reps => (much * 3.0).clamp(20.0, 120.0),
             Count::Time => much,
             // three metres a second
             Count::Distance => much / 3.0,
         };
         // getting there and into place
-        let ready = if r.exercise.is_some() { 10.0 } else { 0.0 };
+        let ready = if r.words() { 0.0 } else { 10.0 };
         ((s + ready) * if r.sides { 2.0 } else { 1.0 }) as i64
     };
     // nothing comes after the last rest
@@ -251,7 +255,7 @@ fn takes(parts: &[BlockDraft]) -> i64 {
                 .rows
                 .iter()
                 .map(|r| {
-                    let sets = if r.exercise.is_some() { r.sets } else { 1 };
+                    let sets = if r.words() { 1 } else { r.sets };
                     (0..sets)
                         .map(|k| row(r, k as usize) + r.rest.unwrap_or(r.auto_rest))
                         .sum::<i64>()
@@ -281,33 +285,36 @@ impl App {
     /// Every exercise there is or has been: Frisk's own under those changed here.
     pub(super) fn all_exercises(&self) -> Result<Vec<Exercise>> {
         let mut st = self.store.conn().prepare_cached(
-            "SELECT id, deleted, hidden, name, how, link, count, body, sides, aim, groups, main, also, variants FROM exercise",
+            "SELECT id, deleted, hidden, name, how, link, count, sides, aim, groups, main, also, variants FROM exercise",
         )?;
         let mut rows: HashMap<Id, Exercise> = HashMap::new();
         for r in st.query_map([], |r| {
             let id: Id = r.get(0)?;
             let (deleted, hidden): (i64, i64) = (r.get(1)?, r.get(2)?);
             let of_frisk = id.starts_with(PREFIX);
-            let count = r
-                .get::<_, Option<String>>(6)?
-                .and_then(|c| Count::of(&c))
-                .unwrap_or_default();
-            let flag = |i| Ok::<_, rusqlite::Error>(r.get::<_, Option<i64>>(i)? == Some(1));
+            // written here before it belonged to the row; else Frisk's own guess, or none
+            let guess = known::get(&id);
+            let said = r.get::<_, Option<String>>(6)?.and_then(|c| Count::of(&c));
+            let count = said.or(guess.map(|k| k.count)).unwrap_or_default();
+            let guess = guess.filter(|_| said.is_none());
             let e = Exercise {
                 name: r.get::<_, Option<String>>(3)?.unwrap_or_default(),
                 how: lines(r.get(4)?),
                 link: r.get(5)?,
                 count,
-                body: flag(7)?,
-                sides: flag(8)?,
+                sides: match guess {
+                    Some(k) => k.sides,
+                    None => r.get::<_, Option<i64>>(7)? == Some(1),
+                },
                 aim: r
-                    .get::<_, Option<String>>(9)?
+                    .get::<_, Option<String>>(8)?
+                    .or(guess.map(|k| k.aim.clone()))
                     .and_then(|a| aim::read(&a, count))
                     .unwrap_or_default(),
-                groups: parse(r.get(10)?).unwrap_or_default(),
-                main: parse(r.get(11)?).unwrap_or_default(),
-                also: parse(r.get(12)?).unwrap_or_default(),
-                variants: parse(r.get(13)?).unwrap_or_default(),
+                groups: parse(r.get(9)?).unwrap_or_default(),
+                main: parse(r.get(10)?).unwrap_or_default(),
+                also: parse(r.get(11)?).unwrap_or_default(),
+                variants: parse(r.get(12)?).unwrap_or_default(),
                 words: known::get(&id).map(Known::words).unwrap_or_default(),
                 own: true,
                 gone: hidden == 1 || (deleted == 1 && !of_frisk),
@@ -543,47 +550,26 @@ impl App {
             })?
             .collect::<std::result::Result<_, _>>()?;
         let times = self.times_of(id)?;
-        let all: Vec<(String, Did)> = times
-            .iter()
-            .flat_map(|t| {
-                t.sets
-                    .iter()
-                    .filter(|s| !s.warm)
-                    .map(|s| (t.day.clone(), s.did))
-            })
-            .collect();
-        let curve = curve(&times, e.count);
-        let top = best(e.count, &all.iter().map(|a| a.1).collect::<Vec<_>>());
+        let mut ways: Vec<ExerciseWay> = vec![];
+        for t in &times {
+            if ways.iter().all(|w| w.count != t.count.key()) {
+                ways.push(way(&times, t.count));
+            }
+        }
         Ok(ExerciseView {
             photos: self
                 .photo_rows(TRAINING, id)?
                 .into_iter()
                 .filter_map(|(_, _, blob, turn, crop)| self.photo_view(blob, Some(turn), crop))
                 .collect(),
-            aim: aim::show(&e.aim, e.count),
-            count: e.count.key().into(),
             groups: e.groups.iter().map(|g| known::group(g)).collect(),
             main: names(&e.main),
             also: names(&e.also),
             workouts,
-            curve_of: curve.0.into(),
-            curve: curve.1,
-            best: top.map_or(String::new(), |b| set_text(&b, e.count, e.body)),
-            // the first time it was done so well
-            best_day: top.and_then(|b| {
-                all.iter()
-                    .filter(|a| a.1.weight == b.weight && a.1.amount(e.count) == b.amount(e.count))
-                    .map(|a| a.0.clone())
-                    .min()
-            }),
             times: times
                 .into_iter()
                 .map(|t| ExerciseTime {
-                    text: sets_text(
-                        &t.sets.iter().map(|s| s.did).collect::<Vec<_>>(),
-                        e.count,
-                        e.body,
-                    ),
+                    text: sets_text(&t.sets.iter().map(|s| s.did).collect::<Vec<_>>(), t.count),
                     session: t.session,
                     day: t.day,
                     variant: t.variant,
@@ -595,8 +581,7 @@ impl App {
             name: e.name,
             how: e.how,
             link: e.link,
-            body: e.body,
-            sides: e.sides,
+            ways,
             variants: e.variants,
         })
     }
@@ -609,10 +594,6 @@ impl App {
                 name: String::new(),
                 how: String::new(),
                 link: String::new(),
-                count: Count::Reps.key().into(),
-                body: false,
-                sides: false,
-                aim: String::new(),
                 groups: vec![],
                 main: vec![],
                 also: vec![],
@@ -625,13 +606,9 @@ impl App {
             photos: self.draft_photos(TRAINING, id)?,
             how: e.how.join("\n"),
             link: e.link.unwrap_or_default(),
-            count: e.count.key().into(),
-            aim: aim::show(&e.aim, e.count),
             groups: e.groups.iter().map(|g| known::group(g)).collect(),
             id: Some(e.id),
             name: e.name,
-            body: e.body,
-            sides: e.sides,
             main: e.main,
             also: e.also,
             variants: e.variants,
@@ -643,8 +620,6 @@ impl App {
         if name.is_empty() {
             return Err(Error::Bad("name".into()));
         }
-        let count = Count::of(&d.count).ok_or_else(|| Error::Bad("count".into()))?;
-        let aims = aim::read(&d.aim, count).ok_or_else(|| Error::Bad("aim".into()))?;
         let link = d.link.trim();
         // "youtube.com/…" is what one writes; anything else than the web is not opened
         let link = match link {
@@ -682,10 +657,6 @@ impl App {
                 ("name", json!(name)),
                 ("how", text(&how)),
                 ("link", link),
-                ("count", json!(count.key())),
-                ("body", json!(i64::from(d.body))),
-                ("sides", json!(i64::from(d.sides))),
-                ("aim", text(&aim::write(&aims))),
                 ("groups", json!(json!(group_keys(&d.groups)).to_string())),
                 ("main", json!(json!(main).to_string())),
                 ("also", json!(json!(also).to_string())),
@@ -880,7 +851,7 @@ impl App {
             })?
             .collect::<std::result::Result<_, _>>()?;
         let mut st = self.store.conn().prepare_cached(
-            "SELECT id, part_id, exercise_id, text, sets, aim, rest, note, variant, sides, weight FROM workout_row WHERE workout_id = ?1 AND deleted = 0 ORDER BY position, id",
+            "SELECT id, part_id, exercise_id, text, sets, aim, rest, note, variant, sides, weight, count FROM workout_row WHERE workout_id = ?1 AND deleted = 0 ORDER BY position, id",
         )?;
         let rows: Vec<(Option<String>, RowDraft)> = st
             .query_map([id], |r| {
@@ -889,6 +860,7 @@ impl App {
                     RowDraft {
                         id: r.get(0)?,
                         exercise: r.get(2)?,
+                        fresh: false,
                         title: r.get::<_, Option<String>>(3)?.unwrap_or_default(),
                         sets: r.get::<_, Option<i64>>(4)?.unwrap_or(1),
                         aim: r.get::<_, Option<String>>(5)?.unwrap_or_default(),
@@ -897,8 +869,7 @@ impl App {
                         variant: r.get(8)?,
                         sides: r.get::<_, Option<i64>>(9)? == Some(1),
                         weight: r.get(10)?,
-                        count: Count::Reps.key().into(),
-                        body: false,
+                        count: r.get::<_, Option<String>>(11)?.unwrap_or_default(),
                         variants: vec![],
                         auto_rest: 0,
                         detail: String::new(),
@@ -999,24 +970,100 @@ impl App {
         })
     }
 
-    /// A row for an exercise, as one would begin: its own aim, and as many sets as the row
+    /// How an exercise is done, to begin with: as last time, else as in a workout it is in, else
+    /// a first guess. `count`: only when it was counted so.
+    fn how_usually(&self, e: &Exercise, count: Option<Count>) -> Result<Usually> {
+        let times = self.times_of(&e.id)?;
+        if let Some(t) = times.iter().find(|t| count.is_none_or(|c| c == t.count)) {
+            // the sets of one time are apart when they aimed for different things
+            let mut aims = vec![];
+            for x in times
+                .iter()
+                .filter(|x| (&x.session, x.count, &x.variant) == (&t.session, t.count, &t.variant))
+            {
+                let a = x.aim.as_deref().and_then(|a| aim::read(a, t.count));
+                let sets = x.sets.iter().filter(|s| !s.warm).count();
+                aims.extend(std::iter::repeat_n(a.and_then(|a| aim::at(&a, 0)), sets));
+            }
+            let sets = aims.len() as i64;
+            let mut aims: Vec<Aim> = aims.into_iter().flatten().collect();
+            if aims.iter().all(|a| Some(a) == aims.first()) {
+                aims.truncate(1);
+            }
+            return Ok(Usually {
+                count: t.count,
+                aim: aims,
+                sides: t.sides,
+                variant: t.variant.clone().filter(|v| e.variants.contains(v)),
+                sets: (sets > 0).then_some(sets),
+            });
+        }
+        let mut st = self.store.conn().prepare_cached(
+            "SELECT x.count, x.aim, x.sides, x.variant FROM workout_row x
+             JOIN workout w ON w.id = x.workout_id JOIN workout_part p ON p.id = x.part_id
+             WHERE x.exercise_id = ?1 AND x.deleted = 0 AND w.deleted = 0 AND p.deleted = 0
+             ORDER BY w.position DESC, w.id DESC",
+        )?;
+        let mut rows = st.query([&e.id])?;
+        while let Some(r) = rows.next()? {
+            let c: Option<String> = r.get(0)?;
+            let c = c.and_then(|c| Count::of(&c)).unwrap_or(e.count);
+            if count.is_none_or(|x| x == c) {
+                let a: Option<String> = r.get(1)?;
+                return Ok(Usually {
+                    count: c,
+                    aim: a.and_then(|a| aim::read(&a, c)).unwrap_or_default(),
+                    sides: r.get::<_, Option<i64>>(2)? == Some(1),
+                    variant: r
+                        .get::<_, Option<String>>(3)?
+                        .filter(|v| e.variants.contains(v)),
+                    sets: None,
+                });
+            }
+        }
+        let c = count.unwrap_or(e.count);
+        let guess = if c == e.count && !e.aim.is_empty() {
+            e.aim.clone()
+        } else {
+            let a = match c {
+                Count::Reps => "8-12",
+                Count::Time => "30-60",
+                Count::Distance => "",
+            };
+            aim::read(a, c).unwrap_or_default()
+        };
+        Ok(Usually {
+            count: c,
+            aim: guess,
+            sides: e.sides,
+            variant: None,
+            sets: None,
+        })
+    }
+
+    /// A row for an exercise, as one would begin: as last time, or with as many sets as the row
     /// before it had.
     pub fn new_row(&self, exercise: &str, sets: i64, mode: &str) -> Result<RowDraft> {
         let e = self.an_exercise(exercise)?;
+        let u = self.how_usually(&e, None)?;
         self.check_row(
             &RowDraft {
                 id: None,
                 exercise: Some(e.id.clone()),
+                fresh: false,
                 title: String::new(),
-                sets: if e.count == Count::Distance { 1 } else { sets },
-                aim: aim::show(&e.aim, e.count),
+                sets: match u.sets {
+                    Some(n) => n,
+                    None if u.count == Count::Distance => 1,
+                    None => sets,
+                },
+                aim: aim::show(&u.aim, u.count),
                 rest: None,
                 note: String::new(),
-                variant: None,
-                sides: e.sides,
+                variant: u.variant,
+                sides: u.sides,
                 weight: None,
-                count: String::new(),
-                body: false,
+                count: u.count.key().into(),
                 variants: vec![],
                 auto_rest: 0,
                 detail: String::new(),
@@ -1025,14 +1072,119 @@ impl App {
         )
     }
 
+    /// The first row for an exercise that isn't there yet.
+    pub fn fresh_row(&self, name: &str, sets: i64, mode: &str) -> Result<RowDraft> {
+        let r = RowDraft {
+            id: None,
+            exercise: None,
+            fresh: true,
+            title: name.trim().into(),
+            sets,
+            aim: String::new(),
+            rest: None,
+            note: String::new(),
+            variant: None,
+            sides: false,
+            weight: None,
+            count: String::new(),
+            variants: vec![],
+            auto_rest: 0,
+            detail: String::new(),
+        };
+        self.count_row(&r, Count::Reps.key(), mode)
+    }
+
+    /// The exercise a row is for; none for words.
+    fn exercise_of(&self, r: &RowDraft) -> Result<Option<Exercise>> {
+        match &r.exercise {
+            Some(id) => self.an_exercise(id).map(Some),
+            None if r.fresh && r.title.trim().is_empty() => Err(Error::Bad("name".into())),
+            None => Ok(r.fresh.then(|| Exercise {
+                id: String::new(),
+                name: r.title.trim().into(),
+                how: vec![],
+                link: None,
+                count: Count::Reps,
+                sides: false,
+                aim: vec![],
+                groups: vec![],
+                main: vec![],
+                also: vec![],
+                variants: vec![],
+                words: String::new(),
+                own: true,
+                gone: false,
+            })),
+        }
+    }
+
+    /// A row whose exercise is there: one with only a name is made, unless there is one called
+    /// the same by now. `made`: those made for the rows before it.
+    pub(super) fn settled(
+        &self,
+        r: &RowDraft,
+        made: &mut Vec<(Id, String)>,
+        out: &mut Vec<Fields<'static>>,
+    ) -> Result<RowDraft> {
+        if !r.fresh || r.exercise.is_some() {
+            return Ok(r.clone());
+        }
+        let name = r.title.trim();
+        if name.is_empty() {
+            return Err(Error::Bad("name".into()));
+        }
+        let key = name_key(name);
+        let there = self
+            .all_exercises()?
+            .into_iter()
+            .find(|e| !e.gone && name_key(&e.name) == key)
+            .map(|e| e.id);
+        let there = there.or_else(|| made.iter().find(|m| m.1 == key).map(|m| m.0.clone()));
+        let id = there.unwrap_or_else(|| {
+            let id = new_id();
+            out.push((
+                "exercise",
+                id.clone(),
+                vec![
+                    ("deleted", json!(0)),
+                    ("name", json!(name)),
+                    ("created_at", json!(now())),
+                ],
+            ));
+            made.push((id.clone(), key));
+            id
+        });
+        Ok(RowDraft {
+            exercise: Some(id),
+            fresh: false,
+            ..r.clone()
+        })
+    }
+
+    /// The row counted in another way, with what one then usually aims for.
+    pub fn count_row(&self, r: &RowDraft, count: &str, mode: &str) -> Result<RowDraft> {
+        let count = Count::of(count).ok_or_else(|| Error::Bad("count".into()))?;
+        let e = self
+            .exercise_of(r)?
+            .ok_or_else(|| Error::Bad("count".into()))?;
+        let u = self.how_usually(&e, Some(count))?;
+        self.check_row(
+            &RowDraft {
+                count: count.key().into(),
+                aim: aim::show(&u.aim, count),
+                ..r.clone()
+            },
+            mode,
+        )
+    }
+
     /// A row as it is after a change: read, or refused, and worded.
     pub fn check_row(&self, r: &RowDraft, mode: &str) -> Result<RowDraft> {
         let mode = Mode::of(mode).ok_or_else(|| Error::Bad("mode".into()))?;
-        let e = match &r.exercise {
-            Some(id) => Some(self.an_exercise(id)?),
-            None => None,
-        };
-        let count = e.as_ref().map_or(Count::Time, |e| e.count);
+        let e = self.exercise_of(r)?;
+        let count = e
+            .as_ref()
+            .map_or(Count::Time, |e| Count::of(&r.count).unwrap_or(e.count));
         let aims = aim::read(&r.aim, count).ok_or_else(|| Error::Bad("aim".into()))?;
         if e.is_none() && r.title.trim().is_empty() {
             return Err(Error::Bad("name".into()));
@@ -1090,7 +1242,7 @@ impl App {
         parts: &[BlockDraft],
     ) -> Result<Vec<Fields<'static>>> {
         let mut out: Vec<Fields<'static>> = vec![];
-        let mut kept = HashSet::new();
+        let (mut kept, mut made) = (HashSet::new(), vec![]);
         for (i, p) in parts.iter().filter(|p| !p.rows.is_empty()).enumerate() {
             let mode = Mode::of(&p.mode).ok_or_else(|| Error::Bad("mode".into()))?;
             let clock = matches!(mode, Mode::Amrap | Mode::Every);
@@ -1118,7 +1270,9 @@ impl App {
                 ],
             ));
             for (j, r) in p.rows.iter().enumerate() {
-                let r = self.check_row(r, mode.key())?;
+                // checked while it only has a name: it isn't there until all of it is written
+                let checked = self.check_row(r, mode.key())?;
+                let r = self.settled(&checked, &mut made, &mut out)?;
                 let count = Count::of(&r.count).unwrap_or_default();
                 let aims = aim::read(&r.aim, count).unwrap_or_default();
                 let row = r.id.clone().unwrap_or_else(new_id);
@@ -1146,7 +1300,8 @@ impl App {
                         ("note", text(&r.note)),
                         ("variant", text(r.variant.as_deref().unwrap_or(""))),
                         ("sides", json!(i64::from(r.sides))),
-                        ("weight", opt(r.weight)),
+                        ("weight", opt(r.weight.filter(|w| *w != 0.0))),
+                        ("count", json!(r.exercise.as_ref().map(|_| count.key()))),
                     ],
                 ));
             }
@@ -1214,9 +1369,42 @@ impl App {
     }
 }
 
+/// How an exercise is done to begin with.
+struct Usually {
+    count: Count,
+    aim: Vec<Aim>,
+    sides: bool,
+    variant: Option<String>,
+    sets: Option<i64>,
+}
+
+/// How it has gone, counted in one way.
+fn way(times: &[super::sessions::TimeOf], count: Count) -> ExerciseWay {
+    let mine: Vec<_> = times.iter().filter(|t| t.count == count).collect();
+    let all: Vec<(&String, Did)> = mine
+        .iter()
+        .flat_map(|t| t.sets.iter().filter(|s| !s.warm).map(|s| (&t.day, s.did)))
+        .collect();
+    let top = best(count, &all.iter().map(|a| a.1).collect::<Vec<_>>());
+    let (curve_of, curve) = curve(&mine, count);
+    ExerciseWay {
+        count: count.key().into(),
+        best: top.map_or(String::new(), |b| set_text(&b, count)),
+        // the first time it was done so well
+        best_day: top.and_then(|b| {
+            all.iter()
+                .filter(|a| a.1.weight == b.weight && a.1.amount(count) == b.amount(count))
+                .map(|a| a.0.clone())
+                .min()
+        }),
+        curve,
+        curve_of: curve_of.into(),
+    }
+}
+
 /// The best of each time, and what it is of: the weight when that is how it mostly is done,
 /// else how many, how long or how far.
-fn curve(times: &[super::sessions::TimeOf], count: Count) -> (&'static str, Vec<CurvePoint>) {
+fn curve(times: &[&super::sessions::TimeOf], count: Count) -> (&'static str, Vec<CurvePoint>) {
     let tops: Vec<(&String, Did)> = times
         .iter()
         .rev()
@@ -1298,7 +1486,7 @@ pub(super) fn worded(r: &RowDraft, mode: &str, rests: &[i64; 5]) -> RowDraft {
     let count = Count::of(&r.count).unwrap_or_default();
     let aims = aim::read(&r.aim, count).unwrap_or_default();
     let mut out = RowDraft {
-        auto_rest: if r.exercise.is_some() {
+        auto_rest: if !r.words() {
             aim::rest_after(count, aim::at(&aims, 0), rests)
         } else {
             0
@@ -1318,18 +1506,19 @@ pub(super) fn minutes_of(parts: &[BlockDraft]) -> i64 {
 fn filled(r: RowDraft, e: Option<&Exercise>, mode: Mode, rests: &[i64; 5]) -> RowDraft {
     // words are to be ticked off, or done for a time
     let count = match (e, r.aim.is_empty()) {
-        (Some(e), _) => e.count,
-        (None, true) if r.exercise.is_none() => Count::Reps,
-        _ => Count::Time,
+        (Some(e), _) => Count::of(&r.count).unwrap_or(e.count),
+        // an exercise that isn't here
+        (None, _) if !r.words() => Count::of(&r.count).unwrap_or(Count::Time),
+        (None, true) => Count::Reps,
+        (None, false) => Count::Time,
     };
     let aims = aim::read(&r.aim, count).unwrap_or_default();
     let mut out = RowDraft {
         title: e.map_or_else(|| r.title.trim().to_string(), |e| e.name.clone()),
         aim: aim::show(&aims, count),
         count: count.key().into(),
-        body: e.is_some_and(|e| e.body),
         variants: e.map_or(vec![], |e| e.variants.clone()),
-        auto_rest: if r.exercise.is_some() {
+        auto_rest: if !r.words() {
             aim::rest_after(count, aim::at(&aims, 0), rests)
         } else {
             0

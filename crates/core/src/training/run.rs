@@ -29,8 +29,6 @@ pub struct PlanRow {
     pub note: String,
     pub variant: Option<String>,
     pub count: Count,
-    /// One's own body is the weight; what is written is on top of it.
-    pub body: bool,
     /// One side at a time.
     pub sides: bool,
     pub sets: usize,
@@ -87,7 +85,6 @@ pub struct Step {
     pub note: String,
     pub variant: Option<String>,
     pub count: Count,
-    pub body: bool,
     pub sides: bool,
     pub aim: Option<Aim>,
     /// 2 of 3; of 0: nobody knows.
@@ -142,6 +139,9 @@ pub struct Was {
     pub row: Option<Id>,
     pub exercise: Option<Id>,
     pub sets: usize,
+    /// `Run::how`.
+    #[serde(default)]
+    pub how: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -224,7 +224,6 @@ fn step(r: &PlanRow, part: usize, group: usize, set: usize, of: usize) -> Step {
         note: r.note.clone(),
         variant: r.variant.clone(),
         count: r.count,
-        body: r.body,
         sides: r.sides,
         aim,
         nr: set + 1,
@@ -244,6 +243,15 @@ fn row_rest(r: &PlanRow, set: usize, rests: &[i64; 5]) -> i64 {
         (None, None) => 0,
         (None, Some(_)) => aim::rest_after(r.count, aim::at(&r.aims, set), rests),
     }
+}
+
+/// What was aimed for, set by set; once when it is the same in all of them.
+pub fn aims_of(steps: &[&Step]) -> Vec<Aim> {
+    let mut v: Vec<Aim> = steps.iter().filter_map(|s| s.aim).collect();
+    if v.iter().all(|a| Some(a) == v.first()) {
+        v.truncate(1);
+    }
+    v
 }
 
 impl Run {
@@ -296,8 +304,20 @@ impl Run {
                 row: r.id.clone(),
                 exercise: r.exercise.clone(),
                 sets: r.sets.max(1),
+                how: None,
             });
         }
+        let rows = p.rows.len();
+        self.add_steps(p, at, group, rests);
+        for g in group..group + rows {
+            let how = self.how(g);
+            if let Some(w) = self.was.iter_mut().find(|w| w.group == g) {
+                w.how = Some(how);
+            }
+        }
+    }
+
+    fn add_steps(&mut self, p: &PlanPart, at: usize, group: usize, rests: &[i64; 5]) {
         if p.mode == Mode::Sets {
             for (j, r) in p.rows.iter().enumerate() {
                 let sets = if r.exercise.is_none() {
@@ -740,21 +760,56 @@ impl Run {
         self.number(group);
     }
 
-    /// Another exercise for what is left of a row.
-    pub fn swap(&mut self, group: usize, r: &PlanRow, rests: &[i64; 5], now: i64) {
+    /// What is counted, what to aim for and how a row is done, in a line that tells one from
+    /// another.
+    pub fn how(&self, group: usize) -> String {
+        let mine: Vec<&Step> = self.steps.iter().filter(|s| s.group == group).collect();
+        let Some(s) = mine.last() else {
+            return String::new();
+        };
+        let rest = if self.by_sets(group) { s.rest } else { 0 };
+        let variant = s.variant.as_deref().unwrap_or("");
+        let aims = aim::write(&aims_of(&mine));
+        format!(
+            "{} {aims} {rest} {} {variant} {}",
+            s.count.key(),
+            s.sides,
+            s.note
+        )
+    }
+
+    /// Another exercise, or the same one done in another way, for what is left of a row. What
+    /// is left becomes a row of its own when it can't be told together with what is done.
+    /// Returns the row it is in then.
+    pub fn swap(&mut self, group: usize, r: &PlanRow, rests: &[i64; 5], now: i64) -> usize {
         self.resume(now);
-        let some_done = self.steps.iter().any(|s| s.group == group && s.done);
-        let to = if some_done { self.next_group() } else { group };
+        let was = self.steps.iter().rev().find(|s| s.group == group);
+        let same = was.is_some_and(|s| s.exercise == r.exercise);
+        let alike = same && was.is_some_and(|s| s.count == r.count);
+        let done = self
+            .steps
+            .iter()
+            .filter(|s| s.group == group && s.done)
+            .count();
+        let to = if done > 0 && !alike {
+            self.next_group()
+        } else {
+            group
+        };
         let sets = self.by_sets(group);
-        let mut k = 0;
+        let first = if to == group { done } else { 0 };
+        let mut k = first;
         for s in self.steps.iter_mut() {
             if s.group == group && !s.done {
+                let weight = s.did.weight.filter(|_| same);
                 *s = Step {
                     rest: if sets { row_rest(r, k, rests) } else { s.rest },
                     row: s.row.clone(),
                     skipped: false,
                     ..step(r, s.part, to, k, s.of)
                 };
+                // the weight one has on today stays
+                s.did.weight = weight.or(s.did.weight);
                 if !sets {
                     s.nr = k + 1;
                 }
@@ -773,9 +828,29 @@ impl Run {
             self.side = None;
             self.phase = Phase::Do;
         }
+        to
     }
 
-    /// Another exercise, last.
+    /// A row done set by set gets this many sets, but never fewer than are done.
+    pub fn set_sets(&mut self, group: usize, sets: usize) {
+        let mine = |r: &Run| r.steps.iter().filter(|s| s.group == group).count();
+        while mine(self) < sets.min(100) && mine(self) > 0 {
+            let was = mine(self);
+            self.add_set(group);
+            if mine(self) == was {
+                return;
+            }
+        }
+        while mine(self) > sets.max(1) {
+            let was = mine(self);
+            self.drop_set(group);
+            if mine(self) == was {
+                return;
+            }
+        }
+    }
+
+    /// Another exercise, last, and done as `r` says.
     pub fn add(&mut self, r: &PlanRow, rests: &[i64; 5]) {
         if self.parts.last().is_none_or(|p| p.mode != Mode::Sets) {
             self.parts.push(Part {
@@ -800,8 +875,16 @@ impl Run {
         }
     }
 
-    /// Whether the rows are others than when it began: another exercise, more sets, fewer,
-    /// or something added.
+    /// Whether a row is done as when it began.
+    pub fn as_begun(&self, group: usize) -> bool {
+        self.was
+            .iter()
+            .find(|w| w.group == group)
+            .is_some_and(|w| w.how.as_ref().is_none_or(|h| *h == self.how(group)))
+    }
+
+    /// Whether the rows are others than when it began: another exercise, done in another way,
+    /// more sets, fewer, or something added.
     pub fn changed(&self) -> bool {
         let added = self
             .steps
@@ -811,6 +894,7 @@ impl Run {
             || self.was.iter().any(|w| {
                 let mine: Vec<&Step> = self.steps.iter().filter(|s| s.group == w.group).collect();
                 mine.first().is_some_and(|s| s.exercise != w.exercise)
+                    || (!mine.is_empty() && !self.as_begun(w.group))
                     || (self.by_sets(w.group) && w.exercise.is_some() && mine.len() != w.sets)
             })
     }
@@ -1334,7 +1418,7 @@ mod tests {
             for _ in 0..60 {
                 t += roll(25) as i64 * 1000;
                 let (g, i) = (roll(8) as usize, roll(12) as usize);
-                match roll(14) {
+                match roll(17) {
                     0..=3 => r.done(t),
                     4 | 5 => r.clock(t),
                     6 => r.skip_rest(t),
@@ -1344,7 +1428,16 @@ mod tests {
                     10 => r.skip(g, t),
                     11 => r.add_set(g),
                     12 => r.drop_set(g),
-                    _ => r.swap(g, &row("X", 2, "8"), &RESTS, t),
+                    13 => r.set_sets(g, i),
+                    14 => {
+                        // the same exercise, held for a time
+                        let title = r.steps.iter().find(|s| s.group == g);
+                        let title = title.map_or(String::new(), |s| s.title.clone());
+                        r.swap(g, &hold(&title, 2, "20-30"), &RESTS, t);
+                    }
+                    _ => {
+                        r.swap(g, &row("X", 2, "8"), &RESTS, t);
+                    }
                 }
                 r.tick(t);
                 r.alarms(t);

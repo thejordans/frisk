@@ -353,6 +353,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExerciseView dco_decode_exercise_view(dynamic raw);
 
   @protected
+  ExerciseWay dco_decode_exercise_way(dynamic raw);
+
+  @protected
   double dco_decode_f_64(dynamic raw);
 
   @protected
@@ -534,6 +537,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ExerciseTime> dco_decode_list_exercise_time(dynamic raw);
+
+  @protected
+  List<ExerciseWay> dco_decode_list_exercise_way(dynamic raw);
 
   @protected
   List<FilterChoice> dco_decode_list_filter_choice(dynamic raw);
@@ -903,6 +909,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RecipeTip? dco_decode_opt_box_autoadd_recipe_tip(dynamic raw);
+
+  @protected
+  RowDraft? dco_decode_opt_box_autoadd_row_draft(dynamic raw);
 
   @protected
   SharedRecipe? dco_decode_opt_box_autoadd_shared_recipe(dynamic raw);
@@ -1538,6 +1547,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExerciseView sse_decode_exercise_view(SseDeserializer deserializer);
 
   @protected
+  ExerciseWay sse_decode_exercise_way(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_f_64(SseDeserializer deserializer);
 
   @protected
@@ -1737,6 +1749,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ExerciseTime> sse_decode_list_exercise_time(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<ExerciseWay> sse_decode_list_exercise_way(SseDeserializer deserializer);
 
   @protected
   List<FilterChoice> sse_decode_list_filter_choice(
@@ -2150,6 +2165,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RecipeTip? sse_decode_opt_box_autoadd_recipe_tip(
     SseDeserializer deserializer,
   );
+
+  @protected
+  RowDraft? sse_decode_opt_box_autoadd_row_draft(SseDeserializer deserializer);
 
   @protected
   SharedRecipe? sse_decode_opt_box_autoadd_shared_recipe(
@@ -2915,6 +2933,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_exercise_view(ExerciseView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_exercise_way(ExerciseWay self, SseSerializer serializer);
+
+  @protected
   void sse_encode_f_64(double self, SseSerializer serializer);
 
   @protected
@@ -3178,6 +3199,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_exercise_time(
     List<ExerciseTime> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_exercise_way(
+    List<ExerciseWay> self,
     SseSerializer serializer,
   );
 
@@ -3763,6 +3790,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_recipe_tip(
     RecipeTip? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_row_draft(
+    RowDraft? self,
     SseSerializer serializer,
   );
 

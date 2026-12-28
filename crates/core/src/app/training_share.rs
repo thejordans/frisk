@@ -14,14 +14,15 @@ use super::view::*;
 use super::{App, now, text};
 use crate::Id;
 use crate::food::shopping::name_key;
-use crate::store::{Error, Fields, Result, new_id};
+use crate::store::{Fields, Result, new_id};
 use crate::training::known::{self, MUSCLES, PREFIX};
 use crate::training::{Count, Mode, aim};
 
 const FILE: &str = "workout.json";
 const FORMAT: &str = "frisk-workout";
 /// Raised when an older Frisk could no longer read the file rightly.
-const VERSION: u32 = 1;
+/// 2: how an exercise is counted is said by the row, and no longer by the exercise.
+const VERSION: u32 = 2;
 /// No workout is near this.
 const MANY: usize = 500;
 
@@ -62,6 +63,8 @@ struct Part {
 struct Row {
     exercise: Option<Id>,
     text: String,
+    /// Empty in version 1: as its exercise says.
+    count: String,
     sets: i64,
     aim: String,
     rest: Option<i64>,
@@ -79,10 +82,8 @@ struct Sent {
     name: String,
     how: Vec<String>,
     link: Option<String>,
+    /// Only in version 1.
     count: String,
-    body: bool,
-    sides: bool,
-    aim: String,
     groups: Vec<String>,
     main: Vec<String>,
     also: Vec<String>,
@@ -138,6 +139,20 @@ fn read(file: &Path) -> Result<Option<Opened>> {
     Ok(Some(out))
 }
 
+impl Opened {
+    /// What a row is counted in: said by itself, or by its exercise in version 1.
+    fn count(&self, r: &Row) -> Option<Count> {
+        Count::of(&r.count).or_else(|| {
+            let e = self.exercises.get(r.exercise.as_ref()?)?;
+            Count::of(&e.count)
+        })
+    }
+}
+
+/// An exercise as it is called here: its id, its name, and what it is counted in when the file
+/// doesn't say.
+type Here = (Id, String, Count);
+
 /// Photos from a file, as the editor has them; the files are in `drafts` already.
 fn drafts(shots: &[Shot]) -> Vec<DraftPhoto> {
     shots
@@ -174,10 +189,7 @@ impl App {
                 name: e.name.clone(),
                 how: e.how.clone(),
                 link: e.link.clone(),
-                count: e.count.key().into(),
-                body: e.body,
-                sides: e.sides,
-                aim: aim::write(&e.aim),
+                count: String::new(),
                 groups: e.groups.clone(),
                 main: e.main.clone(),
                 also: e.also.clone(),
@@ -204,6 +216,10 @@ impl App {
                                 // an exercise's name too: what it is if it isn't known there
                                 text: r.title,
                                 aim: aim::write(&aim::read(&r.aim, count).unwrap_or_default()),
+                                count: r
+                                    .exercise
+                                    .as_ref()
+                                    .map_or(String::new(), |_| r.count.clone()),
                                 exercise: r.exercise,
                                 sets: r.sets,
                                 rest: r.rest,
@@ -247,22 +263,19 @@ impl App {
 
     /// A file's workout as the editor would have it, with the exercises called what they
     /// will be here: `ids` for the file's.
-    fn draft_of(
-        &self,
-        w: &Workout,
-        ids: &HashMap<Id, (Id, String, Count, bool)>,
-        checked: bool,
-    ) -> Result<WorkoutDraft> {
+    fn draft_of(&self, f: &Opened, ids: &HashMap<Id, Here>, checked: bool) -> Result<WorkoutDraft> {
+        let w = &f.workout;
         let mut parts = vec![];
         for p in &w.parts {
             let mode = Mode::of(&p.mode).unwrap_or_default();
             let mut rows = vec![];
             for r in &p.rows {
                 let x = r.exercise.as_ref().and_then(|e| ids.get(e));
-                let count = x.map_or(Count::Time, |x| x.2);
+                let count = x.map_or(Count::Time, |x| f.count(r).unwrap_or(x.2));
                 let row = RowDraft {
                     id: None,
                     exercise: x.map(|x| x.0.clone()),
+                    fresh: false,
                     // an exercise that didn't come along is its name, if there is one
                     title: x.map_or_else(|| r.text.clone(), |x| x.1.clone()),
                     sets: r.sets.clamp(1, 100),
@@ -278,7 +291,6 @@ impl App {
                     sides: r.sides,
                     weight: r.weight.filter(|w| (-500.0..=1000.0).contains(w)),
                     count: count.key().into(),
-                    body: x.is_some_and(|x| x.3),
                     variants: vec![],
                     auto_rest: 0,
                     detail: String::new(),
@@ -330,17 +342,13 @@ impl App {
                         id.clone(),
                         e.name.trim().to_string(),
                         Count::of(&e.count).unwrap_or_default(),
-                        e.body,
                     ),
                 );
             }
         }
         new.sort_by(|a, b| crate::food::sv::cmp(a, b));
         for e in all.iter().filter(|e| !e.gone) {
-            ids.insert(
-                e.id.clone(),
-                (e.id.clone(), e.name.clone(), e.count, e.body),
-            );
+            ids.insert(e.id.clone(), (e.id.clone(), e.name.clone(), e.count));
         }
         for id in f.exercises.keys() {
             if let Some(m) = self.mine_for(&all, &f, id)
@@ -349,7 +357,7 @@ impl App {
                 ids.insert(id.clone(), x);
             }
         }
-        let d = self.draft_of(&f.workout, &ids, false)?;
+        let d = self.draft_of(&f, &ids, false)?;
         let rests = self.rests()?;
         let photo = match f.workout.photos.first() {
             Some(p) => {
@@ -425,7 +433,6 @@ impl App {
                 ids.insert(id.clone(), m);
                 continue;
             }
-            let count = Count::of(&e.count).ok_or_else(|| Error::Bad("count".into()))?;
             // one taken away here comes back as another
             let taken = all.iter().any(|x| x.id == *id) || id.starts_with(PREFIX);
             let to = if taken { new_id() } else { id.clone() };
@@ -447,13 +454,6 @@ impl App {
                     ("name", json!(e.name.trim())),
                     ("how", text(&e.how.join("\n"))),
                     ("link", json!(link)),
-                    ("count", json!(count.key())),
-                    ("body", json!(i64::from(e.body))),
-                    ("sides", json!(i64::from(e.sides))),
-                    (
-                        "aim",
-                        text(&aim::write(&aim::read(&e.aim, count).unwrap_or_default())),
-                    ),
                     ("groups", words(&e.groups)),
                     ("main", words(&muscles(&e.main))),
                     ("also", words(&muscles(&e.also))),
@@ -468,17 +468,14 @@ impl App {
         let all = self.all_exercises()?;
         let mut named = HashMap::new();
         for e in all.iter().filter(|e| !e.gone) {
-            named.insert(
-                e.id.clone(),
-                (e.id.clone(), e.name.clone(), e.count, e.body),
-            );
+            named.insert(e.id.clone(), (e.id.clone(), e.name.clone(), e.count));
         }
         for (theirs, mine) in &ids {
             if let Some(x) = named.get(mine).cloned() {
                 named.insert(theirs.clone(), x);
             }
         }
-        let mut d = self.draft_of(&f.workout, &named, true)?;
+        let mut d = self.draft_of(&f, &named, true)?;
         d.photos = drafts(&f.workout.photos);
         self.save_workout(&d)
     }

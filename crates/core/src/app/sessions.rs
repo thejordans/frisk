@@ -10,6 +10,7 @@ use crate::Id;
 use crate::food::week::is_day;
 use crate::store::{Error, Fields, Result, new_id};
 use crate::training::burn::{self, ACTIVITIES, activity, is_effort};
+use crate::training::far;
 use crate::training::{Count, Did};
 
 /// Longer than this is a slip of the finger.
@@ -25,13 +26,15 @@ pub(super) struct TimeOf {
     pub session: Id,
     pub day: String,
     pub variant: Option<String>,
+    pub count: Count,
+    pub sides: bool,
     /// The workout's rows it was, and what was aimed for.
     pub rows: Vec<Id>,
     pub aim: Option<String>,
     pub sets: Vec<SetRow>,
 }
 
-/// kg lifted; one's own body isn't counted, only what is on top of it.
+/// kg lifted; one's own body isn't counted.
 pub(super) fn lifted<'a>(sets: impl Iterator<Item = (&'a Did, Count, bool)>) -> Option<f64> {
     let kg: f64 = sets
         .filter(|s| s.1 == Count::Reps)
@@ -43,6 +46,25 @@ pub(super) fn lifted<'a>(sets: impl Iterator<Item = (&'a Did, Count, bool)>) -> 
     (kg > 0.0).then_some(kg)
 }
 
+/// What a distance can be written in.
+pub fn distance_units() -> Vec<KeyName> {
+    far::units()
+        .into_iter()
+        .map(|(key, name)| KeyName {
+            key: key.into(),
+            name: name.into(),
+        })
+        .collect()
+}
+
+pub fn change_distance(value: f64, from: &str, to: &str) -> f64 {
+    far::to_metres(value, from).map_or(value, |m| far::in_unit(m, to))
+}
+
+fn said_far(meters: Option<f64>, unit: Option<String>) -> Option<String> {
+    Some(far::text(meters?, unit.as_deref().or(Some("km"))))
+}
+
 fn number(r: &rusqlite::Row, i: usize) -> rusqlite::Result<Option<f64>> {
     r.get(i)
 }
@@ -51,7 +73,7 @@ impl App {
     /// The times an exercise was done, the latest first.
     pub(super) fn times_of(&self, exercise: &str) -> Result<Vec<TimeOf>> {
         let mut st = self.store.conn().prepare_cached(
-            "SELECT s.id, s.day, x.variant, x.row_id, x.aim, x.reps, x.seconds, x.meters, x.weight, x.warm
+            "SELECT s.id, s.day, x.variant, x.row_id, x.aim, x.reps, x.seconds, x.meters, x.weight, x.warm, x.count, x.sides
              FROM session_set x JOIN session s ON s.id = x.session_id
              WHERE x.exercise_id = ?1 AND x.deleted = 0 AND s.deleted = 0
              ORDER BY s.day DESC, s.started_at DESC, s.id DESC, x.position, x.id",
@@ -72,9 +94,14 @@ impl App {
             let variant: Option<String> = r.get(2)?;
             let row: Option<Id> = r.get(3)?;
             let aim: Option<String> = r.get(4)?;
+            let count: Option<String> = r.get(10)?;
+            let count = count.and_then(|c| Count::of(&c)).unwrap_or_default();
             match out.last_mut() {
                 // the same time, unless it was done in two ways
-                Some(t) if t.session == session && t.variant == variant && t.aim == aim => {
+                Some(t)
+                    if (&t.session, &t.variant, &t.aim, t.count)
+                        == (&session, &variant, &aim, count) =>
+                {
                     t.rows.extend(row.filter(|x| !t.rows.contains(x)));
                     t.sets.push(set);
                 }
@@ -82,6 +109,8 @@ impl App {
                     session,
                     day: r.get(1)?,
                     variant,
+                    count,
+                    sides: r.get::<_, Option<i64>>(11)? == Some(1),
                     rows: row.into_iter().collect(),
                     aim,
                     sets: vec![set],
@@ -109,7 +138,8 @@ impl App {
     pub(super) fn sessions_on(&self, day: &str) -> Result<Vec<SessionRow>> {
         let mut st = self.store.conn().prepare_cached(
             "SELECT s.id, s.title, s.activity, s.seconds, s.meters, s.kcal, s.effort,
-               (SELECT count(*) FROM session_set x WHERE x.session_id = s.id AND x.deleted = 0 AND x.exercise_id IS NOT NULL)
+               (SELECT count(*) FROM session_set x WHERE x.session_id = s.id AND x.deleted = 0 AND x.exercise_id IS NOT NULL),
+               s.unit
              FROM session s WHERE s.day = ?1 AND s.deleted = 0 ORDER BY s.started_at, s.id",
         )?;
         let v = st
@@ -121,7 +151,7 @@ impl App {
                     title: title_of(title, kind.as_deref()),
                     activity: kind,
                     minutes: whole(r.get::<_, Option<f64>>(3)?.unwrap_or(0.0)),
-                    meters: r.get(4)?,
+                    distance: said_far(r.get(4)?, r.get(8)?),
                     kcal: r.get(5)?,
                     effort: r.get(6)?,
                     sets: r.get(7)?,
@@ -145,7 +175,7 @@ impl App {
     pub fn session(&self, id: &str) -> Result<SessionView> {
         self.must_exist("session", id)?;
         let mut v = self.store.conn().query_row(
-            "SELECT s.day, s.title, s.activity, w.id, s.seconds, s.meters, s.effort, s.note, s.kcal
+            "SELECT s.day, s.title, s.activity, w.id, s.seconds, s.meters, s.effort, s.note, s.kcal, s.unit
              FROM session s LEFT JOIN workout w ON w.id = s.workout_id AND w.deleted = 0 WHERE s.id = ?1",
             [id],
             |r| {
@@ -157,7 +187,7 @@ impl App {
                     activity: kind,
                     workout: r.get(3)?,
                     seconds: r.get::<_, Option<f64>>(4)?.unwrap_or(0.0),
-                    meters: r.get(5)?,
+                    distance: said_far(r.get(5)?, r.get(9)?),
                     effort: r.get(6)?,
                     note: r.get::<_, Option<String>>(7)?.unwrap_or_default(),
                     kcal: r.get(8)?,
@@ -174,7 +204,7 @@ impl App {
             .map(|e| e.id)
             .collect();
         let mut st = self.store.conn().prepare_cached(
-            "SELECT id, part, grp, nr, exercise_id, title, variant, count, body, sides, reps, seconds, meters, weight, warm
+            "SELECT id, part, grp, nr, exercise_id, title, variant, count, sides, reps, seconds, meters, weight, warm
              FROM session_set WHERE session_id = ?1 AND deleted = 0 ORDER BY position, id",
         )?;
         let flag =
@@ -188,12 +218,12 @@ impl App {
                 .and_then(|c| Count::of(&c))
                 .unwrap_or_default();
             let did = Did {
-                reps: number(r, 10)?,
-                seconds: number(r, 11)?,
-                meters: number(r, 12)?,
-                weight: number(r, 13)?,
+                reps: number(r, 9)?,
+                seconds: number(r, 10)?,
+                meters: number(r, 11)?,
+                weight: number(r, 12)?,
             };
-            let (body, sides) = (flag(r, 8)?, flag(r, 9)?);
+            let sides = flag(r, 8)?;
             let at = groups.iter().position(|g| g.0 == grp).unwrap_or_else(|| {
                 groups.push((grp, count, vec![]));
                 groups.len() - 1
@@ -214,25 +244,23 @@ impl App {
             v.rows[at].sets.push(SessionSet {
                 id: r.get(0)?,
                 nr: r.get::<_, Option<i64>>(3)?.unwrap_or(1),
-                text: set_text(&did, count, body),
+                text: set_text(&did, count),
                 count: count.key().into(),
-                body,
                 sides,
                 values: SetValues {
                     reps: did.reps,
                     seconds: did.seconds,
                     meters: did.meters,
                     weight: did.weight,
-                    warm: flag(r, 14)?,
+                    warm: flag(r, 13)?,
                 },
             });
         }
         for (line, (_, count, dids)) in v.rows.iter_mut().zip(&groups) {
-            let body = line.sets.first().is_some_and(|s| s.body);
             // words that were only ticked off say nothing more
             let said = dids.iter().any(|d| d.amount(*count).is_some());
             line.text = if said {
-                sets_text(dids, *count, body)
+                sets_text(dids, *count)
             } else {
                 String::new()
             };
@@ -259,15 +287,29 @@ impl App {
                 workout: None,
                 title: String::new(),
                 minutes: 30,
-                km: None,
+                distance: None,
+                // as one said it last
+                unit: self
+                    .one(
+                        "SELECT unit FROM session WHERE deleted = 0 AND unit IS NOT NULL ORDER BY day DESC, started_at DESC LIMIT 1",
+                        [],
+                    )?
+                    .unwrap_or_else(|| "km".into()),
                 effort: "ok".into(),
                 note: String::new(),
             });
         };
         let v = self.session(id)?;
+        let (meters, unit): (Option<f64>, Option<String>) = self.store.conn().query_row(
+            "SELECT meters, unit FROM session WHERE id = ?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?;
+        let unit = unit.filter(|u| far::is_unit(u)).unwrap_or("km".into());
         Ok(SessionDraft {
             minutes: whole(v.seconds),
-            km: v.meters.map(|m| m / 1000.0),
+            distance: meters.map(|m| far::in_unit(m, &unit)),
+            unit,
             effort: v.effort.unwrap_or_else(|| "ok".into()),
             // the activity says it by itself
             title: match &v.activity {
@@ -292,7 +334,15 @@ impl App {
         if !(60.0..=DAY).contains(&seconds) {
             return Err(Error::Bad("minutes".into()));
         }
-        if d.km.is_some_and(|k| !(0.0..=1000.0).contains(&k)) || !is_effort(&d.effort) {
+        let meters = match d.distance.filter(|v| *v != 0.0) {
+            Some(v) => Some(
+                far::to_metres(v, &d.unit)
+                    .filter(|m| (1.0..=2_000_000.0).contains(m))
+                    .ok_or_else(|| Error::Bad("amount".into()))?,
+            ),
+            None => None,
+        };
+        if !is_effort(&d.effort) {
             return Err(Error::Bad("amount".into()));
         }
         let kind = match &d.activity {
@@ -321,10 +371,8 @@ impl App {
             ("activity", json!(kind.map(|a| a.key))),
             ("title", title),
             ("seconds", json!(seconds)),
-            (
-                "meters",
-                opt(d.km.filter(|k| *k > 0.0).map(|k| (k * 1000.0).round())),
-            ),
+            ("meters", opt(meters)),
+            ("unit", json!(meters.map(|_| &d.unit))),
             ("effort", json!(d.effort)),
             ("note", text(&d.note)),
             (
@@ -429,7 +477,6 @@ pub(super) fn set_rows(
                 ("title", json!(s.title)),
                 ("variant", text(s.variant.as_deref().unwrap_or(""))),
                 ("count", json!(s.count.key())),
-                ("body", json!(i64::from(s.body))),
                 ("sides", json!(i64::from(s.sides))),
                 ("aim", text(&crate::training::aim::write(&aims))),
                 ("reps", opt(s.did.reps)),

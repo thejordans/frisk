@@ -78,10 +78,13 @@ class TrainingQuery extends ChangeNotifier {
 }
 
 /// A part of Träning: the search and the parts over it, what is found in its place while
-/// something is searched for, and "Starta".
+/// something is searched for.
 class _TrainingFrame extends StatelessWidget {
-  const _TrainingFrame(this.part, {required this.children});
+  const _TrainingFrame(this.part, {required this.add, required this.children});
   final Training part;
+
+  /// "Lägg till", as in Mat. What there is is started on its own page.
+  final PageAction add;
   final List<Widget> children;
 
   @override
@@ -117,13 +120,14 @@ class _TrainingFrame extends StatelessWidget {
           },
         );
         final more = [
-          Cmd(Ic.clock, l.onlyClock, () => openClock(context)),
+          if (Trainer.instance.now == null) ...[
+            Cmd(Ic.play, l.trainWithout, () => startWorkout(context, null)),
+            Cmd(Ic.clock, l.onlyClock, () => openClock(context)),
+          ],
           Cmd(Ic.settings, l.restByReps, () => openRests(context)),
           if (Reminder.possible)
             Cmd(Ic.bell, l.reminder, () => openReminder(context)),
-          Cmd(Ic.upload, l.openSentWorkout, () => openRecipeFile(context)),
         ];
-        final going = Trainer.instance.now != null;
         return AppPage(
           part: Part.training,
           training: part,
@@ -146,10 +150,7 @@ class _TrainingFrame extends StatelessWidget {
                   ),
                 ),
           tools: narrow ? const [] : [PageTool.more(l.moreToDo, more)],
-          // with one going on the bar leads to it
-          action: going
-              ? null
-              : PageAction(l.start, () => openStart(context), icon: Ic.play),
+          action: add,
           head: [
             if (!narrow) ...[
               Align(
@@ -173,33 +174,6 @@ class _TrainingFrame extends StatelessWidget {
   }
 }
 
-/// A heading with a + after it, as the meals in Logg.
-class _PlusHead extends StatelessWidget {
-  const _PlusHead(this.text, this.label, this.onTap);
-  final String text, label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 4, bottom: 2),
-    child: Row(
-      spacing: 6,
-      children: [
-        Flexible(
-          child: Semantics(
-            header: true,
-            child: Text(
-              text,
-              style: context.text.titleMedium!.copyWith(fontSize: 19),
-            ),
-          ),
-        ),
-        IconButton(icon: const Icon(Ic.plus), tooltip: label, onPressed: onTap),
-      ],
-    ),
-  );
-}
-
 class _Workouts extends StatelessWidget {
   const _Workouts();
 
@@ -215,8 +189,16 @@ class _Workouts extends StatelessWidget {
       load: core.workouts,
       builder: (context, groups) => _TrainingFrame(
         Training.workouts,
+        add: PageAction(
+          l.add,
+          null,
+          menu: [
+            Cmd(Ic.edit, l.newWorkout, () => _new(context)),
+            Cmd(Ic.upload, l.openSentWorkout, () => openRecipeFile(context)),
+          ],
+        ),
         children: [
-          _PlusHead(l.myWorkouts, l.newWorkout, () => _new(context)),
+          Heading(l.myWorkouts, top: 4),
           if (groups.isEmpty)
             Empty(
               icon: Ic.dumbbell,
@@ -365,8 +347,9 @@ class _ExercisesState extends State<_Exercises> {
       load: core.exercises,
       builder: (context, x) => _TrainingFrame(
         Training.exercises,
+        add: PageAction(l.add, _new),
         children: [
-          _PlusHead(l.myExercises, l.newExercise, _new),
+          Heading(l.myExercises, top: 4),
           if (x.mine.isEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),

@@ -3,12 +3,14 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../log/log_page.dart';
+import '../rust/api/app.dart' show readNumber;
 import '../rust/api/training.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/awake.dart';
 import '../ui/widgets.dart';
 import 'exercise_page.dart';
 import 'pick_exercise.dart';
+import 'row_sheet.dart';
 import 'set_form.dart';
 import 'trainer.dart';
 
@@ -144,14 +146,19 @@ extension on TrainingView {
       rows.expand((r) => r.sets).firstWhere((s) => s.index == index);
 }
 
-SetValues valuesOf(TrainSet s, {double? reps, double? weight, bool? warm}) =>
-    SetValues(
-      reps: reps ?? s.reps,
-      seconds: s.seconds,
-      meters: s.meters,
-      weight: weight ?? s.weight,
-      warm: warm ?? s.warm,
-    );
+SetValues valuesOf(
+  TrainSet s, {
+  double? reps,
+  double? meters,
+  double? Function()? weight,
+  bool? warm,
+}) => SetValues(
+  reps: reps ?? s.reps,
+  seconds: s.seconds,
+  meters: meters ?? s.meters,
+  weight: weight == null ? s.weight : weight(),
+  warm: warm ?? s.warm,
+);
 
 /// What it is and how long it has been; aside, the sound, and the way out. And how far one
 /// has come: a piece for each row.
@@ -334,18 +341,83 @@ class _Under extends StatelessWidget {
   }
 }
 
+/// How many reps, or how far, a set is: to change with a thumb, or to write.
+class _Much extends StatelessWidget {
+  const _Much(this.s, this.onChanged);
+  final TrainSet s;
+  final ValueChanged<SetValues> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    if (s.count != 'distance') {
+      return BigStep(
+        value: numText(s.reps ?? 0),
+        unit: s.sides ? l.repsPerSide : l.reps,
+        onWrite: (v) => onChanged(valuesOf(s, reps: v ?? 0)),
+        onStep: (d) =>
+            onChanged(valuesOf(s, reps: math.max(0, (s.reps ?? 0) + d))),
+      );
+    }
+    final m = s.meters ?? 0;
+    // short ones are said in metres
+    final short = m > 0 && m < 1000;
+    return BigStep(
+      value: short ? numText(m) : numText(m / 1000),
+      unit: short ? 'm' : 'km',
+      onWrite: (v) =>
+          onChanged(valuesOf(s, meters: (v ?? 0) * (short ? 1 : 1000))),
+      onStep: (d) {
+        final by = (d > 0 ? m < 200 : m <= 200) && short ? 10 : 100;
+        onChanged(valuesOf(s, meters: math.max(0, m + d * by)));
+      },
+    );
+  }
+}
+
 /// What to do now: the exercise, its sets, how many and how heavy.
-class _Do extends StatelessWidget {
+class _Do extends StatefulWidget {
   const _Do(this.v, this.n);
   final TrainingView v;
   final TrainNow n;
 
   @override
+  State<_Do> createState() => _DoState();
+}
+
+class _DoState extends State<_Do> {
+  /// The set that is to have a weight, before it says which.
+  int? _weighing;
+
+  /// The weight taken away last: what one gets back.
+  double? _was;
+
+  @override
   Widget build(BuildContext context) {
+    final TrainingView v = widget.v;
+    final TrainNow n = widget.n;
     final l = context.l10n;
     final it = Trainer.instance;
     final row = v.row(n.group);
     final s = v.set(n.index);
+    final kg = s.weight ?? 0;
+    // a weight is there, or it isn't: taken down to nothing it goes away
+    void weigh(double to) {
+      setState(() {
+        _weighing = to > 0 ? s.index : null;
+        if (to <= 0 && kg > 0) _was = kg;
+      });
+      it.act(
+        context,
+        (t) => core.trainSet(
+          index: s.index,
+          values: valuesOf(s, weight: () => to > 0 ? to : null),
+          now: t,
+        ),
+      );
+    }
+
+    final writing = MediaQuery.viewInsetsOf(context).bottom > 0;
     final clock = n.timed || n.startsPart;
     final small = MediaQuery.sizeOf(context).height < 640;
     void set(SetValues x) => it.act(
@@ -406,45 +478,19 @@ class _Do extends StatelessWidget {
                   if (n.exercise != null && !n.startsPart) ...[
                     const SizedBox(height: 12),
                     if (!n.timed)
-                      BigStep(
-                        value: s.count == 'distance'
-                            ? numText((s.meters ?? 0) / 1000)
-                            : numText(s.reps ?? 0),
-                        unit: s.count == 'distance'
-                            ? 'km'
-                            : s.sides
-                            ? l.repsPerSide
-                            : l.reps,
-                        onTap: () => openSet(context, s, row.title),
-                        onStep: (d) => set(
-                          s.count == 'distance'
-                              ? SetValues(
-                                  meters: math.max(
-                                    0,
-                                    (s.meters ?? 0) + d * 100,
-                                  ),
-                                  seconds: s.seconds,
-                                  weight: s.weight,
-                                  warm: s.warm,
-                                )
-                              : valuesOf(
-                                  s,
-                                  reps: math.max(0, (s.reps ?? 0) + d),
-                                ),
-                        ),
-                      )
+                      _Much(s, set)
                     else if (s.sides)
                       Text(l.perSide, style: context.muted),
-                    if (s.weight != null || !s.body && s.count == 'reps')
+                    if (kg != 0 || _weighing == s.index)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
                         child: BigStep(
-                          value: weightText(s.weight ?? 0, body: s.body),
+                          key: const ValueKey('weight'),
+                          value: numText(kg),
                           unit: 'kg',
-                          onTap: () => openSet(context, s, row.title),
-                          onStep: (d) => set(
-                            valuesOf(s, weight: stepWeight(s.weight ?? 0, d)),
-                          ),
+                          onWrite: (to) => weigh(to ?? 0),
+                          onStep: (d) => weigh(stepWeight(kg, d)),
+                          onClear: () => weigh(0),
                         ),
                       )
                     else
@@ -452,8 +498,13 @@ class _Do extends StatelessWidget {
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
                           style: TextButton.styleFrom(padding: EdgeInsets.zero),
-                          onPressed: () =>
-                              openSet(context, s, row.title, weight: true),
+                          // as heavy as last time, or from nothing
+                          onPressed: () {
+                            final last = _was ?? row.weight;
+                            last != null && last > 0
+                                ? weigh(last)
+                                : setState(() => _weighing = s.index);
+                          },
                           icon: const Icon(Ic.plus),
                           label: Text(l.addWeight),
                         ),
@@ -464,7 +515,8 @@ class _Do extends StatelessWidget {
             ),
           ),
         ),
-        if (v.lastAt != null && !clock)
+        // the keyboard needs the room
+        if (v.lastAt != null && !clock && !writing)
           Beat(
             (context, now) => Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -497,7 +549,7 @@ class _Do extends StatelessWidget {
             ),
             child: Text(s.count == 'distance' ? l.startClock : l.tickOff),
           ),
-        _Under(v),
+        if (!writing) _Under(v),
       ],
     );
   }
@@ -525,7 +577,14 @@ class _Name extends StatelessWidget {
           builder: (button) => IconButton(
             icon: const Icon(Ic.more),
             tooltip: context.l10n.moreToDo,
-            onPressed: () => openCmds(button, rowCmds(context, row)),
+            onPressed: () => openCmds(
+              button,
+              rowCmds(
+                context,
+                row,
+                set: row.sets.where((s) => s.index == n.index).firstOrNull,
+              ),
+            ),
           ),
         ),
     ],
@@ -533,10 +592,26 @@ class _Name extends StatelessWidget {
 }
 
 /// What can be done with an exercise on the way.
-List<Cmd> rowCmds(BuildContext context, TrainRow r) {
+List<Cmd> rowCmds(BuildContext context, TrainRow r, {TrainSet? set}) {
   final l = context.l10n;
   final it = Trainer.instance;
   return [
+    if (r.exercise != null && r.sets.any((s) => !s.done))
+      Cmd(Ic.edit, l.changeHow, () async {
+        final is_ = await core.trainRow(group: r.group);
+        if (is_ == null || !context.mounted) return;
+        final to = await openRow(
+          context,
+          row: is_,
+          use: RowUse.change,
+          mode: r.bySets ? 'sets' : 'rounds',
+        );
+        if (to == null || !context.mounted) return;
+        await it.act(
+          context,
+          (t) => core.trainAs(group: r.group, row: to, now: t),
+        );
+      }),
     if (r.exercise case final id?)
       Cmd(Ic.swap, l.swapExercise, () async {
         final to = await pickExercise(context, title: l.swapFor, near: id);
@@ -565,6 +640,20 @@ List<Cmd> rowCmds(BuildContext context, TrainRow r) {
           ),
         ),
     ],
+    if (set != null)
+      Cmd(
+        Ic.flame,
+        l.warmUpSet,
+        () => it.act(
+          context,
+          (t) => core.trainSet(
+            index: set.index,
+            values: valuesOf(set, warm: !set.warm),
+            now: t,
+          ),
+        ),
+        on: set.warm,
+      ),
     Cmd(
       Ic.skip,
       l.skipExercise,
@@ -596,7 +685,7 @@ class _Sets extends StatelessWidget {
                 onTap: s.index == n.index
                     ? null
                     : s.done
-                    ? () => openSet(context, s, row.title, again: true)
+                    ? () => openSet(context, s, row.title)
                     : () => Trainer.instance.act(
                         context,
                         (t) => core.trainJump(index: s.index, now: t),
@@ -623,6 +712,8 @@ class _Sets extends StatelessWidget {
                   child: Text(
                     s.done
                         ? s.text
+                        : s.warm
+                        ? l.warmUpShort
                         : n.round
                         ? l.roundN('${s.nr}')
                         : l.setN('${s.nr}'),
@@ -644,68 +735,169 @@ class _Sets extends StatelessWidget {
   }
 }
 
-/// − a number +, for tired hands; a tap on the number writes it instead.
-class BigStep extends StatelessWidget {
+/// − a number +, for tired hands. A tap on the number writes it instead, there; a cross takes
+/// it away.
+class BigStep extends StatefulWidget {
   const BigStep({
     super.key,
     required this.value,
     required this.unit,
     required this.onStep,
-    required this.onTap,
+    this.onWrite,
+    this.onClear,
   });
   final String value, unit;
   final ValueChanged<int> onStep;
-  final VoidCallback onTap;
+
+  /// None: nothing was written. Without it the number is only stepped.
+  final ValueChanged<double?>? onWrite;
+  final VoidCallback? onClear;
+
+  @override
+  State<BigStep> createState() => _BigStepState();
+}
+
+class _BigStepState extends State<BigStep> {
+  final _text = TextEditingController();
+  final _focus = FocusNode();
+  bool _writing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _done();
+    });
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _write() {
+    _text.text = widget.value;
+    _text.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _text.text.length,
+    );
+    setState(() => _writing = true);
+    _focus.requestFocus();
+  }
+
+  void _done() {
+    if (!_writing) return;
+    setState(() => _writing = false);
+    final to = _text.text.trim();
+    if (to == widget.value) return;
+    final n = readNumber(text: to);
+    // what isn't a number changes nothing
+    if (n != null || to.isEmpty) widget.onWrite!(n);
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: context.frisk.soft,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Row(
-          children: [
-            RoundStep(
-              icon: Ic.minusBold,
-              label: '${l.less}: $unit',
-              size: 58,
-              onTap: () => onStep(-1),
+    final big = context.even(
+      context.text.headlineLarge!.copyWith(fontSize: 38),
+    );
+    final number = _writing
+        ? SizedBox(
+            height: 58,
+            child: Center(
+              child: TextField(
+                key: const ValueKey('amount'),
+                controller: _text,
+                focusNode: _focus,
+                textAlign: TextAlign.center,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                style: big,
+                // the box round all of it is lit instead
+                decoration: const InputDecoration(
+                  hintText: '–',
+                  filled: false,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                ),
+                onTapOutside: (_) => _focus.unfocus(),
+                onSubmitted: (_) => _done(),
+              ),
             ),
-            Expanded(
-              child: InkWell(
-                borderRadius: radius,
-                onTap: onTap,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 58),
-                  child: Center(
-                    child: Text.rich(
-                      TextSpan(
-                        text: value,
-                        style: context.even(
-                          context.text.headlineLarge!.copyWith(fontSize: 38),
-                        ),
-                        children: [
-                          TextSpan(text: ' $unit', style: context.muted),
-                        ],
-                      ),
-                      textAlign: TextAlign.center,
+          )
+        : InkWell(
+            borderRadius: radius,
+            onTap: widget.onWrite == null ? null : _write,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 58),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text.rich(
+                    TextSpan(
+                      text: widget.value,
+                      style: big,
+                      children: [
+                        TextSpan(text: ' ${widget.unit}', style: context.muted),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
-            RoundStep(
-              icon: Ic.plusBold,
-              label: '${l.more}: $unit',
-              size: 58,
-              onTap: () => onStep(1),
-            ),
-          ],
+          );
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: context.frisk.soft,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          width: 1.5,
+          color: _writing ? context.colors.primary : Colors.transparent,
         ),
+      ),
+      child: Row(
+        children: [
+          RoundStep(
+            icon: Ic.minusBold,
+            label: '${l.less}: ${widget.unit}',
+            size: 58,
+            onTap: () => widget.onStep(-1),
+          ),
+          // as wide as the cross on the other side, where there is room
+          if (widget.onClear != null && MediaQuery.sizeOf(context).width >= 360)
+            const SizedBox(width: 36),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: number,
+            ),
+          ),
+          if (widget.onClear case final clear?)
+            SizedBox(
+              width: 36,
+              height: 58,
+              child: IconButton(
+                padding: EdgeInsets.zero,
+                icon: const Icon(Ic.close, size: 16),
+                color: context.frisk.muted,
+                tooltip: l.noWeight,
+                onPressed: clear,
+              ),
+            ),
+          RoundStep(
+            icon: Ic.plusBold,
+            label: '${l.more}: ${widget.unit}',
+            size: 58,
+            onTap: () => widget.onStep(1),
+          ),
+        ],
       ),
     );
   }
@@ -898,7 +1090,7 @@ class _Rest extends StatelessWidget {
                               if ([
                                     n.aim,
                                     if (next.weight case final w? when w != 0)
-                                      '${weightText(w, body: next.body)} kg',
+                                      '${numText(w)} kg',
                                     n.note,
                                   ].where((x) => x.isNotEmpty).join(' · ')
                                   case final s when s.isNotEmpty)
@@ -914,43 +1106,36 @@ class _Rest extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: 6,
                       children: [
-                        Text(l.lastSet(lastRow!.title), style: context.small),
-                        if (last.count == 'reps')
-                          BigStep(
-                            value: numText(last.reps ?? 0),
-                            unit: last.sides ? l.repsPerSide : l.reps,
-                            onTap: () => openSet(
-                              context,
-                              last,
-                              lastRow.title,
-                              again: true,
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                l.lastSet(lastRow!.title),
+                                style: context.small,
+                              ),
                             ),
-                            onStep: (d) => it.act(
+                            IconButton(
+                              icon: const Icon(Ic.edit, size: 18),
+                              tooltip: l.changeSet,
+                              onPressed: () =>
+                                  openSet(context, last, lastRow.title),
+                            ),
+                          ],
+                        ),
+                        if (last.count == 'reps')
+                          _Much(
+                            last,
+                            (x) => it.act(
                               context,
                               (t) => core.trainSet(
                                 index: last.index,
-                                values: valuesOf(
-                                  last,
-                                  reps: math.max(0, (last.reps ?? 0) + d),
-                                ),
+                                values: x,
                                 now: t,
                               ),
                             ),
                           )
                         else
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: OutlinedButton.icon(
-                              onPressed: () => openSet(
-                                context,
-                                last,
-                                lastRow.title,
-                                again: true,
-                              ),
-                              icon: const Icon(Ic.edit),
-                              label: Text(last.text),
-                            ),
-                          ),
+                          Text(last.text, style: context.text.titleMedium),
                       ],
                     ),
                 ],
@@ -1090,14 +1275,11 @@ class _Nothing extends StatelessWidget {
   );
 }
 
-/// One more exercise, last.
+/// One more exercise, last, done as one says.
 Future<void> addToTraining(BuildContext context) async {
-  final id = await pickExercise(context, title: context.l10n.addExercise);
-  if (id == null || !context.mounted) return;
-  await Trainer.instance.act(
-    context,
-    (t) => core.trainExercise(exercise: id, now: t),
-  );
+  final row = await openRow(context, use: RowUse.add);
+  if (row == null || !context.mounted) return;
+  await Trainer.instance.act(context, (t) => core.trainAs(row: row, now: t));
 }
 
 /// A clock of its own has come to its end.

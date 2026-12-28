@@ -1,4 +1,5 @@
 use pretty_assertions::assert_eq;
+use serde_json::{Value, json};
 
 use super::view::*;
 use super::*;
@@ -134,7 +135,7 @@ fn there_are_exercises_from_the_start() {
 
     // changed, it is mine; and it can be had back
     let mut d = app.exercise_draft(Some("x/pull-up")).unwrap();
-    assert_eq!((&*d.aim, &d.groups), ("4–7", &vec!["Drag".to_string()]));
+    assert_eq!(d.groups, ["Drag"]);
     d.groups.push("Över".into());
     d.variants = vec!["Ringar".into(), " Bred ".into(), "ringar".into()];
     app.save_exercise(&d).unwrap();
@@ -171,9 +172,6 @@ fn an_exercise_of_my_own() {
     assert!(app.save_exercise(&d).is_err());
     d.name = "Sandsäck, axel till axel".into();
     d.how = "Lyft.\n\n Byt axel. ".into();
-    d.aim = "många".into();
-    assert!(app.save_exercise(&d).is_err());
-    d.aim = "8-12".into();
     d.link = "youtube.com/watch?v=x".into();
     d.main = vec!["back".into(), "nonsense".into()];
     d.also = vec!["back".into(), "abs".into()];
@@ -341,7 +339,7 @@ fn from_the_start_to_the_log() {
     assert_eq!(texts(&v, 1), ["4", "4"]);
     app.train_set(1, &values(6.0, Some(10.0)), 401_000).unwrap();
     let v = app.train_done(410_000).unwrap().unwrap();
-    assert_eq!(texts(&v, 1), ["+10 kg × 6", "+10 kg × 4"]);
+    assert_eq!(texts(&v, 1), ["10 kg × 6", "10 kg × 4"]);
     assert_eq!(v.clock.unwrap().until, Some(530_000));
     app.train_skip_rest(420_000).unwrap();
     app.train_done(430_000).unwrap();
@@ -375,7 +373,7 @@ fn from_the_start_to_the_log() {
         said,
         [
             ("Flow", "5 min"),
-            ("Pull-up", "+10 kg × 6, 4"),
+            ("Pull-up", "10 kg × 6, 4"),
             ("Rodd i ringar", "8")
         ]
     );
@@ -385,14 +383,15 @@ fn from_the_start_to_the_log() {
 
     // an exercise knows what has been done
     let e = app.exercise("x/pull-up").unwrap();
-    assert_eq!((&*e.best, e.best_day.as_deref()), ("+10 kg × 6", Some(DAY)));
-    assert_eq!(e.times[0].text, "+10 kg × 6, 4");
+    let w = &e.ways[0];
+    assert_eq!((&*w.best, w.best_day.as_deref()), ("10 kg × 6", Some(DAY)));
+    assert_eq!(e.times[0].text, "10 kg × 6, 4");
     assert_eq!(app.exercises().unwrap().mine.len(), 2);
 
     // what is written wrong is corrected
     let set = v.rows[1].sets[1].id.clone();
     app.change_set(&set, &values(5.0, Some(10.0))).unwrap();
-    assert_eq!(app.session(&done).unwrap().rows[1].text, "+10 kg × 6, 5");
+    assert_eq!(app.session(&done).unwrap().rows[1].text, "10 kg × 6, 5");
     let undo = app.take_away("session", &done).unwrap();
     assert!(app.day(DAY).unwrap().training.is_empty());
     assert!(app.exercise("x/pull-up").unwrap().times.is_empty());
@@ -412,14 +411,14 @@ fn a_heavy_day_and_a_light_one_remember_their_own() {
     assert_eq!(v.rows[1].last, "7, 6");
     app.throw_training().unwrap();
     let v = app.start_training(Some(&heavy), LATER, 0).unwrap();
-    assert_eq!(texts(&v, 1), ["+20 kg × 3", "+20 kg × 1"]);
+    assert_eq!(texts(&v, 1), ["20 kg × 3", "20 kg × 1"]);
     // more than before with that weight is a best, and only that
     app.train_jump(1, 0).unwrap();
     app.train_set(1, &values(4.0, Some(20.0)), 0).unwrap();
     app.train_done(1000).unwrap();
     app.train_done(2000).unwrap();
     let s = app.training_summary(3000).unwrap().unwrap();
-    assert_eq!(s.bests, ["Pull-up: +20 kg × 4"]);
+    assert_eq!(s.bests, ["Pull-up: 20 kg × 4"]);
     app.throw_training().unwrap();
     assert_eq!(app.training(0).unwrap(), None);
     assert!(app.day(LATER).unwrap().training.is_empty());
@@ -504,17 +503,17 @@ fn something_done_without_the_app() {
     app.set_weight(DAY, Some(80.0)).unwrap();
     let mut d = app.session_draft(None, DAY).unwrap();
     d.minutes = 60;
-    d.km = Some(5.0);
+    d.distance = Some(5.0);
     let id = app.save_session(&d).unwrap();
     let row = app.day(DAY).unwrap().training.remove(0);
     assert_eq!(
-        (&*row.title, row.minutes, row.meters),
-        ("Promenad", 60, Some(5000.0))
+        (&*row.title, row.minutes, row.distance.as_deref()),
+        ("Promenad", 60, Some("5 km"))
     );
     assert_eq!(row.kcal, Some(280.0));
     // changed: harder, and by another name
     let mut d = app.session_draft(Some(&id), DAY).unwrap();
-    assert_eq!((&*d.title, d.km), ("", Some(5.0)));
+    assert_eq!((&*d.title, d.distance, &*d.unit), ("", Some(5.0), "km"));
     d.activity = Some("other".into());
     d.title = "Gräva i trädgården".into();
     d.effort = "hard".into();
@@ -658,8 +657,8 @@ fn how_the_training_goes() {
 
     // the exercise's own curve, from the first time; with a weight, once that is the way
     let e = app.exercise("x/pull-up").unwrap();
-    let curve: Vec<f64> = e.curve.iter().map(|c| c.value).collect();
-    assert_eq!((&*e.curve_of, curve), ("reps", vec![5.0, 7.0]));
+    let curve: Vec<f64> = e.ways[0].curve.iter().map(|c| c.value).collect();
+    assert_eq!((&*e.ways[0].curve_of, curve), ("reps", vec![5.0, 7.0]));
     for (day, kg) in [
         ("2026-12-17", 5.0),
         ("2026-12-18", 10.0),
@@ -668,8 +667,11 @@ fn how_the_training_goes() {
         train(&mut app, &w, day, &[(1, 5.0, Some(kg))]);
     }
     let e = app.exercise("x/pull-up").unwrap();
-    let curve: Vec<f64> = e.curve.iter().map(|c| c.value).collect();
-    assert_eq!((&*e.curve_of, curve), ("weight", vec![5.0, 10.0, 12.5]));
+    let curve: Vec<f64> = e.ways[0].curve.iter().map(|c| c.value).collect();
+    assert_eq!(
+        (&*e.ways[0].curve_of, curve),
+        ("weight", vec![5.0, 10.0, 12.5])
+    );
 }
 
 #[test]
@@ -679,7 +681,6 @@ fn a_workout_in_a_file() {
     // one of my own with a photo, one of Frisk's changed, one as it is, and words
     let mut d = a.exercise_draft(None).unwrap();
     d.name = "Säck till axel".into();
-    d.body = false;
     d.photos = vec![
         a.draft_photo(&[0, 200, 0, 255].repeat(20 * 10), 20, 10)
             .unwrap(),
@@ -748,4 +749,304 @@ fn a_workout_in_a_file() {
     let other = da.0.join("copy.frisk");
     a.write_backup(&other).unwrap();
     assert_eq!(b.look_at_workout(&other).unwrap(), None);
+}
+
+/// Logs an exercise by itself, set by set.
+fn alone(app: &mut App, row: &RowDraft, day: &str, did: &[SetValues]) -> TrainingSummary {
+    let mut t = 1000;
+    app.start_exercise(row, day, t).unwrap();
+    for v in did {
+        let i = app.training(t).unwrap().unwrap().now.unwrap().index;
+        app.train_set(i, v, t).unwrap();
+        t += 1000;
+        app.train_done(t).unwrap();
+        app.train_skip_rest(t).unwrap();
+    }
+    let s = app.training_summary(t).unwrap().unwrap();
+    app.finish_training("", "ok", "", false, t).unwrap();
+    s
+}
+
+fn held(seconds: f64) -> SetValues {
+    SetValues {
+        reps: None,
+        seconds: Some(seconds),
+        ..values(0.0, None)
+    }
+}
+
+#[test]
+fn how_an_exercise_is_done_belongs_to_where_it_is_used() {
+    let (mut app, _d) = gym();
+    let mut d = app.exercise_draft(None).unwrap();
+    d.name = "Ringhäng".into();
+    let id = app.save_exercise(&d).unwrap();
+    // nothing is known: reps, and the usual ones
+    let r = app.new_row(&id, 2, "sets").unwrap();
+    assert_eq!((&*r.count, &*r.detail), ("reps", "2 × 8–12 · vila 1:30"));
+    // counted in another way, with something to aim for that fits
+    let hang = app.count_row(&r, "time", "sets").unwrap();
+    assert_eq!(
+        (&*hang.count, &*hang.detail),
+        ("time", "2 × 30–60 s · vila 1 min")
+    );
+    assert_eq!(
+        app.count_row(&r, "distance", "sets").unwrap().detail,
+        "2 set · vila 1:30"
+    );
+    assert!(app.count_row(&r, "sheep", "sets").is_err());
+    // in a workout it stays so, whatever else is done with it
+    let hang = RowDraft {
+        aim: "10–30 s".into(),
+        ..hang
+    };
+    let w = app
+        .save_workout(&WorkoutDraft {
+            name: "Häng".into(),
+            parts: vec![BlockDraft {
+                rows: vec![hang],
+                ..training::new_part()
+            }],
+            ..app.workout_draft(None).unwrap()
+        })
+        .unwrap();
+    let line = |app: &App| app.workout(&w).unwrap().parts[0].rows[0].detail.clone();
+    assert_eq!(line(&app), "2 × 10–30 s · vila 1:30");
+    // never done: as in the workout it is in
+    assert_eq!(app.new_row(&id, 5, "sets").unwrap().aim, "10–30 s");
+
+    // done by itself, in reps and with a weight
+    let row = RowDraft {
+        aim: "5".into(),
+        sides: true,
+        sets: 3,
+        ..app.count_row(&r, "reps", "sets").unwrap()
+    };
+    let kg = |reps| values(reps, Some(10.0));
+    alone(&mut app, &row, DAY, &[kg(5.0), kg(5.0), kg(4.0)]);
+    assert_eq!(app.day(DAY).unwrap().training[0].title, "Ringhäng");
+    // the next time begins as the last one was
+    let next = app.new_row(&id, 2, "sets").unwrap();
+    assert_eq!(
+        (next.sets, &*next.aim, &*next.count, next.sides),
+        (3, "5", "reps", true)
+    );
+    assert_eq!(line(&app), "2 × 10–30 s · vila 1:30");
+    // and counted in time, as in the workout
+    assert_eq!(app.count_row(&next, "time", "sets").unwrap().aim, "10–30 s");
+    // the weight is there to take up again
+    let v = app.start_training(Some(&w), LATER, 0).unwrap();
+    assert_eq!(
+        (v.rows[0].weight, v.rows[0].sets[0].weight),
+        (Some(10.0), None)
+    );
+    assert_eq!(v.rows[0].last, "");
+    app.throw_training().unwrap();
+
+    // seconds don't beat reps, nor are they a first best
+    let long = app.count_row(&next, "time", "sets").unwrap();
+    assert_eq!(alone(&mut app, &long, LATER, &[held(20.0)]).bests.len(), 0);
+    let s = alone(&mut app, &long, "2026-12-29", &[held(25.0), held(15.0)]);
+    assert_eq!(s.bests, ["Ringhäng: 25 s"]);
+    let e = app.exercise(&id).unwrap();
+    let ways: Vec<(&str, &str, usize)> = e
+        .ways
+        .iter()
+        .map(|w| (&*w.count, &*w.best, w.curve.len()))
+        .collect();
+    assert_eq!(ways, [("time", "25 s", 2), ("reps", "10 kg × 5", 1)]);
+    let t = app.training_trends(DAY, "2026-12-31").unwrap();
+    assert_eq!((&*t.progress[0].from, &*t.progress[0].to), ("20 s", "25 s"));
+}
+
+#[test]
+fn how_a_row_is_done_can_change_on_the_way() {
+    let (mut app, _d) = gym();
+    let id = pull(&mut app, "Drag 1", "4-7");
+    app.start_training(Some(&id), DAY, 0).unwrap();
+    app.train_done(1000).unwrap();
+    app.train_set(1, &values(6.0, Some(10.0)), 1000).unwrap();
+    app.train_done(2000).unwrap();
+    app.train_skip_rest(2000).unwrap();
+    // fewer reps in what is left, and one set more: the same row, with the weight on
+    let r = app.train_row(1).unwrap().unwrap();
+    assert_eq!((r.sets, &*r.aim, r.rest), (2, "4–7", None));
+    let r = RowDraft {
+        aim: "1–3".into(),
+        sets: 3,
+        ..r
+    };
+    let v = app.train_as(Some(1), &r, 3000).unwrap().unwrap();
+    assert_eq!((v.rows.len(), v.rows[1].sets.len()), (3, 3));
+    assert_eq!(texts(&v, 1), ["10 kg × 6", "10 kg × 1", "10 kg × 1"]);
+    assert_eq!(&*v.now.unwrap().aim, "1–3");
+    // the rows held instead: nothing of it is done, so it is still the same row
+    let r = app.train_row(2).unwrap().unwrap();
+    let r = app.count_row(&r, "time", "sets").unwrap();
+    let v = app.train_as(Some(2), &r, 3000).unwrap().unwrap();
+    assert_eq!((v.rows.len(), &*v.rows[2].sets[0].count), (3, "time"));
+    // the pull-ups counted otherwise: what is done stays what it was
+    let r = app.train_row(1).unwrap().unwrap();
+    let r = app.count_row(&r, "time", "sets").unwrap();
+    let v = app.train_as(Some(1), &r, 3000).unwrap().unwrap();
+    assert_eq!(v.rows.len(), 4);
+    assert_eq!(texts(&v, 1), ["10 kg × 6"]);
+    assert_eq!((&*v.rows[2].title, v.rows[2].sets.len()), ("Pull-up", 2));
+    // and one more, last
+    let dips = RowDraft {
+        aim: "20".into(),
+        ..app.new_row("x/dips", 1, "sets").unwrap()
+    };
+    let v = app.train_as(None, &dips, 3000).unwrap().unwrap();
+    assert_eq!(&*v.rows[4].title, "Dips");
+    assert!(app.training_summary(3000).unwrap().unwrap().changed);
+    app.finish_training("", "ok", "", true, 4000).unwrap();
+    let w = app.workout(&id).unwrap();
+    let rows: Vec<&str> = w.parts[1].rows.iter().map(|r| &*r.detail).collect();
+    assert_eq!(
+        rows,
+        [
+            "1 × 4–7 · vila 2 min",
+            "2 × 30–60 s · vila 1 min",
+            "1 × 30–60 s · vila 1 min",
+            "1 × 20 · vila 1 min"
+        ]
+    );
+}
+
+#[test]
+fn an_exercise_with_only_a_name_is_made_when_it_is_saved() {
+    let (mut app, _d) = gym();
+    let n = app.exercises().unwrap().count;
+    let r = app.fresh_row(" Bärsgång ", 2, "sets").unwrap();
+    assert_eq!(
+        (&*r.title, &*r.detail),
+        ("Bärsgång", "2 × 8–12 · vila 1:30")
+    );
+    let far = app.count_row(&r, "distance", "sets").unwrap();
+    let far = RowDraft {
+        aim: "20 m".into(),
+        ..far
+    };
+    assert!(app.fresh_row(" ", 2, "sets").is_err());
+    assert_eq!(app.exercises().unwrap().count, n);
+    let workout = |app: &App, rows: Vec<RowDraft>| WorkoutDraft {
+        name: "Nytt".into(),
+        parts: vec![BlockDraft {
+            rows,
+            ..training::new_part()
+        }],
+        ..app.workout_draft(None).unwrap()
+    };
+    // twice in it, and one that is there already by that name: one new
+    let up = app.fresh_row("pull-UP", 3, "sets").unwrap();
+    let d = workout(&app, vec![far, r, up]);
+    let w = app.save_workout(&d).unwrap();
+    assert_eq!(app.exercises().unwrap().count, n + 1);
+    let v = app.workout(&w).unwrap();
+    let rows: Vec<(&str, &str)> = v.parts[0]
+        .rows
+        .iter()
+        .map(|r| (&*r.title, &*r.detail))
+        .collect();
+    assert_eq!(
+        rows,
+        [
+            ("Bärsgång", "2 × 20 m · vila 1:30"),
+            ("Bärsgång", "2 × 8–12 · vila 1:30"),
+            ("Pull-up", "3 × 8–12 · vila 1:30"),
+        ]
+    );
+    assert_eq!(v.exercises, 2);
+    // on the way too, and words
+    app.start_training(None, DAY, 0).unwrap();
+    let r = app.fresh_row("Klättervägg", 1, "sets").unwrap();
+    app.train_as(None, &r, 0).unwrap();
+    let flow = words(&app, "Flow", "5 min");
+    let v = app.train_as(None, &flow, 0).unwrap().unwrap();
+    assert_eq!((v.rows.len(), v.rows[1].exercise.as_ref()), (2, None));
+    assert_eq!(app.exercises().unwrap().count, n + 2);
+    app.train_done(1000).unwrap();
+    app.finish_training("Vägg", "ok", "", true, 2000).unwrap();
+    let hit = app.training_search("vägg").unwrap().workouts.remove(0);
+    let v = app.workout(&hit.id).unwrap();
+    let rows: Vec<&str> = v.parts[0].rows.iter().map(|r| &*r.title).collect();
+    assert_eq!(rows, ["Klättervägg", "Flow"]);
+}
+
+#[test]
+fn what_was_made_before_the_row_said_it_is_as_it_was() {
+    let (mut app, _d) = gym();
+    // an exercise held for a time, and a row that doesn't say so: as version 5 wrote them
+    let mut d = app.exercise_draft(None).unwrap();
+    d.name = "Tuck".into();
+    let id = app.save_exercise(&d).unwrap();
+    let set = |app: &mut App, table: &'static str, id: &str, f: Vec<(&'static str, Value)>| {
+        app.store
+            .write_changed(&[(table, id.to_string(), f)])
+            .unwrap();
+    };
+    let old = vec![
+        ("count", json!("time")),
+        ("aim", json!("10-30")),
+        ("body", json!(1)),
+        ("sides", json!(1)),
+    ];
+    set(&mut app, "exercise", &id, old);
+    let w = app
+        .save_workout(&WorkoutDraft {
+            name: "Gammalt".into(),
+            parts: vec![BlockDraft {
+                rows: vec![app.new_row(&id, 2, "sets").unwrap()],
+                ..training::new_part()
+            }],
+            ..app.workout_draft(None).unwrap()
+        })
+        .unwrap();
+    let row = app.workout_draft(Some(&w)).unwrap().parts[0].rows[0].clone();
+    set(
+        &mut app,
+        "workout_row",
+        row.id.as_ref().unwrap(),
+        vec![("count", Value::Null)],
+    );
+    let line = |app: &App| app.workout(&w).unwrap().parts[0].rows[0].detail.clone();
+    assert_eq!(line(&app), "2 × 10–30 s · per sida · vila 1:30");
+    // changing what it is called changes nothing of that
+    let mut d = app.exercise_draft(Some(&id)).unwrap();
+    d.name = "Tuck front lever".into();
+    app.save_exercise(&d).unwrap();
+    assert_eq!(line(&app), "2 × 10–30 s · per sida · vila 1:30");
+    // nor for one of Frisk's own
+    let mut d = app.exercise_draft(Some("x/plank")).unwrap();
+    d.name = "Planka".into();
+    app.save_exercise(&d).unwrap();
+    assert_eq!(app.new_row("x/plank", 1, "sets").unwrap().count, "time");
+}
+
+#[test]
+fn how_far_is_kept_as_it_was_said() {
+    let (mut app, _d) = gym();
+    let mut d = app.session_draft(None, DAY).unwrap();
+    assert_eq!((d.distance, &*d.unit), (None, "km"));
+    (d.distance, d.unit) = (Some(3.0), "mi".into());
+    let id = app.save_session(&d).unwrap();
+    assert_eq!(
+        app.session(&id).unwrap().distance.as_deref(),
+        Some("3 eng. mil")
+    );
+    let back = app.session_draft(Some(&id), DAY).unwrap();
+    assert_eq!((back.distance, &*back.unit), (Some(3.0), "mi"));
+    // the next one begins with the same unit
+    let mut d = app.session_draft(None, LATER).unwrap();
+    assert_eq!((d.distance, &*d.unit), (None, "mi"));
+    d.distance = Some(0.0);
+    let none = app.save_session(&d).unwrap();
+    assert_eq!(app.session(&none).unwrap().distance, None);
+    d.distance = Some(1e9);
+    assert!(app.save_session(&d).is_err());
+    (d.distance, d.unit) = (Some(1.0), "ly".into());
+    assert!(app.save_session(&d).is_err());
+    assert_eq!(sessions::change_distance(5.0, "km", "m"), 5000.0);
+    assert_eq!(sessions::distance_units().len(), 4);
 }

@@ -1047,70 +1047,81 @@ class AmountRow extends StatelessWidget {
       children: [
         Text(label ?? l.amount, style: context.small),
         const SizedBox(height: 8),
-        Row(
-          spacing: 8,
-          children: [
-            RoundStep(
-              icon: Ic.minusBold,
-              label: l.less,
-              size: 48,
-              onTap: () => onStep(-1),
-            ),
-            Expanded(
-              child: TextField(
-                key: const ValueKey('amount'),
-                controller: controller,
-                onChanged: (_) => onChanged(),
-                textAlign: TextAlign.center,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                style: context.text.bodyLarge!.copyWith(
-                  fontSize: 20,
-                  height: 1.2,
-                  fontWeight: FontWeight.w700,
-                ),
-                decoration: InputDecoration(
-                  hintText: '–',
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                  suffixIcon: !clearable
-                      ? null
-                      : ValueListenableBuilder(
-                          valueListenable: controller,
-                          builder: (_, v, _) => v.text.isEmpty
-                              ? const SizedBox.shrink()
-                              : IconButton(
-                                  icon: const Icon(Ic.close, size: 16),
-                                  tooltip: l.noAmount,
-                                  onPressed: () {
-                                    controller.clear();
-                                    onChanged();
-                                  },
-                                ),
-                        ),
-                  suffixIconConstraints: const BoxConstraints(),
-                ),
-              ),
-            ),
-            RoundStep(
-              icon: Ic.plusBold,
-              label: l.more,
-              size: 48,
-              onTap: () => onStep(1),
-            ),
-            if (units.isNotEmpty)
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 116),
-                child: units.length == 1
-                    ? Text(units.first.$2, style: context.muted)
-                    : Select<String?>(
-                        value: unit,
-                        options: units,
-                        onChanged: (u) => onUnit?.call(u),
-                      ),
-              ),
-          ],
+        LayoutBuilder(builder: (context, box) => _row(context, box.maxWidth)),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, double width) {
+    final l = context.l10n;
+    // on the smallest phones the number gets what room there is
+    final tight = width < 320 && units.length > 1;
+    final size = tight ? 44.0 : 48.0;
+    return Row(
+      spacing: tight ? 5 : 8,
+      children: [
+        RoundStep(
+          icon: Ic.minusBold,
+          label: l.less,
+          size: size,
+          onTap: () => onStep(-1),
         ),
+        Expanded(
+          child: TextField(
+            key: const ValueKey('amount'),
+            controller: controller,
+            onChanged: (_) => onChanged(),
+            textAlign: TextAlign.center,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            style: context.text.bodyLarge!.copyWith(
+              fontSize: 20,
+              height: 1.2,
+              fontWeight: FontWeight.w700,
+            ),
+            decoration: InputDecoration(
+              hintText: '–',
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              suffixIcon: !clearable
+                  ? null
+                  : ValueListenableBuilder(
+                      valueListenable: controller,
+                      builder: (_, v, _) => v.text.isEmpty
+                          ? const SizedBox.shrink()
+                          : IconButton(
+                              icon: const Icon(Ic.close, size: 16),
+                              tooltip: l.noAmount,
+                              padding: EdgeInsets.zero,
+                              constraints: BoxConstraints.tightFor(
+                                width: tight ? 26 : 40,
+                                height: 44,
+                              ),
+                              onPressed: () {
+                                controller.clear();
+                                onChanged();
+                              },
+                            ),
+                    ),
+              suffixIconConstraints: const BoxConstraints(),
+            ),
+          ),
+        ),
+        RoundStep(
+          icon: Ic.plusBold,
+          label: l.more,
+          size: size,
+          onTap: () => onStep(1),
+        ),
+        if (units.isNotEmpty)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: tight ? 88 : 116),
+            child: units.length == 1
+                ? Text(units.first.$2, style: context.muted)
+                : Select<String?>(
+                    value: unit,
+                    options: units,
+                    onChanged: (u) => onUnit?.call(u),
+                  ),
+          ),
       ],
     );
   }

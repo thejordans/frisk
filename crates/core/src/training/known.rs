@@ -69,8 +69,9 @@ pub struct Known {
     pub id: String,
     sv: &'static str,
     en: &'static str,
+    /// What it mostly is counted in, one side at a time or not, and what one mostly aims for: a
+    /// first guess at how it is done, for one who hasn't done it.
     pub count: Count,
-    pub body: bool,
     pub sides: bool,
     /// As it is kept (`aim::write`).
     pub aim: String,
@@ -110,7 +111,6 @@ static KNOWN: LazyLock<Vec<Known>> = LazyLock::new(|| {
                 sv,
                 en,
                 count,
-                load,
                 sides,
                 aim,
                 groups,
@@ -130,7 +130,6 @@ static KNOWN: LazyLock<Vec<Known>> = LazyLock::new(|| {
                 sv,
                 en,
                 count,
-                body: load == "body",
                 sides: sides == "x",
                 aim: super::aim::write(&super::aim::read(aim, count)?),
                 groups: list(groups),
@@ -167,7 +166,7 @@ mod tests {
             assert!(!k.how().is_empty());
         }
         let p = get("x/pull-up").unwrap();
-        assert_eq!((p.name(), &*p.aim, p.body), ("Pull-up", "4-7", true));
+        assert_eq!((p.name(), &*p.aim, p.sides), ("Pull-up", "4-7", false));
         assert!(p.words().contains("räckhäv"));
         assert_eq!(get("x/jump-rope").unwrap().aim, "60-120");
     }

@@ -61,6 +61,28 @@ Future<RowDraft> newRow({
   mode: mode,
 );
 
+/// The first row for an exercise that isn't there yet: it is made when the row is saved.
+Future<RowDraft> freshRow({
+  required String name,
+  required PlatformInt64 sets,
+  required String mode,
+}) => RustLib.instance.api.crateApiTrainingFreshRow(
+  name: name,
+  sets: sets,
+  mode: mode,
+);
+
+/// The row counted in another way (reps | time | distance), with what one then usually aims for.
+Future<RowDraft> countRow({
+  required RowDraft row,
+  required String count,
+  required String mode,
+}) => RustLib.instance.api.crateApiTrainingCountRow(
+  row: row,
+  count: count,
+  mode: mode,
+);
+
 /// The row as it is after a change, or what is wrong with it.
 Future<RowDraft> checkRow({required RowDraft row, required String mode}) =>
     RustLib.instance.api.crateApiTrainingCheckRow(row: row, mode: mode);
@@ -81,6 +103,17 @@ Future<TrainingView> startTraining({
   required PlatformInt64 now,
 }) => RustLib.instance.api.crateApiTrainingStartTraining(
   workout: workout,
+  day: day,
+  now: now,
+);
+
+/// One exercise by itself, done as the row says.
+Future<TrainingView> startExercise({
+  required RowDraft row,
+  required String day,
+  required PlatformInt64 now,
+}) => RustLib.instance.api.crateApiTrainingStartExercise(
+  row: row,
   day: day,
   now: now,
 );
@@ -165,6 +198,21 @@ Future<TrainingView?> trainExercise({
   now: now,
 );
 
+/// How a row of the workout going on is done, to change it.
+Future<RowDraft?> trainRow({required PlatformInt64 group}) =>
+    RustLib.instance.api.crateApiTrainingTrainRow(group: group);
+
+/// What is left of a row done in another way, or (without one) one more exercise, last.
+Future<TrainingView?> trainAs({
+  PlatformInt64? group,
+  required RowDraft row,
+  required PlatformInt64 now,
+}) => RustLib.instance.api.crateApiTrainingTrainAs(
+  group: group,
+  row: row,
+  now: now,
+);
+
 Future<TrainingSummary?> trainingSummary({required PlatformInt64 now}) =>
     RustLib.instance.api.crateApiTrainingTrainingSummary(now: now);
 
@@ -187,6 +235,21 @@ Future<void> throwTraining() =>
 
 Future<List<ActivityView>> activities() =>
     RustLib.instance.api.crateApiTrainingActivities();
+
+/// m, km, mil, miles: what a distance can be written in.
+List<KeyName> distanceUnits() =>
+    RustLib.instance.api.crateApiTrainingDistanceUnits();
+
+/// A distance written in one unit, in another.
+double changeDistance({
+  required double value,
+  required String from,
+  required String to,
+}) => RustLib.instance.api.crateApiTrainingChangeDistance(
+  value: value,
+  from: from,
+  to: to,
+);
 
 Future<SessionView> session({required String id}) =>
     RustLib.instance.api.crateApiTrainingSession(id: id);

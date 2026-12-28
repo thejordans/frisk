@@ -9,6 +9,7 @@
 
 pub mod aim;
 pub mod burn;
+pub mod far;
 pub mod known;
 pub mod run;
 

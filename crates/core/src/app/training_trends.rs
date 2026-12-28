@@ -34,7 +34,6 @@ const ALSO: f64 = 0.5;
 struct Set {
     exercise: Id,
     count: Count,
-    body: bool,
     sides: bool,
     round: bool,
     warm: bool,
@@ -128,7 +127,7 @@ impl App {
             })?
             .collect::<std::result::Result<_, _>>()?;
         let mut st = conn.prepare_cached(
-            "SELECT exercise_id, count, body, sides, round, warm, reps, seconds, meters, weight FROM session_set
+            "SELECT exercise_id, count, sides, round, warm, reps, seconds, meters, weight FROM session_set
              WHERE session_id = ?1 AND deleted = 0 AND exercise_id IS NOT NULL ORDER BY position, id",
         )?;
         for s in &mut out {
@@ -149,15 +148,14 @@ impl App {
                             .get::<_, Option<String>>(1)?
                             .and_then(|c| Count::of(&c))
                             .unwrap_or_default(),
-                        body: flag(2)?,
-                        sides: flag(3)?,
-                        round: flag(4)?,
-                        warm: flag(5)?,
+                        sides: flag(2)?,
+                        round: flag(3)?,
+                        warm: flag(4)?,
                         did: Did {
-                            reps: r.get(6)?,
-                            seconds: r.get(7)?,
-                            meters: r.get(8)?,
-                            weight: r.get(9)?,
+                            reps: r.get(5)?,
+                            seconds: r.get(6)?,
+                            meters: r.get(7)?,
+                            weight: r.get(8)?,
                         },
                     })
                 })?
@@ -305,50 +303,54 @@ impl App {
     }
 }
 
-/// The best set of a time: what it was, what is counted, and whether one's body is the weight.
-type Top = (Did, Count, bool);
+/// The best set of a time, and what was counted.
+type Top = (Did, Count);
 
-/// The best set of the first time and of the last, for what was done more than once.
+/// The best set of the first time and of the last, for what was done more than once and
+/// counted as it was last.
 fn progress(sessions: &[Session], by_id: &BTreeMap<&str, &Exercise>) -> Vec<ProgressRow> {
     let mut times: Vec<(&str, Vec<Top>)> = vec![];
     for s in sessions {
-        let mut here: Vec<&str> = vec![];
-        for x in &s.sets {
-            if !here.contains(&x.exercise.as_str()) {
-                here.push(&x.exercise);
+        let mut here: Vec<(&str, Count)> = vec![];
+        for x in s.sets.iter().filter(|x| !x.warm) {
+            let k = (x.exercise.as_str(), x.count);
+            if !here.contains(&k) {
+                here.push(k);
             }
         }
-        for id in here {
-            let mine: Vec<&Set> = s
+        for (id, count) in here {
+            let dids: Vec<Did> = s
                 .sets
                 .iter()
-                .filter(|x| x.exercise == id && !x.warm)
+                .filter(|x| x.exercise == id && x.count == count && !x.warm)
+                .map(|x| x.did)
                 .collect();
-            let Some(first) = mine.first() else { continue };
-            let dids: Vec<Did> = mine.iter().map(|x| x.did).collect();
-            let Some(top) = best(first.count, &dids) else {
+            let Some(top) = best(count, &dids) else {
                 continue;
             };
-            let top = (top, first.count, first.body);
             match times.iter_mut().find(|t| t.0 == id) {
-                Some(t) => t.1.push(top),
-                None => times.push((id, vec![top])),
+                Some(t) => t.1.push((top, count)),
+                None => times.push((id, vec![(top, count)])),
             }
         }
+    }
+    for t in &mut times {
+        let last = t.1[t.1.len() - 1].1;
+        t.1.retain(|x| x.1 == last);
     }
     times.retain(|t| t.1.len() > 1);
     times.sort_by_key(|t| std::cmp::Reverse(t.1.len()));
     times
         .into_iter()
         .filter_map(|(id, tops)| {
-            let ((a, count, body), (b, ..)) = (tops[0], tops[tops.len() - 1]);
+            let ((a, count), (b, _)) = (tops[0], tops[tops.len() - 1]);
             let of = |d: &Did| (d.weight.unwrap_or(0.0), d.amount(count).unwrap_or(0.0));
             Some(ProgressRow {
                 id: id.into(),
                 name: by_id.get(id)?.name.clone(),
                 times: tops.len() as i64,
-                from: set_text(&a, count, body),
-                to: set_text(&b, count, body),
+                from: set_text(&a, count),
+                to: set_text(&b, count),
                 better: of(&b) > of(&a),
             })
         })

@@ -1830,30 +1830,33 @@ pub struct ExerciseView {
     pub how: Vec<String>,
     pub link: Option<String>,
     pub photos: Vec<PhotoView>,
-    /// reps | time | distance
-    pub count: String,
-    pub body: bool,
-    pub sides: bool,
-    /// "8–12"
-    pub aim: String,
     pub groups: Vec<String>,
     pub main: Vec<KeyName>,
     pub also: Vec<KeyName>,
     pub variants: Vec<String>,
     /// The workouts it is in.
     pub workouts: Vec<LinkView>,
-    /// "62,5 kg × 6", and when.
-    pub best: String,
-    pub best_day: Option<String>,
     /// The latest first.
     pub times: Vec<ExerciseTime>,
-    /// The best of each time, the first first: weight | reps | time | distance.
-    pub curve: Vec<CurvePoint>,
-    pub curve_of: String,
+    /// How it has gone, for each way it has been counted; the latest first.
+    pub ways: Vec<ExerciseWay>,
     /// One of Frisk's own, and changed: it can be had back as it was.
     pub changed: bool,
     /// One of Frisk's own.
     pub known: bool,
+}
+
+/// How an exercise has gone, counted in one way.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ExerciseWay {
+    /// reps | time | distance
+    pub count: String,
+    /// "62,5 kg × 6", and when.
+    pub best: String,
+    pub best_day: Option<String>,
+    /// The best of each time, the first first: weight | reps | time | distance.
+    pub curve: Vec<CurvePoint>,
+    pub curve_of: String,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -1880,10 +1883,6 @@ pub struct ExerciseDraft {
     /// A step per line.
     pub how: String,
     pub link: String,
-    pub count: String,
-    pub body: bool,
-    pub sides: bool,
-    pub aim: String,
     /// Their names.
     pub groups: Vec<String>,
     /// Their keys.
@@ -1967,6 +1966,8 @@ pub struct RowDraft {
     pub id: Option<String>,
     /// None: only words (`title`), which can have a time (`aim`).
     pub exercise: Option<String>,
+    /// An exercise that isn't there yet, called `title`: made when what it is in is saved.
+    pub fresh: bool,
     pub title: String,
     pub sets: i64,
     /// As it is written: "8–12", "30 s", "12/10/8".
@@ -1977,9 +1978,9 @@ pub struct RowDraft {
     pub variant: Option<String>,
     pub sides: bool,
     pub weight: Option<f64>,
-    /// Of the exercise.
+    /// reps | time | distance
     pub count: String,
-    pub body: bool,
+    /// Of the exercise, to choose from.
     pub variants: Vec<String>,
     /// What `rest` is when it goes by the reps.
     pub auto_rest: i64,
@@ -2035,6 +2036,8 @@ pub struct TrainRow {
     pub by_sets: bool,
     /// "Förra gången 60 kg × 8, 8, 7"
     pub last: String,
+    /// The weight one had last with the exercise, to begin with when one adds a weight.
+    pub weight: Option<f64>,
     pub sets: Vec<TrainSet>,
 }
 
@@ -2048,7 +2051,6 @@ pub struct TrainSet {
     /// "8 × 60 kg"
     pub text: String,
     pub count: String,
-    pub body: bool,
     pub sides: bool,
     pub reps: Option<f64>,
     pub seconds: Option<f64>,
@@ -2141,7 +2143,8 @@ pub struct SessionRow {
     pub activity: Option<String>,
     pub sets: i64,
     pub minutes: i64,
-    pub meters: Option<f64>,
+    /// "5 km", as it was written.
+    pub distance: Option<String>,
     pub kcal: Option<f64>,
     /// easy | ok | hard
     pub effort: Option<String>,
@@ -2156,7 +2159,7 @@ pub struct SessionView {
     /// The workout it was, if it is there.
     pub workout: Option<String>,
     pub seconds: f64,
-    pub meters: Option<f64>,
+    pub distance: Option<String>,
     pub effort: Option<String>,
     pub note: String,
     pub kcal: Option<f64>,
@@ -2184,7 +2187,6 @@ pub struct SessionSet {
     pub nr: i64,
     pub text: String,
     pub count: String,
-    pub body: bool,
     pub sides: bool,
     pub values: SetValues,
 }
@@ -2199,7 +2201,9 @@ pub struct SessionDraft {
     pub workout: Option<String>,
     pub title: String,
     pub minutes: i64,
-    pub km: Option<f64>,
+    /// How far, in `unit` (`training::far`).
+    pub distance: Option<f64>,
+    pub unit: String,
     pub effort: String,
     pub note: String,
 }

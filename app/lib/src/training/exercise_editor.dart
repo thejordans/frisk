@@ -5,7 +5,6 @@ import '../rust/api/training.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/form_page.dart';
 import '../ui/widgets.dart';
-import 'set_form.dart' show capital;
 
 /// Changes an exercise (null: a new one, called `name`). Returns its id when saved.
 Future<String?> openExerciseEditor(
@@ -45,10 +44,7 @@ class _ExerciseEditorState extends State<_ExerciseEditor> {
   );
   late final _how = TextEditingController(text: _d.how);
   late final _link = TextEditingController(text: _d.link);
-  late final _aim = TextEditingController(text: _d.aim);
   final _variant = TextEditingController();
-  late String _count = _d.count;
-  late bool _body = _d.body, _sides = _d.sides;
   late final _groups = [..._d.groups];
   late final _main = [..._d.main], _also = [..._d.also];
   late final _variants = [..._d.variants];
@@ -57,15 +53,14 @@ class _ExerciseEditorState extends State<_ExerciseEditor> {
 
   @override
   void dispose() {
-    for (final c in [_name, _how, _link, _aim, _variant]) {
+    for (final c in [_name, _how, _link, _variant]) {
       c.dispose();
     }
     super.dispose();
   }
 
   String _state() => [
-    for (final c in [_name, _how, _link, _aim]) c.text,
-    '$_count $_body $_sides',
+    for (final c in [_name, _how, _link]) c.text,
     _groups.join('|'),
     _main.join('|'),
     _also.join('|'),
@@ -103,10 +98,6 @@ class _ExerciseEditorState extends State<_ExerciseEditor> {
           name: _name.text,
           how: _how.text,
           link: _link.text,
-          count: _count,
-          body: _body,
-          sides: _sides,
-          aim: _aim.text,
           groups: _groups,
           main: _main,
           also: _also,
@@ -134,45 +125,6 @@ class _ExerciseEditorState extends State<_ExerciseEditor> {
       onSave: _busy ? null : _save,
       children: [
         TextBox(controller: _name, label: l.fName, autofocus: isNew),
-        gap,
-        Field(
-          l.whatCounts,
-          child: Chips(
-            children: [
-              for (final (k, name) in [
-                ('reps', l.reps),
-                ('time', l.timeWord),
-                ('distance', l.distance),
-              ])
-                Pick(
-                  capital(name),
-                  on: _count == k,
-                  onTap: () => setState(() => _count = k),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        CheckRow(
-          l.bodyWeight,
-          help: l.bodyWeightHelp,
-          on: _body,
-          onChanged: (on) => setState(() => _body = on),
-        ),
-        CheckRow(
-          l.oneSide,
-          help: l.oneSideHelp,
-          on: _sides,
-          onChanged: (on) => setState(() => _sides = on),
-        ),
-        gap,
-        AimField(
-          controller: _aim,
-          count: _count,
-          ranges: widget.choices.ranges,
-          label: l.usualAim,
-          onChanged: () => setState(() {}),
-        ),
         gap,
         Field(
           l.groups,

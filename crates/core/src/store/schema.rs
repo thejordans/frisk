@@ -17,7 +17,15 @@
 
 /// Migrations in order; `PRAGMA user_version` says how many have run. Never
 /// change one that has shipped: add a new one.
-pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5];
+pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6];
+
+/// An exercise only says what it is; how it is counted belongs to where it is used. In `exercise`,
+/// `count`, `sides` and `aim` stay as a first guess for what was made before, and `body` (also in
+/// `session_set`) is not used: a weight is there or it isn't.
+const V6: &str = r#"
+ALTER TABLE workout_row ADD COLUMN count TEXT; -- reps | time | distance; null: as its exercise said
+ALTER TABLE session ADD COLUMN unit TEXT;      -- training::far: what the distance was written in
+"#;
 
 /// Training: exercises, workouts, and what has been done.
 const V5: &str = r#"

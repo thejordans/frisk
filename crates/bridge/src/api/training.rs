@@ -57,6 +57,14 @@ pub fn new_part() -> BlockDraft {
 pub fn new_row(exercise: String, sets: i64, mode: String) -> Result<RowDraft> {
     with(|a| a.new_row(&exercise, sets, &mode))
 }
+/// The first row for an exercise that isn't there yet: it is made when the row is saved.
+pub fn fresh_row(name: String, sets: i64, mode: String) -> Result<RowDraft> {
+    with(|a| a.fresh_row(&name, sets, &mode))
+}
+/// The row counted in another way (reps | time | distance), with what one then usually aims for.
+pub fn count_row(row: RowDraft, count: String, mode: String) -> Result<RowDraft> {
+    with(|a| a.count_row(&row, &count, &mode))
+}
 /// The row as it is after a change, or what is wrong with it.
 pub fn check_row(row: RowDraft, mode: String) -> Result<RowDraft> {
     with(|a| a.check_row(&row, &mode))
@@ -77,6 +85,10 @@ pub fn set_rests(seconds: Vec<i32>) -> Result<()> {
 // ---- doing one
 pub fn start_training(workout: Option<String>, day: String, now: i64) -> Result<TrainingView> {
     with(|a| a.start_training(workout.as_deref(), &day, now))
+}
+/// One exercise by itself, done as the row says.
+pub fn start_exercise(row: RowDraft, day: String, now: i64) -> Result<TrainingView> {
+    with(|a| a.start_exercise(&row, &day, now))
 }
 /// down | up | intervals
 pub fn start_timer(
@@ -127,6 +139,14 @@ pub fn train_exercise(
 ) -> Result<Option<TrainingView>> {
     with(|a| a.train_exercise(group, &exercise, now))
 }
+/// How a row of the workout going on is done, to change it.
+pub fn train_row(group: i64) -> Result<Option<RowDraft>> {
+    with(|a| a.train_row(group))
+}
+/// What is left of a row done in another way, or (without one) one more exercise, last.
+pub fn train_as(group: Option<i64>, row: RowDraft, now: i64) -> Result<Option<TrainingView>> {
+    with(|a| a.train_as(group, &row, now))
+}
 pub fn training_summary(now: i64) -> Result<Option<TrainingSummary>> {
     with(|a| a.training_summary(now))
 }
@@ -146,6 +166,16 @@ pub fn throw_training() -> Result<()> {
 // ---- what has been done
 pub fn activities() -> Result<Vec<ActivityView>> {
     with(|a| Ok(a.activities()))
+}
+/// m, km, mil, miles: what a distance can be written in.
+#[flutter_rust_bridge::frb(sync)]
+pub fn distance_units() -> Vec<KeyName> {
+    frisk_core::app::sessions::distance_units()
+}
+/// A distance written in one unit, in another.
+#[flutter_rust_bridge::frb(sync)]
+pub fn change_distance(value: f64, from: String, to: String) -> f64 {
+    frisk_core::app::sessions::change_distance(value, &from, &to)
 }
 pub fn session(id: String) -> Result<SessionView> {
     with(|a| a.session(&id))

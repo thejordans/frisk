@@ -30,10 +30,11 @@ Nielsen Norman Group's guidelines. Read this before drawing or building anything
   built as Mat: an exercise is like an ingredient, a workout like a recipe.
 - **A page** (`AppPage`) has, in this order: the way back, its name, its tools, one green button, what is on it.
   - **One green button** (`PageAction`), for what one comes to the page to do. At the bottom right on a phone, last in
-    the page's head on a computer. Where several parts share a page it keeps its name between them ("Lägg till" in all
-    of Mat, "Starta" in all of Träning); a button that does one thing says which ("Nytt redskap"). Several ways to do it: a
-    small menu at it, or a window when they are many.
-  - **A + after a heading** adds to what is under it ("Lunch +", "Mina pass +").
+    the page's head on a computer. On a page that lists what there is it is "Lägg till", in all of Mat and Träning; on the
+    page of one thing it uses it: "Logga" on an ingredient, "Starta" on an exercise and a workout. A button that does one
+    thing says which ("Nytt redskap"). Several ways to do it: a small menu at it, or a window when they are many.
+  - **A + after a heading** adds to just what is under it ("Lunch +"), never something new to a list that sorts itself
+    ("Mina övningar").
   - **A pencil** changes the thing shown. **⋯** has the rest, and "Ta bort" is last there.
 - **Parts of a page** are tabs (`PageTabs`), at most four.
 - **One's own first**, then everything. One search per section, over all its parts.
@@ -53,9 +54,10 @@ Nielsen Norman Group's guidelines. Read this before drawing or building anything
 | Switch between parts of a page | `PageTabs` |
 | Switch between ways to show or count one thing | `Segmented` |
 | Choose one of a few values in a form or a filter | `Pick` in `Chips` |
-| Choose one of more than six, or with long names | `Select` |
+| Choose one of more than six, or with long names | `Select`; one's own things, which can be many, are never put in it but searched for |
 | Turn something on, or tick it | `CheckRow`; with a line about it when it needs one, then in a box of its own |
-| Set how much | `AmountRow` (− number + unit), or `Counter` where the number is all |
+| Set how much | `AmountRow` (− number + unit, with a cross that empties it), or `Counter` where the number is all. How far: `DistanceRow` |
+| Add one of many, or something new, or just words | One field to search in, and under what is found "Ny …: …" and "Bara text: …"; what is chosen stands as `Picked` with "Byt" over the rest of the form (`openRecipeLine`, `openRow`) |
 | Explain | a line at most, and the small i (`Info`, `Why`): a small window with a few lines |
 | Say what happened | `say`, at the bottom; in the flow with `Notice` when it is to be read before going on |
 
@@ -65,6 +67,12 @@ Nielsen Norman Group's guidelines. Read this before drawing or building anything
 - **A window** has its name, a cross (an arrow in a step), what it is for, and its buttons side by side at the bottom:
   the green one first, taking away last. Much to write in it (`form`): a tap beside it doesn't close it.
 - **Choices in Profil are saved as they are made.** Forms have "Spara".
+
+- **A thing describes itself**; what is personal is said where it is used: how much of an ingredient in the recipe, how
+  many reps of an exercise in the workout. What one said last is filled in, and can be changed.
+- **Something there may or may not be** (a weight) comes with a "+ …" right where it will stand, not in a window, and goes
+  with its cross or when it is stepped down to nothing. Added again, it is what it was.
+- **While training** a number is written where it stands. A window is only for a set that is done.
 
 ## Four signs, one meaning each
 

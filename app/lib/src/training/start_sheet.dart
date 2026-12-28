@@ -23,7 +23,18 @@ Future<void> startWorkout(BuildContext context, String? id) async {
   if (context.mounted) await openTraining(context);
 }
 
-/// "Starta": one of my workouts, without one, or only a clock.
+/// Starts one exercise by itself, done as the row says, and opens it.
+Future<void> startExercise(BuildContext context, RowDraft row) async {
+  final ok = await Trainer.instance.act(
+    context,
+    (t) => core.startExercise(row: row, day: today(), now: t),
+  );
+  if (!ok) return;
+  Signals.allow();
+  if (context.mounted) await openTraining(context);
+}
+
+/// "Starta ett pass" in Logga: one of my workouts, without one, or only a clock.
 Future<void> openStart(BuildContext context) async {
   if (Trainer.instance.now != null) return openTraining(context);
   await showAppSheet<void>(
@@ -150,7 +161,7 @@ class _ClockFormState extends State<_ClockForm> {
       spacing: 6,
       children: [
         Text(name, style: context.small),
-        BigStep(value: value, unit: '', onStep: step, onTap: () {}),
+        BigStep(value: value, unit: '', onStep: step),
       ],
     );
     return Column(

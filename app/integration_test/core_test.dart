@@ -24,6 +24,7 @@ import 'package:frisk/src/rust/frb_generated.dart';
 import 'package:frisk/src/rust/third_party/frisk_core/app/view.dart';
 import 'package:frisk/src/shell.dart';
 import 'package:frisk/src/sync/sync.dart';
+import 'package:frisk/src/training/set_form.dart' show DistanceRow;
 import 'package:frisk/src/training/trainer.dart';
 import 'package:frisk/src/training/training_page.dart';
 import 'package:frisk/src/ui/movable.dart';
@@ -165,6 +166,8 @@ void main() {
     await t.tap(g);
     await rest(t);
   }
+
+  final amountField = find.byKey(const ValueKey('amount'));
 
   Finder rich(String text) => find.textContaining(text, findRichText: true);
 
@@ -675,21 +678,24 @@ void main() {
 
     // ---- a workout: words for two seconds, and two sets of an exercise there is
     await section(t, Part.training);
-    await press(t, find.byTooltip('Nytt pass'));
+    await tool(t, 'Lägg till');
+    await press(t, find.text('Nytt pass'));
     await type(t, 'Namn', 'Kort pass');
-    await tapText(t, 'Egen text');
-    await type(t, 'Vad ska du göra?', 'Flow');
-    await type(t, 'Hur länge?', '2 s');
-    await button(t, 'Spara');
+    // from the same search: only words, and an exercise with how it is done here
     await tapText(t, 'Lägg till övning');
-    await write(t, find.byType(TextField).last, 'räckhäv');
-    await press(t, find.text('Pull-up'));
-    // three sets of 4–7 as it comes; two of 1–3, and then the rest is longer
-    await reach(t, find.text('3 × 4–7 · vila 2 min'));
+    await type(t, 'Övning', 'Flow');
+    await tapText(t, 'Bara text: Flow');
+    await type(t, 'Hur länge?', '2 s');
+    await button(t, 'Lägg till');
+    await tapText(t, 'Lägg till övning');
+    await type(t, 'Övning', 'räckhäv');
     await tapText(t, 'Pull-up');
-    await press(t, find.byTooltip('Färre'));
-    await press(t, find.text('1–3'));
-    await button(t, 'Spara');
+    await tapOn(t, find.byTooltip('Färre'));
+    await tapText(t, 'Tid');
+    await seen(t, find.text('30–60 s'));
+    await tapText(t, 'Reps');
+    await tapText(t, '1–3');
+    await button(t, 'Lägg till');
     await reach(t, find.text('2 × 1–3 · vila 3 min'));
     await press(t, find.byKey(const ValueKey('save')));
     await seen(t, find.text('ca 4 min'));
@@ -698,6 +704,19 @@ void main() {
     // it ends by itself, and the exercise comes
     await until(t, () => find.text('Set 1').evaluate().isNotEmpty);
     await press(t, find.byTooltip('Fler: reps'));
+    // a weight comes and goes where it is
+    await press(t, find.text('Vikt'));
+    await press(t, find.byTooltip('Fler: kg'));
+    await seen(t, rich('1 kg'));
+    await press(t, find.byTooltip('Färre: kg'));
+    await seen(t, find.text('Vikt'));
+    await press(t, find.text('Vikt'));
+    await press(t, rich('1 kg'));
+    await write(t, find.byKey(const ValueKey('amount')), '12,5');
+    await press(t, find.text('Pull-up'));
+    await seen(t, rich('12,5 kg'));
+    await press(t, find.byTooltip('Ta bort vikten'));
+    await seen(t, find.text('Vikt'));
     await press(t, find.text('Klart'));
     await seen(t, find.text('Vila'));
     // aside, and back by the bar under the pages
@@ -714,25 +733,58 @@ void main() {
     await press(t, find.text('Tungt'));
     await press(t, find.text('Spara i loggen'));
     expect(Trainer.instance.now, null);
-    expect((await training.exercise(id: 'x/pull-up')).best, '3');
+    expect((await training.exercise(id: 'x/pull-up')).ways.single.best, '3');
     await tapText(t, 'Kort pass');
     await tapText(t, 'Pull-up');
-    await seen(t, find.text('Om övningen'));
-    await close(t);
+    // the exercise alone: begun as it was done last, and thrown away
+    await tapText(t, 'Om övningen');
+    await reach(t, find.text('Bästa'));
+    await tool(t, 'Starta');
+    await seen(t, find.text('Hur många reps?'));
+    await button(t, 'Starta');
+    await seen(t, rich('Sikta på 1–3'));
+    await seen(t, find.text('Set 2'));
+    await press(t, find.byTooltip('Avsluta passet'));
+    await press(t, find.text('Kasta'));
+    await until(t, () => Trainer.instance.now == null);
+    await rest(t);
+    Frame.instance.navigator.currentState!.pop();
+    await rest(t);
     // away and back, and something done without the app
     await more(t, 'Ta bort ur loggen');
     await press(t, find.text('Ångra'));
     await reach(t, find.text('Kort pass'));
     await tapOn(t, find.byTooltip('Logga träning'));
-    await amount(t, '45');
+    await write(
+      t,
+      await reach(t, find.byKey(const ValueKey('amount')).first),
+      '45',
+    );
+    final far = find.byType(DistanceRow);
+    await reach(t, far);
+    await write(t, find.descendant(of: far, matching: amountField), '3');
+    await tapOn(
+      t,
+      find.descendant(of: far, matching: find.byType(DropdownButton<String?>)),
+    );
+    await press(t, find.text('m'));
+    await seen(t, find.descendant(of: far, matching: find.text('3000')));
     await button(t, 'Logga');
     await reach(t, find.text('Promenad'));
+    await reach(t, rich('3000 m'));
     // the week against the advice: the walk in minutes, two sets are not a day of strength
     await reach(t, find.text('45 av 150 min'));
     await reach(t, find.text('0 av 2 dagar'));
     await tapText(t, 'Pulsträning i veckan');
     await seen(t, find.text('Din vecka'));
     await close(t);
+    // a workout done without the phone: found by its name
+    await tapOn(t, find.byTooltip('Logga träning'));
+    await tapText(t, 'Promenad');
+    await press(t, find.text('Pass'));
+    await write(t, find.byType(TextField).first, 'kort');
+    await tapText(t, 'Kort pass');
+    await button(t, 'Logga');
     await quiet(t);
 
     // ---- a workout given away and taken in again, beside the one there is
@@ -772,7 +824,7 @@ void main() {
       t,
       find.descendant(of: trendsOf, matching: find.text('Träning')),
     );
-    await reach(t, find.text('2 gånger'));
+    await reach(t, find.text('3 gånger'));
     await reach(t, find.text('Muskler'));
     pageScroll()!.jumpTo(0);
     await rest(t);

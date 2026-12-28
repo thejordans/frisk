@@ -2352,16 +2352,9 @@
   "sets": "set",
   "fName": "Namn",
   "whatCounts": "Vad räknar du?",
-  "countReps": "Räknas i reps",
-  "countTime": "Räknas i tid",
-  "countDistance": "Räknas i sträcka",
-  "bodyWeight": "Kroppen är vikten",
-  "bodyWeightHelp": "Som armhävningar och plankan. Du kan ändå lägga till vikt.",
   "oneSide": "En sida i taget",
-  "oneSideHelp": "Som utfall eller sidoplanka. Klockan går en gång för varje sida.",
   "perSide": "per sida",
   "repsPerSide": "reps per sida",
-  "usualAim": "Så många brukar det vara",
   "aimTitle": "Vad du siktar på",
   "aimHelp": "Skriv ett tal (8), ett spann (8–12), öppet uppåt (21+) eller olika för varje set (12/10/8). Tid skrivs som 30–60 s eller 5 min. Med ett spann räknar klockan uppåt och säger till när du nått det lägsta.",
   "aimFor": "Sikta på {aim}",
@@ -2454,8 +2447,6 @@
   "partName": "Namn på delen",
   "partNameHint": "Uppvärmning",
   "addExercise": "Lägg till övning",
-  "addWords": "Egen text",
-  "ownWords": "Egen text",
   "whatToDo": "Vad ska du göra?",
   "whatToDoHint": "Rodd eller cykel",
   "howLongOptional": "Hur länge?",
@@ -2479,7 +2470,7 @@
   "howFar": "Hur långt?",
   "rowNote": "Att tänka på",
   "rowNoteHint": "Långsamt ner",
-  "restAndWeight": "Vila, vikt och sida",
+  "restAndWeight": "Vila och vikt",
   "byReps": "Efter reps ({time})",
   "@byReps": {
     "placeholders": {
@@ -2502,8 +2493,6 @@
       }
     }
   },
-  "weightKg": "Vikt (kg)",
-  "extraWeight": "Extra vikt",
   "addWeight": "Vikt",
   "warmUpSet": "Uppvärmningsset",
   "timeMinSec": "Tid (min:sek)",
@@ -2769,5 +2758,24 @@
         "type": "String"
       }
     }
-  }
+  },
+  "newExerciseNamed": "Ny övning: {name}",
+  "@newExerciseNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "newAmongExercises": "Läggs till bland dina övningar. Beskriv den på dess egen sida när du vill.",
+  "textInWorkout": "Att bocka av, eller göra på tid.",
+  "exerciseWord": "Övning",
+  "noWeight": "Ta bort vikten",
+  "changeHow": "Ändra hur du gör",
+  "changeSet": "Ändra setet",
+  "aWorkout": "Pass",
+  "whichWorkout": "Vilket pass?",
+  "workoutSearch": "Sök bland dina pass",
+  "trainWithout": "Träna utan pass",
+  "warmUpShort": "Uppvärmning"
 }

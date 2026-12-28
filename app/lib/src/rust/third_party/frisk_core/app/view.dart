@@ -7,7 +7,7 @@ import '../../../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 class ActivityView {
   final String key;
@@ -1948,10 +1948,6 @@ class ExerciseDraft {
   /// A step per line.
   final String how;
   final String link;
-  final String count;
-  final bool body;
-  final bool sides;
-  final String aim;
 
   /// Their names.
   final List<String> groups;
@@ -1967,10 +1963,6 @@ class ExerciseDraft {
     required this.name,
     required this.how,
     required this.link,
-    required this.count,
-    required this.body,
-    required this.sides,
-    required this.aim,
     required this.groups,
     required this.main,
     required this.also,
@@ -1984,10 +1976,6 @@ class ExerciseDraft {
       name.hashCode ^
       how.hashCode ^
       link.hashCode ^
-      count.hashCode ^
-      body.hashCode ^
-      sides.hashCode ^
-      aim.hashCode ^
       groups.hashCode ^
       main.hashCode ^
       also.hashCode ^
@@ -2003,10 +1991,6 @@ class ExerciseDraft {
           name == other.name &&
           how == other.how &&
           link == other.link &&
-          count == other.count &&
-          body == other.body &&
-          sides == other.sides &&
-          aim == other.aim &&
           groups == other.groups &&
           main == other.main &&
           also == other.also &&
@@ -2143,14 +2127,6 @@ class ExerciseView {
   final List<String> how;
   final String? link;
   final List<PhotoView> photos;
-
-  /// reps | time | distance
-  final String count;
-  final bool body;
-  final bool sides;
-
-  /// "8–12"
-  final String aim;
   final List<String> groups;
   final List<KeyName> main;
   final List<KeyName> also;
@@ -2159,16 +2135,11 @@ class ExerciseView {
   /// The workouts it is in.
   final List<LinkView> workouts;
 
-  /// "62,5 kg × 6", and when.
-  final String best;
-  final String? bestDay;
-
   /// The latest first.
   final List<ExerciseTime> times;
 
-  /// The best of each time, the first first: weight | reps | time | distance.
-  final List<CurvePoint> curve;
-  final String curveOf;
+  /// How it has gone, for each way it has been counted; the latest first.
+  final List<ExerciseWay> ways;
 
   /// One of Frisk's own, and changed: it can be had back as it was.
   final bool changed;
@@ -2182,20 +2153,13 @@ class ExerciseView {
     required this.how,
     this.link,
     required this.photos,
-    required this.count,
-    required this.body,
-    required this.sides,
-    required this.aim,
     required this.groups,
     required this.main,
     required this.also,
     required this.variants,
     required this.workouts,
-    required this.best,
-    this.bestDay,
     required this.times,
-    required this.curve,
-    required this.curveOf,
+    required this.ways,
     required this.changed,
     required this.known,
   });
@@ -2207,20 +2171,13 @@ class ExerciseView {
       how.hashCode ^
       link.hashCode ^
       photos.hashCode ^
-      count.hashCode ^
-      body.hashCode ^
-      sides.hashCode ^
-      aim.hashCode ^
       groups.hashCode ^
       main.hashCode ^
       also.hashCode ^
       variants.hashCode ^
       workouts.hashCode ^
-      best.hashCode ^
-      bestDay.hashCode ^
       times.hashCode ^
-      curve.hashCode ^
-      curveOf.hashCode ^
+      ways.hashCode ^
       changed.hashCode ^
       known.hashCode;
 
@@ -2234,22 +2191,56 @@ class ExerciseView {
           how == other.how &&
           link == other.link &&
           photos == other.photos &&
-          count == other.count &&
-          body == other.body &&
-          sides == other.sides &&
-          aim == other.aim &&
           groups == other.groups &&
           main == other.main &&
           also == other.also &&
           variants == other.variants &&
           workouts == other.workouts &&
-          best == other.best &&
-          bestDay == other.bestDay &&
           times == other.times &&
-          curve == other.curve &&
-          curveOf == other.curveOf &&
+          ways == other.ways &&
           changed == other.changed &&
           known == other.known;
+}
+
+/// How an exercise has gone, counted in one way.
+class ExerciseWay {
+  /// reps | time | distance
+  final String count;
+
+  /// "62,5 kg × 6", and when.
+  final String best;
+  final String? bestDay;
+
+  /// The best of each time, the first first: weight | reps | time | distance.
+  final List<CurvePoint> curve;
+  final String curveOf;
+
+  const ExerciseWay({
+    required this.count,
+    required this.best,
+    this.bestDay,
+    required this.curve,
+    required this.curveOf,
+  });
+
+  @override
+  int get hashCode =>
+      count.hashCode ^
+      best.hashCode ^
+      bestDay.hashCode ^
+      curve.hashCode ^
+      curveOf.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExerciseWay &&
+          runtimeType == other.runtimeType &&
+          count == other.count &&
+          best == other.best &&
+          bestDay == other.bestDay &&
+          curve == other.curve &&
+          curveOf == other.curveOf;
 }
 
 class FilterChoice {
@@ -5183,6 +5174,9 @@ class RowDraft {
 
   /// None: only words (`title`), which can have a time (`aim`).
   final String? exercise;
+
+  /// An exercise that isn't there yet, called `title`: made when what it is in is saved.
+  final bool fresh;
   final String title;
   final PlatformInt64 sets;
 
@@ -5196,9 +5190,10 @@ class RowDraft {
   final bool sides;
   final double? weight;
 
-  /// Of the exercise.
+  /// reps | time | distance
   final String count;
-  final bool body;
+
+  /// Of the exercise, to choose from.
   final List<String> variants;
 
   /// What `rest` is when it goes by the reps.
@@ -5210,6 +5205,7 @@ class RowDraft {
   const RowDraft({
     this.id,
     this.exercise,
+    required this.fresh,
     required this.title,
     required this.sets,
     required this.aim,
@@ -5219,7 +5215,6 @@ class RowDraft {
     required this.sides,
     this.weight,
     required this.count,
-    required this.body,
     required this.variants,
     required this.autoRest,
     required this.detail,
@@ -5229,6 +5224,7 @@ class RowDraft {
   int get hashCode =>
       id.hashCode ^
       exercise.hashCode ^
+      fresh.hashCode ^
       title.hashCode ^
       sets.hashCode ^
       aim.hashCode ^
@@ -5238,7 +5234,6 @@ class RowDraft {
       sides.hashCode ^
       weight.hashCode ^
       count.hashCode ^
-      body.hashCode ^
       variants.hashCode ^
       autoRest.hashCode ^
       detail.hashCode;
@@ -5250,6 +5245,7 @@ class RowDraft {
           runtimeType == other.runtimeType &&
           id == other.id &&
           exercise == other.exercise &&
+          fresh == other.fresh &&
           title == other.title &&
           sets == other.sets &&
           aim == other.aim &&
@@ -5259,7 +5255,6 @@ class RowDraft {
           sides == other.sides &&
           weight == other.weight &&
           count == other.count &&
-          body == other.body &&
           variants == other.variants &&
           autoRest == other.autoRest &&
           detail == other.detail;
@@ -5306,7 +5301,10 @@ class SessionDraft {
   final String? workout;
   final String title;
   final PlatformInt64 minutes;
-  final double? km;
+
+  /// How far, in `unit` (`training::far`).
+  final double? distance;
+  final String unit;
   final String effort;
   final String note;
 
@@ -5317,7 +5315,8 @@ class SessionDraft {
     this.workout,
     required this.title,
     required this.minutes,
-    this.km,
+    this.distance,
+    required this.unit,
     required this.effort,
     required this.note,
   });
@@ -5330,7 +5329,8 @@ class SessionDraft {
       workout.hashCode ^
       title.hashCode ^
       minutes.hashCode ^
-      km.hashCode ^
+      distance.hashCode ^
+      unit.hashCode ^
       effort.hashCode ^
       note.hashCode;
 
@@ -5345,7 +5345,8 @@ class SessionDraft {
           workout == other.workout &&
           title == other.title &&
           minutes == other.minutes &&
-          km == other.km &&
+          distance == other.distance &&
+          unit == other.unit &&
           effort == other.effort &&
           note == other.note;
 }
@@ -5402,7 +5403,9 @@ class SessionRow {
   final String? activity;
   final PlatformInt64 sets;
   final PlatformInt64 minutes;
-  final double? meters;
+
+  /// "5 km", as it was written.
+  final String? distance;
   final double? kcal;
 
   /// easy | ok | hard
@@ -5414,7 +5417,7 @@ class SessionRow {
     this.activity,
     required this.sets,
     required this.minutes,
-    this.meters,
+    this.distance,
     this.kcal,
     this.effort,
   });
@@ -5426,7 +5429,7 @@ class SessionRow {
       activity.hashCode ^
       sets.hashCode ^
       minutes.hashCode ^
-      meters.hashCode ^
+      distance.hashCode ^
       kcal.hashCode ^
       effort.hashCode;
 
@@ -5440,7 +5443,7 @@ class SessionRow {
           activity == other.activity &&
           sets == other.sets &&
           minutes == other.minutes &&
-          meters == other.meters &&
+          distance == other.distance &&
           kcal == other.kcal &&
           effort == other.effort;
 }
@@ -5450,7 +5453,6 @@ class SessionSet {
   final PlatformInt64 nr;
   final String text;
   final String count;
-  final bool body;
   final bool sides;
   final SetValues values;
 
@@ -5459,7 +5461,6 @@ class SessionSet {
     required this.nr,
     required this.text,
     required this.count,
-    required this.body,
     required this.sides,
     required this.values,
   });
@@ -5470,7 +5471,6 @@ class SessionSet {
       nr.hashCode ^
       text.hashCode ^
       count.hashCode ^
-      body.hashCode ^
       sides.hashCode ^
       values.hashCode;
 
@@ -5483,7 +5483,6 @@ class SessionSet {
           nr == other.nr &&
           text == other.text &&
           count == other.count &&
-          body == other.body &&
           sides == other.sides &&
           values == other.values;
 }
@@ -5497,7 +5496,7 @@ class SessionView {
   /// The workout it was, if it is there.
   final String? workout;
   final double seconds;
-  final double? meters;
+  final String? distance;
   final String? effort;
   final String note;
   final double? kcal;
@@ -5512,7 +5511,7 @@ class SessionView {
     this.activity,
     this.workout,
     required this.seconds,
-    this.meters,
+    this.distance,
     this.effort,
     required this.note,
     this.kcal,
@@ -5529,7 +5528,7 @@ class SessionView {
       activity.hashCode ^
       workout.hashCode ^
       seconds.hashCode ^
-      meters.hashCode ^
+      distance.hashCode ^
       effort.hashCode ^
       note.hashCode ^
       kcal.hashCode ^
@@ -5548,7 +5547,7 @@ class SessionView {
           activity == other.activity &&
           workout == other.workout &&
           seconds == other.seconds &&
-          meters == other.meters &&
+          distance == other.distance &&
           effort == other.effort &&
           note == other.note &&
           kcal == other.kcal &&
@@ -6378,6 +6377,9 @@ class TrainRow {
 
   /// "Förra gången 60 kg × 8, 8, 7"
   final String last;
+
+  /// The weight one had last with the exercise, to begin with when one adds a weight.
+  final double? weight;
   final List<TrainSet> sets;
 
   const TrainRow({
@@ -6387,6 +6389,7 @@ class TrainRow {
     this.exercise,
     required this.bySets,
     required this.last,
+    this.weight,
     required this.sets,
   });
 
@@ -6398,6 +6401,7 @@ class TrainRow {
       exercise.hashCode ^
       bySets.hashCode ^
       last.hashCode ^
+      weight.hashCode ^
       sets.hashCode;
 
   @override
@@ -6411,6 +6415,7 @@ class TrainRow {
           exercise == other.exercise &&
           bySets == other.bySets &&
           last == other.last &&
+          weight == other.weight &&
           sets == other.sets;
 }
 
@@ -6424,7 +6429,6 @@ class TrainSet {
   /// "8 × 60 kg"
   final String text;
   final String count;
-  final bool body;
   final bool sides;
   final double? reps;
   final double? seconds;
@@ -6439,7 +6443,6 @@ class TrainSet {
     required this.warm,
     required this.text,
     required this.count,
-    required this.body,
     required this.sides,
     this.reps,
     this.seconds,
@@ -6456,7 +6459,6 @@ class TrainSet {
       warm.hashCode ^
       text.hashCode ^
       count.hashCode ^
-      body.hashCode ^
       sides.hashCode ^
       reps.hashCode ^
       seconds.hashCode ^
@@ -6475,7 +6477,6 @@ class TrainSet {
           warm == other.warm &&
           text == other.text &&
           count == other.count &&
-          body == other.body &&
           sides == other.sides &&
           reps == other.reps &&
           seconds == other.seconds &&

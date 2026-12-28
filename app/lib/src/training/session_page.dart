@@ -16,8 +16,6 @@ String durationText(L10n l, int minutes) => minutes < 60
     ? l.minutes('$minutes')
     : l.hoursMin('${minutes ~/ 60}', '${minutes % 60}');
 
-String kmText(double meters) => '${numText((meters / 10).round() / 100)} km';
-
 /// Something trained, as it was: every set can be corrected.
 class SessionPage extends StatelessWidget {
   const SessionPage({super.key, required this.id});
@@ -76,8 +74,8 @@ class SessionPage extends StatelessWidget {
                   ),
                   if (s.sets > 0) ('${s.sets}', l.sets),
                   if (s.kg != null) (n0(s.kg!), l.kgLifted),
-                  if (s.meters != null)
-                    (kmText(s.meters!), l.distance.toLowerCase()),
+                  if (s.distance case final far?)
+                    (far, l.distance.toLowerCase()),
                   if (s.kcal != null) (l.about(n0(s.kcal!)), 'kcal'),
                 ])
                   Expanded(child: Figure(value, name)),
@@ -162,7 +160,6 @@ class _Line extends StatelessWidget {
         context,
         (inner) => SetForm(
           count: s.count,
-          body: s.body,
           sides: s.sides,
           values: s.values,
           onSave: (v) async {
