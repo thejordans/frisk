@@ -15,7 +15,7 @@
 
         <TextView
             android:id="@+id/title"
-            style="@android:style/TextAppearance.DeviceDefault.Notification.Title"
+            style="@android:style/TextAppearance.Material.Notification.Title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
@@ -25,7 +25,7 @@
 
         <TextView
             android:id="@+id/detail"
-            style="@android:style/TextAppearance.DeviceDefault.Notification"
+            style="@android:style/TextAppearance.Material.Notification"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
@@ -34,7 +34,7 @@
 
     <Chronometer
         android:id="@+id/clock"
-        style="@android:style/TextAppearance.DeviceDefault.Notification.Title"
+        style="@android:style/TextAppearance.Material.Notification.Title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
@@ -45,7 +45,7 @@
     <!-- held: a clock that stands still -->
     <TextView
         android:id="@+id/still"
-        style="@android:style/TextAppearance.DeviceDefault.Notification.Title"
+        style="@android:style/TextAppearance.Material.Notification.Title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
