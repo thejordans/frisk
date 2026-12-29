@@ -685,8 +685,9 @@ moment and up to nine more that come by themselves, each with its words, its clo
   a locked phone, and its view is our own (`res/layout/going.xml`) for a clock that can be read from the floor.
 - **If the app can't** the phone says it: every signal is also planned as a notification three seconds late, and taken back
   when the app has given it. When it isn't kept going they are planned to the second.
-- Without a Mac or a phone here, `apple.yml` and `android-phone.yml` start a workout and a clock (`crates/core/examples/going.rs`)
-  in a simulator and an emulator, lock them and take photos. What they can't show: sound beside music, a phone on
+- Without a Mac or a phone here, `iphone.yml` and `android-phone.yml` start a workout and a clock (`crates/core/examples/going.rs`)
+  in a simulator and an emulator, lock them, press the button and take photos. On the iPhone a test of Apple's kind does it
+  (`.github/iphone`), since no other tool can see into a Live Activity. What they can't show: sound beside music, a phone on
   silent, and whether iOS keeps the app going for a whole workout.
 
 **In the log** a session is frozen as it was, with its sets (`session`, `session_set`), and each set can be corrected.

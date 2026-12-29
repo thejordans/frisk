@@ -10,6 +10,8 @@ on:
     paths-ignore:
       - '**.md'
       - '.github/workflows/android-phone.yml'
+      - '.github/workflows/iphone.yml'
+      - '.github/iphone/**'
   workflow_dispatch:
 
 concurrency:
@@ -33,7 +35,7 @@ jobs:
       - name: Boot an iPhone simulator
         run: |
           udid=$(xcrun simctl list devices available -j \
-            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | test("^iPhone.*Pro$"))] | last | .udid')
+            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
           echo "Simulator: $udid"
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid"
@@ -60,85 +62,6 @@ jobs:
           # did the tapped file reach the app? (twice: running, and at start)
           echo "::notice title=Tapped file, iOS::handed over $(grep -c 'opened file handed over' ../ios-simulator.log || true) of 2 times"
           xcrun simctl terminate "$SIM" com.brallex.frisk || true
-      # A workout and a clock while another app shows, and on the locked phone (ios/Widgets).
-      # Photos to look at; the log says whether the app was kept going and gave its signals.
-      - name: Photograph a locked phone
-        timeout-minutes: 12
-        continue-on-error: true
-        working-directory: .
-        run: |
-          set +e # one thing that doesn't work is no reason to see nothing of the rest
-          brew install cameroncooke/axe/axe
-          cargo build --example going -p frisk_core
-          photo() { xcrun simctl io "$SIM" screenshot "ios-$1.png"; }
-          # the first time it needs a while to find the screen
-          open -a Simulator --args -CurrentDeviceUDID "$SIM"
-          for _ in 1 2 3 4 5 6 7 8; do axe displays --udid "$SIM" && break; sleep 5; done
-          lock() {
-            osascript -e 'tell application "System Events" to tell process "Simulator" to click menu item "Lock" of menu 1 of menu bar item "Device" of menu bar 1'
-            sleep 3
-          }
-          # the button turns the screen off, and on again: a photo of one that is off is all black, and so small
-          lit() {
-            for _ in 1 2 3; do
-              photo "$1"
-              [ "$(stat -f%z "ios-$1.png")" -gt 200000 ] && return
-              lock
-            done
-          }
-          for kind in rest intervals; do
-            # what goes on is put where the app keeps it: iOS gives an app no environment
-            data="$(xcrun simctl get_app_container "$SIM" com.brallex.frisk data)/Library/Application Support"
-            rm -f "$data"/frisk.db*
-            target/debug/examples/going "$data" $kind
-            ls "$data"
-            xcrun simctl launch "$SIM" com.brallex.frisk
-            sleep 9
-            photo $kind-app
-            xcrun simctl launch "$SIM" com.apple.Preferences
-            sleep 4
-            photo $kind-island
-            lock
-            lit $kind-locked
-            axe describe-ui --udid "$SIM" > "ios-$kind-ui.json"
-            # asked the first time only
-            axe tap --label Allow --udid "$SIM"
-            sleep 45
-            lit $kind-later
-            if [ $kind = rest ]; then
-              # it is one's turn: the set is ticked off without the app being opened
-              axe tap --label Done --udid "$SIM" || grep -o '"AXLabel" *: *"[^"]*"' "ios-$kind-ui.json"
-              sleep 5
-              lit $kind-tapped
-            fi
-            # unlocked again: up from the bottom
-            axe swipe --start-x 200 --start-y 840 --end-x 200 --end-y 200 --udid "$SIM"
-            sleep 2
-            xcrun simctl terminate "$SIM" com.brallex.frisk
-            sleep 2
-          done
-          rm -f "$data"/frisk.db*
-          xcrun simctl spawn "$SIM" log show --last 6m --style compact \
-            --predicate 'process == "Runner" OR process == "FriskWidgets"' > ios-locked.log || true
-          grep -i 'locked phone\|in the background' ios-locked.log | cut -c1-200 || true
-          # as it was, for the test
-          xcrun simctl shutdown "$SIM"
-          xcrun simctl boot "$SIM"
-          xcrun simctl bootstatus "$SIM" > /dev/null
-          echo "::notice title=Locked phone, iOS::$(grep -c 'signal in the background, heard: 1' ios-locked.log || true) signals heard in the background"
-      # for who can't download them
-      - name: The photos, small, in the log
-        if: always()
-        continue-on-error: true
-        working-directory: .
-        run: |
-          for f in ios-rest-*.png ios-intervals-*.png; do
-            [ -f "$f" ] || continue
-            sips -Z 900 -s format jpeg -s formatOptions 60 "$f" --out small.jpg > /dev/null
-            echo "PHOTO ${f%.png}"
-            base64 -i small.jpg | fold -w 2000
-            echo "PHOTO END"
-          done
       - name: Integration test
         timeout-minutes: 20 # the test itself gives up after 11, and says where
         run: flutter test integration_test -d "$SIM"
@@ -149,7 +72,6 @@ jobs:
           path: |
             ios-*.png
             ios-*.log
-            ios-*.json
           retention-days: 14
 
   ipa:

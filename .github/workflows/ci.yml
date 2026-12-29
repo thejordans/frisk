@@ -8,6 +8,8 @@ on:
     paths-ignore:
       - '**.md'
       - '.github/workflows/android-phone.yml'
+      - '.github/workflows/iphone.yml'
+      - '.github/iphone/**'
   workflow_dispatch:
 
 concurrency:
