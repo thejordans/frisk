@@ -24,6 +24,8 @@ class Signals {
   private var silence: AVAudioPlayer?
   /// Locked, or another app shows.
   private var away = false
+  /// Taps being seen to. There is no silence meanwhile, or what they did might not show.
+  private var taps = 0
   /// How it stands, as last told.
   private var alarms: [[String: Any]] = []
   private var loud = true
@@ -94,7 +96,7 @@ class Signals {
 
   /// Keeps the app going for as long as there is something to say.
   private func keepGoing() {
-    guard away, !alarms.isEmpty else {
+    guard away, taps == 0, !alarms.isEmpty else {
       silence?.stop()
       silence = nil
       return
@@ -163,12 +165,17 @@ class Signals {
   @MainActor
   private func tapped(_ act: String, _ index: Int) async {
     guard let channel else { return }
-    silence?.stop()
-    silence = nil
+    os_log("tapped on the locked phone: %{public}@", act)
+    taps += 1
+    keepGoing()
     try? AVAudioSession.sharedInstance().setActive(false)
     await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
       channel.invokeMethod("act", arguments: ["act": act, "index": index]) { _ in done.resume() }
     }
+    taps -= 1
+    keepGoing()
+    plan()
+    os_log("the tap is seen to")
   }
 
   // MARK: - what the phone says by itself

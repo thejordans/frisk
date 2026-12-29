@@ -75,7 +75,7 @@ jobs:
           done
           xcrun simctl spawn "$SIM" log show --last 12m --style compact \
             --predicate 'process == "Runner" OR process == "FriskWidgets"' > ios-locked.log
-          grep -i 'locked phone\|kept going' ios-locked.log | cut -c1-200
+          grep -i 'locked phone\|kept going\|seen to' ios-locked.log | cut -c1-200
           echo "::notice title=Locked phone, iOS::$(grep -c 'signal in the background, heard: 1' ios-locked.log) signals heard in the background"
       # for who can't download them
       - name: The photos, small, in the log
