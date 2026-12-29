@@ -14,7 +14,7 @@ struct FriskWidgets: WidgetBundle {
 struct TrainingLive: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: TrainingAttributes.self) { context in
-      OnLocked(state: context.state)
+      OnLocked(state: context.state, stale: context.isStale)
     } dynamicIsland: { context in
       let state = context.state
       let now = state.at(Date())
@@ -27,7 +27,7 @@ struct TrainingLive: Widget {
             .padding(.trailing, 6)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          Under(state: state, now: now).padding(.horizontal, 6)
+          Under(state: state, now: now, stale: context.isStale).padding(.horizontal, 6)
         }
       } compactLeading: {
         Sign(state: state)
@@ -51,6 +51,7 @@ extension Color {
 
 private struct OnLocked: View {
   let state: TrainingAttributes.ContentState
+  let stale: Bool
 
   var body: some View {
     let now = state.at(Date())
@@ -62,7 +63,7 @@ private struct OnLocked: View {
           .font(.system(size: 42, weight: .bold, design: .rounded))
           .frame(maxWidth: 140, alignment: .trailing)
       }
-      Under(state: state, now: now)
+      Under(state: state, now: now, stale: stale)
     }
     .padding(16)
   }
@@ -124,27 +125,32 @@ private struct Ticking: View {
   }
 }
 
-/// How far the clock has come, or each of the clocks that follow each other; and the button.
+/// How far the clock has come, and the button.
 private struct Under: View {
   let state: TrainingAttributes.ContentState
   let now: TrainingAttributes.Moment?
+  /// The moment it was told of is over, and the app couldn't say what came after.
+  let stale: Bool
   @Environment(\.colorScheme) private var scheme
 
+  /// The clock of now. When the app can't say more, nothing is drawn again either: then those
+  /// that come after are there too, one after the other, and each fills when its time comes.
   private var clocks: [TrainingAttributes.Moment] {
-    state.moments.filter { $0.from != nil && $0.ends != nil && $0.ends! > $0.from! }
+    let first = state.moments.firstIndex { $0 == now } ?? 0
+    return state.moments.dropFirst(first).prefix(stale ? 10 : 1)
+      .filter { $0.from != nil && $0.ends != nil && $0.ends! > $0.from! }
   }
 
   var body: some View {
     HStack(spacing: 14) {
       if state.paused == nil, let now, now.from != nil, now.ends != nil {
-        // one after the other: each fills by itself when its time comes
         HStack(spacing: 4) {
           ForEach(clocks, id: \.self) { m in
             ProgressView(timerInterval: m.from!...m.ends!, countsDown: false) {
             } currentValueLabel: {
             }
             .progressViewStyle(.linear)
-            .tint(m.kind == "rest" && clocks.count > 1 ? Color.copper : green)
+            .tint(m.kind == "rest" && state.timer ? Color.copper : green)
           }
         }
       } else {

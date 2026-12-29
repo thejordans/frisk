@@ -675,8 +675,10 @@ moment and up to nine more that come by themselves, each with its words, its clo
   app plays silence in the background (`UIBackgroundModes` audio) and so gives the signals itself, over the music and on
   silent too. iOS lets no app change its Live Activity while it plays in the background (Apple's forum, threads 724483 and
   822999), so it is made not to need it: iOS draws it again when the first moment ends (`staleDate`), and it goes on to the next by
-  itself. Clocks that follow each other have a bar each, which fill in turn; after the second moment only the bars are
-  right until the app has been opened. A tap (`TrainingAct`) stops the silence first, does its thing and starts it again.
+  itself, and from there on shows a bar each for the clocks that follow, which fill in turn; after the second moment only the
+  bars are right until the app has been opened. (In the simulator the changes do come through: round 6 was shown as round 6,
+  with one bar for its clock.) A phone without an island shows nothing over other apps: there a silent notification says when
+  it is one's turn again (`training-turn`), beside the sound. A tap (`TrainingAct`) stops the silence first, does its thing and starts it again.
   If iOS has closed the app altogether a tap does nothing.
 - **Android** (`Going.kt`): a notification that stays, of a service of the type `health`, which keeps the app going, with a wake lock
   only while there is a signal to give. Its channel is of the usual importance without a sound, since silent ones aren't shown on
