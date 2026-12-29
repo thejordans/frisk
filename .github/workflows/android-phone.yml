@@ -96,7 +96,8 @@ jobs:
             adb shell dumpsys notification --noredact | grep -A30 'pkg=com.brallex.frisk' | grep -i 'title\|android.text' | head -6
             if [ $kind = rest ]; then
               # it is one's turn: the set is ticked off without the app being opened
-              adb shell input keyevent MENU
+              adb shell wm dismiss-keyguard
+              sleep 5
               adb shell cmd statusbar expand-notifications
               sleep 6
               adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml android-ui.xml > /dev/null

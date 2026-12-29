@@ -679,7 +679,8 @@ moment and up to nine more that come by themselves, each with its words, its clo
   right until the app has been opened. A tap (`TrainingAct`) stops the silence first, does its thing and starts it again.
   If iOS has closed the app altogether a tap does nothing.
 - **Android** (`Going.kt`): a notification that stays, of a service of the type `health`, which keeps the app going, with a wake lock
-  only while there is a signal to give. In Android 16 it asks to be shown in the status bar too.
+  only while there is a signal to give. Its channel is of the usual importance without a sound, since silent ones aren't shown on
+  a locked phone, and its view is our own (`res/layout/going.xml`) for a clock that can be read from the floor.
 - **If the app can't** the phone says it: every signal is also planned as a notification three seconds late, and taken back
   when the app has given it. When it isn't kept going they are planned to the second.
 - Without a Mac or a phone here, `apple.yml` and `android-phone.yml` start a workout and a clock (`crates/core/examples/going.rs`)

@@ -12,7 +12,10 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Log
+import android.view.View
+import android.widget.RemoteViews
 
 /**
  * A workout, or a clock, going on: what stays on the locked phone and over other apps, with its
@@ -81,9 +84,13 @@ class Going : Service() {
     private fun note(what: Map<String, Any?>): Notification {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
-            // without a sound of its own
+            // without a sound of its own, but not less important: such are not shown when it is locked
             manager.createNotificationChannel(
-                NotificationChannel("going", "Frisk", NotificationManager.IMPORTANCE_LOW),
+                NotificationChannel("workout", "Frisk", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    setSound(null, null)
+                    enableVibration(false)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                },
             )
         }
         val now = (what["moments"] as? List<*>)?.firstOrNull() as? Map<*, *> ?: mapOf<Any, Any>()
@@ -99,7 +106,7 @@ class Going : Service() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         @Suppress("DEPRECATION") // the one with a channel needs Android 8
-        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "going") else Notification.Builder(this)
+        val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, "workout") else Notification.Builder(this)
         b.setSmallIcon(R.drawable.ic_note)
             .setColor(0xFF1D5B42.toInt())
             .setSubText(what["name"] as? String)
@@ -110,19 +117,24 @@ class Going : Service() {
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-        when {
-            // all of it is done
-            act.isEmpty() && from == null -> b.setShowWhen(false)
-            paused != null -> {
-                b.setShowWhen(false)
-                b.setContentTitle("${now["title"]} ${still(from, until, paused)}")
-            }
-            else -> {
-                b.setShowWhen(true).setUsesChronometer(true)
-                    .setWhen(until ?: from ?: time(what["started"]) ?: 0)
-                if (Build.VERSION.SDK_INT >= 24) b.setChronometerCountDown(until != null)
-            }
+            .setShowWhen(false)
+            .setStyle(Notification.DecoratedCustomViewStyle())
+        val view = RemoteViews(packageName, R.layout.going)
+        view.setTextViewText(R.id.title, now["title"] as? String)
+        view.setTextViewText(R.id.detail, now["detail"] as? String)
+        // without one of its own, how long the workout has been; nothing once all of it is done
+        val at = until ?: from ?: time(what["started"]).takeIf { act.isNotEmpty() }
+        val runs = at != null && paused == null
+        view.setViewVisibility(R.id.clock, if (runs) View.VISIBLE else View.GONE)
+        view.setViewVisibility(R.id.still, if (at != null && !runs) View.VISIBLE else View.GONE)
+        if (at != null && paused != null) {
+            view.setTextViewText(R.id.still, still(from ?: time(what["started"]), until, paused))
+        } else if (at != null) {
+            val base = SystemClock.elapsedRealtime() + at - System.currentTimeMillis()
+            view.setChronometer(R.id.clock, base, null, true)
+            view.setChronometerCountDown(R.id.clock, until != null)
         }
+        b.setCustomContentView(view).setCustomBigContentView(view)
         val word = words[act] as? String
         if (word != null) {
             val tap = PendingIntent.getService(
@@ -138,8 +150,6 @@ class Going : Service() {
         if (Build.VERSION.SDK_INT >= 31) {
             b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         }
-        // Android 16: also as a small clock in the status bar
-        b.extras.putBoolean("android.requestPromotedOngoing", true)
         return b.build()
     }
 
