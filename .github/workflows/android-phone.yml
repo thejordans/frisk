@@ -102,9 +102,11 @@ jobs:
               sleep 6
               adb shell uiautomator dump /sdcard/ui.xml && adb pull /sdcard/ui.xml android-ui.xml > /dev/null
               at=$(python3 -c "import re; s=open('android-ui.xml').read(); m=re.search(r'text=\"(?:Done|Klart)\"[^>]*?bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]', s, re.I); print((int(m[1])+int(m[3]))//2, (int(m[2])+int(m[4]))//2) if m else print('')")
+              # a screen with a clock is never still enough to be read: then where it is known to be
+              at=${at:-221 901}
               echo "The button is at: $at"
               photo $kind-turn
-              [ -n "$at" ] && adb shell input tap $at
+              adb shell input tap $at
               sleep 6
               photo $kind-tapped
               adb shell dumpsys notification --noredact | grep -A30 'pkg=com.brallex.frisk' | grep -i 'title\|android.text' | head -6
