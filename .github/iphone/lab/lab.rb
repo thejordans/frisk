@@ -5,7 +5,9 @@ path = File.join(__dir__, 'Lab.xcodeproj')
 widgets = File.expand_path('../../../app/ios/Widgets', __dir__)
 project = Xcodeproj::Project.new(path)
 common = {
-  'SWIFT_VERSION' => '5.0', 'SWIFT_ACTIVE_COMPILATION_CONDITIONS' => 'LAB DEBUG', 'CODE_SIGN_IDENTITY' => '-', 'MARKETING_VERSION' => '1.0',
+  'SWIFT_VERSION' => '5.0', 'SWIFT_ACTIVE_COMPILATION_CONDITIONS' => 'LAB',
+  # as fast as the real one: iOS gives it little time
+  'SWIFT_OPTIMIZATION_LEVEL' => '-O', 'CODE_SIGN_IDENTITY' => '-', 'MARKETING_VERSION' => '1.0',
   'CURRENT_PROJECT_VERSION' => '1', 'TARGETED_DEVICE_FAMILY' => '1',
   'FLUTTER_BUILD_NAME' => '1.0', 'FLUTTER_BUILD_NUMBER' => '1', 'DEVELOPMENT_LANGUAGE' => 'en'
 }

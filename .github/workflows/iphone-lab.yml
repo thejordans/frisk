@@ -31,7 +31,7 @@ jobs:
       - name: Build
         run: |
           ruby .github/iphone/lab/lab.rb
-          xcodebuild build-for-testing -quiet -configuration Release -project .github/iphone/lab/Lab.xcodeproj -scheme Lab \
+          xcodebuild build-for-testing -quiet -project .github/iphone/lab/Lab.xcodeproj -scheme Lab \
             -destination "id=$SIM" -derivedDataPath lab-build
       - name: Film it
         run: |
