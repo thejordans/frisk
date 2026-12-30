@@ -20,7 +20,7 @@ struct Lab: App {
         await clear()
         start(told.merging(["N": String(one)]) { $1 })
         os_log("LAB size %{public}@", String(one))
-        try? await Task.sleep(for: .seconds(20))
+        try? await Task.sleep(for: .seconds(22))
       }
       await clear()
       start(told)

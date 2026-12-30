@@ -76,6 +76,13 @@ jobs:
           done
           xcrun simctl spawn "$SIM" log show --last 16m --style compact \
             --predicate 'process == "Runner" OR process == "FriskWidgets"' > ios-locked.log
+          # what iOS made of it: it takes no more than about 2 MB
+          xcrun simctl spawn "$SIM" log show --last 16m --style compact \
+            --predicate 'process == "chronod" AND eventMessage CONTAINS "frisk" AND (eventMessage CONTAINS "TooLarge" OR eventMessage CONTAINS "Reload failure" OR eventMessage CONTAINS "New state")' \
+            > ios-kept.log
+          grep -o 'New state: [a-z]*\|TooLarge(fileSize: [0-9]*' ios-kept.log | sort | uniq -c
+          grep 'TooLarge' ios-kept.log | cut -c1-500 | head -4
+          find ~/Library/Developer/CoreSimulator/Devices/$SIM/data -name '*activity-archive' -exec stat -f '%z %N' {} + | sed 's#/Users.*/data/##' | cut -c1-300
           grep -i 'locked phone\|kept going\|seen to\|told more' ios-locked.log | cut -c1-200
           echo "::notice title=Locked phone, iOS::$(grep -c 'signal in the background, heard: 1' ios-locked.log) signals heard in the background"
       # for who can't download them

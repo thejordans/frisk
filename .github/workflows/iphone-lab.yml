@@ -27,7 +27,7 @@ jobs:
           echo "ISLAND=$(find '^iPhone.*Pro$')" >> "$GITHUB_ENV"
           gem install xcodeproj --no-document --user-install > /dev/null
           command -v ffmpeg || brew install -q ffmpeg
-      - run: xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM"
+      - run: echo "SIM=$ISLAND" >> "$GITHUB_ENV"; xcrun simctl boot "$ISLAND"; xcrun simctl bootstatus "$ISLAND"
       - name: Build
         run: |
           ruby .github/iphone/lab/lab.rb
@@ -54,10 +54,11 @@ jobs:
             sleep 1
           done
           grep -E "error:|rash|passed|failed" test-sizes.log | cut -c1-200 | head -4
-          xcrun simctl spawn "$1" log show --last 160s --style compact --predicate 'process == "Lab" OR (process == "chronod" AND (eventMessage CONTAINS "archiveTooLarge" OR eventMessage CONTAINS "Watchdog provision" OR eventMessage CONTAINS "New state"))' \
+          xcrun simctl spawn "$1" log show --last 200s --style compact --predicate 'process == "Lab" OR (process == "chronod" AND (eventMessage CONTAINS "archiveTooLarge" OR eventMessage CONTAINS "Watchdog provision" OR eventMessage CONTAINS "New state"))' \
             | grep -E "LAB|TooLarge|Watchdog|New state" | grep -v "will fire" | sed -E 's/[0-9A-F-]{36}/ID/g' | sed -E 's/^(.{24}).*(LAB|TooLarge|Watchdog|New state)/\1 \2/' | cut -c1-120
           END
-          bash weigh.sh "$SIM" "16 18 20"
+          bash weigh.sh "$SIM" "6 8 10 12 16"
+          xcrun simctl spawn "$SIM" log show --last 160s --style compact --predicate 'process == "chronod" AND eventMessage CONTAINS "TooLarge"' | cut -c1-900 | head -12
           f=$(ls -S kept/* | head -1)
           echo "ARCHIVE $(basename "$f")"; gzip -9c "$f" | base64 | fold -w 2000; echo "ARCHIVE END"
       - name: Film it
@@ -85,11 +86,8 @@ jobs:
             cp "cut/$(printf %03d $((n - 24))).png" "whole-$name.png"; sips -Z 1100 "whole-$name.png" > /dev/null
           }
           say() { echo "TEST_RUNNER_WORK=$3 TEST_RUNNER_REST=4 TEST_RUNNER_ROUNDS=40 TEST_RUNNER_DARK=$1 TEST_RUNNER_N=$2"; }
-          film light 30 $(say 0 16 4) TEST_RUNNER_KEEP=1
-          xcrun simctl shutdown "$SIM"
-          xcrun simctl boot "$ISLAND"; xcrun simctl bootstatus "$ISLAND" > /dev/null; sleep 20
-          echo "WEIGHS with an island"
-          bash weigh.sh "$ISLAND" "16 18"
+          film dark 30 $(say 1 16 4) TEST_RUNNER_KEEP=1
+          film light 30 $(say 0 8 4) TEST_RUNNER_KEEP=1
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/LabWidgets*.ips 2>/dev/null | head -2); do
             echo "CRASH $f"; tail -n +2 "$f" | jq -r '.exception, .asi, .termination, (.threads[]|select(.triggered)|.frames[:22][]|.symbol)' | cut -c1-260
           done
