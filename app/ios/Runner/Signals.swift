@@ -24,8 +24,9 @@ class Signals {
   private var silence: AVAudioPlayer?
   /// Locked, or another app shows.
   private var away = false
-  /// Taps being seen to. There is no silence meanwhile, or what they did might not show.
-  private var taps = 0
+  /// What is being told to the locked phone that must show: there is no silence meanwhile, or
+  /// iOS doesn't let it.
+  private var telling = 0
   /// How it stands, as last told.
   private var alarms: [[String: Any]] = []
   private var loud = true
@@ -96,7 +97,7 @@ class Signals {
 
   /// Keeps the app going for as long as there is something to say.
   private func keepGoing() {
-    guard away, taps == 0, !alarms.isEmpty else {
+    guard away, telling == 0, !alarms.isEmpty else {
       silence?.stop()
       silence = nil
       return
@@ -153,8 +154,12 @@ class Signals {
     let before = shown
     shown = Task { @MainActor in
       await before?.value
-      // first, since iOS lets nothing be shown once there is sound
-      await Shown.put(state)
+      if self.going, Shown.short(state) {
+        await self.quietly { await Shown.put(state, heard: false) }
+      } else {
+        // first, since iOS lets nothing be shown once there is sound
+        await Shown.put(state, heard: self.going)
+      }
       self.keepGoing()
       self.plan()
       then()
@@ -168,7 +173,7 @@ class Signals {
     guard let channel, let now = Shown.meant(at) else { return }
     let (act, index) = (now.act, now.index)
     os_log("tapped on the locked phone: %{public}@", act)
-    taps += 1
+    telling += 1
     keepGoing()
     try? AVAudioSession.sharedInstance().setActive(false)
     await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
@@ -177,10 +182,32 @@ class Signals {
     // once more, if iOS hadn't noticed that it was quiet
     try? await Task.sleep(for: .milliseconds(400))
     await Shown.again()
-    taps -= 1
+    telling -= 1
     keepGoing()
     plan()
     os_log("the tap is seen to")
+  }
+
+  /// The locked phone will soon have shown all it was told of: a moment without sound, so that
+  /// iOS lets it be told more. If the sound can't begin again the phone gives the signals.
+  @MainActor
+  @available(iOS 17.0, *)
+  private func quietly(_ tell: () async -> Void) async {
+    // what keeps the app going without sound, for half a minute at most
+    let task = UIApplication.shared.beginBackgroundTask()
+    if let player, player.isPlaying {
+      try? await Task.sleep(for: .seconds(min(2, player.duration - player.currentTime + 0.1)))
+    }
+    telling += 1
+    keepGoing()
+    try? AVAudioSession.sharedInstance().setActive(false)
+    try? await Task.sleep(for: .milliseconds(400))
+    await tell()
+    try? await Task.sleep(for: .milliseconds(300))
+    telling -= 1
+    keepGoing()
+    os_log("told more in a pause, shown: %d, going: %d", Shown.known ? 1 : 0, going ? 1 : 0)
+    UIApplication.shared.endBackgroundTask(task)
   }
 
   // MARK: - what the phone says by itself
@@ -233,10 +260,33 @@ private enum Shown {
   @MainActor private static var began: Date?
   /// What it was told last.
   @MainActor private static var last: TrainingAttributes.ContentState?
+  /// What it was told last when iOS let it be: what shows.
+  @MainActor private static var seen: TrainingAttributes.ContentState?
 
   @MainActor
   static func again() async {
-    if let last { await put(last) }
+    if let last { await put(last, heard: false) }
+  }
+
+  /// Whether what it was told last is what iOS has.
+  @MainActor
+  static var known: Bool {
+    let has = Activity<TrainingAttributes>.activities.first?.content.state
+    guard let a = has?.moments.last, let b = last?.moments.last else { return false }
+    return a.title == b.title && a.index == b.index
+      && abs((a.ends ?? .distantPast).timeIntervalSince(b.ends ?? .distantPast)) < 0.1
+  }
+
+  /// Whether it will soon have shown all it was told of, with time to tell it more before the
+  /// next signal.
+  @MainActor
+  static func short(_ state: TrainingAttributes.ContentState?) -> Bool {
+    guard let seen, let state, state.paused == nil else { return false }
+    let drawn = seen.moments.prefix(seen.drawn)
+    // it ends with something one does oneself
+    if drawn.last?.ends == nil { return false }
+    let left = drawn.filter { ($0.ends ?? .distantFuture) > Date() }.count
+    return left < 5 && (state.moments.first?.ends?.timeIntervalSinceNow ?? 60) > 4.5
   }
 
   /// What a tap is about.
@@ -272,10 +322,12 @@ private enum Shown {
     ).fitting
   }
 
+  /// `heard`: the app plays in the background, and a real phone takes no notice.
   @MainActor
-  static func put(_ state: TrainingAttributes.ContentState?) async {
+  static func put(_ state: TrainingAttributes.ContentState?, heard: Bool) async {
     let all = Activity<TrainingAttributes>.activities
     last = state
+    if !heard { seen = state }
     guard let state else {
       began = nil
       for a in all { await a.end(nil, dismissalPolicy: .immediate) }

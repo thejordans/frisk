@@ -1,4 +1,4 @@
-//! `cargo run --example going -- <folder> rest|intervals`: a database with a workout or a
+//! `cargo run --example going -- <folder> rest|intervals|short`: a database with a workout or a
 //! clock going on, for photographing what a locked phone shows (`.github/workflows`).
 
 use std::path::PathBuf;
@@ -16,6 +16,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let now = SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis() as i64;
     if kind == "intervals" {
         app.start_timer("intervals", 20, 10, 0, now)?;
+        return Ok(());
+    }
+    // so many that the locked phone must be told more
+    if kind == "short" {
+        app.start_timer("intervals", 6, 5, 0, now)?;
         return Ok(());
     }
     let row = |app: &App, exercise: &str, aim: &str| {

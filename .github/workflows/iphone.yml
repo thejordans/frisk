@@ -57,7 +57,7 @@ jobs:
         timeout-minutes: 20
         run: |
           set +e # one thing that doesn't work is no reason to see nothing of the rest
-          for kind in rest intervals; do
+          for kind in rest intervals short; do
             # what goes on is put where the app keeps it: iOS gives an app no environment
             data="$(xcrun simctl get_app_container "$SIM" com.brallex.frisk data)/Library/Application Support"
             rm -f "$data"/frisk.db*
@@ -74,9 +74,9 @@ jobs:
             xcrun simctl terminate "$SIM" com.brallex.frisk
             sleep 2
           done
-          xcrun simctl spawn "$SIM" log show --last 12m --style compact \
+          xcrun simctl spawn "$SIM" log show --last 16m --style compact \
             --predicate 'process == "Runner" OR process == "FriskWidgets"' > ios-locked.log
-          grep -i 'locked phone\|kept going\|seen to' ios-locked.log | cut -c1-200
+          grep -i 'locked phone\|kept going\|seen to\|told more' ios-locked.log | cut -c1-200
           echo "::notice title=Locked phone, iOS::$(grep -c 'signal in the background, heard: 1' ios-locked.log) signals heard in the background"
       # for who can't download them
       - name: The photos, small, in the log

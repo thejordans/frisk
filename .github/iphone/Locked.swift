@@ -10,6 +10,15 @@ final class Locked: XCTestCase {
     lock() // off
     lock() // and on again
     photo("locked")
+    if told["KIND"] == "short" {
+      // more than it is told of beforehand, without a touch
+      for n in 1...4 {
+        sleep(38)
+        lock()
+        photo("short\(n)")
+      }
+      return XCUIDevice.shared.press(.home)
+    }
     sleep(40)
     lock()
     photo("later")
