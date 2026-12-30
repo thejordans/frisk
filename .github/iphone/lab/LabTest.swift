@@ -8,7 +8,7 @@ final class LabTest: XCTestCase {
     for key in ["WORK", "REST", "ROUNDS", "DARK", "N", "SIZES"] { app.launchEnvironment[key] = told[key] }
     app.launch()
     if let sizes = told["SIZES"], !sizes.isEmpty {
-      sleep(UInt32(8 * sizes.split(separator: " ").count + 6))
+      sleep(UInt32(24 * sizes.split(separator: " ").count + 4))
       return
     }
     // drawn first, as when one puts the app away

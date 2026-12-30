@@ -21,7 +21,7 @@ struct Lab: App {
         await clear()
         start(told.merging(["N": String(n), "WITHOUT": String(one.dropFirst(n.count))]) { $1 })
         os_log("LAB size %{public}@", String(one))
-        try? await Task.sleep(for: .seconds(8))
+        try? await Task.sleep(for: .seconds(24))
       }
       await clear()
       start(told)

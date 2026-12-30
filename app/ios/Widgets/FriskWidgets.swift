@@ -84,7 +84,11 @@ private struct OnLocked: View {
   @Environment(\.isLuminanceReduced) private var dimmed
 
   var body: some View {
-    let dark = state.dark || dimmed
+    #if LAB
+      let dark = state.without("d") ? state.dark : state.dark || dimmed
+    #else
+      let dark = state.dark || dimmed
+    #endif
     let look = Look(dark: dark)
     ByItself(state: state, look: look) { now in
       VStack(alignment: .leading, spacing: 12) {
