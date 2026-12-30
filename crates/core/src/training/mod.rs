@@ -11,6 +11,7 @@ pub mod aim;
 pub mod burn;
 pub mod far;
 pub mod known;
+pub mod reminder;
 pub mod run;
 
 use serde::{Deserialize, Serialize};

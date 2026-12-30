@@ -1,6 +1,7 @@
 import ActivityKit
 import AppIntents
 import SwiftUI
+import UIKit
 import WidgetKit
 
 @main
@@ -14,107 +15,193 @@ struct FriskWidgets: WidgetBundle {
 struct TrainingLive: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: TrainingAttributes.self) { context in
-      OnLocked(state: context.state, stale: context.isStale)
+      OnLocked(state: context.state)
     } dynamicIsland: { context in
       let state = context.state
-      let now = state.at(Date())
+      // the island is black whatever one has chosen
+      let look = Look(dark: true, ground: .black)
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          What(state: state, now: now).padding(.leading, 6)
+          ByItself(state: state, look: look) { What(state: state, now: $0, look: look) }
+            .padding(.leading, 6)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          Ticking(state: state, now: now).font(.system(size: 32, weight: .bold, design: .rounded))
+          ByItself(state: state, look: look, to: .trailing) { Ticking(state: state, now: $0) }
+            .font(.system(size: 32, weight: .bold, design: .rounded))
             .padding(.trailing, 6)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          Under(state: state, now: now, stale: context.isStale).padding(.horizontal, 6)
+          ByItself(state: state, look: look) { Under(state: state, now: $0, look: look) }
+            .overlay(alignment: .trailing) { Press(state: state) }
+            .padding(.horizontal, 6)
         }
       } compactLeading: {
         Sign(state: state)
       } compactTrailing: {
-        Ticking(state: state, now: now).font(.system(.body, design: .rounded).weight(.semibold))
+        ByItself(state: state, look: look, to: .trailing) { Ticking(state: state, now: $0) }
+          .font(.system(.body, design: .rounded).weight(.semibold))
           .frame(maxWidth: 52)
       } minimal: {
         Sign(state: state)
       }
-      .keylineTint(.friskLight)
+      .keylineTint(look.green)
     }
   }
 }
 
-extension Color {
-  /// Food's green, as in the app (`theme.dart`), and as it is there in the dark.
-  static let frisk = Color(red: 0x1D / 255, green: 0x5B / 255, blue: 0x42 / 255)
-  static let friskLight = Color(red: 0x74 / 255, green: 0xC6 / 255, blue: 0x9D / 255)
-  static let copper = Color(red: 0xC2 / 255, green: 0x7A / 255, blue: 0x3D / 255)
+/// The app's colours (`theme.dart`), light and dark.
+private struct Look {
+  let ground, ink, muted, green, onGreen, copper: Color
+
+  init(dark: Bool, ground: Color? = nil) {
+    func c(_ hex: UInt32) -> Color {
+      Color(
+        red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255,
+        blue: Double(hex & 255) / 255)
+    }
+    self.ground = ground ?? (dark ? c(0x0F1513) : .white)
+    ink = dark ? c(0xE8ECE9) : c(0x1B2420)
+    muted = dark ? c(0x9CA8A2) : c(0x5D6762)
+    green = dark ? c(0x74C69D) : c(0x1D5B42)
+    onGreen = dark ? c(0x0C1411) : .white
+    copper = dark ? c(0xE2A676) : c(0xC27A3D)
+  }
 }
 
 private struct OnLocked: View {
   let state: TrainingAttributes.ContentState
-  let stale: Bool
+  /// A screen that is always on, dimmed.
+  @Environment(\.isLuminanceReduced) private var dimmed
 
   var body: some View {
-    let now = state.at(Date())
-    VStack(alignment: .leading, spacing: 12) {
-      HStack(alignment: .top, spacing: 12) {
-        What(state: state, now: now)
-        Spacer(minLength: 0)
-        Ticking(state: state, now: now)
-          .font(.system(size: 42, weight: .bold, design: .rounded))
-          .frame(maxWidth: 140, alignment: .trailing)
+    let dark = state.dark || dimmed
+    let look = Look(dark: dark)
+    ByItself(state: state, look: look) { now in
+      VStack(alignment: .leading, spacing: 12) {
+        HStack(alignment: .top, spacing: 12) {
+          What(state: state, now: now, look: look)
+          Spacer(minLength: 0)
+          Ticking(state: state, now: now)
+            .font(.system(size: 42, weight: .bold, design: .rounded))
+            .foregroundStyle(look.ink)
+            .frame(maxWidth: 140, alignment: .trailing)
+        }
+        Under(state: state, now: now, look: look)
       }
-      Under(state: state, now: now, stale: stale)
     }
+    .overlay(alignment: .bottomTrailing) { Press(state: state) }
     .padding(16)
+    .environment(\.colorScheme, dark ? .dark : .light)
+    .activityBackgroundTint(look.ground)
+    .activitySystemActionForegroundColor(look.ink)
+  }
+}
+
+/// Goes from one moment to the next with nobody telling it: they lie on top of each other, the
+/// first one uppermost, and each is gone when its time is up.
+private struct ByItself<Content: View>: View {
+  let state: TrainingAttributes.ContentState
+  let look: Look
+  var to: Alignment = .topLeading
+  @ViewBuilder let content: (TrainingAttributes.Moment) -> Content
+
+  var body: some View {
+    let all = layers
+    // the first gives the size of all
+    content(all[0])
+      .hidden()
+      .overlay {
+        ZStack {
+          ForEach(Array(all.enumerated().reversed()), id: \.offset) { _, m in
+            let one = content(m)
+              .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: to)
+              .background(look.ground)
+            if let ends = m.ends, all.count > 1 {
+              one.mask(alignment: .topLeading) { Until(ends) }
+            } else {
+              one
+            }
+          }
+        }
+      }
+  }
+
+  private var layers: [TrainingAttributes.Moment] {
+    let coming = Array(state.coming(Date()))
+    // without its font nothing would go away: then only what is now
+    if !Until.works, let now = coming.first { return [now] }
+    guard coming.last?.ends != nil || coming.isEmpty else { return coming }
+    // there is more than it knows of: at least never a clock that has stopped
+    let last = state.moments.last
+    return coming + [
+      TrainingAttributes.Moment(
+        title: state.lost, detail: "", kind: "", act: state.timer ? last?.act ?? "" : "", index: -1)
+    ]
+  }
+}
+
+/// Covers what it is the mask of until a time, and then nothing. It is a clock that counts down,
+/// in a font where all is a block but "0:00" (`app/art/make-until.py`).
+private struct Until: View {
+  static let works = UIFont(name: "FriskUntil", size: 8) != nil
+  let time: Date
+
+  init(_ time: Date) { self.time = time }
+
+  var body: some View {
+    let now = Date()
+    // small and made large: its first sign alone covers everything
+    Text(timerInterval: min(now, time.addingTimeInterval(-1))...time, countsDown: true)
+      .font(.custom("FriskUntil", fixedSize: 8))
+      .lineLimit(1)
+      .frame(width: 80, height: 8, alignment: .leading)
+      .scaleEffect(60, anchor: .topLeading)
   }
 }
 
 /// The workout, what it is about now, and which set.
 private struct What: View {
   let state: TrainingAttributes.ContentState
-  let now: TrainingAttributes.Moment?
-  @Environment(\.colorScheme) private var scheme
+  let now: TrainingAttributes.Moment
+  let look: Look
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
-      // a clock is called what it is
       Text(state.name)
         .font(.caption.weight(.semibold))
-        .foregroundStyle(scheme == .dark ? Color.friskLight : .frisk)
-        .lineLimit(1)
-      Text(now?.title ?? "")
+        .foregroundStyle(look.green)
+      Text(now.title)
         .font(.title3.weight(.bold))
-        .lineLimit(1)
+        .foregroundStyle(look.ink)
         .minimumScaleFactor(0.7)
-      if let detail = now?.detail, !detail.isEmpty {
-        Text(detail)
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
-          .lineLimit(1)
-          .minimumScaleFactor(0.8)
-      }
+      // all of them are as high
+      Text(now.detail.isEmpty ? " " : now.detail)
+        .font(.subheadline)
+        .foregroundStyle(look.muted)
+        .minimumScaleFactor(0.8)
     }
+    .lineLimit(1)
   }
 }
 
 /// The clock of the moment, which goes by itself; without one, how long the workout has been.
 private struct Ticking: View {
   let state: TrainingAttributes.ContentState
-  let now: TrainingAttributes.Moment?
+  let now: TrainingAttributes.Moment
 
   var body: some View {
     text.monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
   }
 
   private var text: Text {
-    if let now, let from = now.from {
+    if let from = now.from {
       if now.kind != "up", let until = now.until, until > from {
         return Text(timerInterval: from...until, pauseTime: state.paused, countsDown: true)
       }
       return up(from)
     }
     // all of it is done
-    if now?.act.isEmpty ?? true { return Text(verbatim: "") }
+    if now.act.isEmpty, now.title != state.lost { return Text(verbatim: "") }
     return up(state.started)
   }
 
@@ -125,53 +212,36 @@ private struct Ticking: View {
   }
 }
 
-/// How far the clock has come, and the button.
+/// How far the clock has come, and what the button says.
 private struct Under: View {
   let state: TrainingAttributes.ContentState
-  let now: TrainingAttributes.Moment?
-  /// The moment it was told of is over, and the app couldn't say what came after.
-  let stale: Bool
-  @Environment(\.colorScheme) private var scheme
-
-  /// The clock of now. When the app can't say more, nothing is drawn again either: then those
-  /// that come after are there too, one after the other, and each fills when its time comes.
-  private var clocks: [TrainingAttributes.Moment] {
-    let first = state.moments.firstIndex { $0 == now } ?? 0
-    return state.moments.dropFirst(first).prefix(stale ? 10 : 1)
-      .filter { $0.from != nil && $0.ends != nil && $0.ends! > $0.from! }
-  }
+  let now: TrainingAttributes.Moment
+  let look: Look
 
   var body: some View {
     HStack(spacing: 14) {
-      if state.paused == nil, let now, now.from != nil, now.ends != nil {
-        HStack(spacing: 4) {
-          ForEach(clocks, id: \.self) { m in
-            ProgressView(timerInterval: m.from!...m.ends!, countsDown: false) {
-            } currentValueLabel: {
-            }
-            .progressViewStyle(.linear)
-            .tint(m.kind == "rest" && state.timer ? Color.copper : green)
-          }
+      if state.paused == nil, let from = now.from, let ends = now.ends, ends > from {
+        ProgressView(timerInterval: from...ends, countsDown: false) {
+        } currentValueLabel: {
         }
+        .progressViewStyle(.linear)
+        .tint(now.kind == "rest" && state.timer ? look.copper : look.green)
       } else {
         Spacer(minLength: 0)
       }
-      if let now, !now.act.isEmpty, let word = state.words[now.act] {
-        Button(intent: TrainingAct(now.act, now.index)) {
-          Label(word, systemImage: sign(now.act))
-            .font(.subheadline.weight(.bold))
-            .lineLimit(1)
-            .fixedSize()
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(green)
-        .foregroundStyle(scheme == .dark ? Color.black : .white)
+      if let word = state.words[now.act] {
+        Label(word, systemImage: sign(now.act))
+          .font(.subheadline.weight(.bold))
+          .lineLimit(1)
+          .fixedSize()
+          .foregroundStyle(look.onGreen)
+          .padding(.horizontal, 14)
+          .frame(height: Press.height)
+          .background(look.green, in: Capsule())
       }
     }
+    .frame(height: Press.height)
   }
-
-  private var green: Color { scheme == .dark ? .friskLight : .frisk }
 
   private func sign(_ act: String) -> String {
     switch act {
@@ -183,10 +253,31 @@ private struct Under: View {
   }
 }
 
+/// The button itself, over what it says: one for all the moments, since only the uppermost of
+/// what lies on top of each other can be tapped. What it does is what it says then.
+private struct Press: View {
+  static let height: CGFloat = 34
+  let state: TrainingAttributes.ContentState
+
+  var body: some View {
+    if let act = state.coming(Date()).first(where: { state.words[$0.act] != nil })?.act,
+      let word = state.words[act]
+    {
+      Button(intent: TrainingAct()) {
+        Color.white.opacity(0.001).frame(width: 130, height: Self.height).contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(word)
+      .accessibilityIdentifier("press")
+    }
+  }
+}
+
 private struct Sign: View {
   let state: TrainingAttributes.ContentState
 
   var body: some View {
-    Image(systemName: state.timer ? "timer" : "dumbbell.fill").foregroundStyle(Color.friskLight)
+    Image(systemName: state.timer ? "timer" : "dumbbell.fill")
+      .foregroundStyle(Look(dark: true).green)
   }
 }

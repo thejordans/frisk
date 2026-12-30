@@ -10,6 +10,7 @@ on:
       - '.github/workflows/android-phone.yml'
       - '.github/workflows/iphone.yml'
       - '.github/iphone/**'
+      - '.github/workflows/iphone-lab.yml'
   workflow_dispatch:
 
 concurrency:

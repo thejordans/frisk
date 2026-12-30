@@ -70,7 +70,7 @@ class Signals {
     }
     if #available(iOS 17.0, *) {
       Task { @MainActor in
-        TrainingTap.run = { [weak self] act, index in await self?.tapped(act, index) }
+        TrainingTap.run = { [weak self] at in await self?.tapped(at) }
       }
     }
   }
@@ -163,8 +163,10 @@ class Signals {
 
   /// A tap on what the phone shows. The app may have slept until now.
   @MainActor
-  private func tapped(_ act: String, _ index: Int) async {
-    guard let channel else { return }
+  @available(iOS 17.0, *)
+  private func tapped(_ at: Date) async {
+    guard let channel, let now = Shown.meant(at) else { return }
+    let (act, index) = (now.act, now.index)
     os_log("tapped on the locked phone: %{public}@", act)
     taps += 1
     keepGoing()
@@ -226,6 +228,14 @@ class Signals {
 private enum Shown {
   /// The workout it was shown for: one who has swiped it away doesn't get it back.
   @MainActor private static var began: Date?
+  /// What it was told last.
+  @MainActor private static var last: TrainingAttributes.ContentState?
+
+  /// What a tap is about.
+  @MainActor
+  static func meant(_ at: Date) -> TrainingAttributes.Moment? {
+    (last ?? Activity<TrainingAttributes>.activities.first?.content.state)?.meant(at)
+  }
 
   static func state(_ show: [String: Any]) -> TrainingAttributes.ContentState? {
     func time(_ v: Any?) -> Date? {
@@ -235,6 +245,7 @@ private enum Shown {
     return TrainingAttributes.ContentState(
       name: show["name"] as? String ?? "",
       timer: show["timer"] as? Bool ?? false,
+      dark: show["dark"] as? Bool ?? false,
       started: started,
       paused: time(show["paused"]),
       moments: (show["moments"] as? [[String: Any]] ?? []).map { m in
@@ -248,21 +259,21 @@ private enum Shown {
           act: m["act"] as? String ?? "",
           index: m["index"] as? Int ?? -1)
       },
-      words: show["words"] as? [String: String] ?? [:])
+      words: show["words"] as? [String: String] ?? [:],
+      lost: show["lost"] as? String ?? ""
+    ).fitting
   }
 
   @MainActor
   static func put(_ state: TrainingAttributes.ContentState?) async {
     let all = Activity<TrainingAttributes>.activities
+    last = state
     guard let state else {
       began = nil
       for a in all { await a.end(nil, dismissalPolicy: .immediate) }
       return
     }
-    // drawn again when the first moment ends
-    let content = ActivityContent(
-      state: state, staleDate: state.paused == nil ? state.moments.first?.ends : nil,
-      relevanceScore: 100)
+    let content = ActivityContent(state: state, staleDate: state.redraw, relevanceScore: 100)
     if let a = all.first(where: { $0.activityState == .active || $0.activityState == .stale }) {
       began = state.started
       return await a.update(content)

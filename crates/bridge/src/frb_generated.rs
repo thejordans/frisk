@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1938733953;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1531567258;
 
 // Section: executor
 
@@ -6708,6 +6708,36 @@ fn wire__crate__api__training__throw_training_impl(
                     })(),
                 )
             }
+        },
+    )
+}
+fn wire__crate__api__training__time_of_day_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "time_of_day",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_text = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::training::time_of_day(api_text))?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -15241,34 +15271,34 @@ fn pde_ffi_dispatcher_primary_impl(
         186 => wire__crate__api__app__take_values_impl(port, ptr, rust_vec_len, data_len),
         187 => wire__crate__api__app__target_choices_impl(port, ptr, rust_vec_len, data_len),
         188 => wire__crate__api__training__throw_training_impl(port, ptr, rust_vec_len, data_len),
-        189 => wire__crate__api__app__tool_impl(port, ptr, rust_vec_len, data_len),
-        191 => wire__crate__api__app__tools_impl(port, ptr, rust_vec_len, data_len),
-        192 => wire__crate__api__training__train_add_rest_impl(port, ptr, rust_vec_len, data_len),
-        193 => wire__crate__api__training__train_as_impl(port, ptr, rust_vec_len, data_len),
-        194 => wire__crate__api__training__train_clock_impl(port, ptr, rust_vec_len, data_len),
-        195 => wire__crate__api__training__train_done_impl(port, ptr, rust_vec_len, data_len),
-        196 => wire__crate__api__training__train_exercise_impl(port, ptr, rust_vec_len, data_len),
-        197 => wire__crate__api__training__train_jump_impl(port, ptr, rust_vec_len, data_len),
-        198 => wire__crate__api__training__train_pause_impl(port, ptr, rust_vec_len, data_len),
-        199 => wire__crate__api__training__train_row_impl(port, ptr, rust_vec_len, data_len),
-        200 => wire__crate__api__training__train_set_impl(port, ptr, rust_vec_len, data_len),
-        201 => wire__crate__api__training__train_sets_impl(port, ptr, rust_vec_len, data_len),
-        202 => wire__crate__api__training__train_skip_impl(port, ptr, rust_vec_len, data_len),
-        203 => wire__crate__api__training__train_skip_rest_impl(port, ptr, rust_vec_len, data_len),
-        204 => wire__crate__api__training__training_impl(port, ptr, rust_vec_len, data_len),
-        205 => wire__crate__api__training__training_search_impl(port, ptr, rust_vec_len, data_len),
-        206 => wire__crate__api__training__training_summary_impl(port, ptr, rust_vec_len, data_len),
-        207 => wire__crate__api__training__training_trends_impl(port, ptr, rust_vec_len, data_len),
-        208 => wire__crate__api__app__trend_sources_impl(port, ptr, rust_vec_len, data_len),
-        209 => wire__crate__api__app__trends_impl(port, ptr, rust_vec_len, data_len),
-        210 => wire__crate__api__app__undo_impl(port, ptr, rust_vec_len, data_len),
-        213 => wire__crate__api__app__update_entry_impl(port, ptr, rust_vec_len, data_len),
-        214 => wire__crate__api__peers__wake_peers_impl(port, ptr, rust_vec_len, data_len),
-        215 => wire__crate__api__app__week_choices_impl(port, ptr, rust_vec_len, data_len),
-        216 => wire__crate__api__training__workout_impl(port, ptr, rust_vec_len, data_len),
-        217 => wire__crate__api__training__workout_draft_impl(port, ptr, rust_vec_len, data_len),
-        218 => wire__crate__api__training__workouts_impl(port, ptr, rust_vec_len, data_len),
-        219 => wire__crate__api__app__write_backup_impl(port, ptr, rust_vec_len, data_len),
+        190 => wire__crate__api__app__tool_impl(port, ptr, rust_vec_len, data_len),
+        192 => wire__crate__api__app__tools_impl(port, ptr, rust_vec_len, data_len),
+        193 => wire__crate__api__training__train_add_rest_impl(port, ptr, rust_vec_len, data_len),
+        194 => wire__crate__api__training__train_as_impl(port, ptr, rust_vec_len, data_len),
+        195 => wire__crate__api__training__train_clock_impl(port, ptr, rust_vec_len, data_len),
+        196 => wire__crate__api__training__train_done_impl(port, ptr, rust_vec_len, data_len),
+        197 => wire__crate__api__training__train_exercise_impl(port, ptr, rust_vec_len, data_len),
+        198 => wire__crate__api__training__train_jump_impl(port, ptr, rust_vec_len, data_len),
+        199 => wire__crate__api__training__train_pause_impl(port, ptr, rust_vec_len, data_len),
+        200 => wire__crate__api__training__train_row_impl(port, ptr, rust_vec_len, data_len),
+        201 => wire__crate__api__training__train_set_impl(port, ptr, rust_vec_len, data_len),
+        202 => wire__crate__api__training__train_sets_impl(port, ptr, rust_vec_len, data_len),
+        203 => wire__crate__api__training__train_skip_impl(port, ptr, rust_vec_len, data_len),
+        204 => wire__crate__api__training__train_skip_rest_impl(port, ptr, rust_vec_len, data_len),
+        205 => wire__crate__api__training__training_impl(port, ptr, rust_vec_len, data_len),
+        206 => wire__crate__api__training__training_search_impl(port, ptr, rust_vec_len, data_len),
+        207 => wire__crate__api__training__training_summary_impl(port, ptr, rust_vec_len, data_len),
+        208 => wire__crate__api__training__training_trends_impl(port, ptr, rust_vec_len, data_len),
+        209 => wire__crate__api__app__trend_sources_impl(port, ptr, rust_vec_len, data_len),
+        210 => wire__crate__api__app__trends_impl(port, ptr, rust_vec_len, data_len),
+        211 => wire__crate__api__app__undo_impl(port, ptr, rust_vec_len, data_len),
+        214 => wire__crate__api__app__update_entry_impl(port, ptr, rust_vec_len, data_len),
+        215 => wire__crate__api__peers__wake_peers_impl(port, ptr, rust_vec_len, data_len),
+        216 => wire__crate__api__app__week_choices_impl(port, ptr, rust_vec_len, data_len),
+        217 => wire__crate__api__training__workout_impl(port, ptr, rust_vec_len, data_len),
+        218 => wire__crate__api__training__workout_draft_impl(port, ptr, rust_vec_len, data_len),
+        219 => wire__crate__api__training__workouts_impl(port, ptr, rust_vec_len, data_len),
+        220 => wire__crate__api__app__write_backup_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -15302,10 +15332,11 @@ fn pde_ffi_dispatcher_sync_impl(
         171 => wire__crate__api__app__sort_choices_impl(ptr, rust_vec_len, data_len),
         172 => wire__crate__api__app__speak_impl(ptr, rust_vec_len, data_len),
         178 => wire__crate__api__app__step_amount_impl(ptr, rust_vec_len, data_len),
-        190 => wire__crate__api__app__tool_types_impl(ptr, rust_vec_len, data_len),
-        211 => wire__crate__api__app__unit_choices_impl(ptr, rust_vec_len, data_len),
-        212 => wire__crate__api__app__unit_name_impl(ptr, rust_vec_len, data_len),
-        220 => wire__crate__api__app__yield_units_impl(ptr, rust_vec_len, data_len),
+        189 => wire__crate__api__training__time_of_day_impl(ptr, rust_vec_len, data_len),
+        191 => wire__crate__api__app__tool_types_impl(ptr, rust_vec_len, data_len),
+        212 => wire__crate__api__app__unit_choices_impl(ptr, rust_vec_len, data_len),
+        213 => wire__crate__api__app__unit_name_impl(ptr, rust_vec_len, data_len),
+        221 => wire__crate__api__app__yield_units_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }

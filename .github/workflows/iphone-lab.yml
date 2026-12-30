@@ -1,0 +1,73 @@
+# What the locked iPhone shows, by itself and with the app closed, on film (.github/iphone/lab).
+name: iPhone lab
+
+on:
+  push:
+    paths:
+      - 'app/ios/Widgets/**'
+      - '.github/iphone/lab/**'
+      - '.github/workflows/iphone-lab.yml'
+
+concurrency:
+  group: iphone-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lab:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      # one with a notch: no island, and a screen that isn't always on
+      - name: Boot an iPhone simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          echo "SIM=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          gem install xcodeproj --no-document --user-install > /dev/null
+          command -v ffmpeg || brew install -q ffmpeg
+          xcrun simctl bootstatus "$udid"
+      - name: Build
+        run: |
+          ruby .github/iphone/lab/lab.rb
+          xcodebuild build-for-testing -quiet -project .github/iphone/lab/Lab.xcodeproj -scheme Lab \
+            -destination "id=$SIM" -derivedDataPath lab-build
+      - name: Film it
+        run: |
+          set +e
+          film() { # name, seconds, and what the lab is told
+            local name=$1 long=$2; shift 2
+            xcrun simctl io "$SIM" recordVideo --codec h264 --force "lab-$name.mp4" > "film-$name.log" 2>&1 &
+            local pid=$!
+            sleep 2
+            date -u +"FILM $name from %s"
+            env TEST_RUNNER_LONG=$long "$@" xcodebuild test-without-building -project .github/iphone/lab/Lab.xcodeproj \
+              -scheme Lab -destination "id=$SIM" -derivedDataPath lab-build > "test-$name.log" 2>&1
+            kill -INT $pid; wait $pid
+            date -u +"FILM $name to %s"
+            grep -E "LAB|error|passed|failed" "test-$name.log" | cut -c1-200 | head -12
+            ffprobe -v error -show_entries format=duration -of csv=p=0 "lab-$name.mp4"
+          }
+          film light 34 TEST_RUNNER_DARK=0
+          film dark 34 TEST_RUNNER_DARK=1
+          film long 60 TEST_RUNNER_DARK=1 TEST_RUNNER_WORK=2 TEST_RUNNER_REST=1 TEST_RUNNER_ROUNDS=60
+          # two pictures a second of the lower half, small, side by side
+          for n in light dark long; do
+            ffmpeg -v error -y -sseof -$([ $n = long ] && echo 58 || echo 33) -i "lab-$n.mp4" \
+              -vf "fps=$([ $n = long ] && echo 1 || echo 2),crop=iw:ih*0.24:0:ih*0.6,scale=300:-1,tile=6x11:padding=4" -frames:v 1 "sheet-$n.png"
+            ffmpeg -v error -y -sseof -4 -i "lab-$n.mp4" -frames:v 1 -vf scale=600:-1 "whole-$n.png"
+          done
+          xcrun simctl spawn "$SIM" log show --last 8m --style compact \
+            --predicate 'process == "LabWidgets" OR (process == "chronod" AND eventMessage CONTAINS "frisk")' > lab.log
+          grep -iE "font|error|too large|limit|exceed" lab.log | cut -c1-250 | sort | uniq -c | sort -rn | head -20
+      - name: The photos, small, in the log
+        if: always()
+        run: |
+          for f in sheet-*.png whole-*.png; do
+            [ -f "$f" ] || continue
+            sips -s format jpeg -s formatOptions 60 "$f" --out small.jpg > /dev/null
+            echo "PHOTO ${f%.png}"
+            base64 -i small.jpg | fold -w 2000
+            echo "PHOTO END"
+          done

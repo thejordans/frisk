@@ -17,6 +17,7 @@
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
+		7FF043AC9356B598F9E6348A /* Until.ttf in Resources */ = {isa = PBXBuildFile; fileRef = EB5E5A123A28ED17C10305F6 /* Until.ttf */; };
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
@@ -86,6 +87,7 @@
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		9FB6F2CDF82475F03FD3452F /* FriskWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FriskWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A635DED91D7DF2012C1F94A7 /* FriskWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FriskWidgets.swift; sourceTree = "<group>"; };
+		EB5E5A123A28ED17C10305F6 /* Until.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = Until.ttf; sourceTree = "<group>"; };
 		EE768E9B37A6C79ADAA14144 /* TrainingActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrainingActivity.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -122,6 +124,7 @@
 				A635DED91D7DF2012C1F94A7 /* FriskWidgets.swift */,
 				EE768E9B37A6C79ADAA14144 /* TrainingActivity.swift */,
 				370B31C14D83E819605F25B1 /* Info.plist */,
+				EB5E5A123A28ED17C10305F6 /* Until.ttf */,
 			);
 			path = Widgets;
 			sourceTree = "<group>";
@@ -293,6 +296,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7FF043AC9356B598F9E6348A /* Until.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

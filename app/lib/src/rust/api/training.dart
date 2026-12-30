@@ -272,6 +272,10 @@ Future<TrainingTrends> trainingTrends({
 Future<String?> lastTrained() =>
     RustLib.instance.api.crateApiTrainingLastTrained();
 
+/// A written time of day, in minutes after midnight: "17", "7:30", "18.45".
+PlatformInt64? timeOfDay({required String text}) =>
+    RustLib.instance.api.crateApiTrainingTimeOfDay(text: text);
+
 Future<void> shareWorkout({required String id, required String path}) =>
     RustLib.instance.api.crateApiTrainingShareWorkout(id: id, path: path);
 

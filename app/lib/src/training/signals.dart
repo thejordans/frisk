@@ -58,8 +58,12 @@ class Signals {
 
   /// How the workout stands: what the phone shows while it is locked, and what it says by
   /// itself if the app can't, in place of what it was told before. Without a workout: nothing.
-  static Future<void> plan(TrainingView? v, L10n l, {required bool sound}) =>
-      !_phone
+  static Future<void> plan(
+    TrainingView? v,
+    L10n l, {
+    required bool sound,
+    required bool dark,
+  }) => !_phone
       ? Future.value()
       : _ask('plan', {
           'sound': sound,
@@ -71,6 +75,8 @@ class Signals {
             'show': {
               'name': v.title,
               'timer': v.timer,
+              'dark': dark,
+              'lost': l.openFrisk,
               'started': v.started,
               'paused': v.paused,
               'moments': [

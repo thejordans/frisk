@@ -8,11 +8,10 @@ import Foundation
 /// (`GlanceView`).
 ///
 /// The app can't change it while it plays sounds in the background (iOS stops that), so it is
-/// told what comes after by itself too: when the first moment ends iOS draws it again, and it
-/// goes over to the next.
+/// told all that comes by itself, and goes from one moment to the next without the app.
 @available(iOS 17.0, *)
 struct TrainingAttributes: ActivityAttributes {
-  struct Moment: Codable, Hashable {
+  struct Moment: Hashable {
     var title: String
     var detail: String
     /// ready | down | up | rest | part | round, or nothing without a clock.
@@ -26,43 +25,127 @@ struct TrainingAttributes: ActivityAttributes {
     var index: Int
   }
 
-  struct ContentState: Codable, Hashable {
+  struct ContentState: Hashable {
     var name: String
     /// Only a clock.
     var timer: Bool
+    /// As the app looks.
+    var dark: Bool
     var started: Date
     var paused: Date?
     var moments: [Moment]
     /// What the button says, for each thing it does.
     var words: [String: String]
+    /// What it says when there is more to come than it was told of.
+    var lost: String
 
-    /// How it stands at a time. A little early is not too early: it is drawn again just when
-    /// a moment ends.
-    func at(_ time: Date) -> Moment? {
-      let now = time.addingTimeInterval(0.5)
-      return moments.first { m in m.ends.map { $0 > now } ?? true } ?? moments.last
+    /// So many moments are drawn at once, each over those that come after it.
+    static let drawn = 30
+
+    /// This moment and those that come after it.
+    func coming(_ time: Date) -> ArraySlice<Moment> {
+      // a little early is not too early
+      let now = time.addingTimeInterval(0.3)
+      guard let i = moments.firstIndex(where: { m in m.ends.map { $0 > now } ?? true }) else {
+        return []
+      }
+      return moments[i...].prefix(paused == nil ? Self.drawn : 1)
+    }
+
+    /// When iOS is to draw it anew: before what it drew last is over.
+    var redraw: Date? {
+      if paused != nil { return nil }
+      return moments.count > Self.drawn ? moments[Self.drawn - 3].ends : moments.first?.ends
+    }
+
+    /// What a tap is about. Not what came a moment ago: one meant what was there before.
+    func meant(_ time: Date) -> Moment? {
+      guard let i = moments.firstIndex(where: { m in m.ends.map { $0 > time } ?? true }) else {
+        return moments.last
+      }
+      if i > 0, let ended = moments[i - 1].ends, time.timeIntervalSince(ended) < 1,
+        moments[i - 1].act != moments[i].act
+      {
+        return nil
+      }
+      return moments[i]
     }
   }
 }
 
-/// A tap on it. iOS runs it in the app, in the background, and waits for it.
+/// iOS takes no more than 4 KB, so what is said many times is written once, and the times are
+/// thousandths of a second from the start.
+@available(iOS 17.0, *)
+extension TrainingAttributes.ContentState: Codable {
+  private struct Packed: Codable {
+    var n: String
+    var t: Bool
+    var d: Bool
+    var s: Double
+    var p: Int
+    var w: [String: String]
+    var l: String
+    /// All the words, and for each moment which of them, and its times.
+    var x: [String]
+    var m: [[Int]]
+  }
+
+  func encode(to encoder: Encoder) throws {
+    var texts: [String] = []
+    func text(_ s: String) -> Int {
+      if let i = texts.firstIndex(of: s) { return i }
+      texts.append(s)
+      return texts.count - 1
+    }
+    func since(_ d: Date?, _ from: Date) -> Int {
+      d.map { max(0, Int(($0.timeIntervalSince(from) * 1000).rounded())) } ?? -1
+    }
+    let rows = moments.map { m in
+      [
+        text(m.title), text(m.detail), text(m.kind), text(m.act), m.index,
+        since(m.from, started), since(m.until, started), since(m.ends, started),
+      ]
+    }
+    try Packed(
+      n: name, t: timer, d: dark, s: started.timeIntervalSince1970, p: since(paused, started),
+      w: words, l: lost, x: texts, m: rows
+    ).encode(to: encoder)
+  }
+
+  init(from decoder: Decoder) throws {
+    let p = try Packed(from: decoder)
+    let start = Date(timeIntervalSince1970: p.s)
+    func text(_ i: Int) -> String { p.x.indices.contains(i) ? p.x[i] : "" }
+    func time(_ ms: Int) -> Date? { ms < 0 ? nil : start.addingTimeInterval(Double(ms) / 1000) }
+    self.init(
+      name: p.n, timer: p.t, dark: p.d, started: start, paused: time(p.p),
+      moments: p.m.filter { $0.count == 8 }.map { m in
+        TrainingAttributes.Moment(
+          title: text(m[0]), detail: text(m[1]), kind: text(m[2]), from: time(m[5]),
+          until: time(m[6]), ends: time(m[7]), act: text(m[3]), index: m[4])
+      },
+      words: p.w, lost: p.l)
+  }
+
+  /// With as many of the moments as there is room for.
+  var fitting: Self {
+    var s = self
+    while s.moments.count > 1, (try? JSONEncoder().encode(s).count) ?? 0 > 3500 {
+      s.moments.removeLast()
+    }
+    return s
+  }
+}
+
+/// A tap on it. iOS runs it in the app, in the background, and waits for it. What it is about is
+/// what shows then, which may be another moment than when it was drawn.
 @available(iOS 17.0, *)
 struct TrainingAct: LiveActivityIntent, AudioPlaybackIntent {
   static let title: LocalizedStringResource = "Frisk"
   static let isDiscoverable = false
 
-  @Parameter(title: "Act") var act: String
-  @Parameter(title: "Index") var index: Int
-
-  init() {}
-
-  init(_ act: String, _ index: Int) {
-    self.act = act
-    self.index = index
-  }
-
   func perform() async throws -> some IntentResult {
-    await TrainingTap.run?(act, index)
+    await TrainingTap.run?(Date())
     return .result()
   }
 }
@@ -70,5 +153,5 @@ struct TrainingAct: LiveActivityIntent, AudioPlaybackIntent {
 /// Where a tap goes: the app says (`Signals`).
 @MainActor
 enum TrainingTap {
-  static var run: ((String, Int) async -> Void)?
+  static var run: ((Date) async -> Void)?
 }

@@ -2697,7 +2697,7 @@
   "strengthWord": "styrka",
   "weekHelp": "Folkhälsomyndigheten rekommenderar minst 150 minuter i veckan som höjer pulsen, och styrka två dagar. Jobbiga minuter, som löpning, räknas dubbelt. Styrkepass räknas i dagar och inte i minuter.",
   "reminder": "Påminnelse",
-  "reminderHelp": "Telefonen säger till klockan 17 när du inte har tränat på så många dagar.",
+  "reminderHelp": "Telefonen säger till när du inte har tränat på så många dagar.",
   "reminderTitle": "Dags att röra på sig?",
   "reminderBody": "Det var ett tag sedan du tränade. Ett kort pass räknas också.",
   "bestEachTime": "Bästa setet varje gång",
@@ -2763,18 +2763,10 @@
   "anyDistance": "Oavsett hur långt",
   "reminderOn": "Påminn mig",
   "reminderAfter": "Efter så många dagar utan träning",
-  "reminderNext": "Tränar du inte innan dess säger den till {day}.",
-  "@reminderNext": {
-    "placeholders": {
-      "day": {
-        "type": "String"
-      }
-    }
-  },
+  "reminderNext": "Tränar du inte innan dess säger den till {day} klockan {time}.",
   "reminderDays": "{n, plural, one{dag} other{dagar}}",
   "reminderRange": "Mellan 1 och 365 dagar",
   "notAllowed": "Frisk får inte skicka notiser. Tillåt det i telefonens inställningar.",
-  "untilIStop": "Tills jag stoppar",
   "roundsDone": "{n, plural, one{1 varv klart} other{{n} varv klara}}",
   "@reminderDays": {
     "placeholders": {
@@ -2789,5 +2781,18 @@
         "type": "int"
       }
     }
-  }
+  },
+  "reminderTime": "Klockan",
+  "reminderTimeWrong": "En tid på dygnet, som 17:00",
+  "@reminderNext": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "openFrisk": "Öppna Frisk"
 }

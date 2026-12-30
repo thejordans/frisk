@@ -21,7 +21,7 @@ use crate::training::{Count, Did, Mode, best, is_best};
 
 const NOTE: &str = "training";
 /// So many moments ahead are told: a locked phone can show them without the app.
-const AHEAD: usize = 10;
+const AHEAD: usize = 60;
 
 fn clock(c: Clock) -> ClockView {
     ClockView {

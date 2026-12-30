@@ -3,6 +3,7 @@
 # unsigned iOS app (.ipa) to sign and install with a free Apple ID (README,
 # "Apple"). Free because the repo is public (macOS runners are metered on private
 # repos).
+# "[lab]" in the message of a commit: only iphone-lab.yml has a Mac for it, and nothing is released.
 name: Apple
 
 on:
@@ -12,6 +13,7 @@ on:
       - '.github/workflows/android-phone.yml'
       - '.github/workflows/iphone.yml'
       - '.github/iphone/**'
+      - '.github/workflows/iphone-lab.yml'
   workflow_dispatch:
 
 concurrency:
@@ -20,6 +22,7 @@ concurrency:
 
 jobs:
   ios:
+    if: ${{ !contains(github.event.head_commit.message, '[lab]') }}
     runs-on: macos-latest
     timeout-minutes: 60
     defaults:
@@ -75,6 +78,7 @@ jobs:
           retention-days: 14
 
   ipa:
+    if: ${{ !contains(github.event.head_commit.message, '[lab]') }}
     runs-on: macos-latest
     timeout-minutes: 60
     defaults:
@@ -104,6 +108,7 @@ jobs:
           retention-days: 14
 
   macos:
+    if: ${{ !contains(github.event.head_commit.message, '[lab]') }}
     runs-on: macos-latest
     timeout-minutes: 45
     defaults:

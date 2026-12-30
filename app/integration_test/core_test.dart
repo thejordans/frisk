@@ -858,7 +858,20 @@ void main() {
 
     // ---- only a clock: rounds until one stops, which then says how many
     await more(t, 'Bara en klocka');
-    await tapText(t, 'Tills jag stoppar');
+    // below one there is no end, and nothing is below that
+    final rounds = find.ancestor(
+      of: find.text('Varv'),
+      matching: find.byType(Column),
+    );
+    Finder step(String way) =>
+        find.descendant(of: rounds.first, matching: find.byTooltip('$way: '));
+    for (var i = 0; i < 9; i++) {
+      await press(t, step('Färre'));
+    }
+    await seen(t, rich('∞'));
+    await press(t, step('Fler'));
+    await seen(t, rich('1'));
+    await press(t, step('Färre'));
     await seen(t, rich('∞'));
     await button(t, 'Starta');
     await press(t, find.text('Starta nu'));
@@ -872,18 +885,38 @@ void main() {
     // ---- a reminder after as many days as one likes; only a phone gives it
     openReminder(Frame.instance.navigator.currentContext!);
     await tapText(t, 'Påminn mig');
-    await write(t, find.byKey(const ValueKey('amount')), '45');
+    final days = find.byKey(const ValueKey('amount')).first;
+    final time = find.descendant(
+      of: find.byKey(const ValueKey('time')),
+      matching: find.byKey(const ValueKey('amount')),
+    );
+    await write(t, days, '45');
     await until(
       t,
       () => find.textContaining('säger den till').evaluate().isNotEmpty,
     );
-    await write(t, find.byKey(const ValueKey('amount')), '400');
+    await write(t, days, '400');
     await seen(t, find.text('Mellan 1 och 365 dagar'));
-    expect(await Reminder.after(), 45);
+    expect((await Reminder.kept())?.days, 45);
+    // at what time one likes
+    await write(t, days, '45');
+    await write(t, time, '25');
+    await seen(t, find.text('En tid på dygnet, som 17:00'));
+    await write(t, time, '18.45');
+    await seen(t, find.textContaining('klockan 18:45'));
+    await press(
+      t,
+      find.descendant(
+        of: find.byKey(const ValueKey('time')),
+        matching: find.byTooltip('Fler'),
+      ),
+    );
+    await seen(t, find.textContaining('klockan 19:00'));
+    expect((await Reminder.kept())?.time, 19 * 60);
     await tapText(t, 'Påminn mig');
     await until(t, () => find.byType(AmountRow).evaluate().isEmpty);
     await close(t);
-    expect(await Reminder.after(), null);
+    expect(await Reminder.kept(), null);
     await section(t, Part.log);
     await quiet(t);
 

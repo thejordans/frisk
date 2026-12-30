@@ -198,6 +198,11 @@ pub fn training_trends(from: String, to: String) -> Result<TrainingTrends> {
 pub fn last_trained() -> Result<Option<String>> {
     with(|a| a.last_trained())
 }
+/// A written time of day, in minutes after midnight: "17", "7:30", "18.45".
+#[flutter_rust_bridge::frb(sync)]
+pub fn time_of_day(text: String) -> Option<i64> {
+    frisk_core::training::reminder::time_of_day(&text)
+}
 
 // ---- a workout in a file
 pub fn share_workout(id: String, path: String) -> Result<()> {

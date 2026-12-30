@@ -50,6 +50,26 @@ class Trainer extends ChangeNotifier with WidgetsBindingObserver {
   Timer? _timer;
   Future<void> _turn = Future.value();
 
+  /// How the app looks; the locked phone is to look the same.
+  bool _dark = false;
+  bool get _looksDark => switch (Look.mode.value) {
+    ThemeMode.light => false,
+    ThemeMode.dark => true,
+    // iOS tries both on an app that is put away, to photograph it: that says nothing
+    ThemeMode.system =>
+      (WidgetsBinding.instance.lifecycleState ?? AppLifecycleState.resumed) ==
+              AppLifecycleState.resumed
+          ? WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+                Brightness.dark
+          : _dark,
+  };
+  void _look() {
+    if (now != null && _looksDark != _dark) _plan();
+  }
+
+  @override
+  void didChangePlatformBrightness() => _look();
+
   /// What has been heard already.
   final _rung = <Object>{};
 
@@ -58,6 +78,7 @@ class Trainer extends ChangeNotifier with WidgetsBindingObserver {
   /// When the app starts: one may have been going on when it was closed.
   Future<void> begin() async {
     WidgetsBinding.instance.addObserver(this);
+    Look.mode.addListener(_look);
     Signals.listen(onTap: _tapped, again: refresh);
     sound = await choice(key: 'training_sound') != 'off';
     await refresh();
@@ -116,7 +137,12 @@ class Trainer extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   /// Tells the phone how it stands.
-  void _plan() => _told = Signals.plan(now, Language.words, sound: sound);
+  void _plan() => _told = Signals.plan(
+    now,
+    Language.words,
+    sound: sound,
+    dark: _dark = _looksDark,
+  );
   Future<void> _told = Future.value();
 
   /// A tap on the locked phone, or on what shows over another app. It is done when the phone

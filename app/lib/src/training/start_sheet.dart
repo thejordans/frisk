@@ -106,10 +106,10 @@ class _ClockForm extends StatefulWidget {
 
 class _ClockFormState extends State<_ClockForm> {
   String _kind = 'intervals';
-  int _down = 300, _work = 20, _rest = 10, _rounds = 8;
+  int _down = 300, _work = 20, _rest = 10;
 
-  /// Rounds until one stops.
-  bool _open = false;
+  /// None is until one stops: it is below one.
+  int _rounds = 8;
 
   @override
   void initState() {
@@ -124,24 +124,20 @@ class _ClockFormState extends State<_ClockForm> {
         _down = n(1, 300);
         _work = n(2, 20);
         _rest = n(3, 10);
-        _rounds = n(4, 8);
-        _open = p.elementAtOrNull(5) == 'open';
+        _rounds = p.elementAtOrNull(5) == 'open' ? 0 : n(4, 8);
       });
     });
   }
 
   Future<void> _start() async {
-    setChoice(
-      key: 'clock',
-      value: '$_kind $_down $_work $_rest $_rounds${_open ? ' open' : ''}',
-    );
+    setChoice(key: 'clock', value: '$_kind $_down $_work $_rest $_rounds');
     final ok = await Trainer.instance.act(
       context,
       (t) => core.startTimer(
         kind: _kind,
         seconds: _kind == 'down' ? _down : _work,
         rest: _rest,
-        rounds: _open && _kind == 'intervals' ? 0 : _rounds,
+        rounds: _rounds,
         now: t,
       ),
     );
@@ -163,12 +159,17 @@ class _ClockFormState extends State<_ClockForm> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    Widget row(String name, String value, void Function(int) step) => Column(
+    Widget row(
+      String name,
+      String value,
+      void Function(int) step, [
+      ValueChanged<double?>? write,
+    ]) => Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 6,
       children: [
         Text(name, style: context.small),
-        BigStep(value: value, unit: '', onStep: step),
+        BigStep(value: value, unit: '', onStep: step, onWrite: write),
       ],
     );
     return Column(
@@ -209,17 +210,11 @@ class _ClockFormState extends State<_ClockForm> {
               ),
               row(
                 l.rounds,
-                _open ? '∞' : '$_rounds',
-                (d) => setState(() {
-                  // back to how many it was
-                  if (!_open) _rounds = (_rounds + d).clamp(1, 100);
-                  _open = false;
-                }),
-              ),
-              CheckRow(
-                l.untilIStop,
-                on: _open,
-                onChanged: (on) => setState(() => _open = on),
+                _rounds == 0 ? '∞' : '$_rounds',
+                (d) => setState(() => _rounds = (_rounds + d).clamp(0, 100)),
+                (n) => setState(
+                  () => _rounds = (n ?? _rounds).round().clamp(0, 100),
+                ),
               ),
             ],
           ),

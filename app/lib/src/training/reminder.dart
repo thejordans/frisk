@@ -15,33 +15,42 @@ class Reminder {
   static final possible = Platform.isIOS || Platform.isAndroid;
   static const _key = 'training_reminder';
 
-  /// When in the day.
-  static const _hour = 17;
+  /// When in the day, in minutes after midnight, until one has chosen: at five.
+  static const usual = 17 * 60;
 
-  /// After how many days, and the day that was chosen: "4 2026-12-26".
-  static Future<(int, DateTime)?> _kept() async {
+  /// After how many days, when in the day, and the day that was chosen: "4 2026-12-26 17:00".
+  static Future<({int days, int time, DateTime since})?> kept() async {
     final v = (await choice(key: _key))?.split(' ');
-    if (v == null || v.length != 2) return null;
+    if (v == null || v.length < 2) return null;
     final days = int.tryParse(v[0]);
-    return days == null ? null : (days, dayOf(v[1]));
+    if (days == null) return null;
+    final time = v.length > 2 ? core.timeOfDay(text: v[2]) : null;
+    return (days: days, time: time ?? usual, since: dayOf(v[1]));
   }
 
-  static Future<int?> after() async => (await _kept())?.$1;
+  /// "17:00"
+  static String clock(int time) {
+    String two(int n) => '$n'.padLeft(2, '0');
+    return '${two(time ~/ 60)}:${two(time % 60)}';
+  }
 
-  static Future<void> set(int? days) async {
+  static Future<void> set(int? days, {int time = usual}) async {
     // another number of days counts from the same day
-    final since = (await _kept())?.$2;
+    final since = (await kept())?.since;
     final day = since == null ? today() : dayText(since);
-    await setChoice(key: _key, value: days == null ? null : '$days $day');
+    await setChoice(
+      key: _key,
+      value: days == null ? null : '$days $day ${clock(time)}',
+    );
     if (days != null) await Signals.allow();
     await plan();
   }
 
   /// When to say it: so many days after `from`, and then only as often again, however many
   /// times the app is opened in between.
-  static DateTime at(int days, DateTime from, DateTime now) {
+  static DateTime at(int days, int time, DateTime from, DateTime now) {
     DateTime after(DateTime d) =>
-        DateTime(d.year, d.month, d.day + days, _hour);
+        DateTime(d.year, d.month, d.day + days, time ~/ 60, time % 60);
     var t = after(from);
     while (!t.isAfter(now)) {
       t = after(t);
@@ -59,16 +68,16 @@ class Reminder {
 
   /// The same for one who is choosing.
   static Future<DateTime> from() async =>
-      _from((await _kept())?.$2 ?? dayOf(today()));
+      _from((await kept())?.since ?? dayOf(today()));
 
   /// Tells the phone again: when the app starts, and when one leaves it.
   static Future<void> plan() async {
     if (!possible) return;
-    final kept = await _kept();
-    if (kept == null) return Signals.remind(null, '', '');
+    final k = await kept();
+    if (k == null) return Signals.remind(null, '', '');
     final l = Language.words;
     await Signals.remind(
-      at(kept.$1, await _from(kept.$2), DateTime.now()),
+      at(k.days, k.time, await _from(k.since), DateTime.now()),
       l.reminderTitle,
       l.reminderBody,
     );
@@ -94,6 +103,7 @@ class _FormState extends State<_Form> {
   static const _most = 365;
 
   final _text = TextEditingController(text: '4');
+  final _clock = TextEditingController(text: Reminder.clock(Reminder.usual));
   bool _on = false;
 
   /// The day last trained.
@@ -107,6 +117,8 @@ class _FormState extends State<_Form> {
     _ => null,
   };
 
+  int? get _time => core.timeOfDay(text: _clock.text);
+
   @override
   void initState() {
     super.initState();
@@ -114,12 +126,15 @@ class _FormState extends State<_Form> {
   }
 
   Future<void> _read() async {
-    final days = await Reminder.after();
+    final kept = await Reminder.kept();
     final last = await Reminder.from();
     if (!mounted) return;
     setState(() {
-      _on = days != null;
-      if (days != null) _text.text = '$days';
+      _on = kept != null;
+      if (kept != null) {
+        _text.text = '${kept.days}';
+        _clock.text = Reminder.clock(kept.time);
+      }
       _last = last;
     });
     if (_on) await _ask();
@@ -133,14 +148,15 @@ class _FormState extends State<_Form> {
   @override
   void dispose() {
     _text.dispose();
+    _clock.dispose();
     super.dispose();
   }
 
   Future<void> _set() async {
     setState(() {});
     // what can't be is not kept: the last one that could still holds
-    if (_on && _days == null) return;
-    await Reminder.set(_on ? _days : null);
+    if (_on && (_days == null || _time == null)) return;
+    await Reminder.set(_on ? _days : null, time: _time ?? Reminder.usual);
     if (_on) await _ask();
   }
 
@@ -149,10 +165,24 @@ class _FormState extends State<_Form> {
     _set();
   }
 
+  /// To the next half hour, round the clock.
+  void _later(int by) {
+    const step = 30, day = 24 * 60;
+    final t = _time ?? Reminder.usual;
+    final to = by > 0 ? t ~/ step + 1 : (t / step).ceil() - 1;
+    _clock.text = Reminder.clock(to * step % day);
+    _set();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final days = _days;
+    final days = _days, time = _time;
+    final wrong = days == null
+        ? l.reminderRange
+        : time == null
+        ? l.reminderTimeWrong
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -163,6 +193,7 @@ class _FormState extends State<_Form> {
           onChanged: (on) {
             _on = on;
             if (_days == null) _text.text = '4';
+            if (_time == null) _clock.text = Reminder.clock(Reminder.usual);
             _set();
           },
         ),
@@ -175,23 +206,32 @@ class _FormState extends State<_Form> {
             onChanged: _set,
             onStep: _step,
           ),
+          const SizedBox(height: 14),
+          AmountRow(
+            key: const ValueKey('time'),
+            label: l.reminderTime,
+            controller: _clock,
+            onChanged: _set,
+            onStep: _later,
+          ),
           const SizedBox(height: 10),
           Text(
-            days == null
-                ? l.reminderRange
-                : l.reminderNext(
-                    longDay(
-                      l,
-                      dayText(
-                        Reminder.at(
-                          days,
-                          _last ?? DateTime.now(),
-                          DateTime.now(),
-                        ),
+            wrong ??
+                l.reminderNext(
+                  longDay(
+                    l,
+                    dayText(
+                      Reminder.at(
+                        days!,
+                        time!,
+                        _last ?? DateTime.now(),
+                        DateTime.now(),
                       ),
                     ),
                   ),
-            style: days == null
+                  Reminder.clock(time),
+                ),
+            style: wrong != null
                 ? context.small.copyWith(color: context.frisk.danger)
                 : context.small,
           ),
