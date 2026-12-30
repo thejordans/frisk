@@ -305,7 +305,7 @@ impl App {
             flow: many,
             rows: vec![PlanRow {
                 title: if many {
-                    say("Kör", "Work").into()
+                    say("Intervall", "Work").into()
                 } else {
                     title.into()
                 },

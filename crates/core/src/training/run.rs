@@ -1295,7 +1295,7 @@ mod tests {
             rounds: 3,
             rest: Some(10),
             flow: true,
-            ..part(Mode::Rounds, vec![words("Kör", "20 s")])
+            ..part(Mode::Rounds, vec![words("Intervall", "20 s")])
         }]);
         r.clock(0);
         // 5 to get ready, 20 on and 10 off, and no rest after the last
@@ -1313,7 +1313,7 @@ mod tests {
                 (85, "end")
             ]
         );
-        assert_eq!(r.alarms(0)[1].title, "Kör, varv 2 av 3");
+        assert_eq!(r.alarms(0)[1].title, "Intervall, varv 2 av 3");
         r.tick(s(85));
         assert_eq!(r.at, None);
         assert!(r.steps.iter().all(|x| x.did.seconds == Some(20.0)));
