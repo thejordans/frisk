@@ -15,7 +15,7 @@ concurrency:
 jobs:
   lab:
     runs-on: macos-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       # one with a notch, and then one with an island
@@ -33,73 +33,37 @@ jobs:
           ruby .github/iphone/lab/lab.rb
           xcodebuild build-for-testing -quiet -project .github/iphone/lab/Lab.xcodeproj -scheme Lab \
             -destination "id=$SIM" -derivedDataPath lab-build
-      # What iOS makes of it, and how much it weighs: it takes no more than about 2 MB.
-      - name: Weigh it
+      # What a phone shows the very first time, when nothing of it has been started before.
+      - name: The first time
         run: |
           set +e
-          cat > weigh.sh <<'END'
-          data=~/Library/Developer/CoreSimulator/Devices/$1/data
-          env TEST_RUNNER_SIZES="$2" TEST_RUNNER_WORK=5 TEST_RUNNER_REST=3 TEST_RUNNER_ROUNDS=40 \
-            TEST_RUNNER_DARK=1 TEST_RUNNER_N=4 xcodebuild test-without-building -project .github/iphone/lab/Lab.xcodeproj \
-            -scheme Lab -destination "id=$1" -derivedDataPath lab-build > test-sizes.log 2>&1 &
-          pid=$!
-          mkdir -p kept
-          while kill -0 $pid 2> /dev/null; do
-            find "$data" -type f -name '*activity-archive' 2> /dev/null | while read -r f; do
-              size=$(stat -f %z "$f")
-              id=$(echo "$f" | grep -oE '[0-9A-F-]{36}' | tail -1 | cut -c1-8)
-              [ -f "kept/$id-$size" ] && continue
-              cp "$f" "kept/$id-$size" 2> /dev/null && echo "$(date -u +%H:%M:%S) WEIGHS $id $size $(basename "$f" | tail -c 50)"
-            done
-            sleep 1
-          done
-          grep -E "error:|rash|passed|failed" test-sizes.log | cut -c1-200 | head -4
-          xcrun simctl spawn "$1" log show --last 200s --style compact --predicate 'process == "Lab" OR (process == "chronod" AND (eventMessage CONTAINS "archiveTooLarge" OR eventMessage CONTAINS "Watchdog provision" OR eventMessage CONTAINS "New state"))' \
-            | grep -E "LAB|TooLarge|Watchdog|New state" | grep -v "will fire" | sed -E 's/[0-9A-F-]{36}/ID/g' | sed -E 's/^(.{24}).*(LAB|TooLarge|Watchdog|New state)/\1 \2/' | cut -c1-120
-          END
-          bash weigh.sh "$SIM" "16"
-          f=$(ls -S kept/* | head -1)
-          echo "ARCHIVE $(basename "$f")"; gzip -9c "$f" | base64 | fold -w 2000; echo "ARCHIVE END"
-      - name: Film it
-        run: |
-          set +e
-          film() { # name, seconds, and what the lab is told
-            local name=$1 long=$2; shift 2
+          film() { # name, and what the lab is told
+            local name=$1; shift
             rm -rf shots; mkdir shots
-            ( while :; do xcrun simctl io "$SIM" screenshot "shots/$(date -u +%H%M%S).png" > /dev/null 2>&1; sleep 0.4; done ) &
+            ( while :; do xcrun simctl io "$SIM" screenshot "shots/$(date -u +%H%M%S).png" > /dev/null 2>&1; sleep 1; done ) &
             local pid=$!
-            env TEST_RUNNER_LONG=$long "$@" xcodebuild test-without-building -project .github/iphone/lab/Lab.xcodeproj \
+            env TEST_RUNNER_LONG=45 TEST_RUNNER_WORK=5 TEST_RUNNER_REST=4 TEST_RUNNER_ROUNDS=40 TEST_RUNNER_KEEP=1 \
+              TEST_RUNNER_DARK=0 TEST_RUNNER_N=16 "$@" xcodebuild test-without-building -project .github/iphone/lab/Lab.xcodeproj \
               -scheme Lab -destination "id=$SIM" -derivedDataPath lab-build > "test-$name.log" 2>&1
             kill $pid; wait $pid 2> /dev/null
             grep -E "LAB|error:|passed \(|failed" "test-$name.log" | cut -c1-200 | head -6
-            xcrun simctl spawn "$SIM" log show --last 90s --style compact --predicate 'process == "Lab" OR process == "LabWidgets" OR process == "liveactivitiesd" OR (process == "chronod" AND eventMessage CONTAINS "frisk")' > "lab-$name.log"
-            grep -E "LAB" "lab-$name.log" | cut -c1-160
-            grep -E "TooLarge|Watchdog" "lab-$name.log" | grep -oE "archiveTooLarge.{0,30}|Watchdog provision.{0,30}" | sort | uniq -c
-            # what came of the time it was to be drawn anew
-            sed -n '/LAB begun/,$p' "lab-$name.log" | grep -iE "stale|Reload with|New state|Reload f|render" | sed -E 's/[0-9A-F-]{36}/ID/g; s/com\.brallex\.frisk\.lab/L/g' | cut -c12-330 | uniq | tail -60
-            # the last of them, small, side by side
-            mkdir -p "cut"; rm -f cut/*; local n=0
+            xcrun simctl spawn "$SIM" log show --last 150s --style compact --info --predicate 'process == "Lab" OR process == "LabWidgets" OR process == "liveactivitiesd" OR ((process == "chronod" OR process == "SpringBoard") AND eventMessage CONTAINS "frisk") OR (process == "SpringBoard" AND (subsystem CONTAINS "activity" OR category CONTAINS[c] "activity"))' > "lab-$name.log"
+            echo "=== $name"
+            sed -n '/LAB begun/,$p' "lab-$name.log" | grep -iE "LAB |fail|error|timed|timeout|watchdog|dismiss|remov|prominen|present|New state|Reload with|unable|invalid|end" \
+              | grep -viE "extend|send" | sed -E 's/[0-9A-F-]{36}/ID/g; s/com\.brallex\.frisk\.lab/L/g' | cut -c12-420 | uniq | head -120
+            mkdir -p cut; rm -f cut/*; local n=0
             for f in $(ls shots | tail -42); do n=$((n + 1)); cp "shots/$f" "cut/$(printf %03d $n).png"; done
             echo "SHOTS $name $(ls shots | tail -42 | tr -d '\n' | sed 's/.png/ /g')"
             ffmpeg -v error -y -i cut/%03d.png -vf "crop=iw:ih*0.4:0:ih*0.44,scale=260:-1,tile=6x7:padding=4" -frames:v 1 "sheet-$name.png"
-            cp "cut/$(printf %03d $((n - 24))).png" "whole-$name.png"; sips -Z 1100 "whole-$name.png" > /dev/null
           }
-          say() { echo "TEST_RUNNER_WORK=$3 TEST_RUNNER_REST=4 TEST_RUNNER_ROUNDS=40 TEST_RUNNER_DARK=$1 TEST_RUNNER_N=$2"; }
-          film notch 30 $(say 0 16 4) TEST_RUNNER_KEEP=1
-          xcrun simctl shutdown "$SIM"
-          SIM=$ISLAND
-          xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" > /dev/null; sleep 20
-          echo "WEIGHS with an island"
-          bash weigh.sh "$SIM" "7"
-          film island 30 $(say 1 7 4) TEST_RUNNER_KEEP=1
-          for f in $(ls -t ~/Library/Logs/DiagnosticReports/LabWidgets*.ips 2>/dev/null | head -2); do
-            echo "CRASH $f"; tail -n +2 "$f" | jq -r '.exception, .asi, .termination, (.threads[]|select(.triggered)|.frames[:22][]|.symbol)' | cut -c1-260
+          for n in 1 2; do
+            for again in 0 1; do
+              xcrun simctl shutdown "$SIM"; xcrun simctl erase "$SIM"
+              xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" > /dev/null; sleep 30
+              film "first$again-$n" TEST_RUNNER_AGAIN=$again
+              film "then$again-$n" TEST_RUNNER_AGAIN=$again
+            done
           done
-      - name: Was it more than iOS takes?
-        run: |
-          if grep -l TooLarge lab-*.log; then
-            echo "::error title=Lab::more than iOS takes: it shows nothing (ContentState.most)"; exit 1
-          fi
       - name: The photos, small, in the log
         if: always()
         run: |

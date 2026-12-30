@@ -1,5 +1,6 @@
 import ActivityKit
 import SwiftUI
+import UIKit
 import os
 
 /// Starts what the locked phone shows, and no more: what comes after must come by itself.
@@ -7,7 +8,23 @@ import os
 struct Lab: App {
   var body: some Scene {
     // iOS lets only an app that is seen begin
-    WindowGroup { Text("Lab").onAppear { begin() } }
+    WindowGroup {
+      Text("Lab").onAppear { begin() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+          leave()
+        }
+    }
+  }
+
+  /// Tells it once more as the app is put away: AGAIN=1.
+  private func leave() {
+    guard ProcessInfo.processInfo.environment["AGAIN"] == "1" else { return }
+    Task { @MainActor in
+      for a in Activity<TrainingAttributes>.activities {
+        await a.update(a.content)
+        os_log("LAB told again")
+      }
+    }
   }
 
   private func begin() {
