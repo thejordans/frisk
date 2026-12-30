@@ -8,19 +8,17 @@ final class LabTest: XCTestCase {
     for key in ["WORK", "REST", "ROUNDS", "DARK", "N", "SIZES"] { app.launchEnvironment[key] = told[key] }
     app.launch()
     if let sizes = told["SIZES"], !sizes.isEmpty {
-      sleep(UInt32(24 * sizes.split(separator: " ").count + 4))
+      sleep(UInt32(17 * sizes.split(separator: " ").count + 4))
       return
     }
     // drawn first, as when one puts the app away
     sleep(6)
-    app.terminate()
+    if told["KEEP"] == "1" { XCUIDevice.shared.press(.home) } else { app.terminate() }
     let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let top = screen.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0))
     top.press(forDuration: 0.1, thenDragTo: screen.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9)))
-    for word in ["Allow", "Always Allow"] {
-      let allow = screen.buttons[word].firstMatch
-      if allow.waitForExistence(timeout: 2) { allow.tap() }
-    }
+    let allow = screen.buttons["Allow"].firstMatch
+    if allow.waitForExistence(timeout: 8) { allow.tap() }
     print("LAB seen \(Int(Date().timeIntervalSince1970))")
     sleep(UInt32(told["LONG"] ?? "") ?? 40)
     print("LAB press: \(screen.buttons["press"].exists)")

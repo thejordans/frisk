@@ -21,7 +21,7 @@ struct Lab: App {
         await clear()
         start(told.merging(["N": String(n), "WITHOUT": String(one.dropFirst(n.count))]) { $1 })
         os_log("LAB size %{public}@", String(one))
-        try? await Task.sleep(for: .seconds(24))
+        try? await Task.sleep(for: .seconds(17))
       }
       await clear()
       start(told)
@@ -39,7 +39,7 @@ struct Lab: App {
     var all: [TrainingAttributes.Moment] = []
     for n in 1...(Int(told["ROUNDS"] ?? "") ?? 40) {
       for (title, detail, kind, long) in [
-        ("Arbete", "Varv \(n)", "part", work), ("Vila", "Sedan varv \(n + 1)", "rest", rest),
+        ("Intervall", "Varv \(n)", "part", work), ("Vila", "Sedan varv \(n + 1)", "rest", rest),
       ] {
         let end = at.addingTimeInterval(long)
         all.append(

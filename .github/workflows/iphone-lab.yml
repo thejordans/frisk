@@ -38,7 +38,7 @@ jobs:
         run: |
           set +e
           data=~/Library/Developer/CoreSimulator/Devices/$SIM/data
-          env TEST_RUNNER_SIZES="4 4d 4p 4t 4u 4w 14" TEST_RUNNER_WORK=5 TEST_RUNNER_REST=3 TEST_RUNNER_ROUNDS=40 \
+          env TEST_RUNNER_SIZES="4 4a 4c 4m 4s 4o 4r 4as" TEST_RUNNER_WORK=5 TEST_RUNNER_REST=3 TEST_RUNNER_ROUNDS=40 \
             TEST_RUNNER_DARK=1 TEST_RUNNER_N=4 xcodebuild test-without-building -project .github/iphone/lab/Lab.xcodeproj \
             -scheme Lab -destination "id=$SIM" -derivedDataPath lab-build > test-sizes.log 2>&1 &
           pid=$!
@@ -79,12 +79,12 @@ jobs:
             mkdir -p "cut"; rm -f cut/*; local n=0
             for f in $(ls shots | tail -42); do n=$((n + 1)); cp "shots/$f" "cut/$(printf %03d $n).png"; done
             echo "SHOTS $name $(ls shots | tail -42 | tr -d '\n' | sed 's/.png/ /g')"
-            ffmpeg -v error -y -i cut/%03d.png -vf "crop=iw:ih*0.36:0:ih*0.5,scale=260:-1,tile=6x7:padding=4" -frames:v 1 "sheet-$name.png"
+            ffmpeg -v error -y -i cut/%03d.png -vf "crop=iw:ih*0.4:0:ih*0.44,scale=260:-1,tile=6x7:padding=4" -frames:v 1 "sheet-$name.png"
             cp "cut/$(printf %03d $((n - 24))).png" "whole-$name.png"; sips -Z 1100 "whole-$name.png" > /dev/null
           }
-          say() { echo "TEST_RUNNER_WORK=$3 TEST_RUNNER_REST=2 TEST_RUNNER_ROUNDS=40 TEST_RUNNER_DARK=$1 TEST_RUNNER_N=$2"; }
-          film light 34 $(say 0 8 4)
-          film dark 34 $(say 1 12 3)
+          say() { echo "TEST_RUNNER_WORK=$3 TEST_RUNNER_REST=4 TEST_RUNNER_ROUNDS=40 TEST_RUNNER_DARK=$1 TEST_RUNNER_N=$2"; }
+          film light 34 $(say 0 6 6) TEST_RUNNER_KEEP=1
+          film dark 34 $(say 1 6 6)
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/LabWidgets*.ips 2>/dev/null | head -2); do
             echo "CRASH $f"; tail -n +2 "$f" | jq -r '.exception, .asi, .termination, (.threads[]|select(.triggered)|.frames[:22][]|.symbol)' | cut -c1-260
           done

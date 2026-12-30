@@ -15,7 +15,7 @@ struct FriskWidgets: WidgetBundle {
 struct TrainingLive: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: TrainingAttributes.self) { context in
-      OnLocked(state: context.state)
+      OnLocked(state: context.state, stale: context.isStale)
     } dynamicIsland: { context in
       let state = context.state
       // the island is black whatever one has chosen
@@ -72,6 +72,13 @@ private struct Look {
 }
 
 #if LAB
+  struct Quiet: ViewModifier {
+    let on: Bool
+    func body(content: Content) -> some View {
+      if on { content.accessibilityElement(children: .ignore) } else { content }
+    }
+  }
+
   extension TrainingAttributes.ContentState {
     /// What the lab leaves out, to see what it weighs.
     func without(_ part: String) -> Bool { words["v"]?.contains(part) ?? false }
@@ -80,6 +87,8 @@ private struct Look {
 
 private struct OnLocked: View {
   let state: TrainingAttributes.ContentState
+  /// iOS draws it anew when it is.
+  let stale: Bool
   /// A screen that is always on, dimmed.
   @Environment(\.isLuminanceReduced) private var dimmed
 
@@ -121,6 +130,12 @@ private struct OnLocked: View {
       }
     }
     .overlay(alignment: .topLeading) { Name(state: state, look: look) }
+    #if LAB
+      .overlay(alignment: .top) {
+        Text(verbatim: "\(Int(Date().timeIntervalSince(state.started)))\(stale ? "S" : "")")
+          .font(.caption).foregroundStyle(look.copper)
+      }
+    #endif
     .overlay(alignment: .bottomTrailing) { Press(state: state, look: look) }
     .padding(16)
     .environment(\.colorScheme, dark ? .dark : .light)
@@ -150,13 +165,26 @@ private struct ByItself<Content: View>: View {
               .background(look.ground)
               // read aloud is only what is seen
               .accessibilityHidden(i > 0)
+              #if LAB
+                .modifier(Quiet(on: state.without("c") && i > 0))
+              #endif
             #if LAB
               let masked = !state.without("u")
             #else
               let masked = true
             #endif
             if let ends = m.ends, all.count > 1, masked {
-              one.mask(alignment: .topLeading) { Until(ends) }
+              #if LAB
+                if state.without("o") {
+                  one.mask(alignment: .topLeading) { Text(ends, style: .offset).font(.custom("FriskUntil", fixedSize: 8)) }
+                } else if state.without("r") {
+                  one.mask(alignment: .topLeading) { Text(ends, style: .timer).font(.custom("FriskUntil", fixedSize: 8)) }
+                } else {
+                  one.mask(alignment: .topLeading) { Until(ends) }
+                }
+              #else
+                one.mask(alignment: .topLeading) { Until(ends) }
+              #endif
             } else {
               one
             }
@@ -238,12 +266,29 @@ private struct Ticking: View {
   let now: TrainingAttributes.Moment
 
   var body: some View {
-    text.monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
+    #if LAB
+      if state.without("a") {
+        text.monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
+          .accessibilityHidden(true)
+      } else if state.without("m") {
+        // as a mask of a colour nothing is read aloud
+        Rectangle().mask(alignment: .trailing) {
+          text.monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
+        }
+      } else {
+        text.monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
+      }
+    #else
+      text.monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
+    #endif
   }
 
   private var text: Text {
     if let from = now.from {
       if now.kind != "up", let until = now.until, until > from {
+        #if LAB
+          if state.without("s") { return Text(until, style: .timer) }
+        #endif
         return Text(timerInterval: from...until, pauseTime: state.paused, countsDown: true)
       }
       return up(from)
