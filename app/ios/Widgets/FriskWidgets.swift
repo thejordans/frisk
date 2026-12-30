@@ -71,6 +71,13 @@ private struct Look {
   }
 }
 
+#if LAB
+  extension TrainingAttributes.ContentState {
+    /// What the lab leaves out, to see what it weighs.
+    func without(_ part: String) -> Bool { words["v"]?.contains(part) ?? false }
+  }
+#endif
+
 private struct OnLocked: View {
   let state: TrainingAttributes.ContentState
   /// A screen that is always on, dimmed.
@@ -82,14 +89,31 @@ private struct OnLocked: View {
     ByItself(state: state, look: look) { now in
       VStack(alignment: .leading, spacing: 12) {
         HStack(alignment: .top, spacing: 12) {
-          What(now: now, look: look).padding(.top, 18)
+          #if LAB
+            if !state.without("w") { What(now: now, look: look).padding(.top, 18) }
+          #else
+            What(now: now, look: look).padding(.top, 18)
+          #endif
           Spacer(minLength: 0)
-          Ticking(state: state, now: now)
-            .font(.system(size: 42, weight: .bold, design: .rounded))
-            .foregroundStyle(look.ink)
-            .frame(maxWidth: 140, alignment: .trailing)
+          #if LAB
+            if !state.without("t") {
+              Ticking(state: state, now: now)
+                .font(.system(size: 42, weight: .bold, design: .rounded))
+                .foregroundStyle(look.ink)
+                .frame(maxWidth: 140, alignment: .trailing)
+            }
+          #else
+            Ticking(state: state, now: now)
+              .font(.system(size: 42, weight: .bold, design: .rounded))
+              .foregroundStyle(look.ink)
+              .frame(maxWidth: 140, alignment: .trailing)
+          #endif
         }
-        Under(state: state, now: now, look: look)
+        #if LAB
+          if !state.without("p") { Under(state: state, now: now, look: look) }
+        #else
+          Under(state: state, now: now, look: look)
+        #endif
       }
     }
     .overlay(alignment: .topLeading) { Name(state: state, look: look) }
@@ -122,7 +146,12 @@ private struct ByItself<Content: View>: View {
               .background(look.ground)
               // read aloud is only what is seen
               .accessibilityHidden(i > 0)
-            if let ends = m.ends, all.count > 1 {
+            #if LAB
+              let masked = !state.without("u")
+            #else
+              let masked = true
+            #endif
+            if let ends = m.ends, all.count > 1, masked {
               one.mask(alignment: .topLeading) { Until(ends) }
             } else {
               one

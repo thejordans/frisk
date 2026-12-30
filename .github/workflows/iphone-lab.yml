@@ -33,6 +33,32 @@ jobs:
           ruby .github/iphone/lab/lab.rb
           xcodebuild build-for-testing -quiet -project .github/iphone/lab/Lab.xcodeproj -scheme Lab \
             -destination "id=$SIM" -derivedDataPath lab-build
+      # What iOS makes of it, and how much it weighs: it takes no more than about 2 MB.
+      - name: Weigh it
+        run: |
+          set +e
+          data=~/Library/Developer/CoreSimulator/Devices/$SIM/data
+          env TEST_RUNNER_SIZES="1 4 8 12 16 8p 8t 8u 8w 8ptw" TEST_RUNNER_WORK=5 TEST_RUNNER_REST=3 TEST_RUNNER_ROUNDS=40 \
+            TEST_RUNNER_DARK=1 TEST_RUNNER_N=4 xcodebuild test-without-building -project .github/iphone/lab/Lab.xcodeproj \
+            -scheme Lab -destination "id=$SIM" -derivedDataPath lab-build > test-sizes.log 2>&1 &
+          pid=$!
+          mkdir -p kept
+          while kill -0 $pid 2> /dev/null; do
+            find "$data" -name '*activity-archive*' 2> /dev/null | while read -r f; do
+              size=$(du -sk "$f" | cut -f1)
+              id=$(echo "$f" | grep -oE '[0-9A-F-]{36}' | tail -1)
+              echo "$(date -u +%H:%M:%S) $id $size KB $(stat -f %z "$f") $(basename "$f" | tail -c 60)"
+              [ -f "kept/$id-$size" ] || cp -R "$f" "kept/$id-$size" 2> /dev/null
+            done
+            sleep 2
+          done | sort -u -k2,4 | sort
+          xcrun simctl spawn "$SIM" log show --last 200s --style compact --predicate 'process == "Lab" OR (process == "chronod" AND eventMessage CONTAINS "archiveTooLarge") OR (process == "chronod" AND eventMessage CONTAINS "Watchdog provision")' \
+            | grep -E "LAB|TooLarge|Watchdog" | sed -E 's/[0-9A-F-]{36}/ID/g' | sed -E 's/^(.{24}).*(LAB|TooLarge|Watchdog)/\1 \2/' | cut -c1-120
+          ls -la kept
+          one=$(ls -S kept | head -1)
+          file "kept/$one"; xxd "kept/$one" | head -12
+          gzip -c "kept/$one" | wc -c
+          strings -n 5 "kept/$one" | cut -c1-90 | sort | uniq -c | sort -rn | head -70
       - name: Film it
         run: |
           set +e
@@ -40,31 +66,26 @@ jobs:
             local name=$1 long=$2; shift 2
             xcrun simctl io "$SIM" recordVideo --codec h264 --force "lab-$name.mp4" > "film-$name.log" 2>&1 &
             local pid=$!
+            local from=$(date +%s)
             sleep 2
-            date -u +"FILM $name from %s"
             env TEST_RUNNER_LONG=$long "$@" xcodebuild test-without-building -project .github/iphone/lab/Lab.xcodeproj \
               -scheme Lab -destination "id=$SIM" -derivedDataPath lab-build > "test-$name.log" 2>&1
             kill -INT $pid; wait $pid
-            date -u +"FILM $name to %s"
             grep -E "LAB|error:|passed \(|failed" "test-$name.log" | cut -c1-200 | head -6
             xcrun simctl spawn "$SIM" log show --last 80s --style compact --predicate 'process == "Lab" OR process == "LabWidgets" OR (process == "chronod" AND eventMessage CONTAINS "frisk")' > "lab-$name.log"
             grep -E "LAB" "lab-$name.log" | cut -c1-160
-            grep -iE "fail|error|exceed|limit|crash|terminat|jetsam|too " "lab-$name.log" | grep -viE "XPCErrors|LAB begun|setting last requested" \
-              | cut -c24-1100 | sed -E 's/[0-9A-F-]{36}/ID/g; s#file:///[^ ]*/##g' | sort | uniq -c | sort -rn | head -14
-            # two pictures a second of the last of it, the lower half, small, side by side
-            local whole=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "lab-$name.mp4")
-            ffmpeg -v error -y -ss "$(echo "$whole - $long - 1" | bc)" -i "lab-$name.mp4" \
+            grep -E "TooLarge|Watchdog" "lab-$name.log" | grep -oE "archiveTooLarge.{0,30}|Watchdog provision.{0,30}" | sort | uniq -c
+            # two pictures a second from when it is seen, the lower half, small, side by side
+            local seen=$(grep -oE "LAB seen [0-9]+" "test-$name.log" | grep -oE "[0-9]+$")
+            echo "FILM $name from $from seen $seen long $(ffprobe -v error -show_entries format=duration -of csv=p=0 "lab-$name.mp4")"
+            ffmpeg -v error -y -ss "$((seen - from - 1))" -i "lab-$name.mp4" \
               -vf "fps=2,crop=iw:ih*0.36:0:ih*0.5,scale=260:-1,tile=6x8:padding=4" -frames:v 1 "sheet-$name.png"
-            ffmpeg -v error -y -ss "$(echo "$whole - 3" | bc)" -i "lab-$name.mp4" -frames:v 1 -vf scale=500:-1 "whole-$name.png"
+            ffmpeg -v error -y -ss "$((seen - from + 4))" -i "lab-$name.mp4" -frames:v 1 -vf scale=500:-1 "whole-$name.png"
           }
           say() { echo "TEST_RUNNER_WORK=$3 TEST_RUNNER_REST=2 TEST_RUNNER_ROUNDS=40 TEST_RUNNER_DARK=$1 TEST_RUNNER_N=$2"; }
-          film four 14 $(say 1 4 3)
-          film ten 24 $(say 0 10 3)
-          film twenty 12 $(say 1 20 3)
-          film thirty 12 $(say 0 30 3)
-          film sixty 10 $(say 0 60 3)
-          grep -iE "chronod" lab-twenty.log | cut -c1-420 | sed -E 's/[0-9A-F-]{36}/ID/g; s#file:///[^ ]*/##g' | head -40
-          ls -t ~/Library/Logs/DiagnosticReports | head
+          film four 20 $(say 1 4 3)
+          film eight 22 $(say 0 8 3)
+          film twelve 22 $(say 1 12 3)
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/LabWidgets*.ips 2>/dev/null | head -2); do
             echo "CRASH $f"; tail -n +2 "$f" | jq -r '.exception, .asi, .termination, (.threads[]|select(.triggered)|.frames[:22][]|.symbol)' | cut -c1-260
           done
