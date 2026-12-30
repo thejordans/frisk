@@ -679,10 +679,10 @@ moment and up to 59 more that come by themselves, each with its words, its clock
   `FriskWidgets.swift`): the moments lie on top of each other, the first uppermost, and each is masked by a clock that counts down
   to its end, in a font of our own where 0 is nothing and any other digit a block that covers all (`Until.ttf`, made and tested by
   `app/art/make-until.py`). Clocks are all that moves on a locked phone.
-- **16 moments** are drawn at once (`drawn`): iOS keeps what is drawn in some twenty versions and takes no more than about 2 MB of
-  it, and one moment weighs about 90 kB (nearly all of it clocks: one that can be read aloud weighs half as much again, so only the
-  first can). When fewer than five are left the app tells it more: it is silent for about a second, which lets it
-  (`Signals.quietly`), and then goes on. If that doesn't help, what is under them all shows: "Öppna Frisk", how long it has been,
+- **16 moments** are drawn at once, and 7 on a phone with an island (`ContentState.most`): iOS keeps what is drawn in some twenty
+  versions, twice as many there, and shows nothing at all when it is more than about 2 MB. One moment weighs about 90 kB (nearly
+  all of it clocks; one that can be read aloud weighs more, so only the first can). When only a few are left the app tells it more:
+  it is silent for about a second, which lets it (`Signals.quietly`), and then goes on. If that doesn't help, what is under them all shows: "Öppna Frisk", how long it has been,
   and the button "Uppdatera", never a clock that has stopped. What it is told may be 4 KB, so it is packed (`Packed`), and what
   doesn't fit is left out from the end.
 - Its **button** lies over all of them, shows nothing itself (what a button shows doesn't change by itself once it can be tapped)

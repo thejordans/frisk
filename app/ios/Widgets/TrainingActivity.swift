@@ -39,13 +39,13 @@ struct TrainingAttributes: ActivityAttributes {
     /// What it says when there is more to come than it was told of; the button is then "again".
     var lost: String
 
-    /// So many moments are drawn at once, each over those that come after it. iOS takes no more
-    /// than about 2 MB, and a moment weighs 90 kB: it is kept in some twenty versions.
-    #if LAB
-      var drawn: Int { Int(words["n"] ?? "") ?? 16 }
-    #else
-      var drawn: Int { 16 }
-    #endif
+    /// So many moments are drawn at once, each over those that come after it.
+    var drawn: Int
+
+    /// iOS takes no more than about 2 MB, and shows nothing at all when it is more. A moment weighs
+    /// 90 kB, since it is kept in some twenty versions; with an island and a screen that is always
+    /// on in twice as many.
+    static func most(island: Bool) -> Int { island ? 7 : 16 }
 
     /// This moment and those that come after it.
     func coming(_ time: Date) -> ArraySlice<Moment> {
@@ -99,6 +99,7 @@ extension TrainingAttributes.ContentState: Codable {
     var p: Int
     var w: [String: String]
     var l: String
+    var k: Int
     /// All the words, and for each moment which of them, and its times.
     var x: [String]
     var m: [[Int]]
@@ -122,7 +123,7 @@ extension TrainingAttributes.ContentState: Codable {
     }
     try Packed(
       n: name, t: timer, d: dark, s: started.timeIntervalSince1970, p: since(paused, started),
-      w: words, l: lost, x: texts, m: rows
+      w: words, l: lost, k: drawn, x: texts, m: rows
     ).encode(to: encoder)
   }
 
@@ -138,7 +139,7 @@ extension TrainingAttributes.ContentState: Codable {
           title: text(m[0]), detail: text(m[1]), kind: text(m[2]), from: time(m[5]),
           until: time(m[6]), ends: time(m[7]), act: text(m[3]), index: m[4])
       },
-      words: p.w, lost: p.l)
+      words: p.w, lost: p.l, drawn: p.k)
   }
 
   /// With as many of the moments as there is room for.

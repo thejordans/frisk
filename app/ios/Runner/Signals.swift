@@ -150,10 +150,11 @@ class Signals {
       plan()
       return then()
     }
-    let state = (what["show"] as? [String: Any]).flatMap(Shown.state)
+    let show = what["show"] as? [String: Any]
     let before = shown
     shown = Task { @MainActor in
       await before?.value
+      let state = show.flatMap(Shown.state)
       if self.going, Shown.short(state) {
         await self.quietly { await Shown.put(state, heard: false) }
       } else {
@@ -286,7 +287,7 @@ private enum Shown {
     // it ends with something one does oneself
     if drawn.last?.ends == nil { return false }
     let left = drawn.filter { ($0.ends ?? .distantFuture) > Date() }.count
-    return left < 5 && (state.moments.first?.ends?.timeIntervalSinceNow ?? 60) > 4.5
+    return left <= seen.drawn / 5 + 2 && (state.moments.first?.ends?.timeIntervalSinceNow ?? 60) > 4.5
   }
 
   /// What a tap is about.
@@ -295,6 +296,22 @@ private enum Shown {
     (last ?? Activity<TrainingAttributes>.activities.first?.content.state)?.meant(at)
   }
 
+  /// Whether the phone has an island: then the room at the edge of its screen is 59 points or
+  /// more, with a notch at most 50. Until a window has said so it is taken to have one, since iOS
+  /// shows nothing at all of what is too heavy (`ContentState.most`).
+  @MainActor private static var hasIsland = true
+
+  @MainActor
+  private static var island: Bool {
+    let edges = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+      .flatMap(\.windows).map(\.safeAreaInsets)
+    if let most = edges.map({ max($0.top, $0.left, $0.right) }).max(), most > 0 {
+      hasIsland = most > 54
+    }
+    return hasIsland
+  }
+
+  @MainActor
   static func state(_ show: [String: Any]) -> TrainingAttributes.ContentState? {
     func time(_ v: Any?) -> Date? {
       (v as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) }
@@ -318,7 +335,8 @@ private enum Shown {
           index: m["index"] as? Int ?? -1)
       },
       words: show["words"] as? [String: String] ?? [:],
-      lost: show["lost"] as? String ?? ""
+      lost: show["lost"] as? String ?? "",
+      drawn: TrainingAttributes.ContentState.most(island: island)
     ).fitting
   }
 
