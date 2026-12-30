@@ -34,7 +34,8 @@ app/rust_builder/     the Flutter plugin that builds crates/bridge for each plat
 app/lib/src/rust/     Dart bindings generated from crates/bridge/src/api (don't edit)
 docs/                 PLAN.md, ARCHITECTURE.md, DESIGN.md
 .github/workflows/    ci.yml and apple.yml (on every push of more than words), android-phone.yml and iphone.yml
-                      (a locked phone, when its own part changes; .github/iphone presses the iPhone's button)
+                      (a locked phone, when its own part changes; .github/iphone presses the iPhone's button),
+                      iphone-lab.yml (only what the locked iPhone shows, on its own, and what it weighs)
 ```
 
 The plan's other crates (exchange, geo, net, wasm) and `native/` arrive with the phases that

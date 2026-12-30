@@ -673,17 +673,21 @@ moment and up to 59 more that come by themselves, each with its words, its clock
 
 - **iPhone** (`ios/Runner/Signals.swift`; `ios/Widgets`, a widget extension, iOS 17): a Live Activity. While a clock runs the
   app plays silence in the background (`UIBackgroundModes` audio) and so gives the signals itself, over the music and on
-  silent too. iOS lets no app change its Live Activity while it plays in the background (Apple's forum, threads 716458, 724483
-  and 822999; on a real phone it stopped at 0:00 after the first step, in the simulator it doesn't), and it draws it again by itself
-  at most once (`staleDate`). So it **goes on by itself** (`ByItself` in `FriskWidgets.swift`): all the moments lie on top of each
-  other, the first uppermost, and each is masked by a clock that counts down to its end, in a font of our own where every text is
-  a solid block except "0:00", which is nothing (`Until.ttf`, made and tested by `app/art/make-until.py`). Clocks are all that
-  moves on a locked phone. 30 are drawn at once and iOS is asked to draw it anew when 28 are over, so it lasts for 58 (20 s and
-  10 s: 14 minutes; after that it says "Öppna Frisk" and how long it has been, never a clock that has stopped). What
-  it is told may be 4 KB, so it is packed (`Packed`), and what doesn't fit is left out from the end.
-- Its **button** lies over all of them, and does what shows then (`meant`); in the second after a change it does nothing, since one
-  meant what was there before. A tap stops the silence first, does its thing and starts it again. If iOS has closed the app
-  altogether a tap does nothing.
+  silent too. iOS lets no app change its Live Activity while it plays in the background, but for the first half minute (Apple's
+  forum, threads 716458, 724483 and 822999; on a real phone it stopped at 0:00 after the first step, in the simulator it doesn't),
+  and `staleDate` hasn't been seen to make it draw anything again. So it **goes on by itself** (`ByItself` in
+  `FriskWidgets.swift`): the moments lie on top of each other, the first uppermost, and each is masked by a clock that counts down
+  to its end, in a font of our own where 0 is nothing and any other digit a block that covers all (`Until.ttf`, made and tested by
+  `app/art/make-until.py`). Clocks are all that moves on a locked phone.
+- **16 moments** are drawn at once (`drawn`): iOS keeps what is drawn in some twenty versions and takes no more than about 2 MB of
+  it, and one moment weighs about 90 kB (nearly all of it clocks: one that can be read aloud weighs half as much again, so only the
+  first can). When fewer than five are left the app tells it more: it is silent for about a second, which lets it
+  (`Signals.quietly`), and then goes on. If that doesn't help, what is under them all shows: "Öppna Frisk", how long it has been,
+  and the button "Uppdatera", never a clock that has stopped. What it is told may be 4 KB, so it is packed (`Packed`), and what
+  doesn't fit is left out from the end.
+- Its **button** lies over all of them, shows nothing itself (what a button shows doesn't change by itself once it can be tapped)
+  and does what shows then (`meant`); in the second after a change it does nothing, since one meant what was there before. A tap
+  stops the silence first, does its thing and starts it again. If iOS has closed the app altogether a tap does nothing.
 - It has the app's own **colours**, light or dark as the app looks (`Trainer._looksDark`): on the locked screen iOS says it is dark
   whatever one has chosen. An always-on screen that is dimmed is dark.
 - A phone **without an island** shows nothing over other apps: there a silent notification says when it is one's turn again
@@ -696,7 +700,8 @@ moment and up to 59 more that come by themselves, each with its words, its clock
 - Without a Mac or a phone here, `iphone.yml` and `android-phone.yml` start a workout and a clock (`crates/core/examples/going.rs`)
   in a simulator and an emulator, lock them, press the button and take photos. On the iPhone a test of Apple's kind does it
   (`.github/iphone`), since no other tool can see into a Live Activity. `iphone-lab.yml` films only the widget with its app closed
-  (`.github/iphone/lab`; "[lab]" in the message of a commit runs it alone, in minutes). What they can't show: sound beside music, a phone on
+  (`.github/iphone/lab`; "[lab]" in the message of a commit runs it alone, in minutes,
+  and with "[phone]" too the locked phone's test) and weighs what iOS keeps of it. What they can't show: sound beside music, a phone on
   silent, and whether iOS keeps the app going for a whole workout.
 
 **In the log** a session is frozen as it was, with its sets (`session`, `session_set`), and each set can be corrected.
