@@ -39,11 +39,12 @@ struct TrainingAttributes: ActivityAttributes {
     /// What it says when there is more to come than it was told of; the button is then "again".
     var lost: String
 
-    /// So many moments are drawn at once, each over those that come after it.
+    /// So many moments are drawn at once, each over those that come after it. iOS takes no more
+    /// than about 2 MB, and a moment weighs 90 kB: it is kept in some twenty versions.
     #if LAB
-      var drawn: Int { Int(words["n"] ?? "") ?? 30 }
+      var drawn: Int { Int(words["n"] ?? "") ?? 16 }
     #else
-      var drawn: Int { 30 }
+      var drawn: Int { 16 }
     #endif
 
     /// This moment and those that come after it.
@@ -65,10 +66,10 @@ struct TrainingAttributes: ActivityAttributes {
     /// When that is over and there is more to come: from then on it doesn't know.
     var until: Date? { coming(Date()).last?.ends }
 
-    /// When iOS is to draw it anew: before what it drew last is over.
+    /// When iOS is asked to draw it anew: before what it drew last is over. It hasn't been seen to
+    /// do so; the app tells it more (`Signals.quietly`).
     var redraw: Date? {
-      if paused != nil { return nil }
-      return moments.count > drawn ? moments[max(0, drawn - 3)].ends : moments.first?.ends
+      paused == nil && moments.count > drawn ? moments[max(0, drawn - 3)].ends : nil
     }
 
     /// What a tap is about. Not what came a moment ago: one meant what was there before.

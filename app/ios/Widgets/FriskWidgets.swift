@@ -15,7 +15,7 @@ struct FriskWidgets: WidgetBundle {
 struct TrainingLive: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: TrainingAttributes.self) { context in
-      OnLocked(state: context.state, stale: context.isStale)
+      OnLocked(state: context.state)
     } dynamicIsland: { context in
       let state = context.state
       // the island is black whatever one has chosen
@@ -24,26 +24,32 @@ struct TrainingLive: Widget {
         DynamicIslandExpandedRegion(.leading) {
           VStack(alignment: .leading, spacing: 2) {
             Name(state: state, look: look)
-            ByItself(state: state, look: look) { What(now: $0, look: look) }
+            ByItself(state: state, look: look) { now, _ in What(now: now, look: look) }
           }
           .padding(.leading, 6)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          ByItself(state: state, look: look, to: .trailing) { Ticking(state: state, now: $0) }
-            .font(.system(size: 32, weight: .bold, design: .rounded))
-            .padding(.trailing, 6)
+          ByItself(state: state, look: look, to: .trailing) { now, first in
+            Ticking(state: state, now: now, ink: look.ink, aloud: first)
+          }
+          .font(.system(size: 32, weight: .bold, design: .rounded))
+          .padding(.trailing, 6)
         }
         DynamicIslandExpandedRegion(.bottom) {
-          ByItself(state: state, look: look) { Under(state: state, now: $0, look: look) }
-            .overlay(alignment: .trailing) { Press(state: state, look: look) }
-            .padding(.horizontal, 6)
+          ByItself(state: state, look: look) { now, _ in
+            Under(state: state, now: now, look: look)
+          }
+          .overlay(alignment: .trailing) { Press(state: state, look: look) }
+          .padding(.horizontal, 6)
         }
       } compactLeading: {
         Sign(state: state)
       } compactTrailing: {
-        ByItself(state: state, look: look, to: .trailing) { Ticking(state: state, now: $0) }
-          .font(.system(.body, design: .rounded).weight(.semibold))
-          .frame(maxWidth: 52)
+        ByItself(state: state, look: look, to: .trailing) { now, first in
+          Ticking(state: state, now: now, ink: look.ink, aloud: first)
+        }
+        .font(.system(.body, design: .rounded).weight(.semibold))
+        .frame(maxWidth: 52)
       } minimal: {
         Sign(state: state)
       }
@@ -71,73 +77,31 @@ private struct Look {
   }
 }
 
-#if LAB
-  struct Quiet: ViewModifier {
-    let on: Bool
-    func body(content: Content) -> some View {
-      if on { content.accessibilityElement(children: .ignore) } else { content }
-    }
-  }
-
-  extension TrainingAttributes.ContentState {
-    /// What the lab leaves out, to see what it weighs.
-    func without(_ part: String) -> Bool { words["v"]?.contains(part) ?? false }
-  }
-#endif
-
 private struct OnLocked: View {
   let state: TrainingAttributes.ContentState
-  /// iOS draws it anew when it is.
-  let stale: Bool
   /// A screen that is always on, dimmed.
   @Environment(\.isLuminanceReduced) private var dimmed
 
   var body: some View {
-    #if LAB
-      let dark = state.without("d") ? state.dark : state.dark || dimmed
-    #else
-      let dark = state.dark || dimmed
-    #endif
+    let dark = state.dark || dimmed
     let look = Look(dark: dark)
-    ByItself(state: state, look: look) { now in
+    ByItself(state: state, look: look) { now, first in
       VStack(alignment: .leading, spacing: 12) {
         HStack(alignment: .top, spacing: 12) {
-          #if LAB
-            if !state.without("w") { What(now: now, look: look).padding(.top, 18) }
-          #else
-            What(now: now, look: look).padding(.top, 18)
-          #endif
+          What(now: now, look: look).padding(.top, 18)
           Spacer(minLength: 0)
-          #if LAB
-            if !state.without("t") {
-              Ticking(state: state, now: now)
-                .font(.system(size: 42, weight: .bold, design: .rounded))
-                .foregroundStyle(look.ink)
-                .frame(maxWidth: 140, alignment: .trailing)
-            }
-          #else
-            Ticking(state: state, now: now)
-              .font(.system(size: 42, weight: .bold, design: .rounded))
-              .foregroundStyle(look.ink)
-              .frame(maxWidth: 140, alignment: .trailing)
-          #endif
+          Ticking(state: state, now: now, ink: look.ink, aloud: first)
+            .font(.system(size: 42, weight: .bold, design: .rounded))
+            .frame(maxWidth: 140, alignment: .trailing)
         }
-        #if LAB
-          if !state.without("p") { Under(state: state, now: now, look: look) }
-        #else
-          Under(state: state, now: now, look: look)
-        #endif
+        Under(state: state, now: now, look: look)
       }
     }
     .overlay(alignment: .topLeading) { Name(state: state, look: look) }
-    #if LAB
-      .overlay(alignment: .top) {
-        Text(verbatim: "\(Int(Date().timeIntervalSince(state.started)))\(stale ? "S" : "")")
-          .font(.caption).foregroundStyle(look.copper)
-      }
-    #endif
     .overlay(alignment: .bottomTrailing) { Press(state: state, look: look) }
     .padding(16)
+    // iOS makes its own tint a little transparent, and then the edge isn't as the rest
+    .background(look.ground)
     .environment(\.colorScheme, dark ? .dark : .light)
     .activityBackgroundTint(look.ground)
     .activitySystemActionForegroundColor(look.ink)
@@ -150,41 +114,24 @@ private struct ByItself<Content: View>: View {
   let state: TrainingAttributes.ContentState
   let look: Look
   var to: Alignment = .topLeading
-  @ViewBuilder let content: (TrainingAttributes.Moment) -> Content
+  /// Each of them, and whether it is the first.
+  @ViewBuilder let content: (TrainingAttributes.Moment, Bool) -> Content
 
   var body: some View {
     let all = layers
     // the first gives the size of all
-    content(all[0])
+    content(all[0], true)
       .hidden()
       .overlay {
         ZStack {
           ForEach(Array(all.enumerated().reversed()), id: \.offset) { i, m in
-            let one = content(m)
+            let one = content(m, i == 0)
               .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: to)
               .background(look.ground)
               // read aloud is only what is seen
               .accessibilityHidden(i > 0)
-              #if LAB
-                .modifier(Quiet(on: state.without("c") && i > 0))
-              #endif
-            #if LAB
-              let masked = !state.without("u")
-            #else
-              let masked = true
-            #endif
-            if let ends = m.ends, all.count > 1, masked {
-              #if LAB
-                if state.without("o") {
-                  one.mask(alignment: .topLeading) { Text(ends, style: .offset).font(.custom("FriskUntil", fixedSize: 8)) }
-                } else if state.without("r") {
-                  one.mask(alignment: .topLeading) { Text(ends, style: .timer).font(.custom("FriskUntil", fixedSize: 8)) }
-                } else {
-                  one.mask(alignment: .topLeading) { Until(ends) }
-                }
-              #else
-                one.mask(alignment: .topLeading) { Until(ends) }
-              #endif
+            if let ends = m.ends, all.count > 1 {
+              one.mask(alignment: .topLeading) { Until(ends) }
             } else {
               one
             }
@@ -264,31 +211,29 @@ private struct What: View {
 private struct Ticking: View {
   let state: TrainingAttributes.ContentState
   let now: TrainingAttributes.Moment
+  let ink: Color
+  /// Only what is seen first can be read aloud. As a mask it can't be, and then iOS doesn't keep
+  /// the words for it: that is a fifth of all that a moment weighs (`drawn`).
+  let aloud: Bool
 
   var body: some View {
-    #if LAB
-      if state.without("a") {
-        text.monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
-          .accessibilityHidden(true)
-      } else if state.without("m") {
-        // as a mask of a colour nothing is read aloud
-        Rectangle().mask(alignment: .trailing) {
-          text.monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
-        }
-      } else {
-        text.monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
-      }
-    #else
-      text.monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
-    #endif
+    if aloud {
+      clock.foregroundStyle(ink)
+    } else {
+      Text(verbatim: "0:00")
+        .hidden()
+        .frame(maxWidth: .infinity)
+        .overlay { ink.mask(alignment: .trailing) { clock } }
+    }
+  }
+
+  private var clock: some View {
+    text.monospacedDigit().multilineTextAlignment(.trailing).lineLimit(1)
   }
 
   private var text: Text {
     if let from = now.from {
       if now.kind != "up", let until = now.until, until > from {
-        #if LAB
-          if state.without("s") { return Text(until, style: .timer) }
-        #endif
         return Text(timerInterval: from...until, pauseTime: state.paused, countsDown: true)
       }
       return up(from)

@@ -15,13 +15,12 @@ struct Lab: App {
     // iOS starts it by itself too
     guard told["WORK"] != nil else { return }
     Task { @MainActor in
-      // many after each other, to see what each weighs: "8 8p 8u" (how many, and without what)
+      // many after each other, to see what each weighs: "8 16" moments
       for one in (told["SIZES"] ?? "").split(separator: " ") {
-        let n = one.prefix { $0.isNumber }
         await clear()
-        start(told.merging(["N": String(n), "WITHOUT": String(one.dropFirst(n.count))]) { $1 })
+        start(told.merging(["N": String(one)]) { $1 })
         os_log("LAB size %{public}@", String(one))
-        try? await Task.sleep(for: .seconds(17))
+        try? await Task.sleep(for: .seconds(20))
       }
       await clear()
       start(told)
@@ -49,7 +48,7 @@ struct Lab: App {
     }
     let state = TrainingAttributes.ContentState(
       name: "Intervaller", timer: true, dark: told["DARK"] == "1", started: start, paused: nil,
-      moments: all, words: ["pause": "Pausa", "again": "Uppdatera", "n": told["N"] ?? "30", "v": told["WITHOUT"] ?? ""], lost: "Öppna Frisk"
+      moments: all, words: ["pause": "Pausa", "again": "Uppdatera", "n": told["N"] ?? "30"], lost: "Öppna Frisk"
     ).fitting
     let bytes = (try? JSONEncoder().encode(state).count) ?? 0
     os_log("LAB %d moments, %d bytes", state.moments.count, bytes)
