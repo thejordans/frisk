@@ -679,11 +679,13 @@ moment and up to 59 more that come by themselves, each with its words, its clock
   `FriskWidgets.swift`): the moments lie on top of each other, the first uppermost, and each is masked by a clock that counts down
   to its end, in a font of our own where 0 is nothing and any other digit a block that covers all (`Until.ttf`, made and tested by
   `app/art/make-until.py`). Clocks are all that moves on a locked phone.
-- **16 moments** are drawn at once, and 7 on a phone with an island (`ContentState.most`): iOS keeps what is drawn in some twenty
-  versions, twice as many there, and shows nothing at all when it is more than about 2 MB. One moment weighs about 90 kB (nearly
-  all of it clocks; one that can be read aloud weighs more, so only the first can). When three in eight of them have been the app tells it more,
-  so that there is time for once more if iOS didn't manage to draw it (it gives that ten seconds): it is silent for about a second,
-  which lets it (`Signals.quietly`), and then goes on. If that doesn't help, what is under them all shows: "Öppna Frisk", how long
+- **10 moments** are drawn at once, and 6 on a phone with an island (`ContentState.most`): iOS keeps what is drawn in some twenty
+  versions, twice as many there. It shows nothing at all when that is more than about 2 MB or takes more than ten seconds. A moment
+  weighs about 90 kB (nearly all of it clocks; one that can be read aloud weighs more, so only the first can) and takes 0.2 s in a
+  simulator (one 0.6 s, sixteen 3.4–3.9 s; with an island one 1.1–2.0 s, seven 2.9–4.5 s); a locked phone may be some times slower.
+- The app tells it **only what it doesn't know** (`Shown.needs`): when something was changed, and when four of the ten (three of the
+  six) have been, so that there is time for once more if iOS didn't manage to draw it. While the app plays it is silent for about a
+  second first, which lets it (`Signals.quietly`). If that doesn't help, what is under them all shows: "Öppna Frisk", how long
   it has been, and the button "Uppdatera", never a clock that has stopped. What it is told may be 4 KB, so it is packed (`Packed`),
   and what doesn't fit is left out from the end.
 - Its **button** lies over all of them, shows nothing itself (what a button shows doesn't change by itself once it can be tapped)

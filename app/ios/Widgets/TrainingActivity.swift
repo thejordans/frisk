@@ -45,10 +45,11 @@ struct TrainingAttributes: ActivityAttributes {
     /// So many moments are drawn at once, each over those that come after it.
     var drawn: Int
 
-    /// iOS takes no more than about 2 MB, and shows nothing at all when it is more. A moment weighs
-    /// 90 kB, since it is kept in some twenty versions; with an island and a screen that is always
-    /// on in twice as many.
-    static func most(island: Bool) -> Int { island ? 7 : 16 }
+    /// iOS takes no more than about 2 MB, and gives it ten seconds to be drawn; else it shows
+    /// nothing at all. A moment weighs 90 kB and takes 0.2 s in a simulator, since it is kept in
+    /// some twenty versions; with an island and a screen that is always on in twice as many. A
+    /// locked phone that saves its battery may be some times slower.
+    static func most(island: Bool) -> Int { island ? 6 : 10 }
 
     /// This moment and those that come after it.
     func coming(_ time: Date) -> ArraySlice<Moment> {

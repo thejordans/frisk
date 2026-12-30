@@ -155,11 +155,17 @@ class Signals {
     shown = Task { @MainActor in
       await before?.value
       let state = show.flatMap(Shown.state)
-      if self.going, !Shown.strict, Shown.short(state) {
-        await self.quietly { await Shown.put(state, heard: false) }
+      if !Shown.needs(state) {
+        // it goes on by itself
+        Shown.last = state
+      } else if !self.going {
+        // before there is sound, since iOS lets nothing be shown then
+        await Shown.put(state)
+      } else if Shown.room(state), !Shown.strict {
+        await self.quietly { await Shown.put(state) }
       } else {
-        // first, since iOS lets nothing be shown once there is sound
-        await Shown.put(state, heard: self.going)
+        // at the next step then
+        Shown.last = state
       }
       self.keepGoing()
       self.plan()
@@ -259,14 +265,14 @@ class Signals {
 private enum Shown {
   /// The workout it was shown for: one who has swiped it away doesn't get it back.
   @MainActor private static var began: Date?
-  /// What it was told last.
-  @MainActor private static var last: TrainingAttributes.ContentState?
-  /// What it was told last when iOS let it be: what shows.
+  /// How it stands.
+  @MainActor fileprivate static var last: TrainingAttributes.ContentState?
+  /// What the phone was told last: what shows, if iOS let it be.
   @MainActor private static var seen: TrainingAttributes.ContentState?
 
   @MainActor
   static func again() async {
-    if let last { await put(last, heard: false) }
+    if let last { await put(last) }
   }
 
   /// Whether what it was told last is what iOS has.
@@ -278,17 +284,39 @@ private enum Shown {
       && abs((a.ends ?? .distantPast).timeIntervalSince(b.ends ?? .distantPast)) < 0.1
   }
 
-  /// Whether it has shown a good part of what it was told of, with time to tell it more before the
-  /// next signal. So early that there is time for once more if iOS didn't manage to draw it: it
-  /// gives that ten seconds, and doesn't say when they weren't enough.
+  /// Whether the phone must be told: it isn't as it was said to be, or a good part of what it can
+  /// show has been. So early that there is time for once more if iOS didn't manage to draw it: it
+  /// gives that ten seconds, and doesn't say when they weren't enough. Each time costs the phone
+  /// some seconds of work, so not for what it knows already.
   @MainActor
-  static func short(_ state: TrainingAttributes.ContentState?) -> Bool {
-    guard let seen, let state, state.paused == nil else { return false }
-    let drawn = seen.moments.prefix(seen.drawn)
+  static func needs(_ state: TrainingAttributes.ContentState?) -> Bool {
+    let none = Activity<TrainingAttributes>.activities.isEmpty
+    guard let state else { return !none }
+    // swiped away, or not allowed; and it can't begin while the app isn't seen
+    if none {
+      return began != state.started && ActivityAuthorizationInfo().areActivitiesEnabled
+        && UIApplication.shared.applicationState != .background
+    }
+    guard let seen else { return true }
+    let now = Date().addingTimeInterval(0.3)
+    func left(_ s: TrainingAttributes.ContentState) -> [TrainingAttributes.Moment] {
+      s.paused == nil
+        ? s.moments.filter { ($0.ends ?? .distantFuture) > now } : Array(s.moments.prefix(1))
+    }
+    let (known, real) = (left(seen), left(state))
+    var same = seen
+    same.moments = state.moments
+    guard same == state, !known.isEmpty, zip(known, real).allSatisfy({ $0 == $1 }) else { return true }
     // it ends with something one does oneself
-    if drawn.last?.ends == nil { return false }
-    let left = drawn.filter { ($0.ends ?? .distantFuture) > Date() }.count
-    return left <= seen.drawn * 5 / 8 && (state.moments.first?.ends?.timeIntervalSinceNow ?? 60) > 4.5
+    guard state.paused == nil, seen.moments.prefix(seen.drawn).last?.ends != nil else { return false }
+    let gone = seen.moments.count - known.count
+    return seen.drawn - gone <= seen.drawn * 5 / 8
+  }
+
+  /// Whether there is time to tell it something before the next signal.
+  @MainActor
+  static func room(_ state: TrainingAttributes.ContentState?) -> Bool {
+    (state?.moments.first?.ends?.timeIntervalSinceNow ?? 60) > 4.5
   }
 
   /// What a tap is about. `until`: from then on the phone knew of no more and said "again",
@@ -356,18 +384,17 @@ private enum Shown {
     ).fitting
   }
 
-  /// `heard`: the app plays in the background, and a real phone takes no notice.
+  /// Not while the app plays in the background: a real phone takes no notice then.
   @MainActor
-  static func put(_ state: TrainingAttributes.ContentState?, heard: Bool) async {
+  static func put(_ state: TrainingAttributes.ContentState?) async {
     let all = Activity<TrainingAttributes>.activities
     last = state
-    if !heard { seen = state }
+    seen = state
     guard let state else {
       began = nil
       for a in all { await a.end(nil, dismissalPolicy: .immediate) }
       return
     }
-    if heard, strict { return }
     var known = state
     if strict { known.moments = Array(state.moments.prefix(state.drawn)) }
     let content = ActivityContent(state: known, staleDate: known.redraw, relevanceScore: 100)
