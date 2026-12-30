@@ -18,7 +18,7 @@ jobs:
   locked:
     if: ${{ !contains(github.event.head_commit.message, '[lab]') || contains(github.event.head_commit.message, '[phone]') }}
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
@@ -57,16 +57,34 @@ jobs:
           ruby .github/iphone/project.rb
           xcodebuild build-for-testing -quiet -project .github/iphone/Locked.xcodeproj -scheme Locked \
             -destination "id=$SIM" -derivedDataPath locked-build
+      # A phone that has just been turned on for the first time goes through the widgets it came
+      # with before it asks for ours. On a slow Mac that takes minutes, and nothing shows until then.
+      - name: Let the phone find the widget
+        run: |
+          set +e
+          data="$(xcrun simctl get_app_container "$SIM" com.brallex.frisk data)/Library/Application Support"
+          target/debug/examples/going "$data" rest
+          xcrun simctl launch "$SIM" com.brallex.frisk
+          sleep 9
+          xcrun simctl launch "$SIM" com.apple.Preferences
+          begun=$SECONDS
+          until find ~/Library/Developer/CoreSimulator/Devices/$SIM/data -name '*activity-archive' 2> /dev/null | grep -q .; do
+            [ $((SECONDS - begun)) -gt 600 ] && break
+            sleep 5
+          done
+          echo "::notice title=Locked phone, iOS::the widget was drawn after $((SECONDS - begun)) s"
+          xcrun simctl terminate "$SIM" com.brallex.frisk
       - name: Photograph a locked phone
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: |
           set +e # one thing that doesn't work is no reason to see nothing of the rest
-          for kind in rest intervals short; do
+          for kind in rest intervals short strict; do
             # what goes on is put where the app keeps it: iOS gives an app no environment
             data="$(xcrun simctl get_app_container "$SIM" com.brallex.frisk data)/Library/Application Support"
             rm -f "$data"/frisk.db*
-            target/debug/examples/going "$data" $kind
-            xcrun simctl launch "$SIM" com.brallex.frisk
+            # strict: the simulator lets the app tell it more while it plays, a real phone doesn't
+            target/debug/examples/going "$data" ${kind/strict/short}
+            xcrun simctl launch "$SIM" com.brallex.frisk $([ $kind = strict ] && echo "-strict YES")
             sleep 9
             xcrun simctl launch "$SIM" com.apple.Preferences
             sleep 4
@@ -75,13 +93,17 @@ jobs:
               xcodebuild test-without-building -project .github/iphone/Locked.xcodeproj -scheme Locked \
               -destination "id=$SIM" -derivedDataPath locked-build > "ios-$kind-test.log" 2>&1
             grep -iE "PRESSED|PHOTOGRAPHED|no photo|error|passed|failed|Button|StaticText" "ios-$kind-test.log" | cut -c1-200 | head -60
+            if ! grep -q "TEST EXECUTE SUCCEEDED" "ios-$kind-test.log"; then
+              echo "::error title=Locked phone, iOS::$kind: $(grep -o 'error: .*' "ios-$kind-test.log" | head -1)"
+              failed=1
+            fi
             xcrun simctl terminate "$SIM" com.brallex.frisk
             sleep 2
           done
-          xcrun simctl spawn "$SIM" log show --last 16m --style compact \
+          xcrun simctl spawn "$SIM" log show --last 28m --style compact \
             --predicate 'process == "Runner" OR process == "FriskWidgets"' > ios-locked.log
           # what iOS made of it: it takes no more than about 2 MB
-          xcrun simctl spawn "$SIM" log show --last 16m --style compact \
+          xcrun simctl spawn "$SIM" log show --last 28m --style compact \
             --predicate 'process == "chronod" AND eventMessage CONTAINS "frisk" AND (eventMessage CONTAINS "TooLarge" OR eventMessage CONTAINS "Reload failure" OR eventMessage CONTAINS "New state")' \
             > ios-kept.log
           grep -o 'New state: [a-z]*\|TooLarge(fileSize: [0-9]*' ios-kept.log | sort | uniq -c
@@ -90,6 +112,10 @@ jobs:
           grep -i 'locked phone\|kept going\|seen to\|told more' ios-locked.log | cut -c1-200
           if grep -q TooLarge ios-kept.log; then
             echo "::error title=Locked phone, iOS::more than iOS takes: it shows nothing (ContentState.most)"
+            failed=1
+          fi
+          if ! grep -q 'tapped on the locked phone: again' ios-locked.log; then
+            echo "::error title=Locked phone, iOS::the button that asks for more did something else"
             failed=1
           fi
           echo "::notice title=Locked phone, iOS::$(grep -c 'signal in the background, heard: 1' ios-locked.log) signals heard in the background"

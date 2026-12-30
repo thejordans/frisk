@@ -23,6 +23,9 @@ struct TrainingAttributes: ActivityAttributes {
     /// What the button does: done | clock | skip | pause | go, or nothing.
     var act: String
     var index: Int
+
+    /// Nothing the phone knows of: it asks to be told more.
+    static let again = Moment(title: "", detail: "", kind: "", act: "again", index: -1)
   }
 
   struct ContentState: Hashable {
@@ -75,7 +78,7 @@ struct TrainingAttributes: ActivityAttributes {
     /// What a tap is about. Not what came a moment ago: one meant what was there before.
     func meant(_ time: Date) -> Moment? {
       guard let i = moments.firstIndex(where: { m in m.ends.map { $0 > time } ?? true }) else {
-        return Moment(title: "", detail: "", kind: "", act: "again", index: -1)
+        return .again
       }
       if i > 0, let ended = moments[i - 1].ends, time.timeIntervalSince(ended) < 1,
         moments[i - 1].act != moments[i].act
@@ -159,8 +162,16 @@ struct TrainingAct: LiveActivityIntent, AudioPlaybackIntent {
   static let title: LocalizedStringResource = "Frisk"
   static let isDiscoverable = false
 
+  /// From when on it says "again", since no more was known when it was drawn (seconds since
+  /// 1970). The app can't know it: iOS may have taken no notice of what it has said since.
+  @Parameter(title: "Until") var until: Double?
+
+  init() {}
+
+  init(until: Date?) { self.until = until?.timeIntervalSince1970 }
+
   func perform() async throws -> some IntentResult {
-    await TrainingTap.run?(Date())
+    await TrainingTap.run?(Date(), until.map { Date(timeIntervalSince1970: $0) })
     return .result()
   }
 }
@@ -168,5 +179,5 @@ struct TrainingAct: LiveActivityIntent, AudioPlaybackIntent {
 /// Where a tap goes: the app says (`Signals`).
 @MainActor
 enum TrainingTap {
-  static var run: ((Date) async -> Void)?
+  static var run: ((_ at: Date, _ until: Date?) async -> Void)?
 }

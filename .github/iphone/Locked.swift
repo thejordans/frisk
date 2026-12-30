@@ -6,21 +6,38 @@ final class Locked: XCTestCase {
   private let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard")
   private let told = ProcessInfo.processInfo.environment
 
+  private var button: XCUIElement { screen.buttons["press"].firstMatch }
+
   func testLocked() throws {
     lock() // off
     lock() // and on again
+    let shows = button.waitForExistence(timeout: 60)
     photo("locked")
+    XCTAssertTrue(shows, "the locked phone shows nothing")
     if told["KIND"] == "short" {
       // more than it is told of beforehand, without a touch
       for n in 1...4 {
         sleep(38)
-        lock()
+        wake()
         photo("short\(n)")
       }
       return XCUIDevice.shared.press(.home)
     }
+    if told["KIND"] == "strict" {
+      // the phone takes no notice of the app, so it runs out of what it knew: then the button
+      // asks for more, and mustn't pause what goes on
+      sleep(100)
+      wake()
+      photo("lost")
+      press()
+      sleep(15)
+      wake()
+      photo("updated")
+      XCTAssertEqual(button.label, "Pause", "it was paused, and not told more")
+      return XCUIDevice.shared.press(.home)
+    }
     sleep(40)
-    lock()
+    wake()
     photo("later")
     // the set that was one's turn, or a pause, without the app being opened
     press()
@@ -30,11 +47,10 @@ final class Locked: XCTestCase {
     let allow = screen.buttons["Allow"].firstMatch
     if allow.waitForExistence(timeout: 2) { allow.tap() }
     sleep(3)
-    lock()
-    sleep(1)
+    wake()
     if told["KIND"] == "intervals" { press() }
     sleep(12)
-    lock()
+    wake()
     photo("after")
     print(screen.debugDescription)
     XCUIDevice.shared.press(.home)
@@ -42,13 +58,28 @@ final class Locked: XCTestCase {
 
   /// One button for all the moments: what it does is what shows.
   private func press() {
-    let button = screen.buttons["press"].firstMatch
-    if button.exists {
-      print("PRESSED \(button.label)")
-      return button.tap()
+    guard button.waitForExistence(timeout: 5) else { return XCTFail("no button to press") }
+    print("PRESSED \(button.label)")
+    button.tap()
+  }
+
+  /// The button on the side turns the screen on, or off if it was on: without a screen that is
+  /// always on it must be on for one to see or press anything.
+  private func wake() {
+    lock()
+    if dark { lock() }
+  }
+
+  private var dark: Bool {
+    guard let image = XCUIScreen.main.screenshot().image.cgImage else { return false }
+    var dots = [UInt8](repeating: 0, count: 16 * 16 * 4)
+    dots.withUnsafeMutableBytes { all in
+      CGContext(
+        data: all.baseAddress, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 64,
+        space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+      )?.draw(image, in: CGRect(x: 0, y: 0, width: 16, height: 16))
     }
-    print("PRESSED where it is on an iPhone Pro: no button found")
-    screen.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: told["KIND"] == "rest" ? 0.593 : 0.69)).tap()
+    return !dots.enumerated().contains { $0.offset % 4 < 3 && $0.element > 8 }
   }
 
   /// The button on the side, which only Apple's own tests may press by name.

@@ -323,7 +323,7 @@ private struct Press: View {
         if let act = state.act { pill(act, word) }
         // The button shows nothing itself: what a button shows once one can tap it does not
         // change by itself.
-        Button(intent: TrainingAct()) {
+        Button(intent: TrainingAct(until: coming.isEmpty ? .distantPast : state.until)) {
           Color.white.opacity(0.001).frame(width: Pill.width, height: Pill.height)
             .contentShape(Rectangle())
         }

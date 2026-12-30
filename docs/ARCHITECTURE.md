@@ -686,7 +686,8 @@ moment and up to 59 more that come by themselves, each with its words, its clock
   and the button "Uppdatera", never a clock that has stopped. What it is told may be 4 KB, so it is packed (`Packed`), and what
   doesn't fit is left out from the end.
 - Its **button** lies over all of them, shows nothing itself (what a button shows doesn't change by itself once it can be tapped)
-  and does what shows then (`meant`); in the second after a change it does nothing, since one meant what was there before. A tap
+  and does what shows then (`meant`); in the second after a change it does nothing, since one meant what was there before. It carries
+  with it when it begins to say "Uppdatera" (`TrainingAct.until`), as the app can't tell what iOS took notice of. A tap
   stops the silence first, does its thing and starts it again. If iOS has closed the app altogether a tap does nothing.
 - It has the app's own **colours**, light or dark as the app looks (`Trainer._looksDark`): on the locked screen iOS says it is dark
   whatever one has chosen. An always-on screen that is dimmed is dark.
@@ -699,7 +700,9 @@ moment and up to 59 more that come by themselves, each with its words, its clock
   when the app has given it. When it isn't kept going they are planned to the second.
 - Without a Mac or a phone here, `iphone.yml` and `android-phone.yml` start a workout and a clock (`crates/core/examples/going.rs`)
   in a simulator and an emulator, lock them, press the button and take photos. On the iPhone a test of Apple's kind does it
-  (`.github/iphone`), since no other tool can see into a Live Activity. `iphone-lab.yml` films only the widget with its app closed
+  (`.github/iphone`), since no other tool can see into a Live Activity; it fails when nothing shows, and `-strict YES` makes the
+  simulator take no notice of an app that plays, as a real phone. A simulator that has just been made goes through all the widgets it
+  came with before it asks for ours, for minutes on a busy Mac, and shows nothing until then: the tests wait for it. `iphone-lab.yml` films only the widget with its app closed
   (`.github/iphone/lab`; "[lab]" in the message of a commit runs it alone, in minutes,
   and with "[phone]" too the locked phone's test) and weighs what iOS keeps of it. What they can't show: sound beside music, a phone on
   silent, and whether iOS keeps the app going for a whole workout.

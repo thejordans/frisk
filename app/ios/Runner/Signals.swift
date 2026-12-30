@@ -71,7 +71,7 @@ class Signals {
     }
     if #available(iOS 17.0, *) {
       Task { @MainActor in
-        TrainingTap.run = { [weak self] at in await self?.tapped(at) }
+        TrainingTap.run = { [weak self] at, until in await self?.tapped(at, until) }
       }
     }
   }
@@ -155,7 +155,7 @@ class Signals {
     shown = Task { @MainActor in
       await before?.value
       let state = show.flatMap(Shown.state)
-      if self.going, Shown.short(state) {
+      if self.going, !Shown.strict, Shown.short(state) {
         await self.quietly { await Shown.put(state, heard: false) }
       } else {
         // first, since iOS lets nothing be shown once there is sound
@@ -170,8 +170,8 @@ class Signals {
   /// A tap on what the phone shows. The app may have slept until now.
   @MainActor
   @available(iOS 17.0, *)
-  private func tapped(_ at: Date) async {
-    guard let channel, let now = Shown.meant(at) else { return }
+  private func tapped(_ at: Date, _ until: Date?) async {
+    guard let channel, let now = Shown.meant(at, until) else { return }
     let (act, index) = (now.act, now.index)
     os_log("tapped on the locked phone: %{public}@", act)
     telling += 1
@@ -290,11 +290,26 @@ private enum Shown {
     return left <= seen.drawn / 5 + 2 && (state.moments.first?.ends?.timeIntervalSinceNow ?? 60) > 4.5
   }
 
-  /// What a tap is about.
+  /// What a tap is about. `until`: from then on the phone knew of no more and said "again",
+  /// whatever the app has told it since.
   @MainActor
-  static func meant(_ at: Date) -> TrainingAttributes.Moment? {
-    (last ?? Activity<TrainingAttributes>.activities.first?.content.state)?.meant(at)
+  static func meant(_ at: Date, _ until: Date?) -> TrainingAttributes.Moment? {
+    if let until, until <= at {
+      // one meant what was there a moment ago
+      return at.timeIntervalSince(until) < 1 ? nil : .again
+    }
+    return (last ?? Activity<TrainingAttributes>.activities.first?.content.state)?.meant(at)
   }
+
+  /// A simulator told to be as a real phone at its worst, which takes no notice of an app that
+  /// plays: `-strict YES` (`.github/iphone`).
+  static let strict: Bool = {
+    #if targetEnvironment(simulator)
+      return UserDefaults.standard.bool(forKey: "strict")
+    #else
+      return false
+    #endif
+  }()
 
   /// Whether the phone has an island: then the room at the edge of its screen is 59 points or
   /// more, with a notch at most 50. Until a window has said so it is taken to have one, since iOS
@@ -351,6 +366,7 @@ private enum Shown {
       for a in all { await a.end(nil, dismissalPolicy: .immediate) }
       return
     }
+    if heard, strict { return }
     let content = ActivityContent(state: state, staleDate: state.redraw, relevanceScore: 100)
     if let a = all.first(where: { $0.activityState == .active || $0.activityState == .stale }) {
       began = state.started
