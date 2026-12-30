@@ -69,8 +69,8 @@ struct TrainingAttributes: ActivityAttributes {
     /// When that is over and there is more to come: from then on it doesn't know.
     var until: Date? { coming(Date()).last?.ends }
 
-    /// When iOS is asked to draw it anew: before what it drew last is over. It hasn't been seen to
-    /// do so; the app tells it more (`Signals.quietly`).
+    /// When iOS is asked to draw it anew: before what it drew last is over. It does so now and then,
+    /// so the app tells it more too (`Signals.quietly`).
     var redraw: Date? {
       paused == nil && moments.count > drawn ? moments[max(0, drawn - 3)].ends : nil
     }

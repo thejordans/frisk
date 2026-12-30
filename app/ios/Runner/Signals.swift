@@ -278,8 +278,9 @@ private enum Shown {
       && abs((a.ends ?? .distantPast).timeIntervalSince(b.ends ?? .distantPast)) < 0.1
   }
 
-  /// Whether it will soon have shown all it was told of, with time to tell it more before the
-  /// next signal.
+  /// Whether it has shown a good part of what it was told of, with time to tell it more before the
+  /// next signal. So early that there is time for once more if iOS didn't manage to draw it: it
+  /// gives that ten seconds, and doesn't say when they weren't enough.
   @MainActor
   static func short(_ state: TrainingAttributes.ContentState?) -> Bool {
     guard let seen, let state, state.paused == nil else { return false }
@@ -287,7 +288,7 @@ private enum Shown {
     // it ends with something one does oneself
     if drawn.last?.ends == nil { return false }
     let left = drawn.filter { ($0.ends ?? .distantFuture) > Date() }.count
-    return left <= seen.drawn / 5 + 2 && (state.moments.first?.ends?.timeIntervalSinceNow ?? 60) > 4.5
+    return left <= seen.drawn * 5 / 8 && (state.moments.first?.ends?.timeIntervalSinceNow ?? 60) > 4.5
   }
 
   /// What a tap is about. `until`: from then on the phone knew of no more and said "again",
@@ -302,7 +303,7 @@ private enum Shown {
   }
 
   /// A simulator told to be as a real phone at its worst, which takes no notice of an app that
-  /// plays: `-strict YES` (`.github/iphone`).
+  /// plays, and doesn't draw it anew by itself: `-strict YES` (`.github/iphone`).
   static let strict: Bool = {
     #if targetEnvironment(simulator)
       return UserDefaults.standard.bool(forKey: "strict")
@@ -367,7 +368,9 @@ private enum Shown {
       return
     }
     if heard, strict { return }
-    let content = ActivityContent(state: state, staleDate: state.redraw, relevanceScore: 100)
+    var known = state
+    if strict { known.moments = Array(state.moments.prefix(state.drawn)) }
+    let content = ActivityContent(state: known, staleDate: known.redraw, relevanceScore: 100)
     if let a = all.first(where: { $0.activityState == .active || $0.activityState == .stale }) {
       began = state.started
       return await a.update(content)

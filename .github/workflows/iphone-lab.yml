@@ -15,7 +15,7 @@ concurrency:
 jobs:
   lab:
     runs-on: macos-latest
-    timeout-minutes: 50
+    timeout-minutes: 80
     steps:
       - uses: actions/checkout@v5
       # one with a notch, and then one with an island
@@ -31,8 +31,27 @@ jobs:
       - name: Build
         run: |
           ruby .github/iphone/lab/lab.rb
+          # as fast as what one installs
           xcodebuild build-for-testing -quiet -project .github/iphone/lab/Lab.xcodeproj -scheme Lab \
-            -destination "id=$SIM" -derivedDataPath lab-build
+            -configuration Release -destination "id=$SIM" -derivedDataPath lab-build
+          cat > time.sh <<'END'
+          # iOS gives a drawing ten seconds. A phone just turned on for the first time comes to our
+          # widget only when it has gone through its own, so that is waited for.
+          app=$(find lab-build/Build/Products -maxdepth 2 -name Lab.app | head -1)
+          xcrun simctl install "$1" "$app"
+          export SIMCTL_CHILD_WORK=60 SIMCTL_CHILD_REST=60 SIMCTL_CHILD_ROUNDS=40 SIMCTL_CHILD_DARK=1 SIMCTL_CHILD_N=1
+          xcrun simctl launch "$1" com.brallex.frisk.lab
+          begun=$SECONDS
+          until find ~/Library/Developer/CoreSimulator/Devices/$1/data -name '*activity-archive' 2> /dev/null | grep -q .; do
+            [ $((SECONDS - begun)) -gt 900 ] && break
+            sleep 5
+          done
+          echo "TIME found after $((SECONDS - begun)) s"; sleep 20
+          SIMCTL_CHILD_SIZES="$2" xcrun simctl launch --terminate-running-process "$1" com.brallex.frisk.lab
+          sleep $((22 * $(echo $2 | wc -w) + 15))
+          xcrun simctl spawn "$1" log show --last 8m --info --debug --style compact --predicate '(process == "Lab" AND eventMessage CONTAINS "LAB size") OR (process == "chronod" AND category == "activity.store" AND (eventMessage CONTAINS "reload: " OR eventMessage CONTAINS "Consuming")) OR (process == "chronod" AND eventMessage CONTAINS "violated for getActivities")' \
+            | grep -E "LAB|reload: |Consuming|violated" | sed -E 's/^.{11}(.{12}).*(LAB size.*|reload: .*|Consuming.*|violated for getActivities).*/TIME \1 \2/' | cut -c1-120
+          END
       # What iOS makes of it, and how much it weighs: it takes no more than about 2 MB.
       - name: Weigh it
         run: |
@@ -40,7 +59,7 @@ jobs:
           cat > weigh.sh <<'END'
           data=~/Library/Developer/CoreSimulator/Devices/$1/data
           env TEST_RUNNER_SIZES="$2" TEST_RUNNER_WORK=5 TEST_RUNNER_REST=3 TEST_RUNNER_ROUNDS=40 \
-            TEST_RUNNER_DARK=1 TEST_RUNNER_N=4 xcodebuild test-without-building -project .github/iphone/lab/Lab.xcodeproj \
+            TEST_RUNNER_DARK=1 TEST_RUNNER_N=4 xcodebuild test-without-building -configuration Release -project .github/iphone/lab/Lab.xcodeproj \
             -scheme Lab -destination "id=$1" -derivedDataPath lab-build > test-sizes.log 2>&1 &
           pid=$!
           mkdir -p kept
@@ -57,6 +76,7 @@ jobs:
           xcrun simctl spawn "$1" log show --last 200s --style compact --predicate 'process == "Lab" OR (process == "chronod" AND (eventMessage CONTAINS "archiveTooLarge" OR eventMessage CONTAINS "Watchdog provision" OR eventMessage CONTAINS "New state"))' \
             | grep -E "LAB|TooLarge|Watchdog|New state" | grep -v "will fire" | sed -E 's/[0-9A-F-]{36}/ID/g' | sed -E 's/^(.{24}).*(LAB|TooLarge|Watchdog|New state)/\1 \2/' | cut -c1-120
           END
+          bash time.sh "$SIM" "1 4 8 12 16 1 8 16"
           bash weigh.sh "$SIM" "16"
           f=$(ls -S kept/* | head -1)
           echo "ARCHIVE $(basename "$f")"; gzip -9c "$f" | base64 | fold -w 2000; echo "ARCHIVE END"
@@ -68,7 +88,7 @@ jobs:
             rm -rf shots; mkdir shots
             ( while :; do xcrun simctl io "$SIM" screenshot "shots/$(date -u +%H%M%S).png" > /dev/null 2>&1; sleep 0.4; done ) &
             local pid=$!
-            env TEST_RUNNER_LONG=$long "$@" xcodebuild test-without-building -project .github/iphone/lab/Lab.xcodeproj \
+            env TEST_RUNNER_LONG=$long "$@" xcodebuild test-without-building -configuration Release -project .github/iphone/lab/Lab.xcodeproj \
               -scheme Lab -destination "id=$SIM" -derivedDataPath lab-build > "test-$name.log" 2>&1
             kill $pid; wait $pid 2> /dev/null
             grep -E "LAB|error:|passed \(|failed" "test-$name.log" | cut -c1-200 | head -6
@@ -92,6 +112,7 @@ jobs:
           SIM=$ISLAND
           xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" > /dev/null; sleep 20
           echo "WEIGHS with an island"
+          bash time.sh "$SIM" "1 4 7 1 7"
           bash weigh.sh "$SIM" "7"
           twice island 30 $(say 1 7 4) TEST_RUNNER_KEEP=1
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/LabWidgets*.ips 2>/dev/null | head -2); do

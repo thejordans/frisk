@@ -11,7 +11,8 @@ final class Locked: XCTestCase {
   func testLocked() throws {
     lock() // off
     lock() // and on again
-    let shows = button.waitForExistence(timeout: 60)
+    // the first thing ever shown can take minutes in a simulator
+    let shows = button.waitForExistence(timeout: 420)
     photo("locked")
     XCTAssertTrue(shows, "the locked phone shows nothing")
     if told["KIND"] == "short" {
