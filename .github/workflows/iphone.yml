@@ -88,7 +88,12 @@ jobs:
           grep 'TooLarge' ios-kept.log | cut -c1-500 | head -4
           find ~/Library/Developer/CoreSimulator/Devices/$SIM/data -name '*activity-archive' -exec stat -f '%z %N' {} + | sed 's#/Users.*/data/##' | cut -c1-300
           grep -i 'locked phone\|kept going\|seen to\|told more' ios-locked.log | cut -c1-200
+          if grep -q TooLarge ios-kept.log; then
+            echo "::error title=Locked phone, iOS::more than iOS takes: it shows nothing (ContentState.most)"
+            failed=1
+          fi
           echo "::notice title=Locked phone, iOS::$(grep -c 'signal in the background, heard: 1' ios-locked.log) signals heard in the background"
+          exit ${failed:-0}
       # for who can't download them
       - name: The photos, small, in the log
         if: always()

@@ -213,7 +213,7 @@ private struct Ticking: View {
   let now: TrainingAttributes.Moment
   let ink: Color
   /// Only what is seen first can be read aloud. As a mask it can't be, and then iOS doesn't keep
-  /// the words for it: that is a fifth of all that a moment weighs (`drawn`).
+  /// the words for it: that is a fifth of all that a moment weighs (`ContentState.most`).
   let aloud: Bool
 
   var body: some View {

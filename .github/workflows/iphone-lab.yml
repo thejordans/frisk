@@ -58,7 +58,6 @@ jobs:
             | grep -E "LAB|TooLarge|Watchdog|New state" | grep -v "will fire" | sed -E 's/[0-9A-F-]{36}/ID/g' | sed -E 's/^(.{24}).*(LAB|TooLarge|Watchdog|New state)/\1 \2/' | cut -c1-120
           END
           bash weigh.sh "$SIM" "16"
-          xcrun simctl spawn "$SIM" log show --last 160s --style compact --predicate 'process == "chronod" AND eventMessage CONTAINS "TooLarge"' | cut -c1-900 | head -12
           f=$(ls -S kept/* | head -1)
           echo "ARCHIVE $(basename "$f")"; gzip -9c "$f" | base64 | fold -w 2000; echo "ARCHIVE END"
       - name: Film it
@@ -96,6 +95,11 @@ jobs:
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/LabWidgets*.ips 2>/dev/null | head -2); do
             echo "CRASH $f"; tail -n +2 "$f" | jq -r '.exception, .asi, .termination, (.threads[]|select(.triggered)|.frames[:22][]|.symbol)' | cut -c1-260
           done
+      - name: Was it more than iOS takes?
+        run: |
+          if grep -l TooLarge lab-*.log; then
+            echo "::error title=Lab::more than iOS takes: it shows nothing (ContentState.most)"; exit 1
+          fi
       - name: The photos, small, in the log
         if: always()
         run: |
