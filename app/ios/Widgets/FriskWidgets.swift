@@ -119,7 +119,25 @@ private struct ByItself<Content: View>: View {
               // read aloud is only what is seen
               .accessibilityHidden(i > 0)
             if let ends = m.ends, all.count > 1 {
-              one.mask(alignment: .topLeading) { Until(ends) }
+              #if LAB
+                switch state.words["how"] {
+                case "none": one
+                case "big":
+                  one.mask(alignment: .topLeading) {
+                    Text(timerInterval: min(Date(), ends.addingTimeInterval(-1))...ends, countsDown: true)
+                      .font(.custom("FriskUntil", fixedSize: 160)).lineLimit(1)
+                      .frame(width: 800, height: 160, alignment: .leading)
+                  }
+                case "sys":
+                  one.mask(alignment: .topLeading) {
+                    Text(timerInterval: min(Date(), ends.addingTimeInterval(-1))...ends, countsDown: true)
+                      .font(.system(size: 90, weight: .black)).lineLimit(1)
+                  }
+                default: one.mask(alignment: .topLeading) { Until(ends) }
+                }
+              #else
+                one.mask(alignment: .topLeading) { Until(ends) }
+              #endif
             } else {
               one
             }

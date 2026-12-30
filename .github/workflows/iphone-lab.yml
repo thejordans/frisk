@@ -46,22 +46,28 @@ jobs:
               -scheme Lab -destination "id=$SIM" -derivedDataPath lab-build > "test-$name.log" 2>&1
             kill -INT $pid; wait $pid
             date -u +"FILM $name to %s"
-            grep -E "LAB|error|passed|failed" "test-$name.log" | cut -c1-200 | head -12
-            ffprobe -v error -show_entries format=duration -of csv=p=0 "lab-$name.mp4"
+            grep -E "LAB|error:|passed \(|failed" "test-$name.log" | cut -c1-200 | head -6
+            xcrun simctl spawn "$SIM" log show --last 80s --style compact --predicate 'process == "Lab" OR process == "LabWidgets" OR process == "ReportCrash" OR (process IN {"chronod", "runningboardd"} AND eventMessage CONTAINS "frisk")' > "lab-$name.log"
+            grep -E "LAB" "lab-$name.log" | cut -c1-160
+            grep -iE "fail|error|exceed|limit|crash|terminat|jetsam|too " "lab-$name.log" | grep -viE "XPCErrors|LAB begun|setting last requested" \
+              | cut -c24-1100 | sed -E 's/[0-9A-F-]{36}/ID/g; s#file:///[^ ]*/##g' | sort | uniq -c | sort -rn | head -14
+            # two pictures a second of the last of it, the lower half, small, side by side
+            local whole=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "lab-$name.mp4")
+            ffmpeg -v error -y -ss "$(echo "$whole - $long - 1" | bc)" -i "lab-$name.mp4" \
+              -vf "fps=2,crop=iw:ih*0.36:0:ih*0.5,scale=260:-1,tile=6x8:padding=4" -frames:v 1 "sheet-$name.png"
+            ffmpeg -v error -y -ss "$(echo "$whole - 3" | bc)" -i "lab-$name.mp4" -frames:v 1 -vf scale=500:-1 "whole-$name.png"
           }
-          film light 34 TEST_RUNNER_DARK=0
-          film dark 34 TEST_RUNNER_DARK=1
-          film long 60 TEST_RUNNER_DARK=1 TEST_RUNNER_WORK=2 TEST_RUNNER_REST=1 TEST_RUNNER_ROUNDS=60
-          # two pictures a second of the lower half, small, side by side
-          for n in light dark long; do
-            ffmpeg -v error -y -sseof -$([ $n = long ] && echo 58 || echo 33) -i "lab-$n.mp4" \
-              -vf "fps=$([ $n = long ] && echo 1 || echo 2),crop=iw:ih*0.24:0:ih*0.6,scale=300:-1,tile=6x11:padding=4" -frames:v 1 "sheet-$n.png"
-            ffmpeg -v error -y -sseof -4 -i "lab-$n.mp4" -frames:v 1 -vf scale=600:-1 "whole-$n.png"
+          say() { echo "TEST_RUNNER_WORK=3 TEST_RUNNER_REST=2 TEST_RUNNER_ROUNDS=20 TEST_RUNNER_DARK=$1 TEST_RUNNER_N=$2 TEST_RUNNER_HOW=$3"; }
+          film four 18 $(say 1 4 mask)
+          film one 8 $(say 0 1 mask)
+          film none 8 $(say 0 30 none)
+          film big 14 $(say 1 4 big)
+          film sys 14 $(say 1 4 sys)
+          film thirty 18 $(say 0 30 mask)
+          ls -t ~/Library/Logs/DiagnosticReports | head
+          for f in $(ls -t ~/Library/Logs/DiagnosticReports/LabWidgets*.ips 2>/dev/null | head -2); do
+            echo "CRASH $f"; tail -n +2 "$f" | jq -r '.exception, .asi, .termination, (.threads[]|select(.triggered)|.frames[:22][]|.symbol)' | cut -c1-260
           done
-          xcrun simctl spawn "$SIM" log show --last 8m --style compact \
-            --predicate 'process == "LabWidgets" OR process == "Lab" OR (process == "chronod" AND eventMessage CONTAINS "frisk")' > lab.log
-          grep "LAB" lab.log | cut -c1-200
-          grep -iE "font|error|too large|limit|exceed" lab.log | cut -c1-250 | sort | uniq -c | sort -rn | head -20
       - name: The photos, small, in the log
         if: always()
         run: |

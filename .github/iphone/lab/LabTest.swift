@@ -5,7 +5,7 @@ final class LabTest: XCTestCase {
   func testLab() throws {
     let told = ProcessInfo.processInfo.environment
     let app = XCUIApplication(bundleIdentifier: "com.brallex.frisk.lab")
-    for key in ["WORK", "REST", "ROUNDS", "DARK"] { app.launchEnvironment[key] = told[key] }
+    for key in ["WORK", "REST", "ROUNDS", "DARK", "N", "HOW"] { app.launchEnvironment[key] = told[key] }
     app.launch()
     sleep(2)
     app.terminate()
@@ -16,5 +16,6 @@ final class LabTest: XCTestCase {
     if allow.waitForExistence(timeout: 2) { allow.tap() }
     sleep(UInt32(told["LONG"] ?? "") ?? 40)
     print("LAB press: \(screen.buttons["press"].exists)")
+    XCUIDevice.shared.press(.home)
   }
 }

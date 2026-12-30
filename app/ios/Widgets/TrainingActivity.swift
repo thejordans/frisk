@@ -40,7 +40,11 @@ struct TrainingAttributes: ActivityAttributes {
     var lost: String
 
     /// So many moments are drawn at once, each over those that come after it.
-    static let drawn = 30
+    #if LAB
+      var drawn: Int { Int(words["n"] ?? "") ?? 30 }
+    #else
+      var drawn: Int { 30 }
+    #endif
 
     /// This moment and those that come after it.
     func coming(_ time: Date) -> ArraySlice<Moment> {
@@ -49,13 +53,13 @@ struct TrainingAttributes: ActivityAttributes {
       guard let i = moments.firstIndex(where: { m in m.ends.map { $0 > now } ?? true }) else {
         return []
       }
-      return moments[i...].prefix(paused == nil ? Self.drawn : 1)
+      return moments[i...].prefix(paused == nil ? drawn : 1)
     }
 
     /// When iOS is to draw it anew: before what it drew last is over.
     var redraw: Date? {
       if paused != nil { return nil }
-      return moments.count > Self.drawn ? moments[Self.drawn - 3].ends : moments.first?.ends
+      return moments.count > drawn ? moments[drawn - 3].ends : moments.first?.ends
     }
 
     /// What a tap is about. Not what came a moment ago: one meant what was there before.
