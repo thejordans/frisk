@@ -583,9 +583,9 @@ fn what_a_locked_phone_says() {
         glances(&v),
         [
             "Gör dig redo | Varv 1 av 2 | ready | 5 | pause",
-            "Arbete | Varv 1 av 2 | down | 20 | pause",
+            "Kör | Varv 1 av 2 | down | 20 | pause",
             "Vila | Sedan varv 2 av 2 | rest | 10 | pause",
-            "Arbete | Varv 2 av 2 | down | 20 | pause",
+            "Kör | Varv 2 av 2 | down | 20 | pause",
             "Tiden är ute |  |  | - | "
         ]
     );
