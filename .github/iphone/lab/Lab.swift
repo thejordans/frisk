@@ -37,7 +37,7 @@ struct Lab: App {
     }
     let state = TrainingAttributes.ContentState(
       name: "Intervaller", timer: true, dark: told["DARK"] == "1", started: start, paused: nil,
-      moments: all, words: ["pause": "Pausa", "n": told["N"] ?? "30"], lost: "Öppna Frisk"
+      moments: all, words: ["pause": "Pausa", "again": "Uppdatera", "n": told["N"] ?? "30"], lost: "Öppna Frisk"
     ).fitting
     let bytes = (try? JSONEncoder().encode(state).count) ?? 0
     os_log("LAB %d moments, %d bytes", state.moments.count, bytes)

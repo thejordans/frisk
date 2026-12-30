@@ -136,12 +136,10 @@ private struct ByItself<Content: View>: View {
     let coming = Array(state.coming(Date()))
     // without its font nothing would go away: then only what is now
     if !Until.works, let now = coming.first { return [now] }
-    guard coming.last?.ends != nil || coming.isEmpty else { return coming }
+    guard state.until != nil || coming.isEmpty else { return coming }
     // there is more than it knows of: at least never a clock that has stopped
-    let last = state.moments.last
     return coming + [
-      TrainingAttributes.Moment(
-        title: state.lost, detail: "", kind: "", act: state.timer ? last?.act ?? "" : "", index: -1)
+      TrainingAttributes.Moment(title: state.lost, detail: "", kind: "", act: "again", index: -1)
     ]
   }
 }
@@ -246,7 +244,7 @@ private struct Under: View {
       } else {
         Spacer(minLength: 0)
       }
-      if state.word != nil {
+      if state.act != nil {
         // drawn once, over all of them (`Press`)
         Color.clear.frame(width: Pill.width)
       } else if let word = state.words[now.act] {
@@ -280,7 +278,7 @@ private struct Pill: View {
     case "done": "checkmark"
     case "skip": "forward.end.fill"
     case "pause": "pause.fill"
-    case "": "arrow.clockwise"
+    case "again": "arrow.clockwise"
     default: "play.fill"
     }
   }
@@ -293,12 +291,20 @@ private struct Press: View {
   let look: Look
 
   var body: some View {
-    if let act = state.coming(Date()).first(where: { state.words[$0.act] != nil })?.act,
-      let word = state.words[act]
-    {
+    let coming = state.coming(Date())
+    // nothing can be done when all is done, but more can be asked for when there is more
+    let more = coming.isEmpty || state.until != nil ? "again" : ""
+    let first = coming.first { state.words[$0.act] != nil }?.act ?? more
+    if let word = state.words[first] {
       Button(intent: TrainingAct()) {
-        if state.word != nil {
-          Pill(act: act, word: word, look: look)
+        if let act = state.act {
+          let pill = Pill(act: act, word: word, look: look)
+          if let until = state.until, let again = state.words["again"] {
+            Pill(act: "again", word: again, look: look)
+              .overlay { pill.background(look.ground).mask(alignment: .topLeading) { Until(until) } }
+          } else {
+            pill
+          }
         } else {
           Color.white.opacity(0.001).frame(width: Pill.width, height: Pill.height)
             .contentShape(Rectangle())

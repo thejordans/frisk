@@ -36,7 +36,7 @@ struct TrainingAttributes: ActivityAttributes {
     var moments: [Moment]
     /// What the button says, for each thing it does.
     var words: [String: String]
-    /// What it says when there is more to come than it was told of.
+    /// What it says when there is more to come than it was told of; the button is then "again".
     var lost: String
 
     /// So many moments are drawn at once, each over those that come after it.
@@ -56,11 +56,14 @@ struct TrainingAttributes: ActivityAttributes {
       return moments[i...].prefix(paused == nil ? drawn : 1)
     }
 
-    /// What the button says, when it is the same for all that is drawn.
-    var word: String? {
+    /// What the button does, when it is the same for all that is drawn.
+    var act: String? {
       let acts = Set(coming(Date()).map(\.act))
-      return acts.count == 1 ? words[acts.first ?? ""] : nil
+      return acts.count == 1 ? acts.first.flatMap { words[$0] == nil ? nil : $0 } : nil
     }
+
+    /// When that is over and there is more to come: from then on it doesn't know.
+    var until: Date? { coming(Date()).last?.ends }
 
     /// When iOS is to draw it anew: before what it drew last is over.
     var redraw: Date? {
@@ -71,7 +74,7 @@ struct TrainingAttributes: ActivityAttributes {
     /// What a tap is about. Not what came a moment ago: one meant what was there before.
     func meant(_ time: Date) -> Moment? {
       guard let i = moments.firstIndex(where: { m in m.ends.map { $0 > time } ?? true }) else {
-        return moments.last
+        return Moment(title: "", detail: "", kind: "", act: "again", index: -1)
       }
       if i > 0, let ended = moments[i - 1].ends, time.timeIntervalSince(ended) < 1,
         moments[i - 1].act != moments[i].act

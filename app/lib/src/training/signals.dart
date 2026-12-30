@@ -98,6 +98,7 @@ class Signals {
                 'skip': l.skipRest,
                 'pause': l.pause,
                 'go': l.goOn,
+                'again': l.updateShown,
               },
             },
         });

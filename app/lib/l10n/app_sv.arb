@@ -2794,5 +2794,6 @@
       }
     }
   },
-  "openFrisk": "Öppna Frisk"
+  "openFrisk": "Öppna Frisk",
+  "updateShown": "Uppdatera"
 }
