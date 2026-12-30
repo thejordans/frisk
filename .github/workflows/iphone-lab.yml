@@ -33,7 +33,7 @@ jobs:
           ruby .github/iphone/lab/lab.rb
           xcodebuild build-for-testing -quiet -project .github/iphone/lab/Lab.xcodeproj -scheme Lab \
             -destination "id=$SIM" -derivedDataPath lab-build
-      # What a phone shows the very first time, when nothing of it has been started before.
+      # What a phone shows the very first time, when nothing of it has been started before; and then the second.
       - name: The first time
         run: |
           set +e
