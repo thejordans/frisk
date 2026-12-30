@@ -325,23 +325,29 @@ private struct Press: View {
     let more = coming.isEmpty || state.until != nil ? "again" : ""
     let first = coming.first { state.words[$0.act] != nil }?.act ?? more
     if let word = state.words[first] {
-      Button(intent: TrainingAct()) {
-        if let act = state.act {
-          let pill = Pill(act: act, word: word, look: look)
-          if let until = state.until, let again = state.words["again"] {
-            Pill(act: "again", word: again, look: look)
-              .overlay { pill.background(look.ground).mask(alignment: .topLeading) { Until(until) } }
-          } else {
-            pill
-          }
-        } else {
+      ZStack {
+        if let act = state.act { pill(act, word) }
+        // The button shows nothing itself: what a button shows once one can tap it does not
+        // change by itself.
+        Button(intent: TrainingAct()) {
           Color.white.opacity(0.001).frame(width: Pill.width, height: Pill.height)
             .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(word)
+        .accessibilityIdentifier("press")
       }
-      .buttonStyle(.plain)
-      .accessibilityLabel(word)
-      .accessibilityIdentifier("press")
+    }
+  }
+
+  /// What it says now, and beneath it what it says when that is over.
+  @ViewBuilder private func pill(_ act: String, _ word: String) -> some View {
+    let now = Pill(act: act, word: word, look: look)
+    if let until = state.until, let again = state.words["again"] {
+      Pill(act: "again", word: again, look: look)
+        .overlay { now.background(look.ground).mask(alignment: .topLeading) { Until(until) } }
+    } else {
+      now
     }
   }
 }

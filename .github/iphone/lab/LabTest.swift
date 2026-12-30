@@ -17,8 +17,10 @@ final class LabTest: XCTestCase {
     let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let top = screen.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0))
     top.press(forDuration: 0.1, thenDragTo: screen.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.9)))
-    let allow = screen.buttons["Allow"].firstMatch
-    if allow.waitForExistence(timeout: 2) { allow.tap() }
+    for word in ["Allow", "Always Allow"] {
+      let allow = screen.buttons[word].firstMatch
+      if allow.waitForExistence(timeout: 2) { allow.tap() }
+    }
     print("LAB seen \(Int(Date().timeIntervalSince1970))")
     sleep(UInt32(told["LONG"] ?? "") ?? 40)
     print("LAB press: \(screen.buttons["press"].exists)")

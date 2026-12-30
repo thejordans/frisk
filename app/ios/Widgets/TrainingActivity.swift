@@ -68,7 +68,7 @@ struct TrainingAttributes: ActivityAttributes {
     /// When iOS is to draw it anew: before what it drew last is over.
     var redraw: Date? {
       if paused != nil { return nil }
-      return moments.count > drawn ? moments[drawn - 3].ends : moments.first?.ends
+      return moments.count > drawn ? moments[max(0, drawn - 3)].ends : moments.first?.ends
     }
 
     /// What a tap is about. Not what came a moment ago: one meant what was there before.
