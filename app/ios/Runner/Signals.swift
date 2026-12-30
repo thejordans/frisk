@@ -174,6 +174,9 @@ class Signals {
     await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
       channel.invokeMethod("act", arguments: ["act": act, "index": index]) { _ in done.resume() }
     }
+    // once more, if iOS hadn't noticed that it was quiet
+    try? await Task.sleep(for: .milliseconds(400))
+    await Shown.again()
     taps -= 1
     keepGoing()
     plan()
@@ -230,6 +233,11 @@ private enum Shown {
   @MainActor private static var began: Date?
   /// What it was told last.
   @MainActor private static var last: TrainingAttributes.ContentState?
+
+  @MainActor
+  static func again() async {
+    if let last { await put(last) }
+  }
 
   /// What a tap is about.
   @MainActor

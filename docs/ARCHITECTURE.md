@@ -659,7 +659,7 @@ taps at random and checks that it never gets lost.
 - A best is heavier than ever, or more than ever with a weight one has had before, among those counted in the same way.
   Never the first time, nor warming up.
 - **Only a clock** is a `Run` with one row and nothing to log: a countdown, a stopwatch or intervals. Without a number of
-  rounds (`Part.rounds` 0) each round makes the next, and what is long done is forgotten so that it doesn't grow (`forget`).
+  rounds (`Part.rounds` 0, which is one step below 1 in the window) each round makes the next, and what is long done is forgotten so that it doesn't grow (`forget`).
 - What is left of an exercise can be done in another way. Counted otherwise after some sets, it becomes a row of its own.
 - Changes on the way only change today; at the end one can let the workout change too, or keep what was made up as one.
 
@@ -668,18 +668,26 @@ taps at random and checks that it never gets lost.
 workout stands. The phones have a part of their own for it, in Swift and Kotlin, so no plugin. A computer beeps by itself.
 
 **On the locked phone, and over other apps** (2026-12-28). What it says is the core's (`Run::ahead`, `GlanceView`): this
-moment and up to nine more that come by themselves, each with its words, its clock, when it ends and what one tap does
+moment and up to 59 more that come by themselves, each with its words, its clock, when it ends and what one tap does
 (done, start the clock, skip the rest, pause). A tap says which set it was about, and does nothing if that is over.
 
 - **iPhone** (`ios/Runner/Signals.swift`; `ios/Widgets`, a widget extension, iOS 17): a Live Activity. While a clock runs the
   app plays silence in the background (`UIBackgroundModes` audio) and so gives the signals itself, over the music and on
-  silent too. iOS lets no app change its Live Activity while it plays in the background (Apple's forum, threads 724483 and
-  822999), so it is made not to need it: iOS draws it again when the first moment ends (`staleDate`), and it goes on to the next by
-  itself, and from there on shows a bar each for the clocks that follow, which fill in turn; after the second moment only the
-  bars are right until the app has been opened. (In the simulator the changes do come through: round 6 was shown as round 6,
-  with one bar for its clock.) A phone without an island shows nothing over other apps: there a silent notification says when
-  it is one's turn again (`training-turn`), beside the sound. A tap (`TrainingAct`) stops the silence first, does its thing and starts it again.
-  If iOS has closed the app altogether a tap does nothing.
+  silent too. iOS lets no app change its Live Activity while it plays in the background (Apple's forum, threads 716458, 724483
+  and 822999; on a real phone it stopped at 0:00 after the first step, in the simulator it doesn't), and it draws it again by itself
+  at most once (`staleDate`). So it **goes on by itself** (`ByItself` in `FriskWidgets.swift`): all the moments lie on top of each
+  other, the first uppermost, and each is masked by a clock that counts down to its end, in a font of our own where every text is
+  a solid block except "0:00", which is nothing (`Until.ttf`, made and tested by `app/art/make-until.py`). Clocks are all that
+  moves on a locked phone. 30 are drawn at once and iOS is asked to draw it anew when 28 are over, so it lasts for 58 (20 s and
+  10 s: 14 minutes; after that it says "Öppna Frisk" and how long it has been, never a clock that has stopped). What
+  it is told may be 4 KB, so it is packed (`Packed`), and what doesn't fit is left out from the end.
+- Its **button** lies over all of them, and does what shows then (`meant`); in the second after a change it does nothing, since one
+  meant what was there before. A tap stops the silence first, does its thing and starts it again. If iOS has closed the app
+  altogether a tap does nothing.
+- It has the app's own **colours**, light or dark as the app looks (`Trainer._looksDark`): on the locked screen iOS says it is dark
+  whatever one has chosen. An always-on screen that is dimmed is dark.
+- A phone **without an island** shows nothing over other apps: there a silent notification says when it is one's turn again
+  (`training-turn`), beside the sound.
 - **Android** (`Going.kt`): a notification that stays, of a service of the type `health`, which keeps the app going, with a wake lock
   only while there is a signal to give. Its channel is of the usual importance without a sound, since silent ones aren't shown on
   a locked phone, and its view is our own (`res/layout/going.xml`) for a clock that can be read from the floor.
@@ -687,7 +695,8 @@ moment and up to nine more that come by themselves, each with its words, its clo
   when the app has given it. When it isn't kept going they are planned to the second.
 - Without a Mac or a phone here, `iphone.yml` and `android-phone.yml` start a workout and a clock (`crates/core/examples/going.rs`)
   in a simulator and an emulator, lock them, press the button and take photos. On the iPhone a test of Apple's kind does it
-  (`.github/iphone`), since no other tool can see into a Live Activity. What they can't show: sound beside music, a phone on
+  (`.github/iphone`), since no other tool can see into a Live Activity. `iphone-lab.yml` films only the widget with its app closed
+  (`.github/iphone/lab`; "[lab]" in the message of a commit runs it alone, in minutes). What they can't show: sound beside music, a phone on
   silent, and whether iOS keeps the app going for a whole workout.
 
 **In the log** a session is frozen as it was, with its sets (`session`, `session_set`), and each set can be corrected.
@@ -713,8 +722,8 @@ muscles an exercise trains most and by half for the others; warming up doesn't c
 advice for a muscle to grow). An exercise's page has a curve of the best of each time: of the weight when that is how it mostly is
 done, else of the reps, seconds or metres; one for each way it has been counted.
 
-**The reminder** (`reminder.dart`, phones only: a computer can't say it with the app closed) comes at 17 so many days (1–365) after one trained
-last, and then only as often again, so opening the app for the food never makes it nag. The phone is told anew when the app starts and
+**The reminder** (`reminder.dart`, phones only: a computer can't say it with the app closed) comes so many days (1–365) after one trained
+last, at the time one picks (17:00 until then; `training/reminder.rs` reads it as one writes it), and then only as often again, so opening the app for the food never makes it nag. The phone is told anew when the app starts and
 when it is left. It is this device's own choice. Android forgets its alarms when it is turned off, so `Reminder` in
 `Signals.kt` keeps it and `Restarted` tells it again. Not tried on a real phone yet.
 
