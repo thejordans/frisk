@@ -755,6 +755,7 @@ void main() {
     await seen(t, find.text('Hur kändes det?'));
     await press(t, find.text('Tungt'));
     await press(t, find.text('Spara i loggen'));
+    await until(t, () => Trainer.instance.now == null);
     expect(Trainer.instance.now, null);
     final ups = await training.exercise(id: 'x/pull-up');
     expect((ups.ways.single.best, ups.times.single.text), ('3', '3, 2'));
