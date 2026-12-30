@@ -5,9 +5,10 @@ final class LabTest: XCTestCase {
   func testLab() throws {
     let told = ProcessInfo.processInfo.environment
     let app = XCUIApplication(bundleIdentifier: "com.brallex.frisk.lab")
-    for key in ["WORK", "REST", "ROUNDS", "DARK", "N", "HOW"] { app.launchEnvironment[key] = told[key] }
+    for key in ["WORK", "REST", "ROUNDS", "DARK", "N"] { app.launchEnvironment[key] = told[key] }
     app.launch()
-    sleep(2)
+    // drawn first, as when one puts the app away
+    sleep(6)
     app.terminate()
     let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let top = screen.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0))

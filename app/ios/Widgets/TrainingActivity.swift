@@ -56,6 +56,12 @@ struct TrainingAttributes: ActivityAttributes {
       return moments[i...].prefix(paused == nil ? drawn : 1)
     }
 
+    /// What the button says, when it is the same for all that is drawn.
+    var word: String? {
+      let acts = Set(coming(Date()).map(\.act))
+      return acts.count == 1 ? words[acts.first ?? ""] : nil
+    }
+
     /// When iOS is to draw it anew: before what it drew last is over.
     var redraw: Date? {
       if paused != nil { return nil }

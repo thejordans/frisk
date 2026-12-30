@@ -31,7 +31,7 @@ jobs:
       - name: Build
         run: |
           ruby .github/iphone/lab/lab.rb
-          xcodebuild build-for-testing -quiet -project .github/iphone/lab/Lab.xcodeproj -scheme Lab \
+          xcodebuild build-for-testing -quiet -configuration Release -project .github/iphone/lab/Lab.xcodeproj -scheme Lab \
             -destination "id=$SIM" -derivedDataPath lab-build
       - name: Film it
         run: |
@@ -47,7 +47,7 @@ jobs:
             kill -INT $pid; wait $pid
             date -u +"FILM $name to %s"
             grep -E "LAB|error:|passed \(|failed" "test-$name.log" | cut -c1-200 | head -6
-            xcrun simctl spawn "$SIM" log show --last 80s --style compact --predicate 'process == "Lab" OR process == "LabWidgets" OR process == "ReportCrash" OR (process IN {"chronod", "runningboardd"} AND eventMessage CONTAINS "frisk")' > "lab-$name.log"
+            xcrun simctl spawn "$SIM" log show --last 80s --style compact --predicate 'process == "Lab" OR process == "LabWidgets" OR (process == "chronod" AND eventMessage CONTAINS "frisk")' > "lab-$name.log"
             grep -E "LAB" "lab-$name.log" | cut -c1-160
             grep -iE "fail|error|exceed|limit|crash|terminat|jetsam|too " "lab-$name.log" | grep -viE "XPCErrors|LAB begun|setting last requested" \
               | cut -c24-1100 | sed -E 's/[0-9A-F-]{36}/ID/g; s#file:///[^ ]*/##g' | sort | uniq -c | sort -rn | head -14
@@ -57,13 +57,13 @@ jobs:
               -vf "fps=2,crop=iw:ih*0.36:0:ih*0.5,scale=260:-1,tile=6x8:padding=4" -frames:v 1 "sheet-$name.png"
             ffmpeg -v error -y -ss "$(echo "$whole - 3" | bc)" -i "lab-$name.mp4" -frames:v 1 -vf scale=500:-1 "whole-$name.png"
           }
-          say() { echo "TEST_RUNNER_WORK=3 TEST_RUNNER_REST=2 TEST_RUNNER_ROUNDS=20 TEST_RUNNER_DARK=$1 TEST_RUNNER_N=$2 TEST_RUNNER_HOW=$3"; }
-          film four 18 $(say 1 4 mask)
-          film one 8 $(say 0 1 mask)
-          film none 8 $(say 0 30 none)
-          film big 14 $(say 1 4 big)
-          film sys 14 $(say 1 4 sys)
-          film thirty 18 $(say 0 30 mask)
+          say() { echo "TEST_RUNNER_WORK=$3 TEST_RUNNER_REST=2 TEST_RUNNER_ROUNDS=40 TEST_RUNNER_DARK=$1 TEST_RUNNER_N=$2"; }
+          film four 14 $(say 1 4 3)
+          film ten 24 $(say 0 10 3)
+          film twenty 12 $(say 1 20 3)
+          film thirty 12 $(say 0 30 3)
+          film sixty 10 $(say 0 60 3)
+          grep -iE "chronod" lab-twenty.log | cut -c1-420 | sed -E 's/[0-9A-F-]{36}/ID/g; s#file:///[^ ]*/##g' | head -40
           ls -t ~/Library/Logs/DiagnosticReports | head
           for f in $(ls -t ~/Library/Logs/DiagnosticReports/LabWidgets*.ips 2>/dev/null | head -2); do
             echo "CRASH $f"; tail -n +2 "$f" | jq -r '.exception, .asi, .termination, (.threads[]|select(.triggered)|.frames[:22][]|.symbol)' | cut -c1-260

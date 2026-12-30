@@ -22,8 +22,11 @@ struct TrainingLive: Widget {
       let look = Look(dark: true, ground: .black)
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          ByItself(state: state, look: look) { What(state: state, now: $0, look: look) }
-            .padding(.leading, 6)
+          VStack(alignment: .leading, spacing: 2) {
+            Name(state: state, look: look)
+            ByItself(state: state, look: look) { What(now: $0, look: look) }
+          }
+          .padding(.leading, 6)
         }
         DynamicIslandExpandedRegion(.trailing) {
           ByItself(state: state, look: look, to: .trailing) { Ticking(state: state, now: $0) }
@@ -32,7 +35,7 @@ struct TrainingLive: Widget {
         }
         DynamicIslandExpandedRegion(.bottom) {
           ByItself(state: state, look: look) { Under(state: state, now: $0, look: look) }
-            .overlay(alignment: .trailing) { Press(state: state) }
+            .overlay(alignment: .trailing) { Press(state: state, look: look) }
             .padding(.horizontal, 6)
         }
       } compactLeading: {
@@ -79,7 +82,7 @@ private struct OnLocked: View {
     ByItself(state: state, look: look) { now in
       VStack(alignment: .leading, spacing: 12) {
         HStack(alignment: .top, spacing: 12) {
-          What(state: state, now: now, look: look)
+          What(now: now, look: look).padding(.top, 18)
           Spacer(minLength: 0)
           Ticking(state: state, now: now)
             .font(.system(size: 42, weight: .bold, design: .rounded))
@@ -89,7 +92,8 @@ private struct OnLocked: View {
         Under(state: state, now: now, look: look)
       }
     }
-    .overlay(alignment: .bottomTrailing) { Press(state: state) }
+    .overlay(alignment: .topLeading) { Name(state: state, look: look) }
+    .overlay(alignment: .bottomTrailing) { Press(state: state, look: look) }
     .padding(16)
     .environment(\.colorScheme, dark ? .dark : .light)
     .activityBackgroundTint(look.ground)
@@ -119,25 +123,7 @@ private struct ByItself<Content: View>: View {
               // read aloud is only what is seen
               .accessibilityHidden(i > 0)
             if let ends = m.ends, all.count > 1 {
-              #if LAB
-                switch state.words["how"] {
-                case "none": one
-                case "big":
-                  one.mask(alignment: .topLeading) {
-                    Text(timerInterval: min(Date(), ends.addingTimeInterval(-1))...ends, countsDown: true)
-                      .font(.custom("FriskUntil", fixedSize: 160)).lineLimit(1)
-                      .frame(width: 800, height: 160, alignment: .leading)
-                  }
-                case "sys":
-                  one.mask(alignment: .topLeading) {
-                    Text(timerInterval: min(Date(), ends.addingTimeInterval(-1))...ends, countsDown: true)
-                      .font(.system(size: 90, weight: .black)).lineLimit(1)
-                  }
-                default: one.mask(alignment: .topLeading) { Until(ends) }
-                }
-              #else
-                one.mask(alignment: .topLeading) { Until(ends) }
-              #endif
+              one.mask(alignment: .topLeading) { Until(ends) }
             } else {
               one
             }
@@ -161,7 +147,7 @@ private struct ByItself<Content: View>: View {
 }
 
 /// Covers what it is the mask of until a time, and then nothing. It is a clock that counts down,
-/// in a font where all is a block but "0:00" (`app/art/make-until.py`).
+/// in a font where 0 is nothing and other digits cover all (`app/art/make-until.py`).
 private struct Until: View {
   static let works = UIFont(name: "FriskUntil", size: 8) != nil
   let time: Date
@@ -169,27 +155,38 @@ private struct Until: View {
   init(_ time: Date) { self.time = time }
 
   var body: some View {
-    let now = Date()
-    // small and made large: its first sign alone covers everything
-    Text(timerInterval: min(now, time.addingTimeInterval(-1))...time, countsDown: true)
-      .font(.custom("FriskUntil", fixedSize: 8))
+    // Small and made large: the place of the last digit covers everything, and whichever digit
+    // isn't 0 reaches there. The rest of the line is outside, to the left.
+    Text(timerInterval: min(Date(), time.addingTimeInterval(-1))...time, countsDown: true)
+      .font(.custom("FriskUntil", fixedSize: Self.size))
+      .multilineTextAlignment(.trailing)
       .lineLimit(1)
-      .frame(width: 80, height: 8, alignment: .leading)
-      .scaleEffect(60, anchor: .topLeading)
+      .frame(width: Self.line, height: Self.size, alignment: .trailing)
+      .scaleEffect(Self.scale, anchor: .topLeading)
+      .offset(x: -(Self.line - Self.size) * Self.scale)
+  }
+
+  private static let size: CGFloat = 8
+  private static let line: CGFloat = 80
+  private static let scale: CGFloat = 60
+}
+
+private struct Name: View {
+  let state: TrainingAttributes.ContentState
+  let look: Look
+
+  var body: some View {
+    Text(state.name).font(.caption.weight(.semibold)).foregroundStyle(look.green).lineLimit(1)
   }
 }
 
-/// The workout, what it is about now, and which set.
+/// What it is about now, and which set.
 private struct What: View {
-  let state: TrainingAttributes.ContentState
   let now: TrainingAttributes.Moment
   let look: Look
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text(state.name)
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(look.green)
       Text(now.title)
         .font(.title3.weight(.bold))
         .foregroundStyle(look.ink)
@@ -232,7 +229,7 @@ private struct Ticking: View {
   }
 }
 
-/// How far the clock has come, and what the button says.
+/// How far the clock has come, and what the button says if it isn't the same for all of them.
 private struct Under: View {
   let state: TrainingAttributes.ContentState
   let now: TrainingAttributes.Moment
@@ -249,42 +246,63 @@ private struct Under: View {
       } else {
         Spacer(minLength: 0)
       }
-      if let word = state.words[now.act] {
-        Label(word, systemImage: sign(now.act))
-          .font(.subheadline.weight(.bold))
-          .lineLimit(1)
-          .fixedSize()
-          .foregroundStyle(look.onGreen)
-          .padding(.horizontal, 14)
-          .frame(height: Press.height)
-          .background(look.green, in: Capsule())
+      if state.word != nil {
+        // drawn once, over all of them (`Press`)
+        Color.clear.frame(width: Pill.width)
+      } else if let word = state.words[now.act] {
+        Pill(act: now.act, word: word, look: look)
       }
     }
-    .frame(height: Press.height)
+    .frame(height: Pill.height)
+  }
+}
+
+private struct Pill: View {
+  static let width: CGFloat = 126
+  static let height: CGFloat = 34
+  let act: String
+  let word: String
+  let look: Look
+
+  var body: some View {
+    Label(word, systemImage: sign)
+      .font(.subheadline.weight(.bold))
+      .lineLimit(1)
+      .minimumScaleFactor(0.7)
+      .foregroundStyle(look.onGreen)
+      .padding(.horizontal, 10)
+      .frame(width: Self.width, height: Self.height)
+      .background(look.green, in: Capsule())
   }
 
-  private func sign(_ act: String) -> String {
+  private var sign: String {
     switch act {
     case "done": "checkmark"
     case "skip": "forward.end.fill"
     case "pause": "pause.fill"
+    case "": "arrow.clockwise"
     default: "play.fill"
     }
   }
 }
 
 /// The button itself, over what it says: one for all the moments, since only the uppermost of
-/// what lies on top of each other can be tapped. What it does is what it says then.
+/// what lies on top of each other can be tapped. What it does is what shows then.
 private struct Press: View {
-  static let height: CGFloat = 34
   let state: TrainingAttributes.ContentState
+  let look: Look
 
   var body: some View {
     if let act = state.coming(Date()).first(where: { state.words[$0.act] != nil })?.act,
       let word = state.words[act]
     {
       Button(intent: TrainingAct()) {
-        Color.white.opacity(0.001).frame(width: 130, height: Self.height).contentShape(Rectangle())
+        if state.word != nil {
+          Pill(act: act, word: word, look: look)
+        } else {
+          Color.white.opacity(0.001).frame(width: Pill.width, height: Pill.height)
+            .contentShape(Rectangle())
+        }
       }
       .buttonStyle(.plain)
       .accessibilityLabel(word)

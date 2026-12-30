@@ -12,6 +12,15 @@ struct Lab: App {
 
   private func begin() {
     let told = ProcessInfo.processInfo.environment
+    // iOS starts it by itself too
+    guard told["WORK"] != nil else { return }
+    Task { @MainActor in
+      for a in Activity<TrainingAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+      start(told)
+    }
+  }
+
+  private func start(_ told: [String: String]) {
     let start = Date().addingTimeInterval(1)
     let (work, rest) = (Double(told["WORK"] ?? "") ?? 5, Double(told["REST"] ?? "") ?? 3)
     var at = start
@@ -28,7 +37,7 @@ struct Lab: App {
     }
     let state = TrainingAttributes.ContentState(
       name: "Intervaller", timer: true, dark: told["DARK"] == "1", started: start, paused: nil,
-      moments: all, words: ["pause": "Pausa", "n": told["N"] ?? "30", "how": told["HOW"] ?? ""], lost: "Öppna Frisk"
+      moments: all, words: ["pause": "Pausa", "n": told["N"] ?? "30"], lost: "Öppna Frisk"
     ).fitting
     let bytes = (try? JSONEncoder().encode(state).count) ?? 0
     os_log("LAB %d moments, %d bytes", state.moments.count, bytes)
