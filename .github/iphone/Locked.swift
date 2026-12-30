@@ -14,7 +14,7 @@ final class Locked: XCTestCase {
     lock()
     photo("later")
     // the set that was one's turn, or a pause, without the app being opened
-    press(["Done", "Klart", "Pause", "Pausa"])
+    press()
     sleep(3)
     photo("tapped")
     // asked the first time only
@@ -23,7 +23,7 @@ final class Locked: XCTestCase {
     sleep(3)
     lock()
     sleep(1)
-    if told["KIND"] == "intervals" { press(["Resume", "Fortsätt", "Go on"]) }
+    if told["KIND"] == "intervals" { press() }
     sleep(12)
     lock()
     photo("after")
@@ -31,15 +31,14 @@ final class Locked: XCTestCase {
     XCUIDevice.shared.press(.home)
   }
 
-  private func press(_ words: [String]) {
-    for word in words {
-      let button = screen.buttons[word].firstMatch
-      if button.exists {
-        print("PRESSED \(word)")
-        return button.tap()
-      }
+  /// One button for all the moments: what it does is what shows.
+  private func press() {
+    let button = screen.buttons["press"].firstMatch
+    if button.exists {
+      print("PRESSED \(button.label)")
+      return button.tap()
     }
-    print("PRESSED where it is on an iPhone Pro: none of \(words) found")
+    print("PRESSED where it is on an iPhone Pro: no button found")
     screen.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: told["KIND"] == "rest" ? 0.593 : 0.69)).tap()
   }
 

@@ -112,10 +112,12 @@ private struct ByItself<Content: View>: View {
       .hidden()
       .overlay {
         ZStack {
-          ForEach(Array(all.enumerated().reversed()), id: \.offset) { _, m in
+          ForEach(Array(all.enumerated().reversed()), id: \.offset) { i, m in
             let one = content(m)
               .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: to)
               .background(look.ground)
+              // read aloud is only what is seen
+              .accessibilityHidden(i > 0)
             if let ends = m.ends, all.count > 1 {
               one.mask(alignment: .topLeading) { Until(ends) }
             } else {
