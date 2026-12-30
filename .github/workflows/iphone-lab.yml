@@ -47,22 +47,21 @@ jobs:
               -scheme Lab -destination "id=$SIM" -derivedDataPath lab-build > "test-$name.log" 2>&1
             kill $pid; wait $pid 2> /dev/null
             grep -E "LAB|error:|passed \(|failed" "test-$name.log" | cut -c1-200 | head -6
-            xcrun simctl spawn "$SIM" log show --last 150s --style compact --info --predicate 'process == "Lab" OR process == "LabWidgets" OR process == "liveactivitiesd" OR ((process == "chronod" OR process == "SpringBoard") AND eventMessage CONTAINS "frisk") OR (process == "SpringBoard" AND (subsystem CONTAINS "activity" OR category CONTAINS[c] "activity"))' > "lab-$name.log"
+            xcrun simctl spawn "$SIM" log show --last 200s --style compact --info --debug --predicate 'process == "Lab" AND eventMessage CONTAINS "LAB" OR (process == "chronod" AND category == "activity.store") OR (process == "SpringBoard" AND (category == "Activity" OR subsystem CONTAINS "activity" OR category CONTAINS "Activity" OR eventMessage CONTAINS "TrainingAttributes")) OR (process == "chronod" AND eventMessage CONTAINS "atchdog provision")' > "lab-$name.log"
             echo "=== $name"
-            sed -n '/LAB begun/,$p' "lab-$name.log" | grep -iE "LAB |fail|error|timed|timeout|watchdog|dismiss|remov|prominen|present|New state|Reload with|unable|invalid|end" \
-              | grep -viE "extend|send" | sed -E 's/[0-9A-F-]{36}/ID/g; s/com\.brallex\.frisk\.lab/L/g' | cut -c12-420 | uniq | head -120
+            grep -E "LAB (begun|told)" "lab-$name.log" | cut -c1-160
+            sed -n '/LAB begun/,$p' "lab-$name.log" | grep -v "LAB seen" | sed -E 's/[0-9A-F]{8}-[0-9A-F-]{27}/ID/g; s/com\.brallex\.frisk\.lab/L/g; s/com\.apple\.//g; s/0x[0-9a-f]+/0x/g' | cut -c12-400 | uniq | head -170
             mkdir -p cut; rm -f cut/*; local n=0
             for f in $(ls shots | tail -42); do n=$((n + 1)); cp "shots/$f" "cut/$(printf %03d $n).png"; done
             echo "SHOTS $name $(ls shots | tail -42 | tr -d '\n' | sed 's/.png/ /g')"
             ffmpeg -v error -y -i cut/%03d.png -vf "crop=iw:ih*0.4:0:ih*0.44,scale=260:-1,tile=6x7:padding=4" -frames:v 1 "sheet-$name.png"
           }
-          for n in 1 2; do
-            for again in 0 1; do
-              xcrun simctl shutdown "$SIM"; xcrun simctl erase "$SIM"
-              xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" > /dev/null; sleep 30
-              film "first$again-$n" TEST_RUNNER_AGAIN=$again
-              film "then$again-$n" TEST_RUNNER_AGAIN=$again
-            done
+          n=0
+          for again in "0 10 20" "" "0 10 20" "" "0 10 20"; do
+            n=$((n + 1))
+            xcrun simctl shutdown "$SIM"; xcrun simctl erase "$SIM"
+            xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" > /dev/null; sleep 20
+            film "first$n" TEST_RUNNER_AGAIN="$again"
           done
       - name: The photos, small, in the log
         if: always()
