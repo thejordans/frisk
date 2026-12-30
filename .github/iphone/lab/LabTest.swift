@@ -7,7 +7,7 @@ final class LabTest: XCTestCase {
     let app = XCUIApplication(bundleIdentifier: "com.brallex.frisk.lab")
     for key in ["WORK", "REST", "ROUNDS", "DARK"] { app.launchEnvironment[key] = told[key] }
     app.launch()
-    sleep(1)
+    sleep(2)
     app.terminate()
     let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard")
     let top = screen.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0))

@@ -59,7 +59,8 @@ jobs:
             ffmpeg -v error -y -sseof -4 -i "lab-$n.mp4" -frames:v 1 -vf scale=600:-1 "whole-$n.png"
           done
           xcrun simctl spawn "$SIM" log show --last 8m --style compact \
-            --predicate 'process == "LabWidgets" OR (process == "chronod" AND eventMessage CONTAINS "frisk")' > lab.log
+            --predicate 'process == "LabWidgets" OR process == "Lab" OR (process == "chronod" AND eventMessage CONTAINS "frisk")' > lab.log
+          grep "LAB" lab.log | cut -c1-200
           grep -iE "font|error|too large|limit|exceed" lab.log | cut -c1-250 | sort | uniq -c | sort -rn | head -20
       - name: The photos, small, in the log
         if: always()

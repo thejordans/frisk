@@ -1,10 +1,16 @@
 import ActivityKit
 import SwiftUI
+import os
 
 /// Starts what the locked phone shows, and no more: what comes after must come by itself.
 @main
 struct Lab: App {
-  init() {
+  var body: some Scene {
+    // iOS lets only an app that is seen begin
+    WindowGroup { Text("Lab").onAppear { begin() } }
+  }
+
+  private func begin() {
     let told = ProcessInfo.processInfo.environment
     let start = Date().addingTimeInterval(1)
     let (work, rest) = (Double(told["WORK"] ?? "") ?? 5, Double(told["REST"] ?? "") ?? 3)
@@ -24,13 +30,12 @@ struct Lab: App {
       name: "Intervaller", timer: true, dark: told["DARK"] == "1", started: start, paused: nil,
       moments: all, words: ["pause": "Pausa"], lost: "Öppna Frisk"
     ).fitting
-    print("LAB \(state.moments.count) moments, \((try? JSONEncoder().encode(state).count) ?? 0) bytes")
+    let bytes = (try? JSONEncoder().encode(state).count) ?? 0
+    os_log("LAB %d moments, %d bytes", state.moments.count, bytes)
     do {
       _ = try Activity.request(
         attributes: TrainingAttributes(), content: .init(state: state, staleDate: state.redraw))
-      print("LAB begun \(start.timeIntervalSince1970)")
-    } catch { print("LAB failed: \(error)") }
+      os_log("LAB begun")
+    } catch { os_log("LAB failed: %{public}@", "\(error)") }
   }
-
-  var body: some Scene { WindowGroup { Text("Lab") } }
 }
