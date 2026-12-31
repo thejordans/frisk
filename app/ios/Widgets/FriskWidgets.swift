@@ -102,6 +102,7 @@ private struct OnLocked: View {
     .padding(16)
     // iOS makes its own tint a little transparent, and then the edge isn't as the rest
     .background(look.ground)
+    .calm()
     .environment(\.colorScheme, dark ? .dark : .light)
     .activityBackgroundTint(look.ground)
     .activitySystemActionForegroundColor(look.ink)
@@ -140,8 +141,7 @@ private struct ByItself<Content: View>: View {
         }
         .accessibilityHidden(true)
       }
-      .contentTransition(.identity)
-      .transaction { $0.animation = nil }
+      .calm()
   }
 
   private var layers: [TrainingAttributes.Moment] {
@@ -153,6 +153,13 @@ private struct ByItself<Content: View>: View {
     return coming + [
       TrainingAttributes.Moment(title: state.lost, detail: "", kind: "", act: "again", index: -1)
     ]
+  }
+}
+
+extension View {
+  /// Nothing moves or fades when it is told more.
+  fileprivate func calm() -> some View {
+    contentTransition(.identity).transaction { $0.animation = nil }
   }
 }
 
@@ -250,7 +257,7 @@ private struct Ticking: View {
       return up(from)
     }
     // all of it is done
-    if now.act.isEmpty, now.title != state.lost { return Text(verbatim: "") }
+    if now.index < 0, now.title != state.lost { return Text(verbatim: "") }
     return up(state.started)
   }
 
@@ -269,14 +276,14 @@ private struct Ticking: View {
   }
 }
 
-/// How far the clock has come, and what the button says if it isn't the same for all of them.
+/// How far the clock has come, and what the buttons say (`Press`).
 private struct Under: View {
   let state: TrainingAttributes.ContentState
   let now: TrainingAttributes.Moment
   let look: Look
 
   var body: some View {
-    HStack(spacing: 14) {
+    HStack(spacing: Pill.between) {
       if state.paused == nil, let from = now.from, let ends = now.ends, ends > from {
         ProgressView(timerInterval: from...ends, countsDown: false) {
         } currentValueLabel: {
@@ -286,10 +293,10 @@ private struct Under: View {
       } else {
         Spacer(minLength: 0)
       }
-      if state.act != nil {
-        // drawn once, over all of them (`Press`)
-        Color.clear.frame(width: Pill.width)
-      } else if let word = state.words[now.act] {
+      if let word = state.words[now.other] {
+        Pill(act: now.other, word: word, look: look, main: false)
+      }
+      if let word = state.words[now.act] {
         Pill(act: now.act, word: word, look: look)
       }
     }
@@ -300,19 +307,23 @@ private struct Under: View {
 private struct Pill: View {
   static let width: CGFloat = 126
   static let height: CGFloat = 34
+  static let between: CGFloat = 12
   let act: String
   let word: String
   let look: Look
+  /// The green one; the other is only an outline.
+  var main = true
 
   var body: some View {
     Label(word, systemImage: sign)
       .font(.subheadline.weight(.bold))
       .lineLimit(1)
       .minimumScaleFactor(0.7)
-      .foregroundStyle(look.onGreen)
+      .foregroundStyle(main ? look.onGreen : look.ink)
       .padding(.horizontal, 10)
       .frame(width: Self.width, height: Self.height)
-      .background(look.green, in: Capsule())
+      .background(main ? look.green : .clear, in: Capsule())
+      .overlay { if !main { Capsule().strokeBorder(look.muted.opacity(0.5), lineWidth: 1) } }
   }
 
   private var sign: String {
@@ -320,14 +331,15 @@ private struct Pill: View {
     case "done": "checkmark"
     case "skip": "forward.end.fill"
     case "pause": "pause.fill"
+    case "stop": "stop.fill"
     case "again": "arrow.clockwise"
     default: "play.fill"
     }
   }
 }
 
-/// The button itself, over what it says: one for all the moments, since only the uppermost of
-/// what lies on top of each other can be tapped. What it does is what shows then.
+/// The buttons themselves, over what they say (`Under`): the same for all the moments, since only
+/// the uppermost of what lies on top of each other can be tapped. What they do is what shows then.
 private struct Press: View {
   let state: TrainingAttributes.ContentState
   let look: Look
@@ -337,31 +349,27 @@ private struct Press: View {
     // nothing can be done when all is done, but more can be asked for when there is more
     let more = coming.isEmpty || state.until != nil ? "again" : ""
     let first = coming.first { state.words[$0.act] != nil }?.act ?? more
-    if let word = state.words[first] {
-      ZStack {
-        if let act = state.act { pill(act, word) }
-        // The button shows nothing itself: what a button shows once one can tap it does not
-        // change by itself.
-        Button(intent: TrainingAct(until: coming.isEmpty ? .distantPast : state.until)) {
-          Color.white.opacity(0.001).frame(width: Pill.width, height: Pill.height)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(word)
-        .accessibilityIdentifier("press")
+    let other = coming.first { state.words[$0.other] != nil }?.other ?? ""
+    HStack(spacing: Pill.between) {
+      if let word = state.words[other] { button(word, "other", other: true) }
+      if let word = state.words[first] {
+        button(word, "press", other: false)
       }
     }
   }
 
-  /// What it says now, and beneath it what it says when that is over.
-  @ViewBuilder private func pill(_ act: String, _ word: String) -> some View {
-    let now = Pill(act: act, word: word, look: look)
-    if let until = state.until, let again = state.words["again"] {
-      Pill(act: "again", word: again, look: look)
-        .overlay { now.background(look.ground).mask(alignment: .topLeading) { Until(until, since: state.started) } }
-    } else {
-      now
+  /// It shows nothing itself: what a button shows once one can tap it does not change by itself.
+  private func button(_ word: String, _ id: String, other: Bool) -> some View {
+    Button(
+      intent: TrainingAct(
+        until: state.coming(Date()).isEmpty ? .distantPast : state.until, other: other)
+    ) {
+      Color.white.opacity(0.001).frame(width: Pill.width, height: Pill.height)
+        .contentShape(Rectangle())
     }
+    .buttonStyle(.plain)
+    .accessibilityLabel(word)
+    .accessibilityIdentifier(id)
   }
 }
 

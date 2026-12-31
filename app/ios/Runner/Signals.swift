@@ -79,7 +79,7 @@ class Signals {
     }
     if #available(iOS 17.0, *) {
       Task { @MainActor in
-        TrainingTap.run = { [weak self] at, until in await self?.tapped(at, until) }
+        TrainingTap.run = { [weak self] in await self?.tapped($0, $1, $2) }
         Workout.shared.changed = { [weak self] in
           self?.working = Workout.shared.going
           self?.keepGoing()
@@ -246,9 +246,10 @@ class Signals {
   /// A tap on what the phone shows. The app may have slept until now.
   @MainActor
   @available(iOS 17.0, *)
-  private func tapped(_ at: Date, _ until: Date?) async {
+  private func tapped(_ at: Date, _ until: Date?, _ other: Bool) async {
     guard let channel, let now = Shown.meant(at, until) else { return }
-    let (act, index) = (now.act, now.index)
+    let (act, index) = (other ? now.other : now.act, now.index)
+    if act.isEmpty { return }
     os_log("tapped on the locked phone: %{public}@", act)
     TrainingLog.note("tapped: \(act)")
     let quiet = !working
@@ -457,7 +458,8 @@ private enum Shown {
           until: time(m["until"]),
           ends: time(m["ends"]),
           act: m["act"] as? String ?? "",
-          index: m["index"] as? Int ?? -1)
+          index: m["index"] as? Int ?? -1,
+          other: m["other"] as? String ?? "")
       },
       words: show["words"] as? [String: String] ?? [:],
       lost: show["lost"] as? String ?? "",

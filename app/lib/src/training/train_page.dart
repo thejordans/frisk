@@ -41,12 +41,23 @@ class _TrainPageState extends State<TrainPage> {
   void initState() {
     super.initState();
     Awake.on();
+    _it.addListener(_stopped);
   }
 
   @override
   void dispose() {
+    _it.removeListener(_stopped);
     Awake.off();
     super.dispose();
+  }
+
+  /// Stopped from the locked phone: then this page is about nothing, nor is a window over it.
+  void _stopped() {
+    final route = ModalRoute.of(context);
+    if (_it.now != null || route == null || !route.isActive) return;
+    Navigator.of(context)
+      ..popUntil((r) => r == route)
+      ..pop();
   }
 
   Future<void> _end(TrainingView v) async {

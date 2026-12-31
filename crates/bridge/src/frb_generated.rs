@@ -8418,6 +8418,7 @@ const _: fn() = || {
         let _: Option<i64> = GlanceView.ends;
         let _: String = GlanceView.act;
         let _: i64 = GlanceView.index;
+        let _: String = GlanceView.other;
     }
     {
         let GoalWay = None::<frisk_core::app::view::GoalWay>.unwrap();
@@ -10787,6 +10788,7 @@ impl SseDecode for frisk_core::app::view::GlanceView {
         let mut var_ends = <Option<i64>>::sse_decode(deserializer);
         let mut var_act = <String>::sse_decode(deserializer);
         let mut var_index = <i64>::sse_decode(deserializer);
+        let mut var_other = <String>::sse_decode(deserializer);
         return frisk_core::app::view::GlanceView {
             title: var_title,
             detail: var_detail,
@@ -10794,6 +10796,7 @@ impl SseDecode for frisk_core::app::view::GlanceView {
             ends: var_ends,
             act: var_act,
             index: var_index,
+            other: var_other,
         };
     }
 }
@@ -16954,6 +16957,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::GlanceV
             self.0.ends.into_into_dart().into_dart(),
             self.0.act.into_into_dart().into_dart(),
             self.0.index.into_into_dart().into_dart(),
+            self.0.other.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -20763,6 +20767,7 @@ impl SseEncode for frisk_core::app::view::GlanceView {
         <Option<i64>>::sse_encode(self.ends, serializer);
         <String>::sse_encode(self.act, serializer);
         <i64>::sse_encode(self.index, serializer);
+        <String>::sse_encode(self.other, serializer);
     }
 }
 

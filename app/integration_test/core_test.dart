@@ -882,6 +882,17 @@ void main() {
     await press(t, find.byTooltip('Avsluta passet'));
     await until(t, () => Trainer.instance.now == null);
     await seen(t, find.text('1 varv klart'));
+    // stopped from a locked phone, when it is held: its page goes too
+    await more(t, 'Bara en klocka');
+    await button(t, 'Starta');
+    final ending = find.byTooltip('Avsluta passet');
+    await seen(t, ending);
+    await Trainer.instance.tapped('stop', 0);
+    expect(Trainer.instance.now, isNotNull);
+    await Trainer.instance.tapped('pause', 0);
+    await Trainer.instance.tapped('stop', 0);
+    expect(Trainer.instance.now, null);
+    expect(await until(t, () => ending.evaluate().isEmpty), true);
 
     // ---- a reminder after as many days as one likes; only a phone gives it
     openReminder(Frame.instance.navigator.currentContext!);

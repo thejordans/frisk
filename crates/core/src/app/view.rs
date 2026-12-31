@@ -2038,10 +2038,12 @@ pub struct GlanceView {
     pub clock: Option<ClockView>,
     /// When the next one comes by itself.
     pub ends: Option<i64>,
-    /// What can be done with one tap: done | clock | skip | pause | go, or nothing. And which
+    /// What can be done with one tap: done | clock | skip | pause | go | stop, or nothing. And which
     /// set it is for, so that a tap that comes late does nothing to another.
     pub act: String,
     pub index: i64,
+    /// What else can be: stop, or nothing.
+    pub other: String,
 }
 
 /// A row of the workout, with its sets.

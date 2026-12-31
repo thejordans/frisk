@@ -79,7 +79,7 @@ class Trainer extends ChangeNotifier with WidgetsBindingObserver {
   Future<void> begin() async {
     WidgetsBinding.instance.addObserver(this);
     Look.mode.addListener(_look);
-    Signals.listen(onTap: _tapped, again: refresh);
+    Signals.listen(onTap: tapped, again: refresh);
     sound = await choice(key: 'training_sound') != 'off';
     await refresh();
   }
@@ -147,12 +147,16 @@ class Trainer extends ChangeNotifier with WidgetsBindingObserver {
 
   /// A tap on the locked phone, or on what shows over another app. It is done when the phone
   /// has been told what came of it.
-  Future<void> _tapped(String act, int index) async {
+  Future<void> tapped(String act, int index) async {
     await refresh();
     final g = now?.glance.firstOrNull;
     // one that came late is about something else than what is there now
     final holds = act == 'pause' || act == 'go';
-    if (g != null && g.act == act && (holds || g.index == index)) {
+    final can = g != null && (g.act == act || g.other == act);
+    if (can && act == 'stop') {
+      await core.throwTraining();
+      await gone();
+    } else if (can && (holds || g.index == index)) {
       await _do(
         (t) => switch (act) {
           'done' => core.trainDone(now: t),

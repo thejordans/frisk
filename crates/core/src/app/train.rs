@@ -898,8 +898,10 @@ fn glance(r: &Run, ends: Option<i64>) -> GlanceView {
             detail: String::new(),
             clock: None,
             ends: None,
-            act: String::new(),
+            // a clock has nothing to keep
+            act: if r.timer { "stop" } else { "" }.into(),
             index: -1,
+            other: String::new(),
         };
     };
     // "Set 2 av 4", or the part's own words before its clock has started
@@ -958,6 +960,13 @@ fn glance(r: &Run, ends: Option<i64>) -> GlanceView {
         }
         .into(),
         index: r.at.map_or(-1, |i| i as i64),
+        // not a workout: one tap by mistake and all of it would be gone
+        other: if r.timer && r.paused.is_some() {
+            "stop"
+        } else {
+            ""
+        }
+        .into(),
     }
 }
 

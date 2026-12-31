@@ -90,6 +90,7 @@ class Signals {
                     'ends': g.ends,
                     'act': g.act,
                     'index': g.index,
+                    'other': g.other,
                   },
               ],
               'words': {
@@ -98,6 +99,7 @@ class Signals {
                 'skip': l.skipRest,
                 'pause': l.pause,
                 'go': l.goOn,
+                'stop': l.stopTimer,
                 'again': l.updateShown,
               },
             },

@@ -669,7 +669,9 @@ workout stands. The phones have a part of their own for it, in Swift and Kotlin,
 
 **On the locked phone, and over other apps** (2026-12-28). What it says is the core's (`Run::ahead`, `GlanceView`): this
 moment and up to 59 more that come by themselves, each with its words, its clock, when it ends and what one tap does
-(done, start the clock, skip the rest, pause). A tap says which set it was about, and does nothing if that is over.
+(done, start the clock, skip the rest, pause, go on, stop). A tap says which set it was about, and does nothing if that is over.
+Only a clock can be stopped there, when it is held or its time is up: it is thrown away as in the app, and what shows closes, as
+does its page (`_stopped`). A workout can't, as one tap by mistake would end all of it.
 
 - **iPhone** (`ios/Runner/Signals.swift`; `ios/Widgets`, a widget extension, iOS 17): a Live Activity. While a clock runs the
   app is kept going in the background and so gives the signals itself, over the music and on silent too, in one of two ways.
@@ -694,8 +696,8 @@ moment and up to 59 more that come by themselves, each with its words, its clock
   fades), so that it doesn't blink. A clock that stands still is written as words: on a real iPhone `pauseTime` didn't stop it.
 - `training-log.txt` (Files, On My iPhone, Frisk) says when the app was told, heard, tapped and put aside, with nothing of what was
   trained: a real phone can't be seen from here.
-- Its **button** lies over all of them, shows nothing itself (what a button shows doesn't change by itself once it can be tapped)
-  and does what shows then (`meant`); in the second after a change it does nothing, since one meant what was there before. It carries
+- Its **button** lies over all of them, shows nothing itself (what a button shows doesn't change by itself once it can be tapped;
+  each moment draws its own words beneath it) and does what shows then (`meant`); in the second after a change it does nothing, since one meant what was there before. It carries
   with it when it begins to say "Uppdatera" (`TrainingAct.until`), as the app can't tell what iOS took notice of. A tap
   stops the silence first, does its thing and starts it again. If iOS has closed the app altogether a tap does nothing.
 - It has the app's own **colours**, light or dark as the app looks (`Trainer._looksDark`): on the locked screen iOS says it is dark

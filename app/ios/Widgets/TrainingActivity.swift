@@ -20,9 +20,11 @@ struct TrainingAttributes: ActivityAttributes {
     var until: Date?
     /// When the next one comes by itself.
     var ends: Date?
-    /// What the button does: done | clock | skip | pause | go, or nothing.
+    /// What the button does: done | clock | skip | pause | go | stop, or nothing.
     var act: String
     var index: Int
+    /// What a button beside it does: stop, or nothing.
+    var other = ""
 
     /// The same for the same moment, each time it is told: none ends when another does.
     var key: Double { ends?.timeIntervalSince1970 ?? 0 }
@@ -62,12 +64,6 @@ struct TrainingAttributes: ActivityAttributes {
         return []
       }
       return moments[i...].prefix(paused == nil ? drawn : 1)
-    }
-
-    /// What the button does, when it is the same for all that is drawn.
-    var act: String? {
-      let acts = Set(coming(Date()).map(\.act))
-      return acts.count == 1 ? acts.first.flatMap { words[$0] == nil ? nil : $0 } : nil
     }
 
     /// When that is over and there is more to come: from then on it doesn't know.
@@ -125,7 +121,7 @@ extension TrainingAttributes.ContentState: Codable {
     let rows = moments.map { m in
       [
         text(m.title), text(m.detail), text(m.kind), text(m.act), m.index,
-        since(m.from, started), since(m.until, started), since(m.ends, started),
+        since(m.from, started), since(m.until, started), since(m.ends, started), text(m.other),
       ]
     }
     try Packed(
@@ -141,10 +137,10 @@ extension TrainingAttributes.ContentState: Codable {
     func time(_ ms: Int) -> Date? { ms < 0 ? nil : start.addingTimeInterval(Double(ms) / 1000) }
     self.init(
       name: p.n, timer: p.t, dark: p.d, started: start, paused: time(p.p),
-      moments: p.m.filter { $0.count == 8 }.map { m in
+      moments: p.m.filter { $0.count == 9 }.map { m in
         TrainingAttributes.Moment(
           title: text(m[0]), detail: text(m[1]), kind: text(m[2]), from: time(m[5]),
-          until: time(m[6]), ends: time(m[7]), act: text(m[3]), index: m[4])
+          until: time(m[6]), ends: time(m[7]), act: text(m[3]), index: m[4], other: text(m[8]))
       },
       words: p.w, lost: p.l, drawn: p.k)
   }
@@ -170,12 +166,18 @@ struct TrainingAct: LiveActivityIntent, AudioPlaybackIntent {
   /// 1970). The app can't know it: iOS may have taken no notice of what it has said since.
   @Parameter(title: "Until") var until: Double?
 
+  /// The button beside the other.
+  @Parameter(title: "Other", default: false) var other: Bool
+
   init() {}
 
-  init(until: Date?) { self.until = until?.timeIntervalSince1970 }
+  init(until: Date?, other: Bool = false) {
+    self.until = until?.timeIntervalSince1970
+    self.other = other
+  }
 
   func perform() async throws -> some IntentResult {
-    await TrainingTap.run?(Date(), until.map { Date(timeIntervalSince1970: $0) })
+    await TrainingTap.run?(Date(), until.map { Date(timeIntervalSince1970: $0) }, other)
     return .result()
   }
 }
@@ -183,5 +185,5 @@ struct TrainingAct: LiveActivityIntent, AudioPlaybackIntent {
 /// Where a tap goes: the app says (`Signals`).
 @MainActor
 enum TrainingTap {
-  static var run: ((_ at: Date, _ until: Date?) async -> Void)?
+  static var run: ((_ at: Date, _ until: Date?, _ other: Bool) async -> Void)?
 }

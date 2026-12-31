@@ -73,6 +73,11 @@ jobs:
             [ $((SECONDS - begun)) -gt 600 ] && break
             sleep 5
           done
+          # the first thing it ever shows it may not show at all: then not the one that is judged
+          TEST_RUNNER_KIND=first TEST_RUNNER_PHOTOS="$PWD" \
+            xcodebuild test-without-building -project .github/iphone/Locked.xcodeproj -scheme Locked \
+            -destination "id=$SIM" -derivedDataPath locked-build | grep -E "FIRST|passed \(" || true
+          rm -f ios-first-*.png
           echo "::notice title=Locked phone, iOS::the widget was drawn after $((SECONDS - begun)) s"
           xcrun simctl terminate "$SIM" com.brallex.frisk
       - name: Photograph a locked phone

@@ -1211,5 +1211,6 @@
   "reminderTime": "At",
   "reminderTimeWrong": "A time of day, like 17:00",
   "openFrisk": "Open Frisk",
-  "updateShown": "Update"
+  "updateShown": "Update",
+  "stopTimer": "Stop"
 }

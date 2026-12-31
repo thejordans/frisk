@@ -98,7 +98,7 @@ class Going : Service() {
         val paused = time(what["paused"])
         val from = time(now["from"])
         val until = time(now["until"]).takeIf { now["kind"] != "up" }
-        val act = now["act"] as? String ?: ""
+        val index = (now["index"] as? Number)?.toInt() ?: -1
         val open = PendingIntent.getActivity(
             this,
             0,
@@ -123,7 +123,7 @@ class Going : Service() {
         view.setTextViewText(R.id.title, now["title"] as? String)
         view.setTextViewText(R.id.detail, now["detail"] as? String)
         // without one of its own, how long the workout has been; nothing once all of it is done
-        val at = until ?: from ?: time(what["started"]).takeIf { act.isNotEmpty() }
+        val at = until ?: from ?: time(what["started"]).takeIf { index >= 0 }
         val runs = at != null && paused == null
         view.setViewVisibility(R.id.clock, if (runs) View.VISIBLE else View.GONE)
         view.setViewVisibility(R.id.still, if (at != null && !runs) View.VISIBLE else View.GONE)
@@ -135,14 +135,15 @@ class Going : Service() {
             view.setChronometerCountDown(R.id.clock, until != null)
         }
         b.setCustomContentView(view).setCustomBigContentView(view)
-        val word = words[act] as? String
-        if (word != null) {
+        for ((i, key) in listOf("act", "other").withIndex()) {
+            val act = now[key] as? String ?: ""
+            val word = words[act] as? String ?: continue
             val tap = PendingIntent.getService(
                 this,
-                1,
+                1 + i,
                 Intent(this, Going::class.java).setAction(ACT)
                     .putExtra("act", act)
-                    .putExtra("index", (now["index"] as? Number)?.toInt() ?: -1),
+                    .putExtra("index", index),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             b.addAction(Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_note), word, tap).build())

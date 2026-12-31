@@ -2514,10 +2514,13 @@ class GlanceView {
   /// When the next one comes by itself.
   final PlatformInt64? ends;
 
-  /// What can be done with one tap: done | clock | skip | pause | go, or nothing. And which
+  /// What can be done with one tap: done | clock | skip | pause | go | stop, or nothing. And which
   /// set it is for, so that a tap that comes late does nothing to another.
   final String act;
   final PlatformInt64 index;
+
+  /// What else can be: stop, or nothing.
+  final String other;
 
   const GlanceView({
     required this.title,
@@ -2526,6 +2529,7 @@ class GlanceView {
     this.ends,
     required this.act,
     required this.index,
+    required this.other,
   });
 
   @override
@@ -2535,7 +2539,8 @@ class GlanceView {
       clock.hashCode ^
       ends.hashCode ^
       act.hashCode ^
-      index.hashCode;
+      index.hashCode ^
+      other.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -2547,7 +2552,8 @@ class GlanceView {
           clock == other.clock &&
           ends == other.ends &&
           act == other.act &&
-          index == other.index;
+          index == other.index &&
+          other == other.other;
 }
 
 /// The way to the goal weight since the days picked began.

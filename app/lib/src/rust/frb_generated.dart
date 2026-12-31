@@ -8944,8 +8944,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   GlanceView dco_decode_glance_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 6)
-      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return GlanceView(
       title: dco_decode_String(arr[0]),
       detail: dco_decode_String(arr[1]),
@@ -8953,6 +8953,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ends: dco_decode_opt_box_autoadd_i_64(arr[3]),
       act: dco_decode_String(arr[4]),
       index: dco_decode_i_64(arr[5]),
+      other: dco_decode_String(arr[6]),
     );
   }
 
@@ -13254,6 +13255,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_ends = sse_decode_opt_box_autoadd_i_64(deserializer);
     var var_act = sse_decode_String(deserializer);
     var var_index = sse_decode_i_64(deserializer);
+    var var_other = sse_decode_String(deserializer);
     return GlanceView(
       title: var_title,
       detail: var_detail,
@@ -13261,6 +13263,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ends: var_ends,
       act: var_act,
       index: var_index,
+      other: var_other,
     );
   }
 
@@ -18368,6 +18371,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_i_64(self.ends, serializer);
     sse_encode_String(self.act, serializer);
     sse_encode_i_64(self.index, serializer);
+    sse_encode_String(self.other, serializer);
   }
 
   @protected

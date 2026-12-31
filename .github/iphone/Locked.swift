@@ -12,8 +12,11 @@ final class Locked: XCTestCase {
     if told["KIND"] == "mode" { allowHealth() }
     lock() // off
     lock() // and on again
-    // the first thing ever shown can take minutes in a simulator
-    let shows = button.waitForExistence(timeout: 420)
+    let shows = button.waitForExistence(timeout: told["KIND"] == "first" ? 40 : 90)
+    if told["KIND"] == "first" {
+      print("FIRST shows: \(shows)")
+      return XCUIDevice.shared.press(.home)
+    }
     photo("locked")
     XCTAssertTrue(shows, "the locked phone shows nothing")
     if told["KIND"] == "short" || told["KIND"] == "mode" {
@@ -27,10 +30,20 @@ final class Locked: XCTestCase {
         // it stands still when it is paused
         press()
         sleep(6)
+        if button.label != "Go on" { press() }
+        sleep(4)
         wake()
         photo("paused1")
         sleep(5)
         photo("paused2")
+        // and is gone when it is stopped
+        let stop = screen.buttons["other"].firstMatch
+        XCTAssertTrue(stop.waitForExistence(timeout: 5), "nothing to stop it with")
+        if stop.exists { stop.tap() }
+        sleep(6)
+        wake()
+        photo("stopped")
+        XCTAssertFalse(button.exists, "it was stopped, and still shows")
       }
       return XCUIDevice.shared.press(.home)
     }

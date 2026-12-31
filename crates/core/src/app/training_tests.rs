@@ -575,6 +575,8 @@ fn what_a_locked_phone_says() {
         glances(&v),
         ["Vila | Sedan Pull-up · Set 2 av 2 | rest | - | go"]
     );
+    // a workout isn't ended by a tap on a locked phone
+    assert_eq!(v.glance[0].other, "");
     app.train_pause(41_000).unwrap();
     app.throw_training().unwrap();
 
@@ -586,9 +588,14 @@ fn what_a_locked_phone_says() {
             "Intervall | Varv 1 av 2 | down | 20 | pause",
             "Vila | Sedan varv 2 av 2 | rest | 10 | pause",
             "Intervall | Varv 2 av 2 | down | 20 | pause",
-            "Tiden är ute |  |  | - | "
+            "Tiden är ute |  |  | - | stop"
         ]
     );
+    assert!(v.glance.iter().all(|g| g.other.is_empty()));
+    // a clock can be stopped when it is held
+    let v = app.train_pause(7_000).unwrap().unwrap();
+    assert_eq!(glances(&v), ["Intervall | Varv 1 av 2 | down | - | go"]);
+    assert_eq!(v.glance[0].other, "stop");
 }
 
 #[test]
