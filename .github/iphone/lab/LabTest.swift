@@ -5,18 +5,8 @@ final class LabTest: XCTestCase {
   func testLab() throws {
     let told = ProcessInfo.processInfo.environment
     let app = XCUIApplication(bundleIdentifier: "com.brallex.frisk.lab")
-    for key in ["WORK", "REST", "ROUNDS", "DARK", "N", "SIZES", "SOUND"] { app.launchEnvironment[key] = told[key] }
+    for key in ["WORK", "REST", "ROUNDS", "DARK", "N", "SIZES"] { app.launchEnvironment[key] = told[key] }
     app.launch()
-    if told["SOUND"] != nil {
-      let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-      let allow = screen.alerts.buttons["Allow"].firstMatch
-      if allow.waitForExistence(timeout: 15) { allow.tap() }
-      sleep(2)
-      XCUIDevice.shared.press(.home)
-      XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
-      sleep(75)
-      return
-    }
     if let sizes = told["SIZES"], !sizes.isEmpty {
       sleep(UInt32(22 * sizes.split(separator: " ").count + 4))
       return

@@ -9,8 +9,9 @@ import os
 /// shows. Dart: `training/signals.dart`.
 ///
 /// While the app is seen it gives the signals itself, over whatever music plays. Else the phone
-/// does, as notifications planned beforehand: a locked iPhone lets no app begin to sound. Both
-/// are quiet when the phone is on silent. iOS's workout mode (`Workout`) keeps the app going, so
+/// does, as notifications planned beforehand: a locked iPhone lets no app begin to sound. Each says
+/// what comes, since iOS gives no sound to one without words, and is taken away when it has been
+/// heard. All are quiet when the phone is on silent. iOS's workout mode (`Workout`) keeps the app going, so
 /// that the locked phone is told how it stands, and of more signals than can be planned at once.
 class Signals {
   static let shared = Signals()
@@ -29,7 +30,7 @@ class Signals {
   private var shown: Task<Void, Never>?
   /// A tap on the locked phone is being seen to.
   private var tapping = false
-  /// What the phone is to say by itself: its name and when.
+  /// What the phone is to say by itself.
   private var planned: Set<String> = []
 
   func attach(_ messenger: FlutterBinaryMessenger) {
@@ -136,9 +137,23 @@ class Signals {
   private func leave(_ gone: Bool) {
     away = gone
     if !alarms.isEmpty { TrainingLog.note(gone ? "away" : "back") }
-    if !gone {
-      UNUserNotificationCenter.current().removeDeliveredNotifications(
-        withIdentifiers: Array(planned))
+    if !gone { clear(all: true) }
+  }
+
+  /// Takes away what the phone has said: what it shows of the workout says it better. But not that
+  /// it is one's turn again, until the app is seen.
+  private func clear(all: Bool) {
+    let center = UNUserNotificationCenter.current()
+    center.getDeliveredNotifications { said in
+      let now = Date()
+      let old = said.filter { n in
+        let id = n.request.identifier
+        guard id.hasPrefix("training-") else { return false }
+        // one that counts sounds for some seconds
+        let heard = now.timeIntervalSince(n.date) > Signals.count + 1.5
+        return all || heard && !id.hasSuffix("-turn")
+      }
+      center.removeDeliveredNotifications(withIdentifiers: old.map(\.request.identifier))
     }
   }
 
@@ -147,6 +162,12 @@ class Signals {
     alarms = what["alarms"] as? [[String: Any]] ?? []
     loud = what["sound"] as? Bool ?? true
     plan()
+    if away {
+      // the one that says what begins now has been heard by then
+      DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+        self?.clear(all: false)
+      }
+    }
     guard #available(iOS 17.0, *) else { return then() }
     let show = what["show"] as? [String: Any]
     let before = shown
@@ -191,6 +212,7 @@ class Signals {
     TrainingLog.note("tapped: \(act)")
     tapping = true
     defer { tapping = false }
+    clear(all: true)
     await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
       channel.invokeMethod("act", arguments: ["act": act, "index": index]) { _ in done.resume() }
     }
@@ -201,11 +223,11 @@ class Signals {
 
   // MARK: - what the phone says by itself
 
-  /// The signals to come, each to the second. They only sound, as what the locked phone shows says
-  /// the rest; the last, when it is one's turn again, says so in words too. None of it shows or
-  /// sounds while the app is seen. Those planned already are left alone: one may be sounding.
+  /// The signals to come, each to the second, and those that are over taken back. None of them
+  /// shows or sounds while the app is seen. Those planned already are left alone: one may be
+  /// sounding.
   private func plan() {
-    var wanted: [String: (UNNotificationRequest, [String: Any])] = [:]
+    var wanted: [String: UNNotificationRequest] = [:]
     var before = Date().timeIntervalSince1970
     let now = before
     let coming = alarms.prefix(Signals.most)
@@ -217,48 +239,34 @@ class Signals {
       before = at
       let last = i == coming.count - 1
       let wait = at - now - (loud && counts ? Signals.count : 0)
+      // without sound only that it is one's turn again
       if wait < 0.1 || !loud && !last { continue }
       let words = UNMutableNotificationContent()
-      if last || !shows { Signals.say(a, in: words) }
+      words.title = a["title"] as? String ?? ""
+      words.body = a["body"] as? String ?? ""
+      words.threadIdentifier = "training"
       if loud {
         words.sound = UNNotificationSound(
           named: UNNotificationSoundName(Signals.file(counts ? "count-\(kind)" : kind)))
       }
       let id = "training-\(ms)-\(kind)-\(loud ? "loud" : "quiet")\(last ? "-turn" : "")"
-      let trigger = UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)
-      wanted[id] = (UNNotificationRequest(identifier: id, content: words, trigger: trigger), a)
+      wanted[id] = UNNotificationRequest(
+        identifier: id, content: words,
+        trigger: UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false))
     }
     let gone = planned.subtracting(wanted.keys)
     let new = wanted.filter { !planned.contains($0.key) }
     planned = Set(wanted.keys)
     let center = UNUserNotificationCenter.current()
     center.removePendingNotificationRequests(withIdentifiers: Array(gone))
-    for (request, alarm) in new.values {
-      center.add(request) { e in
-        guard let e else { return }
-        TrainingLog.note("a signal couldn't be planned: \(e.localizedDescription)")
-        // if it must say something to be let
-        guard request.content.title.isEmpty else { return }
-        let words = request.content.mutableCopy() as! UNMutableNotificationContent
-        Signals.say(alarm, in: words)
-        center.add(
-          UNNotificationRequest(
-            identifier: request.identifier, content: words, trigger: request.trigger))
+    for r in new.values {
+      center.add(r) { e in
+        if let e { TrainingLog.note("a signal couldn't be planned: \(e.localizedDescription)") }
       }
     }
     if !new.isEmpty || !gone.isEmpty {
       TrainingLog.note("signals planned: \(wanted.count), new \(new.count), gone \(gone.count)")
     }
-  }
-  private static func say(_ a: [String: Any], in words: UNMutableNotificationContent) {
-    words.title = a["title"] as? String ?? ""
-    words.body = a["body"] as? String ?? ""
-  }
-
-  /// Whether the locked phone shows how the workout stands.
-  private var shows: Bool {
-    guard #available(iOS 17.0, *) else { return false }
-    return ActivityAuthorizationInfo().areActivitiesEnabled
   }
 
   /// "It has been a while", once; without a time, not at all.
@@ -270,7 +278,8 @@ class Signals {
     let wait = Double(at) / 1000 - Date().timeIntervalSince1970
     if wait < 0.5 { return }
     let words = UNMutableNotificationContent()
-    Signals.say(what, in: words)
+    words.title = what["title"] as? String ?? ""
+    words.body = what["body"] as? String ?? ""
     words.sound = .default
     center.add(
       UNNotificationRequest(

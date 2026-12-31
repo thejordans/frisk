@@ -26,6 +26,11 @@ final class Locked: XCTestCase {
         wake()
         photo("short\(n)")
       }
+      // what a signal looks like, and that it goes away
+      for n in 1...7 {
+        photo("signal\(n)")
+        sleep(1)
+      }
       // it stands still when it is paused
       for _ in 1...3 where button.label != "Go on" {
         // it may be asked for more first

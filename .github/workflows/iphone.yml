@@ -137,12 +137,16 @@ jobs:
             echo "::error title=Locked phone, iOS::the button that asks for more did something else"
             failed=1
           fi
-          # the signals are the phone's own: what it says of them, each kind of line once
-          xcrun simctl spawn "$SIM" log show --last 14m --style compact --info --debug \
-            --predicate '(subsystem CONTAINS "ToneLibrary" OR subsystem CONTAINS[c] "usernotifications" OR subsystem CONTAINS "mediaexperience") AND (eventMessage CONTAINS[c] "frisk" OR eventMessage CONTAINS[c] "tone" OR eventMessage CONTAINS[c] "sound" OR eventMessage CONTAINS[c] "alert")' > ios-signals.log
-          wc -l ios-signals.log
-          cut -c25- ios-signals.log | sed -E 's/\[[0-9]+:[0-9a-f]+\]//; s/0x[0-9a-f]+/0x/g; s/[0-9A-F]{8}-[0-9A-F-]{27}/ID/g; s/[0-9]{3,}/N/g; s/[0-9]+\.[0-9]+/N/g' \
-            | cut -c1-330 | sort | uniq -c | sort -rn | head -90 | sed 's/^/SOUND /'
+          # the signals are the phone's own: does it give them a sound?
+          xcrun simctl spawn "$SIM" log show --last 12m --style compact --info --debug \
+            --predicate '(subsystem == "com.apple.UserNotifications" AND eventMessage CONTAINS "frisk" AND (eventMessage CONTAINS "uppressing sound" OR eventMessage CONTAINS "shouldPlaySound")) OR (subsystem == "com.apple.usernotificationsd" AND eventMessage CONTAINS "Timeout of") OR (subsystem == "com.apple.ToneLibrary" AND eventMessage CONTAINS[c] "play")' > ios-signals.log
+          played=$(grep -c 'shouldPlaySound: 1' ios-signals.log); mute=$(grep -c 'uppressing sound' ios-signals.log)
+          grep -v 'shouldPlaySound' ios-signals.log | cut -c12-300 | sed 's/^/SOUND /' | tail -40
+          echo "::notice title=Locked phone, iOS::$played signals with a sound, $mute that iOS gave none"
+          if [ "$played" -lt 10 ] || [ "$mute" -gt 0 ]; then
+            echo "::error title=Locked phone, iOS::iOS doesn't let the signals be heard"
+            failed=1
+          fi
           exit ${failed:-0}
       # for who can't download them
       - name: The photos, small, in the log

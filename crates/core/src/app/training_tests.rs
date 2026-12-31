@@ -321,9 +321,16 @@ fn from_the_start_to_the_log() {
     // one at a time
     assert!(app.start_training(None, DAY, 0).is_err());
     let v = app.train_clock(0).unwrap().unwrap();
-    assert_eq!(v.clock.unwrap().kind, "down");
+    assert_eq!(v.clock.as_ref().unwrap().kind, "down");
     assert_eq!(v.alarms.len(), 1);
-    assert_eq!(v.alarms[0].title, "Pull-up, set 1 av 2");
+    let says = |v: &TrainingView| -> Vec<(String, String)> {
+        v.alarms
+            .iter()
+            .map(|a| (a.title.clone(), a.body.clone()))
+            .collect()
+    };
+    let two = |a: &str, b: &str| (a.to_string(), b.to_string());
+    assert_eq!(says(&v), [two("Pull-up", "Set 1 av 2 · 4")]);
 
     // the app is closed, and opened again long after the clock was over
     drop(app);
@@ -483,6 +490,11 @@ fn only_a_clock() {
     let v = app.start_timer("intervals", 20, 10, 8, 0).unwrap();
     assert!(v.timer);
     assert_eq!(v.alarms.len(), 16);
+    // what comes, as the locked phone says it then
+    let says = |i: usize| (&*v.alarms[i].title, &*v.alarms[i].body);
+    assert_eq!(says(0), ("Intervall", "Varv 1 av 8"));
+    assert_eq!(says(1), ("Vila", "Sedan varv 2 av 8"));
+    assert_eq!(says(15), ("Tiden är ute", ""));
     let v = app.training(26_000).unwrap().unwrap();
     assert_eq!(v.clock.unwrap().kind, "rest");
     assert_eq!(

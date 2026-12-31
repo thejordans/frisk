@@ -418,6 +418,40 @@ impl App {
                 exercise: s.exercise.clone(),
             });
         }
+        let glance: Vec<GlanceView> = run
+            .ahead(now, AHEAD)
+            .iter()
+            .map(|(r, ends)| glance(r, *ends))
+            .collect();
+        // a signal says what comes, as the locked phone does then
+        let next = |at: i64| {
+            let i = glance.iter().position(|g| g.ends == Some(at))?;
+            glance.get(i + 1)
+        };
+        let alarms = run
+            .alarms(now)
+            .into_iter()
+            .map(|a| {
+                let (title, body) = match next(a.at) {
+                    Some(g) if a.kind != "mark" => (g.title.clone(), g.detail.clone()),
+                    _ if a.kind == "mark" => (
+                        a.title,
+                        say("Du har nått målet", "You have reached the goal").into(),
+                    ),
+                    _ => (a.title, String::new()),
+                };
+                AlarmView {
+                    title: if title.is_empty() {
+                        run.title.clone()
+                    } else {
+                        title
+                    },
+                    body,
+                    at: a.at,
+                    kind: a.kind.into(),
+                }
+            })
+            .collect();
         Ok(TrainingView {
             title: run.title.clone(),
             day: run.day.clone(),
@@ -434,32 +468,8 @@ impl App {
                 .filter(|(i, _)| run.steps.get(*i).is_some_and(|s| s.done))
                 .map(|l| l.0 as i64),
             last_at: run.last.map(|l| l.1),
-            glance: run
-                .ahead(now, AHEAD)
-                .iter()
-                .map(|(r, ends)| glance(r, *ends))
-                .collect(),
-            alarms: run
-                .alarms(now)
-                .into_iter()
-                .map(|a| AlarmView {
-                    body: match a.kind {
-                        "go" => say("Vilan är slut", "The rest is over"),
-                        "mark" => say("Du har nått målet", "You have reached the goal"),
-                        "stop" => say("Tiden är ute", "Time is up"),
-                        _ if run.timer => say("Tiden är ute", "Time is up"),
-                        _ => say("Alla set är klara", "All sets are done"),
-                    }
-                    .into(),
-                    title: if a.title.is_empty() {
-                        run.title.clone()
-                    } else {
-                        a.title
-                    },
-                    at: a.at,
-                    kind: a.kind.into(),
-                })
-                .collect(),
+            alarms,
+            glance,
         })
     }
 
