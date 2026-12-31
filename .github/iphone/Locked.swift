@@ -32,8 +32,8 @@ final class Locked: XCTestCase {
         sleep(1)
       }
       // it stands still when it is paused
-      for _ in 1...3 where button.label != "Go on" {
-        // it may be asked for more first
+      for _ in 1...8 where button.label != "Go on" {
+        // it may be asked for more first, some times where a slow phone gave up drawing it
         press()
         sleep(6)
       }

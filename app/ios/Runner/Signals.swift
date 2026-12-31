@@ -19,6 +19,13 @@ class Signals {
   private static let most = 40
   /// The last seconds before a signal are counted, in the same sound.
   private static let count = 3.0
+  /// So long after it began one has been heard. A simulator holds each back for ten seconds, waiting
+  /// for a part of iOS that it hasn't got.
+  #if targetEnvironment(simulator)
+    private static let heard = 15.0
+  #else
+    private static let heard = 4.5
+  #endif
 
   private var channel: FlutterMethodChannel?
   private var player: AVAudioPlayer?
@@ -149,8 +156,7 @@ class Signals {
       let old = said.filter { n in
         let id = n.request.identifier
         guard id.hasPrefix("training-") else { return false }
-        // one that counts sounds for some seconds
-        let heard = now.timeIntervalSince(n.date) > Signals.count + 1.5
+        let heard = now.timeIntervalSince(n.date) > Signals.heard
         return all || heard && !id.hasSuffix("-turn")
       }
       center.removeDeliveredNotifications(withIdentifiers: old.map(\.request.identifier))
