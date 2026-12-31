@@ -676,7 +676,8 @@ void main() {
     await tapText(t, 'Om dig →');
     await type(t, 'Längd (cm)', '180');
     await tapText(t, 'Man');
-    await press(t, find.byType(BackLink).hitTestable());
+    // a phone's page has moved up while one wrote
+    await tapOn(t, find.byType(BackLink));
     await until(
       t,
       () => find.textContaining('födelsedatum').evaluate().isNotEmpty,
