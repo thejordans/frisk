@@ -137,11 +137,12 @@ jobs:
             echo "::error title=Locked phone, iOS::the button that asks for more did something else"
             failed=1
           fi
-          # the signals are the phone's own: what it says of them
-          xcrun simctl spawn "$SIM" log show --last 38m --style compact --info \
-            --predicate '(process == "SpringBoard" OR process == "usernotificationsd") AND (eventMessage CONTAINS "training-" OR eventMessage CONTAINS[c] "playing sound" OR eventMessage CONTAINS "frisk-")' > ios-signals.log
-          grep -oE 'training-[0-9]+-[a-z]+-loud' ios-signals.log | sort -u | wc -l
-          grep -vE 'Remov|remov' ios-signals.log | cut -c12-330 | sed -E 's/[0-9A-F]{8}-[0-9A-F-]{27}/ID/g' | awk 'NR<60 || /ound/' | head -120
+          # the signals are the phone's own: what it says of them, each kind of line once
+          xcrun simctl spawn "$SIM" log show --last 14m --style compact --info --debug \
+            --predicate '(subsystem CONTAINS "ToneLibrary" OR subsystem CONTAINS[c] "usernotifications" OR subsystem CONTAINS "mediaexperience") AND (eventMessage CONTAINS[c] "frisk" OR eventMessage CONTAINS[c] "tone" OR eventMessage CONTAINS[c] "sound" OR eventMessage CONTAINS[c] "alert")' > ios-signals.log
+          wc -l ios-signals.log
+          cut -c25- ios-signals.log | sed -E 's/\[[0-9]+:[0-9a-f]+\]//; s/0x[0-9a-f]+/0x/g; s/[0-9A-F]{8}-[0-9A-F-]{27}/ID/g; s/[0-9]{3,}/N/g; s/[0-9]+\.[0-9]+/N/g' \
+            | cut -c1-330 | sort | uniq -c | sort -rn | head -90 | sed 's/^/SOUND /'
           exit ${failed:-0}
       # for who can't download them
       - name: The photos, small, in the log

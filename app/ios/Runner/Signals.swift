@@ -27,6 +27,8 @@ class Signals {
   private var alarms: [[String: Any]] = []
   private var loud = true
   private var shown: Task<Void, Never>?
+  /// A tap on the locked phone is being seen to.
+  private var tapping = false
   /// What the phone is to say by itself: its name and when.
   private var planned: Set<String> = []
 
@@ -157,7 +159,7 @@ class Signals {
       } else {
         Workout.shared.end()
       }
-      if Shown.needs(state) {
+      if Shown.needs(state), !(Shown.strict && self.away && !self.tapping) {
         await Shown.put(state)
         if self.away { self.look() }
       } else {
@@ -187,6 +189,8 @@ class Signals {
     if act.isEmpty { return }
     os_log("tapped on the locked phone: %{public}@", act)
     TrainingLog.note("tapped: \(act)")
+    tapping = true
+    defer { tapping = false }
     await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
       channel.invokeMethod("act", arguments: ["act": act, "index": index]) { _ in done.resume() }
     }
@@ -339,8 +343,8 @@ private enum Shown {
     return (last ?? Activity<TrainingAttributes>.activities.first?.content.state)?.meant(at)
   }
 
-  /// A simulator told not to draw it anew by itself, as it does now and then: `-strict YES`
-  /// (`.github/iphone`).
+  /// A simulator told to be as when the app sleeps: the locked phone isn't told anything but after
+  /// a tap, nor draws it anew by itself, as it does now and then. `-strict YES` (`.github/iphone`).
   static let strict: Bool = {
     #if targetEnvironment(simulator)
       return UserDefaults.standard.bool(forKey: "strict")

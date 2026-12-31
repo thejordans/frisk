@@ -20,7 +20,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     // so many that the locked phone must be told more
     if kind == "short" {
-        app.start_timer("intervals", 6, 5, 0, now)?;
+        app.start_timer("intervals", 10, 8, 0, now)?;
         return Ok(());
     }
     let row = |app: &App, exercise: &str, aim: &str| {
