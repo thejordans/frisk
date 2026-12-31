@@ -944,6 +944,8 @@ void main() {
 
     // ---- the trends, from the same entries, as a chart or a table
     await tapText(t, 'Trender');
+    // the days last picked are remembered, also from the size before
+    await tapText(t, '7 dagar');
     final trendsOf = find.byType(Segmented<TrendsOf>);
     await press(
       t,
