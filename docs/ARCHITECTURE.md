@@ -693,11 +693,12 @@ does its page (`_stopped`). A workout can't, as one tap by mistake would end all
   the second: the moments lie on top of each other, the first uppermost, and each is masked by a clock that counts down
   to its end, in a font of our own where 0 is nothing and any other digit a block that covers all (`Until.ttf`, made and tested by
   `app/art/make-until.py`). Clocks are all that moves on a locked phone.
-- **10 moments** are drawn at once, and 4 on a phone with an island (`ContentState.most`): iOS keeps what is drawn in some twenty
+- **10 moments** are drawn at once, 6 while the workout mode keeps the app going, and 4 on a phone with an island (`ContentState.most`): iOS keeps what is drawn in some twenty
   versions, twice as many there. It shows nothing at all when that is more than about 2 MB or takes more than ten seconds. A moment
   weighs about 90 kB (nearly all of it clocks; one that can be read aloud weighs more, so only the first can) and takes 0.2 s in a
   simulator (one 0.6 s, sixteen 3.4–3.9 s; with an island one 1.1–2.0 s, seven 2.9–4.5 s); a locked phone may be some times slower.
-- The app tells it **only what it doesn't know** (`Shown.needs`): when something was changed, and when four of the ten (two of the
+  On a slow Mac with the signals showing beside it, 15 of 24 drawings of ten were given up.
+- The app tells it **only what it doesn't know** (`Shown.needs`): when something was changed, and when four of the ten (three of the six, two of the
   four) have been, so that there is time for once more if iOS didn't manage to draw it. If that doesn't help, what is under them all shows: "Öppna Frisk", how long
   it has been, and the button "Uppdatera", never a clock that has stopped. What it is told may be 4 KB, so it is packed (`Packed`),
   and what doesn't fit is left out from the end.

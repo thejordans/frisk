@@ -54,8 +54,8 @@ struct TrainingAttributes: ActivityAttributes {
     /// nothing at all. A moment weighs 90 kB and takes 0.2 s in a simulator, since it is kept in
     /// some twenty versions; with an island and a screen that is always on in twice as many, and
     /// there a slow simulator gave up every fourth of six. A locked phone that saves its battery may
-    /// be some times slower.
-    static func most(island: Bool) -> Int { island ? 4 : 10 }
+    /// be some times slower. `awake`: iOS keeps the app going, so it tells more in time.
+    static func most(island: Bool, awake: Bool) -> Int { island ? 4 : awake ? 6 : 10 }
 
     /// This moment and those that come after it.
     func coming(_ time: Date) -> ArraySlice<Moment> {

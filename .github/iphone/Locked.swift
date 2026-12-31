@@ -32,11 +32,16 @@ final class Locked: XCTestCase {
         sleep(1)
       }
       // it stands still when it is paused
-      for _ in 1...8 where button.label != "Go on" {
+      // (nothing is there while the screen is off)
+      func paused() -> Bool { button.exists && button.label == "Go on" }
+      for _ in 1...8 where !paused() {
         // it may be asked for more first, some times where a slow phone gave up drawing it
         press()
         // and a slow phone takes its time to draw it: another press would go on again
-        for _ in 1...15 where button.label != "Go on" { sleep(1) }
+        for n in 1...15 where !paused() {
+          sleep(1)
+          if n % 5 == 0 { wake() }
+        }
       }
       wake()
       photo("paused1")

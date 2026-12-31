@@ -409,7 +409,7 @@ private enum Shown {
       },
       words: show["words"] as? [String: String] ?? [:],
       lost: show["lost"] as? String ?? "",
-      drawn: TrainingAttributes.ContentState.most(island: island)
+      drawn: TrainingAttributes.ContentState.most(island: island, awake: Workout.shared.going)
     ).fitting
   }
 
