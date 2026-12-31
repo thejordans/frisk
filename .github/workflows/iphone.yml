@@ -146,8 +146,13 @@ jobs:
           played=$(grep -v '^Filtering' ios-signals.log | grep '_playAlert:' | grep -c 'Sounds/frisk-')
           mute=$(grep -v '^Filtering' ios-signals.log | grep -c 'uppressing sound')
           grep '_playAlert:' ios-signals.log | sed -E 's/^.{11}(.{12}).*(frisk-[a-z-]*\.wav).*/SOUND \1 \2/' | grep '^SOUND' | tail -60
-          echo "::notice title=Locked phone, iOS::iOS sounded $played signals, and gave $mute no sound"
-          if [ "$played" -lt 3 ] || [ "$mute" -gt 0 ]; then
+          # and before anyone touches it, though they were planned before one was asked for leave
+          log="$(xcrun simctl get_app_container "$SIM" com.brallex.frisk data)/Documents/training-log.txt"
+          from=$(grep 'health: yes' "$log" | tail -1 | cut -c12-23)
+          to=$(awk -v f="$from" '$2 > f && /tapped/ { print $2; exit }' "$log")
+          alone=$(grep '_playAlert:' ios-signals.log | grep 'Sounds/frisk-' | cut -c12-23 | awk -v f="$from" -v t="${to:-99}" '$1 > f && $1 < t' | wc -l | tr -d ' ')
+          echo "::notice title=Locked phone, iOS::iOS sounded $played signals, $alone of them before it was touched ($from to $to), and gave $mute no sound"
+          if [ "$alone" -lt 5 ] || [ "$mute" -gt 0 ]; then
             echo "::error title=Locked phone, iOS::iOS doesn't let the signals be heard"
             failed=1
           fi

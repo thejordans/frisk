@@ -680,7 +680,8 @@ does its page (`_stopped`). A workout can't, as one tap by mistake would end all
   **The signals** are the phone's own when the app isn't seen: notifications, planned 40 at a time, each to the second, with the three
   seconds before it counted in the same sound (`Signals.hand` makes the sounds, `Library/Sounds` has them). Each says what
   comes, with the core's words for the locked phone, since iOS gives no sound to one without words ("Suppressing sound … because it has no
-  alert and the app is in the background", its own log), and is taken away two seconds after (`Signals.clear`) but the last, that it is one's
+  alert and the app is in the background", its own log), and iOS says nothing of those that were planned before one let it, so they are planned
+  anew then (`Signals.learn`). Each is taken away two seconds after (`Signals.clear`) but the last, that it is one's
   turn again. They are quiet when the phone is on silent or a focus
   says so, and so is the app when it is seen (the user's choice, 2026-12-31). Until then the app played silence in the background to be able
   to give them itself: a locked iPhone lets no app *begin* to sound (a real phone's log: every signal lost without the silence), and iOS

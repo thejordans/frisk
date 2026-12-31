@@ -12,6 +12,7 @@ final class Locked: XCTestCase {
     if told["KIND"] == "mode" { allowHealth() }
     lock() // off
     lock() // and on again
+    if dark { lock() }
     let shows = button.waitForExistence(timeout: told["KIND"] == "first" ? 40 : 90)
     if told["KIND"] == "first" {
       print("FIRST shows: \(shows)")

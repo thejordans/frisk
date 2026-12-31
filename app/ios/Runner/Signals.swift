@@ -39,6 +39,8 @@ class Signals {
   private var tapping = false
   /// What the phone is to say by itself.
   private var planned: Set<String> = []
+  /// Whether one has let it, as last seen.
+  private var may: Bool?
 
   func attach(_ messenger: FlutterBinaryMessenger) {
     let channel = FlutterMethodChannel(name: "frisk/training", binaryMessenger: messenger)
@@ -55,6 +57,7 @@ class Signals {
         UNUserNotificationCenter.current()
           .requestAuthorization(options: [.alert, .sound]) { _, _ in
             Task { @MainActor in
+              self.learn()
               if #available(iOS 17.0, *) { await self.mode() }
               result(nil)
             }
@@ -76,6 +79,7 @@ class Signals {
       let old = all.map(\.identifier).filter { $0.hasPrefix("training-") }
       DispatchQueue.main.async { self.planned.formUnion(old) }
     }
+    learn()
     let center = NotificationCenter.default
     let on = { (name: Notification.Name, f: @escaping (Notification) -> Void) in
       _ = center.addObserver(forName: name, object: nil, queue: .main, using: f)
@@ -91,7 +95,7 @@ class Signals {
           if UserDefaults.standard.bool(forKey: "health") {
             _ = try? await UNUserNotificationCenter.current()
               .requestAuthorization(options: [.alert, .sound])
-            self.plan()
+            self.learn()
             await self.mode()
           }
         #endif
@@ -144,7 +148,28 @@ class Signals {
   private func leave(_ gone: Bool) {
     away = gone
     if !alarms.isEmpty { TrainingLog.note(gone ? "away" : "back") }
-    if !gone { clear(all: true) }
+    if !gone {
+      clear(all: true)
+      learn()
+    }
+  }
+
+  /// Whether one lets it. iOS says nothing of what was planned before that, not even afterwards
+  /// (seen in its simulator), so then all is planned anew: the training begins while it asks.
+  private func learn() {
+    UNUserNotificationCenter.current().getNotificationSettings { s in
+      let now = s.authorizationStatus != .denied && s.authorizationStatus != .notDetermined
+      DispatchQueue.main.async {
+        let before = self.may
+        self.may = now
+        guard now, before == false else { return }
+        TrainingLog.note("signals allowed: planned anew")
+        UNUserNotificationCenter.current().removePendingNotificationRequests(
+          withIdentifiers: Array(self.planned))
+        self.planned = []
+        self.plan()
+      }
+    }
   }
 
   /// Takes away what the phone has said: what it shows of the workout says it better. But not that
