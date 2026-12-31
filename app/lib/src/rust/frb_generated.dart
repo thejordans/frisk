@@ -7852,13 +7852,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BodyView dco_decode_body_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 4)
-      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
     return BodyView(
       weight: dco_decode_opt_box_autoadd_weight_trend(arr[0]),
-      measures: dco_decode_list_measure_view(arr[1]),
-      worked: dco_decode_list_worked_view(arr[2]),
-      since: dco_decode_opt_String(arr[3]),
+      lastWeight: dco_decode_opt_box_autoadd_weight_view(arr[1]),
+      measures: dco_decode_list_measure_view(arr[2]),
+      worked: dco_decode_list_worked_view(arr[3]),
+      since: dco_decode_opt_String(arr[4]),
     );
   }
 
@@ -7962,6 +7963,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Home dco_decode_box_autoadd_home(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_home(raw);
+  }
+
+  @protected
+  int dco_decode_box_autoadd_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
   }
 
   @protected
@@ -10155,17 +10162,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MeasureHistory dco_decode_measure_history(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 8)
-      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
     return MeasureHistory(
       key: dco_decode_String(arr[0]),
       unit: dco_decode_String(arr[1]),
       days: dco_decode_list_trend_column(arr[2]),
       weekly: dco_decode_bool(arr[3]),
       times: dco_decode_list_measure_time(arr[4]),
-      average: dco_decode_opt_box_autoadd_f_64(arr[5]),
-      lowest: dco_decode_opt_box_autoadd_f_64(arr[6]),
-      highest: dco_decode_opt_box_autoadd_f_64(arr[7]),
+      goal: dco_decode_opt_box_autoadd_f_64(arr[5]),
+      average: dco_decode_opt_box_autoadd_f_64(arr[6]),
+      lowest: dco_decode_opt_box_autoadd_f_64(arr[7]),
+      highest: dco_decode_opt_box_autoadd_f_64(arr[8]),
     );
   }
 
@@ -10185,14 +10193,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MeasureView dco_decode_measure_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return MeasureView(
       key: dco_decode_String(arr[0]),
       unit: dco_decode_String(arr[1]),
       value: dco_decode_opt_box_autoadd_f_64(arr[2]),
       day: dco_decode_opt_String(arr[3]),
       change: dco_decode_opt_box_autoadd_measure_change(arr[4]),
+      goal: dco_decode_opt_box_autoadd_f_64(arr[5]),
     );
   }
 
@@ -10419,6 +10428,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Home? dco_decode_opt_box_autoadd_home(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_home(raw);
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_i_32(raw);
   }
 
   @protected
@@ -10689,33 +10704,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ProfileView dco_decode_profile_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 24)
-      throw Exception('unexpected arr length: expect 24 but see ${arr.length}');
+    if (arr.length != 27)
+      throw Exception('unexpected arr length: expect 27 but see ${arr.length}');
     return ProfileView(
       sex: dco_decode_opt_String(arr[0]),
       height: dco_decode_opt_box_autoadd_f_64(arr[1]),
       birthDate: dco_decode_opt_String(arr[2]),
-      activity: dco_decode_String(arr[3]),
-      pace: dco_decode_f_64(arr[4]),
-      proteinPerKg: dco_decode_f_64(arr[5]),
-      fatPct: dco_decode_f_64(arr[6]),
-      auto: dco_decode_bool(arr[7]),
-      adaptive: dco_decode_bool(arr[8]),
-      tracking: dco_decode_String(arr[9]),
-      showKcal: dco_decode_bool(arr[10]),
-      kcal: dco_decode_opt_box_autoadd_f_64(arr[11]),
-      protein: dco_decode_opt_box_autoadd_f_64(arr[12]),
-      carbs: dco_decode_opt_box_autoadd_f_64(arr[13]),
-      fat: dco_decode_opt_box_autoadd_f_64(arr[14]),
-      goalWeight: dco_decode_opt_box_autoadd_f_64(arr[15]),
-      weight: dco_decode_opt_box_autoadd_weight_view(arr[16]),
-      weightChange: dco_decode_opt_box_autoadd_weight_change(arr[17]),
-      missing: dco_decode_list_String(arr[18]),
-      burn: dco_decode_opt_box_autoadd_f_64(arr[19]),
-      measuredBurn: dco_decode_opt_box_autoadd_f_64(arr[20]),
-      resting: dco_decode_opt_box_autoadd_f_64(arr[21]),
-      measures: dco_decode_list_String(arr[22]),
-      floored: dco_decode_bool(arr[23]),
+      age: dco_decode_opt_box_autoadd_i_32(arr[3]),
+      activity: dco_decode_String(arr[4]),
+      pace: dco_decode_f_64(arr[5]),
+      proteinPerKg: dco_decode_f_64(arr[6]),
+      fatPct: dco_decode_f_64(arr[7]),
+      auto: dco_decode_bool(arr[8]),
+      adaptive: dco_decode_bool(arr[9]),
+      tracking: dco_decode_String(arr[10]),
+      showKcal: dco_decode_bool(arr[11]),
+      kcal: dco_decode_opt_box_autoadd_f_64(arr[12]),
+      protein: dco_decode_opt_box_autoadd_f_64(arr[13]),
+      carbs: dco_decode_opt_box_autoadd_f_64(arr[14]),
+      fat: dco_decode_opt_box_autoadd_f_64(arr[15]),
+      goalWeight: dco_decode_opt_box_autoadd_f_64(arr[16]),
+      goalBodyFat: dco_decode_opt_box_autoadd_f_64(arr[17]),
+      goalWaist: dco_decode_opt_box_autoadd_f_64(arr[18]),
+      weight: dco_decode_opt_box_autoadd_weight_view(arr[19]),
+      weightChange: dco_decode_opt_box_autoadd_weight_change(arr[20]),
+      missing: dco_decode_list_String(arr[21]),
+      burn: dco_decode_opt_box_autoadd_f_64(arr[22]),
+      measuredBurn: dco_decode_opt_box_autoadd_f_64(arr[23]),
+      resting: dco_decode_opt_box_autoadd_f_64(arr[24]),
+      measures: dco_decode_list_String(arr[25]),
+      floored: dco_decode_bool(arr[26]),
     );
   }
 
@@ -11682,14 +11700,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   WorkedView dco_decode_worked_view(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
     return WorkedView(
       key: dco_decode_String(arr[0]),
       value: dco_decode_opt_box_autoadd_f_64(arr[1]),
       level: dco_decode_opt_String(arr[2]),
       change: dco_decode_opt_box_autoadd_measure_change(arr[3]),
-      needs: dco_decode_list_String(arr[4]),
+      goal: dco_decode_opt_box_autoadd_f_64(arr[4]),
+      needs: dco_decode_list_String(arr[5]),
     );
   }
 
@@ -12025,11 +12044,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BodyView sse_decode_body_view(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_weight = sse_decode_opt_box_autoadd_weight_trend(deserializer);
+    var var_lastWeight = sse_decode_opt_box_autoadd_weight_view(deserializer);
     var var_measures = sse_decode_list_measure_view(deserializer);
     var var_worked = sse_decode_list_worked_view(deserializer);
     var var_since = sse_decode_opt_String(deserializer);
     return BodyView(
       weight: var_weight,
+      lastWeight: var_lastWeight,
       measures: var_measures,
       worked: var_worked,
       since: var_since,
@@ -12146,6 +12167,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Home sse_decode_box_autoadd_home(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_home(deserializer));
+  }
+
+  @protected
+  int sse_decode_box_autoadd_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_i_32(deserializer));
   }
 
   @protected
@@ -15203,6 +15230,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_days = sse_decode_list_trend_column(deserializer);
     var var_weekly = sse_decode_bool(deserializer);
     var var_times = sse_decode_list_measure_time(deserializer);
+    var var_goal = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_average = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_lowest = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_highest = sse_decode_opt_box_autoadd_f_64(deserializer);
@@ -15212,6 +15240,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       days: var_days,
       weekly: var_weekly,
       times: var_times,
+      goal: var_goal,
       average: var_average,
       lowest: var_lowest,
       highest: var_highest,
@@ -15234,12 +15263,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_value = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_day = sse_decode_opt_String(deserializer);
     var var_change = sse_decode_opt_box_autoadd_measure_change(deserializer);
+    var var_goal = sse_decode_opt_box_autoadd_f_64(deserializer);
     return MeasureView(
       key: var_key,
       unit: var_unit,
       value: var_value,
       day: var_day,
       change: var_change,
+      goal: var_goal,
     );
   }
 
@@ -15550,6 +15581,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_home(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_i_32(deserializer));
     } else {
       return null;
     }
@@ -15955,6 +15997,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_sex = sse_decode_opt_String(deserializer);
     var var_height = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_birthDate = sse_decode_opt_String(deserializer);
+    var var_age = sse_decode_opt_box_autoadd_i_32(deserializer);
     var var_activity = sse_decode_String(deserializer);
     var var_pace = sse_decode_f_64(deserializer);
     var var_proteinPerKg = sse_decode_f_64(deserializer);
@@ -15968,6 +16011,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_carbs = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_fat = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_goalWeight = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_goalBodyFat = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_goalWaist = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_weight = sse_decode_opt_box_autoadd_weight_view(deserializer);
     var var_weightChange = sse_decode_opt_box_autoadd_weight_change(
       deserializer,
@@ -15982,6 +16027,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       sex: var_sex,
       height: var_height,
       birthDate: var_birthDate,
+      age: var_age,
       activity: var_activity,
       pace: var_pace,
       proteinPerKg: var_proteinPerKg,
@@ -15995,6 +16041,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       carbs: var_carbs,
       fat: var_fat,
       goalWeight: var_goalWeight,
+      goalBodyFat: var_goalBodyFat,
+      goalWaist: var_goalWaist,
       weight: var_weight,
       weightChange: var_weightChange,
       missing: var_missing,
@@ -17107,12 +17155,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_value = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_level = sse_decode_opt_String(deserializer);
     var var_change = sse_decode_opt_box_autoadd_measure_change(deserializer);
+    var var_goal = sse_decode_opt_box_autoadd_f_64(deserializer);
     var var_needs = sse_decode_list_String(deserializer);
     return WorkedView(
       key: var_key,
       value: var_value,
       level: var_level,
       change: var_change,
+      goal: var_goal,
       needs: var_needs,
     );
   }
@@ -17394,6 +17444,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_body_view(BodyView self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_opt_box_autoadd_weight_trend(self.weight, serializer);
+    sse_encode_opt_box_autoadd_weight_view(self.lastWeight, serializer);
     sse_encode_list_measure_view(self.measures, serializer);
     sse_encode_list_worked_view(self.worked, serializer);
     sse_encode_opt_String(self.since, serializer);
@@ -17535,6 +17586,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_home(Home self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_home(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self, serializer);
   }
 
   @protected
@@ -20034,6 +20091,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_trend_column(self.days, serializer);
     sse_encode_bool(self.weekly, serializer);
     sse_encode_list_measure_time(self.times, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.goal, serializer);
     sse_encode_opt_box_autoadd_f_64(self.average, serializer);
     sse_encode_opt_box_autoadd_f_64(self.lowest, serializer);
     sse_encode_opt_box_autoadd_f_64(self.highest, serializer);
@@ -20054,6 +20112,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_64(self.value, serializer);
     sse_encode_opt_String(self.day, serializer);
     sse_encode_opt_box_autoadd_measure_change(self.change, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.goal, serializer);
   }
 
   @protected
@@ -20310,6 +20369,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_home(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_i_32(self, serializer);
     }
   }
 
@@ -20677,6 +20746,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.sex, serializer);
     sse_encode_opt_box_autoadd_f_64(self.height, serializer);
     sse_encode_opt_String(self.birthDate, serializer);
+    sse_encode_opt_box_autoadd_i_32(self.age, serializer);
     sse_encode_String(self.activity, serializer);
     sse_encode_f_64(self.pace, serializer);
     sse_encode_f_64(self.proteinPerKg, serializer);
@@ -20690,6 +20760,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_64(self.carbs, serializer);
     sse_encode_opt_box_autoadd_f_64(self.fat, serializer);
     sse_encode_opt_box_autoadd_f_64(self.goalWeight, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.goalBodyFat, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.goalWaist, serializer);
     sse_encode_opt_box_autoadd_weight_view(self.weight, serializer);
     sse_encode_opt_box_autoadd_weight_change(self.weightChange, serializer);
     sse_encode_list_String(self.missing, serializer);
@@ -21394,6 +21466,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_f_64(self.value, serializer);
     sse_encode_opt_String(self.level, serializer);
     sse_encode_opt_box_autoadd_measure_change(self.change, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.goal, serializer);
     sse_encode_list_String(self.needs, serializer);
   }
 

@@ -4,19 +4,18 @@ import UIKit
 import os
 
 /// iOS's own mode for a workout (HealthKit, iOS 26): while one goes on the app is kept going when
-/// the phone is locked, without playing anything, and may tell the locked phone how it stands.
-/// Nothing is collected and nothing is written to Health.
+/// the phone is locked, and may tell the locked phone how it stands. Nothing is collected and
+/// nothing is written to Health.
 ///
 /// It can be missing: an older iOS, an app signed without the right to Health, or one who said no.
-/// Then `Signals` keeps the app going with silence.
+/// Then the app sleeps when it isn't seen. The phone gives the signals all the same, as they are
+/// planned beforehand, and what it shows goes on for as long as it knew of.
 @available(iOS 17.0, *)
 @MainActor
 final class Workout: NSObject {
   static let shared = Workout()
   private override init() {}
 
-  /// Called when it begins or ends to go on, whoever ended it.
-  var changed: (() -> Void)?
   private(set) var going = false
   private let store = HKHealthStore()
   private var session: HKWorkoutSession?
@@ -112,7 +111,6 @@ final class Workout: NSObject {
       ? Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
         Task { @MainActor in Workout.shared.look() }
       } : nil
-    changed?()
   }
 
   private func look() {

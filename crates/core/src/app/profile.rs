@@ -60,6 +60,7 @@ impl App {
             sex: None,
             height: None,
             birth_date: None,
+            age: None,
             activity: "light".into(),
             pace: DEFAULT_PLAN.pace,
             protein_per_kg: DEFAULT_PLAN.protein_per_kg,
@@ -73,6 +74,8 @@ impl App {
             carbs: None,
             fat: None,
             goal_weight: None,
+            goal_body_fat: None,
+            goal_waist: None,
             weight: self.weight_on(day)?,
             weight_change: None,
             missing: vec![],
@@ -100,11 +103,12 @@ impl App {
                 p.tracking = r.get::<_, Option<String>>(9)?.unwrap_or(p.tracking);
                 p.show_kcal = r.get::<_, Option<i64>>(10)?.unwrap_or(1) != 0;
             }
-            let mut st = self.store.conn().prepare_cached("SELECT kcal, protein, carbs, fat, weight FROM goal WHERE id = 'goal' AND deleted = 0")?;
+            let mut st = self.store.conn().prepare_cached("SELECT kcal, protein, carbs, fat, weight, body_fat, waist FROM goal WHERE id = 'goal' AND deleted = 0")?;
             let mut rows = st.query([])?;
             if let Some(r) = rows.next()? {
                 (p.kcal, p.protein, p.carbs, p.fat, p.goal_weight) =
                     (r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?);
+                (p.goal_body_fat, p.goal_waist) = (r.get(5)?, r.get(6)?);
             }
         }
         p.measures = self.followed()?;
@@ -121,6 +125,7 @@ impl App {
         }
         let sex: Option<Sex> = p.sex.as_deref().and_then(named);
         let birth = p.birth_date.clone().filter(|b| is_day(b));
+        p.age = birth.as_deref().map(|b| age_on(b, day)).filter(|a| *a >= 0);
         for (gone, k) in [
             (sex.is_none(), "sex"),
             (p.height.is_none(), "height"),
@@ -210,7 +215,17 @@ impl App {
         {
             return bad("goal");
         }
-        let mut goal = vec![("deleted", json!(0)), ("weight", opt(p.goal_weight))];
+        if p.goal_body_fat.is_some_and(|v| !(2.0..=70.0).contains(&v))
+            || p.goal_waist.is_some_and(|v| !(30.0..=250.0).contains(&v))
+        {
+            return bad("goal");
+        }
+        let mut goal = vec![
+            ("deleted", json!(0)),
+            ("weight", opt(p.goal_weight)),
+            ("body_fat", opt(p.goal_body_fat)),
+            ("waist", opt(p.goal_waist)),
+        ];
         if !p.auto {
             goal.extend([
                 ("kcal", opt(p.kcal)),

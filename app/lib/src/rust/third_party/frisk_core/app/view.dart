@@ -462,6 +462,9 @@ class BodyValue {
 class BodyView {
   final WeightTrend? weight;
 
+  /// The latest there was by then, also when it is from before the days shown.
+  final WeightView? lastWeight;
+
   /// Those followed, whether measured yet or not.
   final List<MeasureView> measures;
 
@@ -473,6 +476,7 @@ class BodyView {
 
   const BodyView({
     this.weight,
+    this.lastWeight,
     required this.measures,
     required this.worked,
     this.since,
@@ -480,7 +484,11 @@ class BodyView {
 
   @override
   int get hashCode =>
-      weight.hashCode ^ measures.hashCode ^ worked.hashCode ^ since.hashCode;
+      weight.hashCode ^
+      lastWeight.hashCode ^
+      measures.hashCode ^
+      worked.hashCode ^
+      since.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -488,6 +496,7 @@ class BodyView {
       other is BodyView &&
           runtimeType == other.runtimeType &&
           weight == other.weight &&
+          lastWeight == other.lastWeight &&
           measures == other.measures &&
           worked == other.worked &&
           since == other.since;
@@ -3872,6 +3881,7 @@ class MeasureHistory {
   /// A slot is a week and not a day.
   final bool weekly;
   final List<MeasureTime> times;
+  final double? goal;
   final double? average;
   final double? lowest;
   final double? highest;
@@ -3882,6 +3892,7 @@ class MeasureHistory {
     required this.days,
     required this.weekly,
     required this.times,
+    this.goal,
     this.average,
     this.lowest,
     this.highest,
@@ -3894,6 +3905,7 @@ class MeasureHistory {
       days.hashCode ^
       weekly.hashCode ^
       times.hashCode ^
+      goal.hashCode ^
       average.hashCode ^
       lowest.hashCode ^
       highest.hashCode;
@@ -3908,6 +3920,7 @@ class MeasureHistory {
           days == other.days &&
           weekly == other.weekly &&
           times == other.times &&
+          goal == other.goal &&
           average == other.average &&
           lowest == other.lowest &&
           highest == other.highest;
@@ -3941,6 +3954,7 @@ class MeasureView {
   final double? value;
   final String? day;
   final MeasureChange? change;
+  final double? goal;
 
   const MeasureView({
     required this.key,
@@ -3948,6 +3962,7 @@ class MeasureView {
     this.value,
     this.day,
     this.change,
+    this.goal,
   });
 
   @override
@@ -3956,7 +3971,8 @@ class MeasureView {
       unit.hashCode ^
       value.hashCode ^
       day.hashCode ^
-      change.hashCode;
+      change.hashCode ^
+      goal.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -3967,7 +3983,8 @@ class MeasureView {
           unit == other.unit &&
           value == other.value &&
           day == other.day &&
-          change == other.change;
+          change == other.change &&
+          goal == other.goal;
 }
 
 class MergeReport {
@@ -4583,6 +4600,9 @@ class ProfileView {
   final double? height;
   final String? birthDate;
 
+  /// On the day asked for.
+  final int? age;
+
   /// sedentary | light | moderate | active | very
   final String activity;
 
@@ -4607,6 +4627,12 @@ class ProfileView {
   final double? carbs;
   final double? fat;
   final double? goalWeight;
+
+  /// %
+  final double? goalBodyFat;
+
+  /// cm
+  final double? goalWaist;
   final WeightView? weight;
 
   /// Over the month up to the last weighing.
@@ -4633,6 +4659,7 @@ class ProfileView {
     this.sex,
     this.height,
     this.birthDate,
+    this.age,
     required this.activity,
     required this.pace,
     required this.proteinPerKg,
@@ -4646,6 +4673,8 @@ class ProfileView {
     this.carbs,
     this.fat,
     this.goalWeight,
+    this.goalBodyFat,
+    this.goalWaist,
     this.weight,
     this.weightChange,
     required this.missing,
@@ -4661,6 +4690,7 @@ class ProfileView {
       sex.hashCode ^
       height.hashCode ^
       birthDate.hashCode ^
+      age.hashCode ^
       activity.hashCode ^
       pace.hashCode ^
       proteinPerKg.hashCode ^
@@ -4674,6 +4704,8 @@ class ProfileView {
       carbs.hashCode ^
       fat.hashCode ^
       goalWeight.hashCode ^
+      goalBodyFat.hashCode ^
+      goalWaist.hashCode ^
       weight.hashCode ^
       weightChange.hashCode ^
       missing.hashCode ^
@@ -4691,6 +4723,7 @@ class ProfileView {
           sex == other.sex &&
           height == other.height &&
           birthDate == other.birthDate &&
+          age == other.age &&
           activity == other.activity &&
           pace == other.pace &&
           proteinPerKg == other.proteinPerKg &&
@@ -4704,6 +4737,8 @@ class ProfileView {
           carbs == other.carbs &&
           fat == other.fat &&
           goalWeight == other.goalWeight &&
+          goalBodyFat == other.goalBodyFat &&
+          goalWaist == other.goalWaist &&
           weight == other.weight &&
           weightChange == other.weightChange &&
           missing == other.missing &&
@@ -7211,6 +7246,7 @@ class WorkedView {
   /// good | raised | high, where that can be said
   final String? level;
   final MeasureChange? change;
+  final double? goal;
 
   /// What it takes that isn't there: measurements, or sex | height | birth_date | weight.
   final List<String> needs;
@@ -7220,6 +7256,7 @@ class WorkedView {
     this.value,
     this.level,
     this.change,
+    this.goal,
     required this.needs,
   });
 
@@ -7229,6 +7266,7 @@ class WorkedView {
       value.hashCode ^
       level.hashCode ^
       change.hashCode ^
+      goal.hashCode ^
       needs.hashCode;
 
   @override
@@ -7240,6 +7278,7 @@ class WorkedView {
           value == other.value &&
           level == other.level &&
           change == other.change &&
+          goal == other.goal &&
           needs == other.needs;
 }
 

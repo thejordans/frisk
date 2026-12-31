@@ -10,6 +10,7 @@ import 'package:frisk/src/files/incoming.dart';
 import 'package:frisk/src/food/food_page.dart';
 import 'package:frisk/src/library/tools_page.dart';
 import 'package:frisk/src/log/log_page.dart';
+import 'package:frisk/src/log/trends_page.dart';
 import 'package:frisk/src/photos/crop.dart';
 import 'package:frisk/src/photos/photos_field.dart';
 import 'package:frisk/src/photos/pick.dart' as photos;
@@ -653,7 +654,8 @@ void main() {
       );
     }
 
-    await tab('Kropp');
+    await tab('Trender');
+    await tapText(t, 'Kropp');
     await reach(t, find.text('88 cm'));
     await reach(t, find.text('Fyll i längd i Profil'));
     await tapText(t, 'Välj mått');
@@ -668,15 +670,20 @@ void main() {
     await close(t);
     await section(t, Part.profile);
     await tapText(t, 'Mål');
+    // what one wants the body to be, and the way to what the rest is worked out from
+    await type(t, 'Midja (cm)', '84');
     await tapText(t, 'Räkna ut åt mig');
+    await tapText(t, 'Om dig →');
     await type(t, 'Längd (cm)', '180');
     await tapText(t, 'Man');
+    await press(t, find.byType(BackLink).hitTestable());
     await until(
       t,
       () => find.textContaining('födelsedatum').evaluate().isNotEmpty,
     );
     await section(t, Part.log);
-    await tab('Kropp');
+    await tab('Trender');
+    await reach(t, find.textContaining('mål 84 cm'));
     await reach(t, find.text('0,49'));
     await reach(t, find.text('Bra'));
     await tapText(t, 'Midja');
@@ -798,12 +805,15 @@ void main() {
     await reach(t, find.text('Promenad'));
     await reach(t, rich('3000 m'));
     // the week against the advice: the walk in minutes, two sets are not a day of strength
-    await reach(t, find.text('45 av 150 min'));
-    await reach(t, find.text('0 av 2 dagar'));
-    await tapText(t, 'Pulsträning i veckan');
+    pageScroll()!.jumpTo(0);
+    await rest(t);
+    await reach(t, find.text('45/150 min'));
+    await reach(t, find.text('0/2 dagar'));
+    await tapText(t, 'Puls');
     await seen(t, find.text('Din vecka'));
     await close(t);
     // a workout done without the phone: found by its name
+    await reach(t, find.byTooltip('Logga träning'));
     await tapOn(t, find.byTooltip('Logga träning'));
     await tapText(t, 'Promenad');
     await press(t, find.text('Pass'));
@@ -934,7 +944,7 @@ void main() {
 
     // ---- the trends, from the same entries, as a chart or a table
     await tapText(t, 'Trender');
-    final trendsOf = find.byType(Segmented<bool>);
+    final trendsOf = find.byType(Segmented<TrendsOf>);
     await press(
       t,
       find.descendant(of: trendsOf, matching: find.text('Träning')),

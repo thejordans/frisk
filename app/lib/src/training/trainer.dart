@@ -80,6 +80,7 @@ class Trainer extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     Look.mode.addListener(_look);
     Signals.listen(onTap: tapped, again: refresh);
+    Signals.hand();
     sound = await choice(key: 'training_sound') != 'off';
     await refresh();
   }

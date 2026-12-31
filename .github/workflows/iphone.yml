@@ -84,12 +84,12 @@ jobs:
         timeout-minutes: 40
         run: |
           set +e # one thing that doesn't work is no reason to see nothing of the rest
-          for kind in rest intervals short strict mode; do
+          for kind in rest intervals strict mode; do
             # what goes on is put where the app keeps it: iOS gives an app no environment
             data="$(xcrun simctl get_app_container "$SIM" com.brallex.frisk data)/Library/Application Support"
             rm -f "$data"/frisk.db*
-            # strict: the simulator lets the app tell it more while it plays, a real phone doesn't
-            # mode: iOS's workout mode keeps the app going, and not silence
+            # mode: iOS's workout mode keeps the app going; else it sleeps when it isn't seen, and in
+            # strict iOS isn't to draw anything anew by itself, as it does now and then
             case $kind in strict | mode) db=short ;; *) db=$kind ;; esac
             case $kind in strict) say="-strict YES" ;; mode) say="-health YES" ;; *) say="" ;; esac
             target/debug/examples/going "$data" $db
@@ -137,7 +137,11 @@ jobs:
             echo "::error title=Locked phone, iOS::the button that asks for more did something else"
             failed=1
           fi
-          echo "::notice title=Locked phone, iOS::$(grep -c 'signal in the background, heard: 1' ios-locked.log) signals heard in the background"
+          # the signals are the phone's own: what it says of them
+          xcrun simctl spawn "$SIM" log show --last 38m --style compact --info \
+            --predicate '(process == "SpringBoard" OR process == "usernotificationsd") AND (eventMessage CONTAINS "training-" OR eventMessage CONTAINS[c] "playing sound" OR eventMessage CONTAINS "frisk-")' > ios-signals.log
+          grep -oE 'training-[0-9]+-[a-z]+-loud' ios-signals.log | sort -u | wc -l
+          grep -vE 'Remov|remov' ios-signals.log | cut -c12-330 | sed -E 's/[0-9A-F]{8}-[0-9A-F-]{27}/ID/g' | awk 'NR<60 || /ound/' | head -120
           exit ${failed:-0}
       # for who can't download them
       - name: The photos, small, in the log

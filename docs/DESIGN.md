@@ -37,6 +37,11 @@ Nielsen Norman Group's guidelines. Read this before drawing or building anything
     ("Mina övningar").
   - **A pencil** changes the thing shown. **⋯** has the rest, and "Ta bort" is last there.
 - **Parts of a page** are tabs (`PageTabs`), at most four.
+- **What one is, what one wants, what one did** are three places: "Om dig" and "Mål" in Profil, and Logg. What is worked out says
+  what it is missing with the way to where it is filled in.
+- **How far one has come** stands together in the day's card, never among what was logged: the day first, and under a line what is
+  counted in weeks.
+- **Nothing is seen under the phone's own clock**: what is scrolled up there fades out (`_UnderClock`).
 - **One's own first**, then everything. One search per section, over all its parts.
 - **A list row** says what it is, where or when, and one value at the end. What the value is per is in the heading.
 - **A summary keeps its height** whatever it says, so what is under it stays.

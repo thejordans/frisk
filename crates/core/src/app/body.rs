@@ -81,6 +81,16 @@ struct Who {
     birth: Option<String>,
 }
 
+/// What one wants it to be. Body fat has one goal, measured or worked out.
+fn goal_of(p: &ProfileView, key: &str) -> Option<f64> {
+    match key {
+        "weight" => p.goal_weight,
+        "waist" => p.goal_waist,
+        "fat" | "body_fat" => p.goal_body_fat,
+        _ => None,
+    }
+}
+
 impl App {
     /// The measurements followed, in the order they are shown.
     pub(super) fn followed(&self) -> Result<Vec<String>> {
@@ -224,10 +234,15 @@ impl App {
             .range(..=to.to_string())
             .map(|(d, kg)| (d.clone(), *kg))
             .collect();
-        let goal = self.profile(today)?.goal_weight;
+        let mine = self.profile(today)?;
+        let goal = mine.goal_weight;
         let weight = weight(&weight_trend(&up_to, 0.1), from, to, today, goal).map(|w| {
             let days = slots(w.days);
             WeightTrend { days, ..w }
+        });
+        let last_weight = up_to.last().map(|(day, kg)| WeightView {
+            day: day.clone(),
+            kg: *kg,
         });
         let mut since = weighed.into_keys().next();
         let mut measures = vec![];
@@ -237,6 +252,7 @@ impl App {
             since = since.into_iter().chain(of.keys().next().cloned()).min();
             let last = latest(&of, to);
             measures.push(MeasureView {
+                goal: goal_of(&mine, &key),
                 key,
                 unit: m.unit().into(),
                 value: last.map(|l| *l.1),
@@ -257,6 +273,7 @@ impl App {
                 value: latest(&of, to).map(|l| *l.1),
                 level,
                 change: change(&of, from, to),
+                goal: goal_of(&mine, what.key()),
                 needs: if of.is_empty() {
                     self.needs(what, &who)?
                 } else {
@@ -266,6 +283,7 @@ impl App {
         }
         Ok(BodyView {
             weight,
+            last_weight,
             measures,
             worked,
             since,
@@ -273,7 +291,7 @@ impl App {
     }
 
     /// The weight, a measurement or something worked out from them, over the days picked.
-    pub fn measure_history(&self, key: &str, from: &str, to: &str) -> Result<MeasureHistory> {
+    pub fn measure_history(&mut self, key: &str, from: &str, to: &str) -> Result<MeasureHistory> {
         let n = days(from, to)?;
         let (of, unit) = if key == "weight" {
             (self.weighed()?, "kg")
@@ -287,7 +305,9 @@ impl App {
         let shown: Vec<_> = of.range(from.to_string()..=to.to_string()).collect();
         let v: Vec<f64> = shown.iter().map(|x| *x.1).collect();
         let some = !v.is_empty();
+        let goal = goal_of(&self.profile(to)?, key);
         Ok(MeasureHistory {
+            goal,
             key: key.into(),
             unit: unit.into(),
             days: slots(

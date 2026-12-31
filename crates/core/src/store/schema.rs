@@ -17,7 +17,13 @@
 
 /// Migrations in order; `PRAGMA user_version` says how many have run. Never
 /// change one that has shipped: add a new one.
-pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6];
+pub const MIGRATIONS: &[&str] = &[V1, V2, V3, V4, V5, V6, V7];
+
+/// Goals for the body beside the weight.
+const V7: &str = r#"
+ALTER TABLE goal ADD COLUMN body_fat REAL; -- %
+ALTER TABLE goal ADD COLUMN waist REAL;    -- cm
+"#;
 
 /// An exercise only says what it is; how it is counted belongs to where it is used. In `exercise`,
 /// `count`, `sides` and `aim` stay as a first guess for what was made before, and `body` (also in

@@ -450,18 +450,57 @@ class _AppPageState extends State<AppPage> {
             controller: _scroll,
             child: Scaffold(
               resizeToAvoidBottomInset: false,
-              body: widget.bottom == null
-                  ? page
-                  : Column(
-                      children: [
-                        Expanded(child: page),
-                        _Bottom(side: side, child: widget.bottom!),
-                      ],
-                    ),
+              body: Stack(
+                children: [
+                  Positioned.fill(
+                    child: widget.bottom == null
+                        ? page
+                        : Column(
+                            children: [
+                              Expanded(child: page),
+                              _Bottom(side: side, child: widget.bottom!),
+                            ],
+                          ),
+                  ),
+                  // a page with a photo at the top has it under the clock
+                  if (safe.top > 0 && widget.bar == null) _UnderClock(safe.top),
+                ],
+              ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// Behind the phone's own clock and signs: what is scrolled up there is gone, softly at the edge,
+/// and never lies among them.
+class _UnderClock extends StatelessWidget {
+  const _UnderClock(this.height);
+  final double height;
+  static const _edge = 14.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final ground = Theme.of(context).scaffoldBackgroundColor;
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      height: height + _edge,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: [0, height / (height + _edge), 1],
+              colors: [ground, ground, ground.withValues(alpha: 0)],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

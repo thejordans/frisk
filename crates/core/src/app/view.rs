@@ -1086,6 +1086,8 @@ pub struct ProfileView {
     pub sex: Option<String>,
     pub height: Option<f64>,
     pub birth_date: Option<String>,
+    /// On the day asked for.
+    pub age: Option<i32>,
     /// sedentary | light | moderate | active | very
     pub activity: String,
     /// kg a week
@@ -1105,6 +1107,10 @@ pub struct ProfileView {
     pub carbs: Option<f64>,
     pub fat: Option<f64>,
     pub goal_weight: Option<f64>,
+    /// %
+    pub goal_body_fat: Option<f64>,
+    /// cm
+    pub goal_waist: Option<f64>,
     pub weight: Option<WeightView>,
     /// Over the month up to the last weighing.
     pub weight_change: Option<WeightChange>,
@@ -1341,6 +1347,8 @@ pub struct WeightTrend {
 #[derive(Clone, Debug, PartialEq)]
 pub struct BodyView {
     pub weight: Option<WeightTrend>,
+    /// The latest there was by then, also when it is from before the days shown.
+    pub last_weight: Option<WeightView>,
     /// Those followed, whether measured yet or not.
     pub measures: Vec<MeasureView>,
     /// Empty for someone who isn't grown up: the formulas are made from adults.
@@ -1359,6 +1367,7 @@ pub struct MeasureView {
     pub value: Option<f64>,
     pub day: Option<String>,
     pub change: Option<MeasureChange>,
+    pub goal: Option<f64>,
 }
 
 /// Since the first there is of the days shown.
@@ -1377,6 +1386,7 @@ pub struct WorkedView {
     /// good | raised | high, where that can be said
     pub level: Option<String>,
     pub change: Option<MeasureChange>,
+    pub goal: Option<f64>,
     /// What it takes that isn't there: measurements, or sex | height | birth_date | weight.
     pub needs: Vec<String>,
 }
@@ -1390,6 +1400,7 @@ pub struct MeasureHistory {
     /// A slot is a week and not a day.
     pub weekly: bool,
     pub times: Vec<MeasureTime>,
+    pub goal: Option<f64>,
     pub average: Option<f64>,
     pub lowest: Option<f64>,
     pub highest: Option<f64>,

@@ -1212,5 +1212,22 @@
   "reminderTimeWrong": "A time of day, like 17:00",
   "openFrisk": "Open Frisk",
   "updateShown": "Update",
-  "stopTimer": "Stop"
+  "stopTimer": "Stop",
+  "aboutMe": "About you",
+  "aboutMeHelp": "Used to work out your goals, and what is worked out in Body.",
+  "countedOn": "Based on",
+  "bodyGoals": "Goals for the body",
+  "bodyGoalsHelp": "They show in Body, under Trends.",
+  "goalBodyFat": "Body fat (%)",
+  "goalWaist": "Waist (cm)",
+  "goalIs": "goal {value}",
+  "yearsOld": "{years} years",
+  "trainingThisWeek": "Training this week",
+  "pulseShort": "Cardio",
+  "daysOf": "{done}/{goal} days",
+  "minutesOf": "{done}/{goal} min",
+  "skipThis": "Skip",
+  "fillIn": "Fill in",
+  "strengthShort": "Strength",
+  "lastWeighed": "Last weighed {day}, before the days you picked."
 }

@@ -598,21 +598,22 @@ class _Name extends StatelessWidget {
         ),
       ),
       if (n.exercise case final id?) HowInfo(id),
-      if (n.exercise != null)
-        Builder(
-          builder: (button) => IconButton(
-            icon: const Icon(Ic.more),
-            tooltip: context.l10n.moreToDo,
-            onPressed: () => openCmds(
-              button,
-              rowCmds(
-                context,
-                row,
-                set: row.sets.where((s) => s.index == n.index).firstOrNull,
-              ),
+      Builder(
+        builder: (button) => IconButton(
+          icon: const Icon(Ic.more),
+          tooltip: context.l10n.moreToDo,
+          onPressed: () => openCmds(
+            button,
+            rowCmds(
+              context,
+              row,
+              set: n.exercise == null
+                  ? null
+                  : row.sets.where((s) => s.index == n.index).firstOrNull,
             ),
           ),
         ),
+      ),
     ],
   );
 }
@@ -682,7 +683,7 @@ List<Cmd> rowCmds(BuildContext context, TrainRow r, {TrainSet? set}) {
       ),
     Cmd(
       Ic.skip,
-      l.skipExercise,
+      r.exercise == null ? l.skipThis : l.skipExercise,
       () => it.act(context, (t) => core.trainSkip(group: r.group, now: t)),
     ),
   ];

@@ -230,7 +230,8 @@ String _days(L10n l, TrainingWeek w) => w.strength < w.strengthGoal
     ? l.ofDays('${w.strength}', '${w.strengthGoal}')
     : l.goalReached(l.daysOfStrength(w.strength));
 
-/// The week against the public advice, under the day's training in Logg.
+/// The week's training against the public advice, last in the day's card in Logg: the day above
+/// is what one ate, and this is a week.
 class WeekBars extends StatelessWidget {
   const WeekBars(this.w, {super.key});
   final TrainingWeek w;
@@ -238,27 +239,40 @@ class WeekBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    void open() => openWeek(context, w);
-    return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 2,
-        children: [
-          ThinBar(
-            name: l.weekMovement,
-            share: (w.minutes / w.minutesGoal).clamp(0, 1),
-            value: _minutes(l, w),
-            onTap: open,
-          ),
-          ThinBar(
-            name: l.weekStrength,
-            share: (w.strength / w.strengthGoal).clamp(0, 1),
-            value: _days(l, w),
-            onTap: open,
-          ),
-        ],
-      ),
+    Widget bar(String name, double done, double goal, String value) => ThinBar(
+      name: name,
+      share: (done / goal).clamp(0, 1),
+      value: value,
+      onTap: () => openWeek(context, w),
+    );
+    final pulse = bar(
+      l.pulseShort,
+      w.minutes,
+      w.minutesGoal,
+      l.minutesOf(n0(w.minutes), n0(w.minutesGoal)),
+    );
+    final strength = bar(
+      l.strengthShort,
+      w.strength.toDouble(),
+      w.strengthGoal.toDouble(),
+      l.daysOf('${w.strength}', '${w.strengthGoal}'),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l.trainingThisWeek, style: context.small),
+        LayoutBuilder(
+          builder: (context, box) => box.maxWidth < 300
+              ? Column(children: [pulse, strength])
+              : Row(
+                  spacing: 18,
+                  children: [
+                    Expanded(child: pulse),
+                    Expanded(child: strength),
+                  ],
+                ),
+        ),
+      ],
     );
   }
 }

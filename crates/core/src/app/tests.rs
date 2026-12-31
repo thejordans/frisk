@@ -943,6 +943,52 @@ fn value(key: &str, value: Option<f64>) -> BodyValue {
 }
 
 #[test]
+fn goals_for_the_body() {
+    let mut k = kitchen();
+    let a = &mut k.app;
+    known(a);
+    let mut p = a.profile(DAY).unwrap();
+    assert!(p.age.is_some_and(|y| y > 0));
+    assert_eq!((p.goal_body_fat, p.goal_waist), (None, None));
+    (p.goal_body_fat, p.goal_waist) = (Some(15.0), Some(84.0));
+    a.save_profile(&p).unwrap();
+    a.follow(&["waist".into(), "fat".into(), "neck".into()])
+        .unwrap();
+    let from = add_days(DAY, -6);
+    let b = a.body(&from, DAY, DAY).unwrap();
+    // a weight from before the days shown is still what one weighs
+    a.save_body(&add_days(DAY, -40), Some(81.0), &[]).unwrap();
+    let b2 = a.body(&from, &from, DAY).unwrap();
+    assert!(b2.weight.is_none());
+    assert_eq!(b2.last_weight.map(|w| w.kg), Some(81.0));
+    let goals = |b: &BodyView| -> Vec<(String, Option<f64>)> {
+        let m = b.measures.iter().map(|m| (m.key.clone(), m.goal));
+        m.chain(b.worked.iter().map(|w| (w.key.clone(), w.goal)))
+            .filter(|g| g.1.is_some())
+            .collect()
+    };
+    // the same goal, whether a scale says it or it is worked out
+    assert_eq!(
+        goals(&b),
+        [
+            ("waist".to_string(), Some(84.0)),
+            ("fat".to_string(), Some(15.0)),
+            ("body_fat".to_string(), Some(15.0)),
+        ]
+    );
+    assert_eq!(
+        a.measure_history("waist", &from, DAY).unwrap().goal,
+        Some(84.0)
+    );
+    assert_eq!(a.measure_history("neck", &from, DAY).unwrap().goal, None);
+    p.goal_body_fat = Some(90.0);
+    assert!(a.save_profile(&p).is_err());
+    (p.goal_body_fat, p.goal_waist) = (None, None);
+    a.save_profile(&p).unwrap();
+    assert!(goals(&a.body(&from, DAY, DAY).unwrap()).is_empty());
+}
+
+#[test]
 fn what_is_measured_and_what_it_comes_to() {
     let mut k = kitchen();
     let a = &mut k.app;

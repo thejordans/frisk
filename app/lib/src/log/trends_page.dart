@@ -8,29 +8,57 @@ import '../rust/third_party/frisk_core/app/view.dart';
 import '../training/training_trends.dart';
 import '../ui/trend_chart.dart';
 import '../ui/widgets.dart';
+import 'body_page.dart';
 import 'calendar.dart';
 import 'log_page.dart';
+import 'log_sheet.dart' show Loggable;
 
 /// To the nearest ten: more would claim too much.
 double _tens(double v) => (v / 10).round() * 10;
 
-/// Trender: how it goes over the days picked. Seven unless asked for more.
+/// What Trender is about.
+enum TrendsOf { food, training, body }
+
+/// Trender: how it goes over the days picked, the same days for all it can be about. Seven unless
+/// asked for more.
 class TrendsPage extends StatefulWidget {
   const TrendsPage({super.key, required this.onDay});
 
   /// Opens a day in the log.
   final ValueChanged<String> onDay;
 
+  /// As it was left, for as long as the app runs.
+  static final of = ValueNotifier(TrendsOf.food);
+
+  /// To the body's, from anywhere.
+  static Future<void> body() {
+    of.value = TrendsOf.body;
+    return Frame.instance.go(Part.log, tab: 1);
+  }
+
   @override
   State<TrendsPage> createState() => _TrendsPageState();
 }
 
 class _TrendsPageState extends State<TrendsPage> {
-  /// As it was left, for as long as the app runs.
-  static bool _training = false;
-  int? _period = 7;
-  late String _from = _back(7);
+  /// The days last picked are kept too, while they are that many up to today.
+  static int? _period = 7;
+  late String _from = _back(_period ??= 7);
   String _to = today();
+
+  @override
+  void initState() {
+    super.initState();
+    TrendsPage.of.addListener(_changed);
+  }
+
+  @override
+  void dispose() {
+    TrendsPage.of.removeListener(_changed);
+    super.dispose();
+  }
+
+  void _changed() => setState(() {});
 
   /// "23 nov. – 22 dec.", with the years when they differ.
   String get _span {
@@ -54,19 +82,34 @@ class _TrendsPageState extends State<TrendsPage> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final days = dayOf(_to).difference(dayOf(_from)).inDays + 1;
+    final of = TrendsPage.of.value;
     return AppPage(
       part: Part.log,
       maxWidth: 640,
       title: l.navLog,
-      action: PageAction(l.logIt, () => logFood(context)),
+      action: PageAction(
+        l.logIt,
+        () => logFood(
+          context,
+          first: switch (of) {
+            TrendsOf.food => Loggable.food,
+            TrendsOf.training => Loggable.training,
+            TrendsOf.body => Loggable.body,
+          },
+        ),
+      ),
       head: [
         const LogHead(),
         Align(
           alignment: Alignment.centerLeft,
-          child: Segmented<bool>(
-            value: _training,
-            options: [(false, l.navFood), (true, l.navTraining)],
-            onChanged: (t) => setState(() => _training = t),
+          child: Segmented<TrendsOf>(
+            value: of,
+            options: [
+              (TrendsOf.food, l.navFood),
+              (TrendsOf.training, l.navTraining),
+              (TrendsOf.body, l.bodyTab),
+            ],
+            onChanged: (t) => TrendsPage.of.value = t,
           ),
         ),
         const SizedBox(height: 10),
@@ -113,8 +156,10 @@ class _TrendsPageState extends State<TrendsPage> {
           ),
       ],
       children: [
-        if (_training)
+        if (of == TrendsOf.training)
           TrainingTrendsView(from: _from, to: _to)
+        else if (of == TrendsOf.body)
+          BodyTrends(from: _from, to: _to)
         else
           Loader<TrendsView>(
             watch: (_from, _to),

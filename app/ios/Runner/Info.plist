@@ -13,9 +13,10 @@
 	<string>För att ett pass ska fortsätta när telefonen är låst. Frisk sparar inget i Hälsa. / So that a workout goes on while the phone is locked. Frisk saves nothing in Health.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Frisk läser inget från Hälsa. / Frisk reads nothing from Health.</string>
-	<!-- a workout on the locked phone (Widgets), and its sounds there (Signals) -->
+	<!-- a workout on the locked phone (Widgets) -->
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<!-- the app plays nothing when it isn't seen; it isn't known whether the workout mode wants this -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

@@ -2796,5 +2796,63 @@
   },
   "openFrisk": "Öppna Frisk",
   "updateShown": "Uppdatera",
-  "stopTimer": "Stoppa"
+  "stopTimer": "Stoppa",
+  "aboutMe": "Om dig",
+  "aboutMeHelp": "Används för att räkna ut dina mål och det som räknas ut i Kropp.",
+  "countedOn": "Räknat på",
+  "bodyGoals": "Mål för kroppen",
+  "bodyGoalsHelp": "De syns i Kropp under Trender.",
+  "goalBodyFat": "Fettprocent",
+  "goalWaist": "Midja (cm)",
+  "goalIs": "mål {value}",
+  "@goalIs": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "yearsOld": "{years} år",
+  "@yearsOld": {
+    "placeholders": {
+      "years": {
+        "type": "String"
+      }
+    }
+  },
+  "trainingThisWeek": "Träning i veckan",
+  "pulseShort": "Puls",
+  "daysOf": "{done}/{goal} dagar",
+  "@daysOf": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesOf": "{done}/{goal} min",
+  "@minutesOf": {
+    "placeholders": {
+      "done": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "skipThis": "Hoppa över",
+  "fillIn": "Fyll i",
+  "strengthShort": "Styrka",
+  "lastWeighed": "Senast vägd {day}, före dagarna du valt.",
+  "@lastWeighed": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  }
 }

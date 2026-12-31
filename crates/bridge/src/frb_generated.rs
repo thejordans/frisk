@@ -7972,6 +7972,7 @@ const _: fn() = || {
     {
         let BodyView = None::<frisk_core::app::view::BodyView>.unwrap();
         let _: Option<frisk_core::app::view::WeightTrend> = BodyView.weight;
+        let _: Option<frisk_core::app::view::WeightView> = BodyView.last_weight;
         let _: Vec<frisk_core::app::view::MeasureView> = BodyView.measures;
         let _: Vec<frisk_core::app::view::WorkedView> = BodyView.worked;
         let _: Option<String> = BodyView.since;
@@ -8713,6 +8714,7 @@ const _: fn() = || {
         let _: Vec<frisk_core::app::view::TrendColumn> = MeasureHistory.days;
         let _: bool = MeasureHistory.weekly;
         let _: Vec<frisk_core::app::view::MeasureTime> = MeasureHistory.times;
+        let _: Option<f64> = MeasureHistory.goal;
         let _: Option<f64> = MeasureHistory.average;
         let _: Option<f64> = MeasureHistory.lowest;
         let _: Option<f64> = MeasureHistory.highest;
@@ -8729,6 +8731,7 @@ const _: fn() = || {
         let _: Option<f64> = MeasureView.value;
         let _: Option<String> = MeasureView.day;
         let _: Option<frisk_core::app::view::MeasureChange> = MeasureView.change;
+        let _: Option<f64> = MeasureView.goal;
     }
     {
         let MergeReport = None::<frisk_core::app::view::MergeReport>.unwrap();
@@ -8875,6 +8878,7 @@ const _: fn() = || {
         let _: Option<String> = ProfileView.sex;
         let _: Option<f64> = ProfileView.height;
         let _: Option<String> = ProfileView.birth_date;
+        let _: Option<i32> = ProfileView.age;
         let _: String = ProfileView.activity;
         let _: f64 = ProfileView.pace;
         let _: f64 = ProfileView.protein_per_kg;
@@ -8888,6 +8892,8 @@ const _: fn() = || {
         let _: Option<f64> = ProfileView.carbs;
         let _: Option<f64> = ProfileView.fat;
         let _: Option<f64> = ProfileView.goal_weight;
+        let _: Option<f64> = ProfileView.goal_body_fat;
+        let _: Option<f64> = ProfileView.goal_waist;
         let _: Option<frisk_core::app::view::WeightView> = ProfileView.weight;
         let _: Option<frisk_core::app::view::WeightChange> = ProfileView.weight_change;
         let _: Vec<String> = ProfileView.missing;
@@ -9442,6 +9448,7 @@ const _: fn() = || {
         let _: Option<f64> = WorkedView.value;
         let _: Option<String> = WorkedView.level;
         let _: Option<frisk_core::app::view::MeasureChange> = WorkedView.change;
+        let _: Option<f64> = WorkedView.goal;
         let _: Vec<String> = WorkedView.needs;
     }
     {
@@ -9776,11 +9783,14 @@ impl SseDecode for frisk_core::app::view::BodyView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_weight = <Option<frisk_core::app::view::WeightTrend>>::sse_decode(deserializer);
+        let mut var_lastWeight =
+            <Option<frisk_core::app::view::WeightView>>::sse_decode(deserializer);
         let mut var_measures = <Vec<frisk_core::app::view::MeasureView>>::sse_decode(deserializer);
         let mut var_worked = <Vec<frisk_core::app::view::WorkedView>>::sse_decode(deserializer);
         let mut var_since = <Option<String>>::sse_decode(deserializer);
         return frisk_core::app::view::BodyView {
             weight: var_weight,
+            last_weight: var_lastWeight,
             measures: var_measures,
             worked: var_worked,
             since: var_since,
@@ -12888,6 +12898,7 @@ impl SseDecode for frisk_core::app::view::MeasureHistory {
         let mut var_days = <Vec<frisk_core::app::view::TrendColumn>>::sse_decode(deserializer);
         let mut var_weekly = <bool>::sse_decode(deserializer);
         let mut var_times = <Vec<frisk_core::app::view::MeasureTime>>::sse_decode(deserializer);
+        let mut var_goal = <Option<f64>>::sse_decode(deserializer);
         let mut var_average = <Option<f64>>::sse_decode(deserializer);
         let mut var_lowest = <Option<f64>>::sse_decode(deserializer);
         let mut var_highest = <Option<f64>>::sse_decode(deserializer);
@@ -12897,6 +12908,7 @@ impl SseDecode for frisk_core::app::view::MeasureHistory {
             days: var_days,
             weekly: var_weekly,
             times: var_times,
+            goal: var_goal,
             average: var_average,
             lowest: var_lowest,
             highest: var_highest,
@@ -12925,12 +12937,14 @@ impl SseDecode for frisk_core::app::view::MeasureView {
         let mut var_day = <Option<String>>::sse_decode(deserializer);
         let mut var_change =
             <Option<frisk_core::app::view::MeasureChange>>::sse_decode(deserializer);
+        let mut var_goal = <Option<f64>>::sse_decode(deserializer);
         return frisk_core::app::view::MeasureView {
             key: var_key,
             unit: var_unit,
             value: var_value,
             day: var_day,
             change: var_change,
+            goal: var_goal,
         };
     }
 }
@@ -13258,6 +13272,17 @@ impl SseDecode for Option<frisk_core::app::view::Home> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<frisk_core::app::view::Home>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<i32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<i32>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -13685,6 +13710,7 @@ impl SseDecode for frisk_core::app::view::ProfileView {
         let mut var_sex = <Option<String>>::sse_decode(deserializer);
         let mut var_height = <Option<f64>>::sse_decode(deserializer);
         let mut var_birthDate = <Option<String>>::sse_decode(deserializer);
+        let mut var_age = <Option<i32>>::sse_decode(deserializer);
         let mut var_activity = <String>::sse_decode(deserializer);
         let mut var_pace = <f64>::sse_decode(deserializer);
         let mut var_proteinPerKg = <f64>::sse_decode(deserializer);
@@ -13698,6 +13724,8 @@ impl SseDecode for frisk_core::app::view::ProfileView {
         let mut var_carbs = <Option<f64>>::sse_decode(deserializer);
         let mut var_fat = <Option<f64>>::sse_decode(deserializer);
         let mut var_goalWeight = <Option<f64>>::sse_decode(deserializer);
+        let mut var_goalBodyFat = <Option<f64>>::sse_decode(deserializer);
+        let mut var_goalWaist = <Option<f64>>::sse_decode(deserializer);
         let mut var_weight = <Option<frisk_core::app::view::WeightView>>::sse_decode(deserializer);
         let mut var_weightChange =
             <Option<frisk_core::app::view::WeightChange>>::sse_decode(deserializer);
@@ -13711,6 +13739,7 @@ impl SseDecode for frisk_core::app::view::ProfileView {
             sex: var_sex,
             height: var_height,
             birth_date: var_birthDate,
+            age: var_age,
             activity: var_activity,
             pace: var_pace,
             protein_per_kg: var_proteinPerKg,
@@ -13724,6 +13753,8 @@ impl SseDecode for frisk_core::app::view::ProfileView {
             carbs: var_carbs,
             fat: var_fat,
             goal_weight: var_goalWeight,
+            goal_body_fat: var_goalBodyFat,
+            goal_waist: var_goalWaist,
             weight: var_weight,
             weight_change: var_weightChange,
             missing: var_missing,
@@ -14968,12 +14999,14 @@ impl SseDecode for frisk_core::app::view::WorkedView {
         let mut var_level = <Option<String>>::sse_decode(deserializer);
         let mut var_change =
             <Option<frisk_core::app::view::MeasureChange>>::sse_decode(deserializer);
+        let mut var_goal = <Option<f64>>::sse_decode(deserializer);
         let mut var_needs = <Vec<String>>::sse_decode(deserializer);
         return frisk_core::app::view::WorkedView {
             key: var_key,
             value: var_value,
             level: var_level,
             change: var_change,
+            goal: var_goal,
             needs: var_needs,
         };
     }
@@ -15695,6 +15728,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::BodyVie
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.0.weight.into_into_dart().into_dart(),
+            self.0.last_weight.into_into_dart().into_dart(),
             self.0.measures.into_into_dart().into_dart(),
             self.0.worked.into_into_dart().into_dart(),
             self.0.since.into_into_dart().into_dart(),
@@ -17801,6 +17835,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::Measure
             self.0.days.into_into_dart().into_dart(),
             self.0.weekly.into_into_dart().into_dart(),
             self.0.times.into_into_dart().into_dart(),
+            self.0.goal.into_into_dart().into_dart(),
             self.0.average.into_into_dart().into_dart(),
             self.0.lowest.into_into_dart().into_dart(),
             self.0.highest.into_into_dart().into_dart(),
@@ -17849,6 +17884,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::Measure
             self.0.value.into_into_dart().into_dart(),
             self.0.day.into_into_dart().into_dart(),
             self.0.change.into_into_dart().into_dart(),
+            self.0.goal.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -18333,6 +18369,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::Profile
             self.0.sex.into_into_dart().into_dart(),
             self.0.height.into_into_dart().into_dart(),
             self.0.birth_date.into_into_dart().into_dart(),
+            self.0.age.into_into_dart().into_dart(),
             self.0.activity.into_into_dart().into_dart(),
             self.0.pace.into_into_dart().into_dart(),
             self.0.protein_per_kg.into_into_dart().into_dart(),
@@ -18346,6 +18383,8 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::Profile
             self.0.carbs.into_into_dart().into_dart(),
             self.0.fat.into_into_dart().into_dart(),
             self.0.goal_weight.into_into_dart().into_dart(),
+            self.0.goal_body_fat.into_into_dart().into_dart(),
+            self.0.goal_waist.into_into_dart().into_dart(),
             self.0.weight.into_into_dart().into_dart(),
             self.0.weight_change.into_into_dart().into_dart(),
             self.0.missing.into_into_dart().into_dart(),
@@ -19812,6 +19851,7 @@ impl flutter_rust_bridge::IntoDart for FrbWrapper<frisk_core::app::view::WorkedV
             self.0.value.into_into_dart().into_dart(),
             self.0.level.into_into_dart().into_dart(),
             self.0.change.into_into_dart().into_dart(),
+            self.0.goal.into_into_dart().into_dart(),
             self.0.needs.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -20154,6 +20194,7 @@ impl SseEncode for frisk_core::app::view::BodyView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<frisk_core::app::view::WeightTrend>>::sse_encode(self.weight, serializer);
+        <Option<frisk_core::app::view::WeightView>>::sse_encode(self.last_weight, serializer);
         <Vec<frisk_core::app::view::MeasureView>>::sse_encode(self.measures, serializer);
         <Vec<frisk_core::app::view::WorkedView>>::sse_encode(self.worked, serializer);
         <Option<String>>::sse_encode(self.since, serializer);
@@ -22259,6 +22300,7 @@ impl SseEncode for frisk_core::app::view::MeasureHistory {
         <Vec<frisk_core::app::view::TrendColumn>>::sse_encode(self.days, serializer);
         <bool>::sse_encode(self.weekly, serializer);
         <Vec<frisk_core::app::view::MeasureTime>>::sse_encode(self.times, serializer);
+        <Option<f64>>::sse_encode(self.goal, serializer);
         <Option<f64>>::sse_encode(self.average, serializer);
         <Option<f64>>::sse_encode(self.lowest, serializer);
         <Option<f64>>::sse_encode(self.highest, serializer);
@@ -22281,6 +22323,7 @@ impl SseEncode for frisk_core::app::view::MeasureView {
         <Option<f64>>::sse_encode(self.value, serializer);
         <Option<String>>::sse_encode(self.day, serializer);
         <Option<frisk_core::app::view::MeasureChange>>::sse_encode(self.change, serializer);
+        <Option<f64>>::sse_encode(self.goal, serializer);
     }
 }
 
@@ -22517,6 +22560,16 @@ impl SseEncode for Option<frisk_core::app::view::Home> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <frisk_core::app::view::Home>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<i32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <i32>::sse_encode(value, serializer);
         }
     }
 }
@@ -22835,6 +22888,7 @@ impl SseEncode for frisk_core::app::view::ProfileView {
         <Option<String>>::sse_encode(self.sex, serializer);
         <Option<f64>>::sse_encode(self.height, serializer);
         <Option<String>>::sse_encode(self.birth_date, serializer);
+        <Option<i32>>::sse_encode(self.age, serializer);
         <String>::sse_encode(self.activity, serializer);
         <f64>::sse_encode(self.pace, serializer);
         <f64>::sse_encode(self.protein_per_kg, serializer);
@@ -22848,6 +22902,8 @@ impl SseEncode for frisk_core::app::view::ProfileView {
         <Option<f64>>::sse_encode(self.carbs, serializer);
         <Option<f64>>::sse_encode(self.fat, serializer);
         <Option<f64>>::sse_encode(self.goal_weight, serializer);
+        <Option<f64>>::sse_encode(self.goal_body_fat, serializer);
+        <Option<f64>>::sse_encode(self.goal_waist, serializer);
         <Option<frisk_core::app::view::WeightView>>::sse_encode(self.weight, serializer);
         <Option<frisk_core::app::view::WeightChange>>::sse_encode(self.weight_change, serializer);
         <Vec<String>>::sse_encode(self.missing, serializer);
@@ -23600,6 +23656,7 @@ impl SseEncode for frisk_core::app::view::WorkedView {
         <Option<f64>>::sse_encode(self.value, serializer);
         <Option<String>>::sse_encode(self.level, serializer);
         <Option<frisk_core::app::view::MeasureChange>>::sse_encode(self.change, serializer);
+        <Option<f64>>::sse_encode(self.goal, serializer);
         <Vec<String>>::sse_encode(self.needs, serializer);
     }
 }

@@ -573,13 +573,16 @@ are kept:
 
 ## Kropp, and a goal that moves gently (2026-12-25)
 
-**Kropp** (`lib/src/log/body_page.dart`) is Logg's third tab: Dag is today, Trender how one eats, Kropp how the body
-changes. The weight with its curve and pace, the measurements one follows, and what they come to. "Logga" has Mat and
+**Kropp** (`BodyTrends` in `lib/src/log/body_page.dart`) is beside Mat and Träning in Trender, for the same days (it was a tab of
+its own, with other days to pick, until 2026-12-31). The weight with its curve and pace, or the latest there is from before those days, the measurements one follows, and what they come to. "Logga" has Mat and
 Kropp; the weight is first there, so weighing takes no more taps than before. Rules in `app/body.rs` and `food/body.rs`.
 
 - **A measurement** is a row in `measure`, id `<day>/<kind>`: one of each a day, a new kind needs no migration. The
   weight stays in `weight`. Kinds (`food::body::Measure`): waist, hips, neck, chest, upper arm, thigh, calf, in cm, and
   the fat percentage a scale says.
+- **Goals** (`goal`: weight, body_fat, waist) are typed on Profil's "Mål" and shown at what they are about, as a line in its curve
+  too; the one for body fat holds whether a scale says it or it is worked out. What one *is* (height, birth date, sex, how active)
+  has its own page, "Om dig"; "Mål" says what it counted on, or what is missing, with the way there.
 - **Which to follow** is one's own choice (`profile.measures`, the waist until then): only they are asked for and shown.
   What was measured before stays. The form for a day also has what that day already has.
 - **What it comes to** (`food::body::Worked`) is counted when shown, never stored, for each day one of its measurements
@@ -673,33 +676,37 @@ moment and up to 59 more that come by themselves, each with its words, its clock
 Only a clock can be stopped there, when it is held or its time is up: it is thrown away as in the app, and what shows closes, as
 does its page (`_stopped`). A workout can't, as one tap by mistake would end all of it.
 
-- **iPhone** (`ios/Runner/Signals.swift`; `ios/Widgets`, a widget extension, iOS 17): a Live Activity. While a clock runs the
-  app is kept going in the background and so gives the signals itself, over the music and on silent too, in one of two ways.
-  **iOS's workout mode** (`Workout.swift`, `HKWorkoutSession`, iOS 26; tried since 2026-12-31): one says yes to it once, nothing is
-  collected or written to Health, and the app plays only the signals, so it may tell the locked phone how it stands at any time. If the
-  app is put to sleep all the same it isn't used any more on that phone. **Else silence** (`UIBackgroundModes` audio): iOS lets no app change its Live Activity while it plays in the background, but for the first half minute (Apple's
-  forum, threads 716458, 724483 and 822999; on a real phone it stopped at 0:00 after the first step, in the simulator it doesn't),
-  and `staleDate` makes it draw it again only now and then. So it **goes on by itself** (`ByItself` in
-  `FriskWidgets.swift`): the moments lie on top of each other, the first uppermost, and each is masked by a clock that counts down
+- **iPhone** (`ios/Runner/Signals.swift`; `ios/Widgets`, a widget extension, iOS 17): a Live Activity.
+  **The signals** are the phone's own when the app isn't seen: notifications, planned 40 at a time, each to the second, with the three
+  seconds before it counted in the same sound (`Signals.hand` makes the sounds, `Library/Sounds` has them). They say nothing but the last,
+  when it is one's turn again, as what the locked phone shows says the rest. They are quiet when the phone is on silent or a focus
+  says so, and so is the app when it is seen (the user's choice, 2026-12-31). Until then the app played silence in the background to be able
+  to give them itself: a locked iPhone lets no app *begin* to sound (a real phone's log: every signal lost without the silence), and iOS
+  takes no notice of what such an app tells its Live Activity (Apple's forum, threads 716458, 724483 and 822999).
+- **iOS's workout mode** (`Workout.swift`, `HKWorkoutSession`, iOS 26) keeps the app going while the phone is locked, so that it can tell
+  the phone more: seen on a real phone, also when signed with a free Apple ID. One says yes to it once; nothing is collected or written to
+  Health. If the app is put to sleep all the same it isn't used any more on that phone. Without it the app sleeps, and what shows goes
+  on for as long as it knew of, as do the signals.
+- It **goes on by itself** all the same (`ByItself` in `FriskWidgets.swift`), as a new drawing takes a second or more and a step is to come to
+  the second: the moments lie on top of each other, the first uppermost, and each is masked by a clock that counts down
   to its end, in a font of our own where 0 is nothing and any other digit a block that covers all (`Until.ttf`, made and tested by
   `app/art/make-until.py`). Clocks are all that moves on a locked phone.
-- **10 moments** are drawn at once, and 6 on a phone with an island (`ContentState.most`): iOS keeps what is drawn in some twenty
+- **10 moments** are drawn at once, and 4 on a phone with an island (`ContentState.most`): iOS keeps what is drawn in some twenty
   versions, twice as many there. It shows nothing at all when that is more than about 2 MB or takes more than ten seconds. A moment
   weighs about 90 kB (nearly all of it clocks; one that can be read aloud weighs more, so only the first can) and takes 0.2 s in a
   simulator (one 0.6 s, sixteen 3.4–3.9 s; with an island one 1.1–2.0 s, seven 2.9–4.5 s); a locked phone may be some times slower.
-- The app tells it **only what it doesn't know** (`Shown.needs`): when something was changed, and when four of the ten (three of the
-  six) have been, so that there is time for once more if iOS didn't manage to draw it. While the app plays silence it is quiet for about a
-  second first, which lets it (`Signals.quietly`). If that doesn't help, what is under them all shows: "Öppna Frisk", how long
+- The app tells it **only what it doesn't know** (`Shown.needs`): when something was changed, and when four of the ten (two of the
+  four) have been, so that there is time for once more if iOS didn't manage to draw it. If that doesn't help, what is under them all shows: "Öppna Frisk", how long
   it has been, and the button "Uppdatera", never a clock that has stopped. What it is told may be 4 KB, so it is packed (`Packed`),
   and what doesn't fit is left out from the end.
 - What was there before is **the same when it is told more** (`Moment.key`, clocks that begin when the workout did, nothing that
   fades), so that it doesn't blink. A clock that stands still is written as words: on a real iPhone `pauseTime` didn't stop it.
-- `training-log.txt` (Files, On My iPhone, Frisk) says when the app was told, heard, tapped and put aside, with nothing of what was
+- `training-log.txt` (Files, On My iPhone, Frisk) says when the phone was told and tapped, what signals were planned, and when the app was put aside, with nothing of what was
   trained: a real phone can't be seen from here.
 - Its **button** lies over all of them, shows nothing itself (what a button shows doesn't change by itself once it can be tapped;
   each moment draws its own words beneath it) and does what shows then (`meant`); in the second after a change it does nothing, since one meant what was there before. It carries
   with it when it begins to say "Uppdatera" (`TrainingAct.until`), as the app can't tell what iOS took notice of. A tap
-  stops the silence first, does its thing and starts it again. If iOS has closed the app altogether a tap does nothing.
+  wakes the app when it sleeps. If iOS has closed it altogether a tap does nothing.
 - It has the app's own **colours**, light or dark as the app looks (`Trainer._looksDark`): on the locked screen iOS says it is dark
   whatever one has chosen. An always-on screen that is dimmed is dark.
 - A phone **without an island** shows nothing over other apps: there a silent notification says when it is one's turn again
@@ -707,12 +714,12 @@ does its page (`_stopped`). A workout can't, as one tap by mistake would end all
 - **Android** (`Going.kt`): a notification that stays, of a service of the type `health`, which keeps the app going, with a wake lock
   only while there is a signal to give. Its channel is of the usual importance without a sound, since silent ones aren't shown on
   a locked phone, and its view is our own (`res/layout/going.xml`) for a clock that can be read from the floor.
-- **If the app can't** the phone says it: every signal is also planned as a notification three seconds late, and taken back
-  when the app has given it. When it isn't kept going they are planned to the second.
+- **If the app can't on Android** the phone says it: every signal is also planned as a notification three seconds late, and taken back
+  when the app has given it.
 - Without a Mac or a phone here, `iphone.yml` and `android-phone.yml` start a workout and a clock (`crates/core/examples/going.rs`)
   in a simulator and an emulator, lock them, press the button and take photos. On the iPhone a test of Apple's kind does it
-  (`.github/iphone`), since no other tool can see into a Live Activity; it fails when nothing shows, and `-strict YES` makes the
-  simulator take no notice of an app that plays, as a real phone. A simulator that has just been made goes through all the widgets it
+  (`.github/iphone`), since no other tool can see into a Live Activity; it fails when nothing shows, and `-strict YES` keeps the
+  simulator from drawing anything anew by itself, as it does now and then. A simulator that has just been made goes through all the widgets it
   came with before it asks for ours, for minutes on a busy Mac, and shows nothing until then: the tests wait for it. `iphone-lab.yml` films only the widget with its app closed
   (`.github/iphone/lab`; "[lab]" in the message of a commit runs it alone, in minutes,
   and with "[phone]" too the locked phone's test) and weighs what iOS keeps of it. What they can't show: sound beside music, a phone on
@@ -729,13 +736,13 @@ and stretching 2.3, walking 3.5, running 8.4 (between jogging, 7.0, and 9.7 km/h
 as field hockey 7.8, football 7.0, tennis 6.8, hiking 5.3, cross-country skiing 9.0, climbing 5.8, dancing 7.3. How hard
 it was moves it by our own guess (0.8, 1, 1.3); in tens.
 
-**The week** (`app/training_trends.rs`, `WeekBars` under the day's training in Logg): against the public advice
+**The week** (`app/training_trends.rs`, `WeekBars` last in the day's card in Logg, under a line since it is a week and not the day): against the public advice
 (Folkhälsomyndigheten 2021, as WHO's), 150 minutes that raise the pulse and strength on two days. A minute counts from 3
 METs and twice from 6, with how hard it was in it, so an easy walk gives nothing. Lifting is counted in days, from three sets, and not
 in minutes; a workout that is mostly rounds is both, and of others only the exercises in Kondition give minutes. A day shows its
 own week as it was by then. After four weeks without training the log says nothing of it.
 
-**Trender** has Mat | Träning, for the same days. Minutes in columns; what each exercise was the first time and the last (the best
+**Trender** has Mat | Träning | Kropp, for the same days. Minutes in columns; what each exercise was the first time and the last (the best
 set of each); sets a week for each muscle, drawn on the figure and in bars, and for one's own groups. A set counts in full for the
 muscles an exercise trains most and by half for the others; warming up doesn't count. All green is ten sets a week (ACSM's
 advice for a muscle to grow). An exercise's page has a curve of the best of each time: of the weight when that is how it mostly is

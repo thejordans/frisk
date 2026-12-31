@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../profile/profile_page.dart' show openAboutMe;
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
 import '../ui/trend_chart.dart';
@@ -9,102 +10,69 @@ import 'body_form.dart';
 import 'log_page.dart';
 import 'log_sheet.dart' show Loggable;
 
-String _back(int days) =>
-    dayText(dayOf(today()).subtract(Duration(days: days - 1)));
-
-/// Kropp: the weight, the measurements one follows and what they come to, over months.
-class BodyPage extends StatefulWidget {
-  const BodyPage({super.key});
+/// Kropp in Trender: the weight, the measurements one follows and what they come to.
+class BodyTrends extends StatelessWidget {
+  const BodyTrends({super.key, required this.from, required this.to});
+  final String from, to;
 
   @override
-  State<BodyPage> createState() => _BodyPageState();
-}
-
-class _BodyPageState extends State<BodyPage> {
-  /// How many days; none: all there is.
-  int? _period = 90;
-
-  Future<(BodyView, String)> _load() async {
-    final to = today();
-    final from = _back(_period ?? 90);
-    final b = await core.body(from: from, to: to, today: to);
-    final since = b.since;
-    if (_period != null || since == null || since.compareTo(from) >= 0) {
-      return (b, from);
-    }
-    return (await core.body(from: since, to: to, today: to), since);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    return Loader<(BodyView, String)>(
-      watch: _period,
-      load: _load,
-      builder: (context, data) {
-        final (b, from) = data;
-        return AppPage(
-          part: Part.log,
-          maxWidth: 640,
-          title: l.navLog,
-          action: PageAction(
-            l.logIt,
-            () => logFood(context, first: Loggable.body),
+  Widget build(BuildContext context) => Loader<BodyView>(
+    watch: (from, to),
+    load: () => core.body(from: from, to: to, today: today()),
+    builder: (context, b) {
+      final l = context.l10n;
+      if (b.since == null) {
+        return Empty(icon: Ic.scale, title: l.bodyEmpty, help: l.bodyEmptyHelp);
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Weight(b.weight, b.lastWeight, from, to),
+          _Head(l.measuresTitle, info: const HowToMeasure()),
+          for (final m in b.measures) _measure(context, m),
+          Hit(
+            accent: true,
+            goes: true,
+            title: l.chooseMeasures,
+            onTap: () => chooseMeasures(context),
           ),
-          head: [
-            const LogHead(),
-            if (b.since != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Segmented<int?>(
-                  value: _period,
-                  options: [
-                    (90, l.period90),
-                    (365, l.periodYear),
-                    (null, l.periodAll),
-                  ],
-                  onChanged: (d) => setState(() => _period = d),
-                ),
-              ),
+          if (b.worked.isNotEmpty) ...[
+            _Head(l.workedTitle),
+            for (final w in b.worked) _worked(context, w),
           ],
-          children: [
-            if (b.since == null)
-              Empty(icon: Ic.scale, title: l.bodyEmpty, help: l.bodyEmptyHelp)
-            else ...[
-              _Weight(b.weight, from),
-              _Head(l.measuresTitle, info: const HowToMeasure()),
-              for (final m in b.measures) _measure(context, m, from),
-              Hit(
-                accent: true,
-                goes: true,
-                title: l.chooseMeasures,
-                onTap: () => chooseMeasures(context),
-              ),
-              if (b.worked.isNotEmpty) ...[
-                _Head(l.workedTitle),
-                for (final w in b.worked) _worked(context, w, from),
-              ],
-            ],
-          ],
-        );
-      },
-    );
-  }
+        ],
+      );
+    },
+  );
 
-  Widget _measure(BuildContext context, MeasureView m, String from) {
+  Widget _measure(BuildContext context, MeasureView m) {
     final l = context.l10n;
     final v = m.value;
     return _Row(
       measureName(l, m.key),
-      detail: v == null ? l.notMeasured : _since(l, m.key, m.change),
+      detail: v == null
+          ? l.notMeasured
+          : _how(l, m.key, m.change, m.goal, '${numText(m.goal)} ${m.unit}'),
       value: v == null ? '' : '${numText(v)} ${m.unit}',
       onTap: v == null
           ? () => logFood(context, first: Loggable.body)
-          : () => openMeasure(context, m.key, from),
+          : () => openMeasure(context, m.key, from, to),
     );
   }
 
-  Widget _worked(BuildContext context, WorkedView w, String from) {
+  /// How it has changed, and what one wants it to be.
+  static String _how(
+    L10n l,
+    String key,
+    MeasureChange? change,
+    double? goal,
+    String said,
+  ) => [
+    _since(l, key, change),
+    if (goal != null) l.goalIs(said),
+  ].where((s) => s.isNotEmpty).join(' · ');
+
+  Widget _worked(BuildContext context, WorkedView w) {
     final l = context.l10n;
     final v = w.value;
     final name = measureName(l, w.key);
@@ -115,7 +83,9 @@ class _BodyPageState extends State<BodyPage> {
         'body_fat' => l.wBodyFatInfo,
         _ => l.wVisceralInfo,
       }, low: true),
-      detail: v == null ? _needs(l, w.needs) : _since(l, w.key, w.change),
+      detail: v == null
+          ? _needs(l, w.needs)
+          : _how(l, w.key, w.change, w.goal, '${numText(w.goal)} %'),
       tag: switch (w.level) {
         'good' => (l.levelGood, false),
         'raised' => (l.levelRaised, true),
@@ -123,7 +93,12 @@ class _BodyPageState extends State<BodyPage> {
         _ => null,
       },
       value: v == null ? '' : _worth(l, w.key, v),
-      onTap: v == null ? null : () => openMeasure(context, w.key, from),
+      onTap: v != null
+          ? () => openMeasure(context, w.key, from, to)
+          // what is missing about oneself is filled in there
+          : w.needs.any(const ['sex', 'height', 'birth_date'].contains)
+          ? () => openAboutMe(context)
+          : () => logFood(context, first: Loggable.body),
     );
   }
 
@@ -270,26 +245,31 @@ class _Row extends StatelessWidget {
 }
 
 /// One of them over time, and each time it was measured, to be looked at or changed.
-Future<void> openMeasure(BuildContext context, String key, String from) {
+Future<void> openMeasure(
+  BuildContext context,
+  String key,
+  String from,
+  String to,
+) {
   final l = context.l10n;
   return showAppSheet<void>(
     context,
-    (_) => _History(key, from),
+    (_) => _History(key, from, to),
     title: key == 'weight' ? l.allWeighings : measureName(l, key),
     width: 600,
   );
 }
 
 class _History extends StatelessWidget {
-  const _History(this.of, this.from);
-  final String of, from;
+  const _History(this.of, this.from, this.to);
+  final String of, from, to;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final worked = const ['waist_height', 'body_fat', 'visceral'].contains(of);
     return Loader<MeasureHistory>(
-      load: () => core.measureHistory(key: of, from: from, to: today()),
+      load: () => core.measureHistory(key: of, from: from, to: to),
       builder: (context, h) {
         String say(double v) =>
             worked ? _worth(l, of, v) : '${numText(v)} ${h.unit}';
@@ -318,6 +298,10 @@ class _History extends StatelessWidget {
                 fitted: true,
                 format: short,
                 dayLabel: shortDay,
+                goal: h.goal,
+                goalLabel: h.goal == null
+                    ? null
+                    : l.trGoalAt('${numText(h.goal)} ${h.unit}'),
               ),
               if (h.weekly) Text(l.pointWeek, style: context.small),
               const SizedBox(height: 18),
@@ -338,15 +322,27 @@ class _History extends StatelessWidget {
 }
 
 class _Weight extends StatelessWidget {
-  const _Weight(this.w, this.from);
+  const _Weight(this.w, this.last, this.from, this.to);
   final WeightTrend? w;
-  final String from;
+
+  /// The latest there is, also from before the days shown.
+  final WeightView? last;
+  final String from, to;
 
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final w = this.w;
-    if (w == null) return TrendCard(title: l.trWeight, lines: [l.trNoWeight]);
+    if (w == null) {
+      final last = this.last;
+      return TrendCard(
+        title: l.trWeight,
+        figure: last == null ? null : '${n1(last.kg)} kg',
+        lines: [
+          last == null ? l.trNoWeight : l.lastWeighed(shortDay(last.day)),
+        ],
+      );
+    }
     final rate = w.rate, goal = w.goal, way = w.way, goalDay = w.goalDay;
     return TrendCard(
       title: l.trWeight,
@@ -402,7 +398,7 @@ class _Weight extends StatelessWidget {
           goes: true,
           last: true,
           title: l.allWeighings,
-          onTap: () => openMeasure(context, 'weight', from),
+          onTap: () => openMeasure(context, 'weight', from, to),
         ),
       ],
     );

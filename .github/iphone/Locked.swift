@@ -19,32 +19,31 @@ final class Locked: XCTestCase {
     }
     photo("locked")
     XCTAssertTrue(shows, "the locked phone shows nothing")
-    if told["KIND"] == "short" || told["KIND"] == "mode" {
+    if told["KIND"] == "mode" {
       // more than it is told of beforehand, without a touch
       for n in 1...4 {
         sleep(38)
         wake()
         photo("short\(n)")
       }
-      if told["KIND"] == "mode" {
-        // it stands still when it is paused
+      // it stands still when it is paused
+      for _ in 1...3 where button.label != "Go on" {
+        // it may be asked for more first
         press()
         sleep(6)
-        if button.label != "Go on" { press() }
-        sleep(4)
-        wake()
-        photo("paused1")
-        sleep(5)
-        photo("paused2")
-        // and is gone when it is stopped
-        let stop = screen.buttons["other"].firstMatch
-        XCTAssertTrue(stop.waitForExistence(timeout: 5), "nothing to stop it with")
-        if stop.exists { stop.tap() }
-        sleep(6)
-        wake()
-        photo("stopped")
-        XCTAssertFalse(button.exists, "it was stopped, and still shows")
       }
+      wake()
+      photo("paused1")
+      sleep(5)
+      photo("paused2")
+      // and is gone when it is stopped
+      let stop = screen.buttons["other"].firstMatch
+      XCTAssertTrue(stop.waitForExistence(timeout: 5), "nothing to stop it with")
+      if stop.exists { stop.tap() }
+      sleep(6)
+      wake()
+      photo("stopped")
+      XCTAssertFalse(button.exists, "it was stopped, and still shows")
       return XCUIDevice.shared.press(.home)
     }
     if told["KIND"] == "strict" {
@@ -84,6 +83,9 @@ final class Locked: XCTestCase {
   /// and belongs to another part of iOS.
   private func allowHealth() {
     XCUIApplication(bundleIdentifier: "com.brallex.frisk").activate()
+    // first the notifications, which are what sounds
+    let sounds = screen.alerts.buttons["Allow"].firstMatch
+    if sounds.waitForExistence(timeout: 15) { sounds.tap() }
     sleep(8)
     tapHealth("Turn On All", CGVector(dx: 0.2, dy: 0.517))
     sleep(2)

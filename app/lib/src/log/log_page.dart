@@ -10,7 +10,6 @@ import '../training/session_page.dart';
 import '../training/set_form.dart' show effortName;
 import '../training/training_trends.dart';
 import '../ui/widgets.dart';
-import 'body_page.dart';
 import 'calendar.dart';
 import 'day_sheet.dart';
 import 'log_sheet.dart';
@@ -78,7 +77,6 @@ class _LogPageState extends State<LogPage> with WidgetsBindingObserver {
     valueListenable: Frame.instance.tabs[Part.log]!,
     builder: (context, tab, _) {
       final l = context.l10n;
-      if (tab == 2) return const BodyPage();
       return tab == 1
           ? TrendsPage(
               onDay: (d) {
@@ -149,7 +147,7 @@ class LogHead extends StatelessWidget {
       child: Align(
         alignment: Alignment.centerLeft,
         child: PageTabs(
-          names: [l.viewDay, l.trends, l.bodyTab],
+          names: [l.viewDay, l.trends],
           at: tab.value,
           onTap: (t) => tab.value = t,
         ),
@@ -202,7 +200,6 @@ class _Training extends StatelessWidget {
               goes: true,
               onTap: () => openSession(context, s.id),
             ),
-          if (d.trainingWeek case final w?) WeekBars(w),
         ],
       ),
     );
@@ -362,6 +359,12 @@ class _Summary extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 10),
                   child: Text(l.partly, style: context.small),
                 ),
+              if (d.trainingWeek case final w?) ...[
+                const SizedBox(height: 14),
+                const Divider(height: 1),
+                const SizedBox(height: 10),
+                WeekBars(w),
+              ],
             ],
           ),
         ),

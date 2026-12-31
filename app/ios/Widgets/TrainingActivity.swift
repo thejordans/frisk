@@ -7,8 +7,8 @@ import Foundation
 /// A workout, or a clock, on the locked phone. What it says comes from the core
 /// (`GlanceView`).
 ///
-/// The app can't change it while it plays sounds in the background (iOS stops that), so it is
-/// told all that comes by itself, and goes from one moment to the next without the app.
+/// The app may be asleep, and a new drawing takes a second or so: it is told all that comes by
+/// itself, and goes from one moment to the next without the app.
 @available(iOS 17.0, *)
 struct TrainingAttributes: ActivityAttributes {
   struct Moment: Hashable {
@@ -52,9 +52,10 @@ struct TrainingAttributes: ActivityAttributes {
 
     /// iOS takes no more than about 2 MB, and gives it ten seconds to be drawn; else it shows
     /// nothing at all. A moment weighs 90 kB and takes 0.2 s in a simulator, since it is kept in
-    /// some twenty versions; with an island and a screen that is always on in twice as many. A
-    /// locked phone that saves its battery may be some times slower.
-    static func most(island: Bool) -> Int { island ? 6 : 10 }
+    /// some twenty versions; with an island and a screen that is always on in twice as many, and
+    /// there a slow simulator gave up every fourth of six. A locked phone that saves its battery may
+    /// be some times slower.
+    static func most(island: Bool) -> Int { island ? 4 : 10 }
 
     /// This moment and those that come after it.
     func coming(_ time: Date) -> ArraySlice<Moment> {
@@ -70,7 +71,7 @@ struct TrainingAttributes: ActivityAttributes {
     var until: Date? { coming(Date()).last?.ends }
 
     /// When iOS is asked to draw it anew: before what it drew last is over. It does so now and then,
-    /// so the app tells it more too (`Signals.quietly`).
+    /// so the app tells it more too (`Shown.needs`).
     var redraw: Date? {
       paused == nil && moments.count > drawn ? moments[max(0, drawn - 3)].ends : nil
     }
@@ -158,7 +159,7 @@ extension TrainingAttributes.ContentState: Codable {
 /// A tap on it. iOS runs it in the app, in the background, and waits for it. What it is about is
 /// what shows then, which may be another moment than when it was drawn.
 @available(iOS 17.0, *)
-struct TrainingAct: LiveActivityIntent, AudioPlaybackIntent {
+struct TrainingAct: LiveActivityIntent {
   static let title: LocalizedStringResource = "Frisk"
   static let isDiscoverable = false
 

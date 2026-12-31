@@ -18,13 +18,31 @@ class Signals {
   static final _plays = _phone || Platform.isMacOS;
 
   /// Tones as (Hz, seconds), one after another.
-  static final _tones = <String, Uint8List>{
-    'tick': _wav(const [(660, 0.09)]),
-    'go': _wav(const [(990, 0.34)]),
-    'mark': _wav(const [(880, 0.12), (0, 0.05), (880, 0.12)]),
-    'stop': _wav(const [(880, 0.14), (660, 0.3)]),
-    'end': _wav(const [(660, 0.13), (880, 0.13), (990, 0.42)]),
+  static const _notes = <String, List<(double, double)>>{
+    'tick': [(660, 0.09)],
+    'go': [(990, 0.34)],
+    'mark': [(880, 0.12), (0, 0.05), (880, 0.12)],
+    'stop': [(880, 0.14), (660, 0.3)],
+    'end': [(660, 0.13), (880, 0.13), (990, 0.42)],
   };
+  static final _tones = {
+    for (final MapEntry(key: kind, value: tone) in _notes.entries)
+      kind: _wav(tone),
+  };
+
+  /// Gives an iPhone the sounds, for when it is locked and gives the signals itself: each alone,
+  /// and with the last three seconds counted before it.
+  static Future<void> hand() async {
+    if (!Platform.isIOS) return;
+    const second = [(660.0, 0.09), (0.0, 0.91)];
+    await _ask('sounds', {
+      for (final MapEntry(key: kind, value: tone) in _notes.entries)
+        if (kind != 'tick') ...{
+          kind: _tones[kind],
+          'count-$kind': _wav([...second, ...second, ...second, ...tone]),
+        },
+    });
+  }
 
   /// go | mark | stop | end, and tick for the last seconds before.
   static Future<void> give(String kind, {required bool sound}) async {
@@ -69,7 +87,7 @@ class Signals {
           'sound': sound,
           'alarms': [
             for (final a in v?.alarms ?? const <AlarmView>[])
-              {'at': a.at, 'title': a.title, 'body': a.body},
+              {'at': a.at, 'kind': a.kind, 'title': a.title, 'body': a.body},
           ],
           if (v != null)
             'show': {

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../language.dart';
+import '../log/body_form.dart' show openBody;
 import '../rust/api/about.dart';
 import '../rust/api/app.dart' as core;
 import '../rust/third_party/frisk_core/app/view.dart';
@@ -15,19 +16,38 @@ import 'targets.dart';
 Future<void> _open(
   BuildContext context,
   String title,
-  List<Widget> Function(BuildContext context) children,
-) => pushPage(
+  List<Widget> Function(BuildContext context) children, {
+  String? back,
+}) => pushPage(
   context,
   (context) => AppPage(
     part: Part.profile,
     maxWidth: 640,
-    back: context.l10n.navProfile,
+    back: back ?? context.l10n.navProfile,
     title: title,
     // all of it at once: sections that load anew when scrolled back to would make the
     // page jump
     head: children(context),
   ),
 );
+
+/// "Om dig": what one is, that goals and measurements are worked out from.
+Future<void> openAboutMe(BuildContext context, {String? back}) => _open(
+  context,
+  context.l10n.aboutMe,
+  (_) => [const _Mine(about: true)],
+  back: back,
+);
+
+/// "180 cm · 33 år · man", or what is missing.
+String aboutLine(L10n l, ProfileView p) {
+  final said = [
+    if (p.height != null) '${numText(p.height)} cm',
+    if (p.age != null) l.yearsOld('${p.age}'),
+    if (p.sex != null) (p.sex == 'male' ? l.male : l.female).toLowerCase(),
+  ].join(' · ');
+  return said.isEmpty ? l.notSet : said;
+}
 
 /// Profil: a short list where each row says what is chosen, and opens its own page.
 class ProfilePage extends StatelessWidget {
@@ -48,10 +68,17 @@ class ProfilePage extends StatelessWidget {
           _Me(v.$2.name),
           _Label(l.sectionYou),
           LinkRow(
+            icon: Ic.user,
+            title: l.aboutMe,
+            detail: aboutLine(l, p),
+            onTap: () => openAboutMe(context),
+          ),
+          LinkRow(
             icon: Ic.yield,
             title: l.goalsRow,
             detail: goalsLine(l, p),
-            onTap: () => _open(context, l.goalsRow, (_) => [const _Goals()]),
+            onTap: () =>
+                _open(context, l.goalsRow, (_) => [const _Mine(about: false)]),
           ),
           LinkRow(
             icon: Ic.calculator,
@@ -313,6 +340,8 @@ Future<void> _save(
     carbs: p.carbs,
     fat: p.fat,
     goalWeight: p.goalWeight,
+    goalBodyFat: p.goalBodyFat,
+    goalWaist: p.goalWaist,
     missing: p.missing,
     floored: p.floored,
     measures: p.measures,
@@ -388,30 +417,34 @@ class _Counting extends StatelessWidget {
   );
 }
 
-/// "Mål": what to eat a day, worked out from the body or typed. Choices are saved as they
-/// are made.
-class _Goals extends StatelessWidget {
-  const _Goals();
+/// "Om dig": what one is. Or "Mål": what to eat a day, worked out from that or typed, and what
+/// one wants the body to be. Choices are saved as they are made.
+class _Mine extends StatelessWidget {
+  const _Mine({required this.about});
+  final bool about;
 
   @override
   Widget build(BuildContext context) => Loader<ProfileView>(
     load: () => core.profile(day: today()),
-    builder: (_, p) => _GoalFields(p),
+    builder: (_, p) => _MineFields(p, about),
   );
 }
 
-class _GoalFields extends StatefulWidget {
-  const _GoalFields(this.p);
+class _MineFields extends StatefulWidget {
+  const _MineFields(this.p, this.about);
   final ProfileView p;
+  final bool about;
 
   @override
-  State<_GoalFields> createState() => _GoalFieldsState();
+  State<_MineFields> createState() => _MineFieldsState();
 }
 
-class _GoalFieldsState extends State<_GoalFields> {
+class _MineFieldsState extends State<_MineFields> {
   late ProfileView _p = widget.p;
   final _height = TextEditingController();
   final _goalWeight = TextEditingController();
+  final _goalBodyFat = TextEditingController();
+  final _goalWaist = TextEditingController();
   final _kcal = TextEditingController();
   final _protein = TextEditingController();
   final _carbs = TextEditingController();
@@ -421,6 +454,8 @@ class _GoalFieldsState extends State<_GoalFields> {
   late final _all = [
     _height,
     _goalWeight,
+    _goalBodyFat,
+    _goalWaist,
     _kcal,
     _protein,
     _carbs,
@@ -436,7 +471,7 @@ class _GoalFieldsState extends State<_GoalFields> {
   }
 
   @override
-  void didUpdateWidget(_GoalFields old) {
+  void didUpdateWidget(_MineFields old) {
     super.didUpdateWidget(old);
     if (old.p == widget.p) return;
     _p = widget.p;
@@ -452,6 +487,8 @@ class _GoalFieldsState extends State<_GoalFields> {
     final p = widget.p;
     set(_height, p.height, was?.height);
     set(_goalWeight, p.goalWeight, was?.goalWeight);
+    set(_goalBodyFat, p.goalBodyFat, was?.goalBodyFat);
+    set(_goalWaist, p.goalWaist, was?.goalWaist);
     set(_kcal, p.kcal, was?.kcal);
     set(_protein, p.protein, was?.protein);
     set(_carbs, p.carbs, was?.carbs);
@@ -505,6 +542,8 @@ class _GoalFieldsState extends State<_GoalFields> {
         carbs: n(_carbs, _p.carbs),
         fat: n(_fat, _p.fat),
         goalWeight: n(_goalWeight, _p.goalWeight),
+        goalBodyFat: n(_goalBodyFat, _p.goalBodyFat),
+        goalWaist: n(_goalWaist, _p.goalWaist),
         missing: _p.missing,
         floored: _p.floored,
         measures: _p.measures,
@@ -533,10 +572,76 @@ class _GoalFieldsState extends State<_GoalFields> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      widget.about ? _about(context) : _goals(context);
+
+  Widget _about(BuildContext context) {
+    final l = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l.aboutMeHelp, style: context.muted),
+        const SizedBox(height: 16),
+        FieldGrid(
+          children: [
+            _number(_height, l.height),
+            Field(
+              l.birthDate,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  alignment: Alignment.centerLeft,
+                  minimumSize: const Size(0, 50),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  foregroundColor: context.colors.onSurface,
+                  textStyle: context.text.bodyLarge,
+                  shape: RoundedRectangleBorder(borderRadius: radius),
+                ),
+                onPressed: _birthDate,
+                icon: const Icon(Ic.calendar),
+                label: Text(_p.birthDate ?? l.notSet),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Field(
+          l.goalSex,
+          child: Chips(
+            children: [
+              for (final (key, name) in [
+                ('female', l.female),
+                ('male', l.male),
+              ])
+                Pick(
+                  name,
+                  on: _p.sex == key,
+                  onTap: () => _set(sex: key),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Field(
+          l.goalActivity,
+          child: Select<String>(
+            value: _p.activity,
+            options: [
+              ('sedentary', l.actSedentaryLong),
+              ('light', l.actLightLong),
+              ('moderate', l.actModerateLong),
+              ('active', l.actActiveLong),
+              ('very', l.actVeryLong),
+            ],
+            onChanged: (a) => _set(activity: a),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _goals(BuildContext context) {
     final l = context.l10n;
     const gap = SizedBox(height: 16);
-    final goalWeight = _number(_goalWeight, l.goalWeight);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -560,11 +665,17 @@ class _GoalFieldsState extends State<_GoalFields> {
               _number(_protein, '${l.protein} (g)', dot: context.frisk.protein),
               _number(_fat, '${l.fat} (g)', dot: context.frisk.fat),
               _number(_carbs, '${l.carbs} (g)', dot: context.frisk.carbs),
-              goalWeight,
             ],
           )
         else ...[
           _result(context),
+          if (_p.missing.isEmpty)
+            LinkRow(
+              icon: Ic.user,
+              title: l.countedOn,
+              detail: aboutLine(l, _p),
+              onTap: () => openAboutMe(context, back: l.goalsRow),
+            ),
           gap,
           Field(
             l.goalPace,
@@ -593,60 +704,6 @@ class _GoalFieldsState extends State<_GoalFields> {
             ],
           ),
           Text(l.goalAdaptiveShort, style: context.small),
-          Heading(l.yourBody),
-          FieldGrid(
-            children: [
-              _number(_height, l.height),
-              Field(
-                l.birthDate,
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    alignment: Alignment.centerLeft,
-                    minimumSize: const Size(0, 50),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    foregroundColor: context.colors.onSurface,
-                    textStyle: context.text.bodyLarge,
-                    shape: RoundedRectangleBorder(borderRadius: radius),
-                  ),
-                  onPressed: _birthDate,
-                  icon: const Icon(Ic.calendar),
-                  label: Text(_p.birthDate ?? l.notSet),
-                ),
-              ),
-              goalWeight,
-              Field(
-                l.goalSex,
-                child: Chips(
-                  children: [
-                    for (final (key, name) in [
-                      ('female', l.female),
-                      ('male', l.male),
-                    ])
-                      Pick(
-                        name,
-                        on: _p.sex == key,
-                        onTap: () => _set(sex: key),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          gap,
-          Field(
-            l.goalActivity,
-            child: Select<String>(
-              value: _p.activity,
-              options: [
-                ('sedentary', l.actSedentaryLong),
-                ('light', l.actLightLong),
-                ('moderate', l.actModerateLong),
-                ('active', l.actActiveLong),
-                ('very', l.actVeryLong),
-              ],
-              onChanged: (a) => _set(activity: a),
-            ),
-          ),
           const SizedBox(height: 18),
           Row(
             children: [
@@ -663,6 +720,16 @@ class _GoalFieldsState extends State<_GoalFields> {
             ],
           ),
         ],
+        Heading(l.bodyGoals),
+        FieldGrid(
+          children: [
+            _number(_goalWeight, l.goalWeight),
+            _number(_goalBodyFat, l.goalBodyFat),
+            _number(_goalWaist, l.goalWaist),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(l.bodyGoalsHelp, style: context.small),
       ],
     );
   }
@@ -683,12 +750,20 @@ class _GoalFieldsState extends State<_GoalFields> {
               },
           ].join(', '),
         ),
-        action: _p.missing.contains('weight')
-            ? TextButton(
-                onPressed: () => Frame.instance.go(Part.log, tab: 2),
-                child: Text('${l.bodyTab} →'),
-              )
-            : null,
+        action: Wrap(
+          children: [
+            if (_p.missing.any((m) => m != 'weight'))
+              TextButton(
+                onPressed: () => openAboutMe(context, back: l.goalsRow),
+                child: Text('${l.aboutMe} →'),
+              ),
+            if (_p.missing.contains('weight'))
+              TextButton(
+                onPressed: () => openBody(context, today()),
+                child: Text('${l.weight} →'),
+              ),
+          ],
+        ),
       );
     }
     final measured = _p.adaptive ? _p.measuredBurn : null;
