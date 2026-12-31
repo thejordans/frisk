@@ -67,23 +67,31 @@ final class Locked: XCTestCase {
     XCUIDevice.shared.press(.home)
   }
 
-  /// What iOS asks the first time iOS's workout mode is wanted (Workout.swift). It asks over the app.
+  /// What iOS asks the first time its workout mode is wanted (Workout.swift). It lies over the app,
+  /// and belongs to another part of iOS.
   private func allowHealth() {
-    let app = XCUIApplication(bundleIdentifier: "com.brallex.frisk")
-    app.activate()
-    let all = app.descendants(matching: .any)["UIA.Health.AllCategoryButton"].firstMatch
-    if all.waitForExistence(timeout: 40) {
-      all.tap()
-      sleep(1)
-      app.descendants(matching: .any)["UIA.Health.Allow.Button"].firstMatch.tap()
-    } else {
-      print("NO HEALTH SHEET")
-      print(app.debugDescription)
-    }
+    XCUIApplication(bundleIdentifier: "com.brallex.frisk").activate()
+    sleep(8)
+    tapHealth("Turn On All", CGVector(dx: 0.2, dy: 0.517))
+    sleep(2)
+    tapHealth("Allow", CGVector(dx: 0.5, dy: 0.854))
     sleep(4)
     photo("allowed")
     XCUIDevice.shared.press(.home)
     sleep(2)
+  }
+
+  private func tapHealth(_ label: String, _ place: CGVector) {
+    for id in ["com.brallex.frisk", "com.apple.HealthPrivacyService", "com.apple.springboard"] {
+      let it = XCUIApplication(bundleIdentifier: id).descendants(matching: .any)
+        .matching(NSPredicate(format: "label == %@", label)).firstMatch
+      if it.exists, it.isHittable {
+        print("PRESSED \(label) in \(id)")
+        return it.tap()
+      }
+    }
+    print("PRESSED \(label) where it is on an iPhone Pro")
+    screen.coordinate(withNormalizedOffset: place).tap()
   }
 
   /// One button for all the moments: what it does is what shows.

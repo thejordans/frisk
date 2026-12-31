@@ -114,6 +114,15 @@ jobs:
           grep 'TooLarge' ios-kept.log | cut -c1-500 | head -4
           find ~/Library/Developer/CoreSimulator/Devices/$SIM/data -name '*activity-archive' -exec stat -f '%z %N' {} + | sed 's#/Users.*/data/##' | cut -c1-300
           grep -i 'locked phone\|kept going\|seen to\|told more' ios-locked.log | cut -c1-200
+          # when it drew it, and what of it reached the screen
+          xcrun simctl spawn "$SIM" log show --last 38m --info --debug --style compact \
+            --predicate '(process == "chronod" AND category == "activity.store" AND (eventMessage CONTAINS "reload: " OR eventMessage CONTAINS "Reload failure" OR eventMessage CONTAINS "Consuming")) OR (process == "SpringBoard" AND subsystem == "com.apple.activityuiservices")' \
+            | grep -v "assertion\|Attributes type: TrainingAttributes:[0-9A-F-]*\]$" | sed -E 's/^.{11}(.{12}) .{3}([A-Za-z]*)\[[^]]*\] *(\[[^]]*\])? */DRAWN \1 \2 /; s/[0-9A-F]{8}-[0-9A-F-]{27}/ID/g; s/com\.brallex\.frisk/F/g; s/0x[0-9a-f]+/0x/g' \
+            | cut -c1-200 | tail -700
+          if ! grep -q 'workout mode: state 2' "$(xcrun simctl get_app_container "$SIM" com.brallex.frisk data)/Documents/training-log.txt"; then
+            echo "::error title=Locked phone, iOS::iOS's workout mode never went on"
+            failed=1
+          fi
           echo "LOG"; cat "$(xcrun simctl get_app_container "$SIM" com.brallex.frisk data)/Documents/training-log.txt" | tail -400
           if grep -q TooLarge ios-kept.log; then
             echo "::error title=Locked phone, iOS::more than iOS takes: it shows nothing (ContentState.most)"
