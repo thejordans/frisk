@@ -8,6 +8,11 @@
 	<string>För att synka direkt med dina andra enheter hemma. / To sync directly with your other devices at home.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>För att läsa streckkoder på matvaror och koder från andra enheter, och ta bilder till recept. / To read barcodes on food and codes from other devices, and take photos for recipes.</string>
+	<!-- iOS's workout mode (Workout) -->
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>För att ett pass ska fortsätta när telefonen är låst. Frisk sparar inget i Hälsa. / So that a workout goes on while the phone is locked. Frisk saves nothing in Health.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Frisk läser inget från Hälsa. / Frisk reads nothing from Health.</string>
 	<!-- a workout on the locked phone (Widgets), and its sounds there (Signals) -->
 	<key>NSSupportsLiveActivities</key>
 	<true/>

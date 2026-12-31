@@ -101,10 +101,19 @@ jobs:
             plutil -extract CFBundleShortVersionString raw "$p/Info.plist"
           done
           zip -qr ../Frisk-unsigned.ipa Payload
+          # the same with the right to Health (Runner.entitlements), for iOS's workout mode: what
+          # signs it on the way to a phone reads it here. In a file of its own, until it is known
+          # that a free Apple ID can install it.
+          find Payload/Runner.app/Frameworks -maxdepth 1 \( -name '*.framework' -o -name '*.dylib' \) \
+            -exec codesign --force --sign - {} \;
+          codesign --force --sign - Payload/Runner.app/PlugIns/FriskWidgets.appex
+          codesign --force --sign - --entitlements ios/Runner/Runner.entitlements Payload/Runner.app
+          codesign -d --entitlements - Payload/Runner.app
+          zip -qr ../Frisk-workout.ipa Payload
       - uses: actions/upload-artifact@v5
         with:
           name: ipa
-          path: Frisk-unsigned.ipa
+          path: Frisk-*.ipa
           retention-days: 14
 
   macos:
@@ -163,5 +172,5 @@ jobs:
       - run: |
           gh release view latest-build >/dev/null 2>&1 \
             || gh release create latest-build --prerelease --target "$GITHUB_SHA" --title "Latest build" --notes ""
-          gh release upload latest-build Frisk-unsigned.ipa --clobber
+          gh release upload latest-build Frisk-unsigned.ipa Frisk-workout.ipa --clobber
           gh release edit latest-build --prerelease --notes "Unsigned iOS app built from $GITHUB_SHA ($GITHUB_REF_NAME), $(date -u +'%Y-%m-%d %H:%M') UTC. Replaced by every build that passes. To install it, sign it with an Apple ID: see the README, \"Per platform\"."

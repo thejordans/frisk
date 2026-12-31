@@ -24,6 +24,9 @@ struct TrainingAttributes: ActivityAttributes {
     var act: String
     var index: Int
 
+    /// The same for the same moment, each time it is told: none ends when another does.
+    var key: Double { ends?.timeIntervalSince1970 ?? 0 }
+
     /// Nothing the phone knows of: it asks to be told more.
     static let again = Moment(title: "", detail: "", kind: "", act: "again", index: -1)
   }

@@ -9,18 +9,28 @@ final class Locked: XCTestCase {
   private var button: XCUIElement { screen.buttons["press"].firstMatch }
 
   func testLocked() throws {
+    if told["KIND"] == "mode" { allowHealth() }
     lock() // off
     lock() // and on again
     // the first thing ever shown can take minutes in a simulator
     let shows = button.waitForExistence(timeout: 420)
     photo("locked")
     XCTAssertTrue(shows, "the locked phone shows nothing")
-    if told["KIND"] == "short" {
+    if told["KIND"] == "short" || told["KIND"] == "mode" {
       // more than it is told of beforehand, without a touch
       for n in 1...4 {
         sleep(38)
         wake()
         photo("short\(n)")
+      }
+      if told["KIND"] == "mode" {
+        // it stands still when it is paused
+        press()
+        sleep(6)
+        wake()
+        photo("paused1")
+        sleep(5)
+        photo("paused2")
       }
       return XCUIDevice.shared.press(.home)
     }
@@ -55,6 +65,25 @@ final class Locked: XCTestCase {
     photo("after")
     print(screen.debugDescription)
     XCUIDevice.shared.press(.home)
+  }
+
+  /// What iOS asks the first time iOS's workout mode is wanted (Workout.swift). It asks over the app.
+  private func allowHealth() {
+    let app = XCUIApplication(bundleIdentifier: "com.brallex.frisk")
+    app.activate()
+    let all = app.descendants(matching: .any)["UIA.Health.AllCategoryButton"].firstMatch
+    if all.waitForExistence(timeout: 40) {
+      all.tap()
+      sleep(1)
+      app.descendants(matching: .any)["UIA.Health.Allow.Button"].firstMatch.tap()
+    } else {
+      print("NO HEALTH SHEET")
+      print(app.debugDescription)
+    }
+    sleep(4)
+    photo("allowed")
+    XCUIDevice.shared.press(.home)
+    sleep(2)
   }
 
   /// One button for all the moments: what it does is what shows.

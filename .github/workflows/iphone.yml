@@ -18,7 +18,7 @@ jobs:
   locked:
     if: ${{ !contains(github.event.head_commit.message, '[lab]') || contains(github.event.head_commit.message, '[phone]') }}
     runs-on: macos-latest
-    timeout-minutes: 80
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -46,6 +46,7 @@ jobs:
         working-directory: app
         run: |
           flutter build ios --simulator --debug
+          codesign -d --entitlements - build/ios/iphonesimulator/Runner.app 2>&1 | tail -12
           xcrun simctl install "$SIM" build/ios/iphonesimulator/Runner.app
           # so that it has a place for its data
           xcrun simctl launch "$SIM" com.brallex.frisk
@@ -75,16 +76,19 @@ jobs:
           echo "::notice title=Locked phone, iOS::the widget was drawn after $((SECONDS - begun)) s"
           xcrun simctl terminate "$SIM" com.brallex.frisk
       - name: Photograph a locked phone
-        timeout-minutes: 30
+        timeout-minutes: 40
         run: |
           set +e # one thing that doesn't work is no reason to see nothing of the rest
-          for kind in rest intervals short strict; do
+          for kind in rest intervals short strict mode; do
             # what goes on is put where the app keeps it: iOS gives an app no environment
             data="$(xcrun simctl get_app_container "$SIM" com.brallex.frisk data)/Library/Application Support"
             rm -f "$data"/frisk.db*
             # strict: the simulator lets the app tell it more while it plays, a real phone doesn't
-            target/debug/examples/going "$data" ${kind/strict/short}
-            xcrun simctl launch "$SIM" com.brallex.frisk $([ $kind = strict ] && echo "-strict YES")
+            # mode: iOS's workout mode keeps the app going, and not silence
+            case $kind in strict | mode) db=short ;; *) db=$kind ;; esac
+            case $kind in strict) say="-strict YES" ;; mode) say="-health YES" ;; *) say="" ;; esac
+            target/debug/examples/going "$data" $db
+            xcrun simctl launch "$SIM" com.brallex.frisk $say
             sleep 9
             xcrun simctl launch "$SIM" com.apple.Preferences
             sleep 4
@@ -100,16 +104,17 @@ jobs:
             xcrun simctl terminate "$SIM" com.brallex.frisk
             sleep 2
           done
-          xcrun simctl spawn "$SIM" log show --last 28m --style compact \
+          xcrun simctl spawn "$SIM" log show --last 38m --style compact \
             --predicate 'process == "Runner" OR process == "FriskWidgets"' > ios-locked.log
           # what iOS made of it: it takes no more than about 2 MB
-          xcrun simctl spawn "$SIM" log show --last 28m --style compact \
+          xcrun simctl spawn "$SIM" log show --last 38m --style compact \
             --predicate 'process == "chronod" AND eventMessage CONTAINS "frisk" AND (eventMessage CONTAINS "TooLarge" OR eventMessage CONTAINS "Reload failure" OR eventMessage CONTAINS "New state")' \
             > ios-kept.log
           grep -o 'New state: [a-z]*\|TooLarge(fileSize: [0-9]*' ios-kept.log | sort | uniq -c
           grep 'TooLarge' ios-kept.log | cut -c1-500 | head -4
           find ~/Library/Developer/CoreSimulator/Devices/$SIM/data -name '*activity-archive' -exec stat -f '%z %N' {} + | sed 's#/Users.*/data/##' | cut -c1-300
           grep -i 'locked phone\|kept going\|seen to\|told more' ios-locked.log | cut -c1-200
+          echo "LOG"; cat "$(xcrun simctl get_app_container "$SIM" com.brallex.frisk data)/Documents/training-log.txt" | tail -400
           if grep -q TooLarge ios-kept.log; then
             echo "::error title=Locked phone, iOS::more than iOS takes: it shows nothing (ContentState.most)"
             failed=1

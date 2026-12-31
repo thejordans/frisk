@@ -29,8 +29,8 @@ struct TrainingLive: Widget {
           .padding(.leading, 6)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          ByItself(state: state, look: look, to: .trailing) { now, first in
-            Ticking(state: state, now: now, ink: look.ink, aloud: first)
+          ByItself(state: state, look: look, to: .trailing) { now, aloud in
+            Ticking(state: state, now: now, ink: look.ink, aloud: aloud)
           }
           .font(.system(size: 32, weight: .bold, design: .rounded))
           .padding(.trailing, 6)
@@ -45,8 +45,8 @@ struct TrainingLive: Widget {
       } compactLeading: {
         Sign(state: state)
       } compactTrailing: {
-        ByItself(state: state, look: look, to: .trailing) { now, first in
-          Ticking(state: state, now: now, ink: look.ink, aloud: first)
+        ByItself(state: state, look: look, to: .trailing) { now, aloud in
+          Ticking(state: state, now: now, ink: look.ink, aloud: aloud)
         }
         .font(.system(.body, design: .rounded).weight(.semibold))
         .frame(maxWidth: 52)
@@ -85,12 +85,12 @@ private struct OnLocked: View {
   var body: some View {
     let dark = state.dark || dimmed
     let look = Look(dark: dark)
-    ByItself(state: state, look: look) { now, first in
+    ByItself(state: state, look: look) { now, aloud in
       VStack(alignment: .leading, spacing: 12) {
         HStack(alignment: .top, spacing: 12) {
           What(now: now, look: look).padding(.top, 18)
           Spacer(minLength: 0)
-          Ticking(state: state, now: now, ink: look.ink, aloud: first)
+          Ticking(state: state, now: now, ink: look.ink, aloud: aloud)
             .font(.system(size: 42, weight: .bold, design: .rounded))
             .frame(maxWidth: 140, alignment: .trailing)
         }
@@ -109,35 +109,39 @@ private struct OnLocked: View {
 }
 
 /// Goes from one moment to the next with nobody telling it: they lie on top of each other, the
-/// first one uppermost, and each is gone when its time is up.
+/// first one uppermost, and each is gone when its time is up. When it is told more, those that
+/// were there are the same as before, and nothing is to move or fade: only what is uppermost shows.
 private struct ByItself<Content: View>: View {
   let state: TrainingAttributes.ContentState
   let look: Look
   var to: Alignment = .topLeading
-  /// Each of them, and whether it is the first.
+  /// Each of them, and whether it is the one that is read aloud.
   @ViewBuilder let content: (TrainingAttributes.Moment, Bool) -> Content
 
   var body: some View {
     let all = layers
-    // the first gives the size of all
+    // the first gives the size of all, and is what is read aloud, beneath them
     content(all[0], true)
-      .hidden()
       .overlay {
         ZStack {
-          ForEach(Array(all.enumerated().reversed()), id: \.offset) { i, m in
-            let one = content(m, i == 0)
+          ForEach(all.reversed(), id: \.key) { m in
+            let one = content(m, false)
               .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: to)
               .background(look.ground)
-              // read aloud is only what is seen
-              .accessibilityHidden(i > 0)
-            if let ends = m.ends, all.count > 1 {
-              one.mask(alignment: .topLeading) { Until(ends) }
-            } else {
-              one
+            Group {
+              if let ends = m.ends, all.count > 1 {
+                one.mask(alignment: .topLeading) { Until(ends, since: state.started) }
+              } else {
+                one
+              }
             }
+            .transition(.identity)
           }
         }
+        .accessibilityHidden(true)
       }
+      .contentTransition(.identity)
+      .transaction { $0.animation = nil }
   }
 
   private var layers: [TrainingAttributes.Moment] {
@@ -157,13 +161,18 @@ private struct ByItself<Content: View>: View {
 private struct Until: View {
   static let works = UIFont(name: "FriskUntil", size: 8) != nil
   let time: Date
+  /// The same each time it is drawn, so that it is the same clock.
+  let since: Date
 
-  init(_ time: Date) { self.time = time }
+  init(_ time: Date, since: Date) {
+    self.time = time
+    self.since = min(since, time.addingTimeInterval(-1))
+  }
 
   var body: some View {
     // Small and made large: the place of the last digit covers everything, and whichever digit
     // isn't 0 reaches there. The rest of the line is outside, to the left.
-    Text(timerInterval: min(Date(), time.addingTimeInterval(-1))...time, countsDown: true)
+    Text(timerInterval: since...time, countsDown: true)
       .font(.custom("FriskUntil", fixedSize: Self.size))
       .multilineTextAlignment(.trailing)
       .lineLimit(1)
@@ -207,13 +216,14 @@ private struct What: View {
   }
 }
 
-/// The clock of the moment, which goes by itself; without one, how long the workout has been.
+/// The clock of the moment, which goes by itself; without one, how long the workout has been. One
+/// that stands still is only words: on a real phone `pauseTime` doesn't stop it.
 private struct Ticking: View {
   let state: TrainingAttributes.ContentState
   let now: TrainingAttributes.Moment
   let ink: Color
-  /// Only what is seen first can be read aloud. As a mask it can't be, and then iOS doesn't keep
-  /// the words for it: that is a fifth of all that a moment weighs (`ContentState.most`).
+  /// As a mask it can't be read aloud, and then iOS doesn't keep the words for it: that is a fifth
+  /// of all that a moment weighs (`ContentState.most`).
   let aloud: Bool
 
   var body: some View {
@@ -234,7 +244,8 @@ private struct Ticking: View {
   private var text: Text {
     if let from = now.from {
       if now.kind != "up", let until = now.until, until > from {
-        return Text(timerInterval: from...until, pauseTime: state.paused, countsDown: true)
+        if let paused = state.paused { return still(until.timeIntervalSince(paused).rounded(.up)) }
+        return Text(timerInterval: from...until, countsDown: true)
       }
       return up(from)
     }
@@ -244,9 +255,17 @@ private struct Ticking: View {
   }
 
   private func up(_ from: Date) -> Text {
-    Text(
-      timerInterval: from...from.addingTimeInterval(12 * 3600), pauseTime: state.paused,
-      countsDown: false)
+    if let paused = state.paused { return still(paused.timeIntervalSince(from).rounded(.down)) }
+    return Text(timerInterval: from...from.addingTimeInterval(12 * 3600), countsDown: false)
+  }
+
+  /// As the app writes it.
+  private func still(_ seconds: Double) -> Text {
+    let s = max(0, Int(seconds))
+    return Text(
+      verbatim: s < 3600
+        ? String(format: "%d:%02d", s / 60, s % 60)
+        : String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60))
   }
 }
 
@@ -339,7 +358,7 @@ private struct Press: View {
     let now = Pill(act: act, word: word, look: look)
     if let until = state.until, let again = state.words["again"] {
       Pill(act: "again", word: again, look: look)
-        .overlay { now.background(look.ground).mask(alignment: .topLeading) { Until(until) } }
+        .overlay { now.background(look.ground).mask(alignment: .topLeading) { Until(until, since: state.started) } }
     } else {
       now
     }

@@ -672,8 +672,10 @@ moment and up to 59 more that come by themselves, each with its words, its clock
 (done, start the clock, skip the rest, pause). A tap says which set it was about, and does nothing if that is over.
 
 - **iPhone** (`ios/Runner/Signals.swift`; `ios/Widgets`, a widget extension, iOS 17): a Live Activity. While a clock runs the
-  app plays silence in the background (`UIBackgroundModes` audio) and so gives the signals itself, over the music and on
-  silent too. iOS lets no app change its Live Activity while it plays in the background, but for the first half minute (Apple's
+  app is kept going in the background and so gives the signals itself, over the music and on silent too, in one of two ways.
+  **iOS's workout mode** (`Workout.swift`, `HKWorkoutSession`, iOS 26; tried since 2026-12-31): one says yes to it once, nothing is
+  collected or written to Health, and the app plays only the signals, so it may tell the locked phone how it stands at any time. If the
+  app is put to sleep all the same it isn't used any more on that phone. **Else silence** (`UIBackgroundModes` audio): iOS lets no app change its Live Activity while it plays in the background, but for the first half minute (Apple's
   forum, threads 716458, 724483 and 822999; on a real phone it stopped at 0:00 after the first step, in the simulator it doesn't),
   and `staleDate` makes it draw it again only now and then. So it **goes on by itself** (`ByItself` in
   `FriskWidgets.swift`): the moments lie on top of each other, the first uppermost, and each is masked by a clock that counts down
@@ -684,10 +686,14 @@ moment and up to 59 more that come by themselves, each with its words, its clock
   weighs about 90 kB (nearly all of it clocks; one that can be read aloud weighs more, so only the first can) and takes 0.2 s in a
   simulator (one 0.6 s, sixteen 3.4–3.9 s; with an island one 1.1–2.0 s, seven 2.9–4.5 s); a locked phone may be some times slower.
 - The app tells it **only what it doesn't know** (`Shown.needs`): when something was changed, and when four of the ten (three of the
-  six) have been, so that there is time for once more if iOS didn't manage to draw it. While the app plays it is silent for about a
+  six) have been, so that there is time for once more if iOS didn't manage to draw it. While the app plays silence it is quiet for about a
   second first, which lets it (`Signals.quietly`). If that doesn't help, what is under them all shows: "Öppna Frisk", how long
   it has been, and the button "Uppdatera", never a clock that has stopped. What it is told may be 4 KB, so it is packed (`Packed`),
   and what doesn't fit is left out from the end.
+- What was there before is **the same when it is told more** (`Moment.key`, clocks that begin when the workout did, nothing that
+  fades), so that it doesn't blink. A clock that stands still is written as words: on a real iPhone `pauseTime` didn't stop it.
+- `training-log.txt` (Files, On My iPhone, Frisk) says when the app was told, heard, tapped and put aside, with nothing of what was
+  trained: a real phone can't be seen from here.
 - Its **button** lies over all of them, shows nothing itself (what a button shows doesn't change by itself once it can be tapped)
   and does what shows then (`meant`); in the second after a change it does nothing, since one meant what was there before. It carries
   with it when it begins to say "Uppdatera" (`TrainingAct.until`), as the app can't tell what iOS took notice of. A tap
