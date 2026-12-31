@@ -35,7 +35,8 @@ final class Locked: XCTestCase {
       for _ in 1...8 where button.label != "Go on" {
         // it may be asked for more first, some times where a slow phone gave up drawing it
         press()
-        sleep(6)
+        // and a slow phone takes its time to draw it: another press would go on again
+        for _ in 1...15 where button.label != "Go on" { sleep(1) }
       }
       wake()
       photo("paused1")

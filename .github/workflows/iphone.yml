@@ -85,7 +85,7 @@ jobs:
         run: |
           set +e # one thing that doesn't work is no reason to see nothing of the rest
           # what it does with the signals is only kept for some minutes, so it is written down as it goes
-          xcrun simctl spawn "$SIM" log stream --level debug --style compact \
+          xcrun simctl spawn "$SIM" log stream --level default --style compact \
             --predicate '(subsystem == "com.apple.UserNotifications" AND eventMessage CONTAINS "frisk" AND eventMessage CONTAINS "uppressing sound") OR (subsystem == "com.apple.ToneLibrary" AND eventMessage CONTAINS "_playAlert:")' > ios-signals.log 2>&1 &
           listening=$!
           for kind in rest intervals strict mode; do
