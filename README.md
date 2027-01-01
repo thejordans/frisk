@@ -54,7 +54,7 @@ cargo run -p frisk_cli -- verify /tmp/frisk/frisk.db    # recount every recipe a
 **A device that is always on.** Phones sleep, so two of them seldom meet. On a computer at home:
 
 ```sh
-cargo install --git https://github.com/thejordans/frisk --branch claude/wonderful-brahmagupta-kie6g2 frisk_cli
+cargo install --git https://github.com/thejordans/frisk frisk_cli
 frisk serve --dir ~/frisk-data --name Hemservern --invite   # shows a code: Frisk > Profil > Läs in en kod
 frisk serve --dir ~/frisk-data --name Hemservern            # from then on, e.g. as a systemd user service
 ```
