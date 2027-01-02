@@ -11,5 +11,8 @@ Read `README.md` first, then `docs/PLAN.md` (goals, decisions, phases) and `docs
   screen. Build from `app/lib/src/ui/`, and change the document when a rule changes. For screens Food has, Food's
   design is the spec (ARCHITECTURE, "Food's design").
 - Before committing, run the checks listed in the README ("Developing").
+- Work on a branch, never straight on `main`. Every push to it builds the app, and the newest that passed is at the
+  `latest-build` release, so a change can be tried on a phone first. When the user is happy with it, open a pull request
+  into `main`; merge it when they say so and its checks pass.
 - Food (`thejordans/food`) is left alone while Frisk is built; port from it, don't change it.
 - Keep the README, PLAN, ARCHITECTURE and DESIGN current when you add, move or retire something.
