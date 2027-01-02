@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Frisk's version, which stands in three files that must agree.
+
+version.py            says it
+version.py 0.2.0      sets it: the app, the Rust crates and the lock file
+version.py --check    that the files agree and CHANGELOG.md describes it (CI)
+version.py --notes    its description, for the pull request, the tag and the release page
+
+How a version is made: .claude/skills/release/SKILL.md
+"""
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CARGO, LOCK = ROOT / "Cargo.toml", ROOT / "Cargo.lock"
+PUBSPEC, CHANGES = ROOT / "app/pubspec.yaml", ROOT / "CHANGELOG.md"
+
+NUMBER = r"(?:0|[1-9]\d?)\.(?:0|[1-9]\d?)\.(?:0|[1-9]\d?)"
+IN_CARGO = re.compile(r'(?m)^(version = ")([^"]*)(")$')
+IN_PUBSPEC = re.compile(r"(?m)^(version: )(\S+)()$")
+IN_LOCK = re.compile(r'(?m)^(name = "frisk_\w+"\nversion = ")([^"]*)(")$')
+
+
+def parts(version):
+    return tuple(int(n) for n in version.split("."))
+
+
+def with_build(version):
+    """The number phones compare: it must rise with every version (0.2.1 is 201, 1.0.0 is 10000)."""
+    major, minor, patch = parts(version)
+    return f"{version}+{major * 10000 + minor * 100 + patch}"
+
+
+def found(file, pattern):
+    return [m[1] for m in pattern.findall(file.read_text(encoding="utf-8"))]
+
+
+def current():
+    return found(CARGO, IN_CARGO)[0]
+
+
+def put(file, pattern, text):
+    old = file.read_text(encoding="utf-8")
+    file.write_text(pattern.sub(lambda m: m[1] + text + m[3], old), encoding="utf-8")
+
+
+def notes(version):
+    """What stands under "## 0.2.0", up to the next version, each paragraph on one line: GitHub shows
+    every new line in a release or a pull request as one."""
+    if not CHANGES.exists():
+        return ""
+    text = CHANGES.read_text(encoding="utf-8")
+    m = re.search(rf"(?ms)^## {re.escape(version)}$\n(.*?)(?=^## |\Z)", text)
+    return re.sub(r"(?m)(?<=\S)\n *(?=[^\s#-])", " ", m[1].strip()) if m else ""
+
+
+def wrong():
+    version = current()
+    places = [(CARGO, IN_CARGO, version), (LOCK, IN_LOCK, version), (PUBSPEC, IN_PUBSPEC, with_build(version))]
+    for file, pattern, want in places:
+        has = found(file, pattern)
+        if not has or set(has) != {want}:
+            yield f"{file.relative_to(ROOT)} says {', '.join(sorted(set(has))) or 'nothing'}, not {want}"
+    if not re.fullmatch(NUMBER, version):
+        yield f"{version} isn't a version like 0.2.0"
+    if not notes(version):
+        yield f'CHANGELOG.md has nothing under "## {version}"'
+
+
+def main(args):
+    if not args:
+        print(current())
+    elif args == ["--check"]:
+        problems = list(wrong())
+        if problems:
+            sys.exit("\n".join(problems))
+        print(f"{current()}: the files agree, and it is described")
+    elif args == ["--notes"]:
+        text = notes(current())
+        if not text:
+            sys.exit(f'CHANGELOG.md has nothing under "## {current()}"')
+        print(text)
+    elif len(args) == 1 and re.fullmatch(NUMBER, args[0]):
+        if parts(args[0]) < parts(current()):
+            sys.exit(f"{args[0]} is lower than {current()}")
+        put(CARGO, IN_CARGO, args[0])
+        put(LOCK, IN_LOCK, args[0])
+        put(PUBSPEC, IN_PUBSPEC, with_build(args[0]))
+        print(f"{with_build(args[0])}: now describe it in CHANGELOG.md")
+    else:
+        sys.exit(__doc__.strip())
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

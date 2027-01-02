@@ -33,6 +33,9 @@ app/art/              the icon and the icon font: what they are drawn from, and 
 app/rust_builder/     the Flutter plugin that builds crates/bridge for each platform (cargokit)
 app/lib/src/rust/     Dart bindings generated from crates/bridge/src/api (don't edit)
 docs/                 PLAN.md, ARCHITECTURE.md, DESIGN.md
+CHANGELOG.md          what is new in each version
+scripts/version.py    says, sets and checks the version, which stands in three files
+.claude/skills/       release: how a version is made and described
 .github/workflows/    ci.yml and apple.yml (on every push of more than words), android-phone.yml and iphone.yml
                       (a locked phone, when its own part changes; .github/iphone presses the iPhone's button),
                       iphone-lab.yml (only what the locked iPhone shows, on its own, and what it weighs)
@@ -106,8 +109,9 @@ Before committing (and with `cargo fmt` run last, since clippy's fixes can be re
   Signing & Capabilities → Team). Bundle id `com.brallex.frisk`. Without a Mac: the Apple workflow
   (every push) runs the integration test on an iOS Simulator and on macOS and keeps a screenshot
   of each plus an unsigned `Frisk-unsigned.ipa` for two weeks (Actions → the run → Artifacts), and
-  puts the newest .ipa that passed at a fixed address, no sign-in needed:
-  [latest-build](https://github.com/thejordans/frisk/releases/tag/latest-build). It is marked with the right to
+  puts the newest .ipa that passed at a fixed address, for trying out what is being worked on, no sign-in needed:
+  [latest-build](https://github.com/thejordans/frisk/releases/tag/latest-build). The newest version is at
+  [releases/latest](https://github.com/thejordans/frisk/releases/latest). The .ipa is marked with the right to
   Health, for iOS's workout mode (`Runner.entitlements`). The
   .ipa can be signed and installed on an iPhone with a free Apple ID by
   [iloader](https://github.com/nab138/iloader) ("Import any IPA"; Linux, Windows, macOS); such installs
@@ -115,6 +119,20 @@ Before committing (and with `cargo fmt` run last, since clippy's fixes can be re
   `usbmuxd`; plug the phone in before starting it. (Impactor was archived 2026-12-04; its sign-in
   answers HTTP 503.)
 - **Windows**: Visual Studio with "Desktop development with C++"; `flutter run -d windows`.
+
+### Versions
+
+[CHANGELOG.md](CHANGELOG.md) says what is new in each: v0.1.0, v0.1.1 (something mended), v0.2.0 (something new), and v1.0.0
+when Frisk has replaced Food. A pull request that changes the app carries the next number and its description:
+
+```sh
+python3 scripts/version.py 0.2.0             # the app, the Rust crates and the lock file
+python3 scripts/version.py --check           # they agree, and CHANGELOG.md describes it (CI checks it too)
+```
+
+When it has been merged and the Apple workflow has passed on `main`, that workflow makes the tag and the release with the
+.ipa (its job `version`). Nobody tags by hand. Profil shows which version one has. How to choose the number and write
+the description: [.claude/skills/release/SKILL.md](.claude/skills/release/SKILL.md).
 
 ## Where everything is
 

@@ -151,7 +151,8 @@ jobs:
             macos-opened.png
           retention-days: 14
 
-  # The newest .ipa at a fixed address, downloadable without signing in:
+  # The newest .ipa that passed, from any branch, at a fixed address: what one tries on a phone
+  # before it becomes a version. Downloadable without signing in:
   # https://github.com/thejordans/frisk/releases/tag/latest-build
   # Only when the simulator test has passed too.
   release:
@@ -169,7 +170,46 @@ jobs:
           name: ipa
       - run: |
           gh release view latest-build >/dev/null 2>&1 \
-            || gh release create latest-build --prerelease --target "$GITHUB_SHA" --title "Latest build" --notes ""
+            || gh release create latest-build --prerelease --target "$GITHUB_SHA" --title "Test build" --notes ""
           gh release upload latest-build Frisk-unsigned.ipa --clobber
-          gh release delete-asset latest-build Frisk-workout.ipa --yes || true # while it was tried
-          gh release edit latest-build --prerelease --notes "Unsigned iOS app built from $GITHUB_SHA ($GITHUB_REF_NAME), $(date -u +'%Y-%m-%d %H:%M') UTC. Replaced by every build that passes. To install it, sign it with an Apple ID: see the README, \"Per platform\"."
+          gh release edit latest-build --prerelease --title "Test build" --notes "For trying out what is being worked on: the newest build that passed, from $GITHUB_SHA ($GITHUB_REF_NAME), $(date -u +'%Y-%m-%d %H:%M') UTC. Replaced by the next one. The versions are at https://github.com/$GITHUB_REPOSITORY/releases/latest. Unsigned iOS app: to install it, sign it with an Apple ID, see the README, \"Per platform\"."
+
+  # A version: when main says one that isn't out yet and everything above passed, it gets its tag and its
+  # page, both with the description in CHANGELOG.md. So nobody tags by hand, and what is tagged works
+  # (.claude/skills/release/SKILL.md). Can be run again if it stops halfway.
+  version:
+    needs: [ios, ipa, macos]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: version
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: ipa
+      - run: |
+          python3 scripts/version.py --check
+          tag="v$(python3 scripts/version.py)"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag is out already"
+            exit 0
+          fi
+          python3 scripts/version.py --notes > notes.md
+          if ! git ls-remote --exit-code origin "refs/tags/$tag" > /dev/null; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            # verbatim: else git takes the headings for comments
+            { echo "Frisk $tag"; echo; cat notes.md; } | git tag --annotate --cleanup=verbatim --file=- "$tag"
+            git push origin "refs/tags/$tag"
+          fi
+          # only on the page: a tag has no file
+          printf '\n---\n`Frisk-unsigned.ipa` is for iPhone. It has to be signed with an Apple ID to be installed: [how](%s), under "Apple". For other devices Frisk is built from the source, for now.\n' \
+            "https://github.com/$GITHUB_REPOSITORY/blob/$tag/README.md#per-platform" >> notes.md
+          gh release create "$tag" Frisk-unsigned.ipa --verify-tag --latest --title "Frisk $tag" --notes-file notes.md
+          echo "::notice title=Version::$tag is out"
