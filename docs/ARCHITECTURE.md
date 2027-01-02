@@ -36,6 +36,11 @@ What has been built and how, a section per feature, dated. The plan and its deci
   (`apple.yml`, every push, free since the repo is public): the integration test on an iOS
   Simulator and on macOS, a screenshot of each, and an unsigned .ipa, kept as artifacts; the newest
   .ipa that passed is also at the `latest-build` release.
+- **Versions** (2027-01-02): the number stands in `Cargo.toml`, `Cargo.lock` and `app/pubspec.yaml`, and `scripts/version.py`
+  keeps them the same. The build number phones compare is worked out from it (0.2.1 is 201). When `main` has a number
+  without a tag and the Apple jobs have passed, the job `version` in `apple.yml` makes the tag and the release page, both with what
+  stands in `CHANGELOG.md`. So the description is read in the pull request, and nothing is tagged before it works. A push
+  without a new number makes none.
 
 Verified 2026-12-21: the integration test against the real Rust library passes on Linux, on
 macOS and on an iOS Simulator (CI); Android builds (CI). The app showed "Kärnan 0.1.0 · SQLite
