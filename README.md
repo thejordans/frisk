@@ -12,7 +12,8 @@ replaces it.
 **Status**: the daily food app (phase 2) does what Food does and looks as it does, in Swedish and English. Träning has
 exercises, workouts, doing them with timers, the log of them, trends and the week's goal. One's own
 devices sync directly or through a folder, and shopping lists, weekly menus and collections are shared
-with others. What is left is in the plan.
+with others. What is next is in [the issues](https://github.com/thejordans/frisk/issues?q=is%3Aissue%20label%3Aepic): an epic for each
+big thing, with its steps.
 
 ## Layout
 
@@ -35,7 +36,7 @@ app/lib/src/rust/     Dart bindings generated from crates/bridge/src/api (don't 
 docs/                 PLAN.md, ARCHITECTURE.md, DESIGN.md
 CHANGELOG.md          what is new in each version
 scripts/version.py    says, sets and checks the version, which stands in three files
-.claude/skills/       release: how a version is made and described
+.claude/skills/       release: how a version, or an alpha on the way to one, is made and described
 .github/workflows/    ci.yml and apple.yml (on every push of more than words), android-phone.yml and iphone.yml
                       (a locked phone, when its own part changes; .github/iphone presses the iPhone's button),
                       iphone-lab.yml (only what the locked iPhone shows, on its own, and what it weighs)
@@ -123,15 +124,19 @@ Before committing (and with `cargo fmt` run last, since clippy's fixes can be re
 ### Versions
 
 [CHANGELOG.md](CHANGELOG.md) says what is new in each: v0.1.0, v0.1.1 (something mended), v0.2.0 (something new), and v1.0.0
-when Frisk has replaced Food. A pull request that changes the app carries the next number and its description:
+when Frisk has replaced Food. Something big is built in steps (an epic and its sub-issues), and each step comes out on the way:
+v0.2.0-alpha.1, v0.2.0-alpha.2 …, v0.2.0-beta.1 when all of it is there, and then v0.2.0. Those are marked as prereleases, and
+[releases/latest](https://github.com/thejordans/frisk/releases/latest) is always the last finished one. A pull request that changes the app
+carries the next number and its description:
 
 ```sh
-python3 scripts/version.py 0.2.0             # the app, the Rust crates and the lock file
+python3 scripts/version.py 0.2.0-alpha.1     # the app, the Rust crates and the lock file
 python3 scripts/version.py --check           # they agree, and CHANGELOG.md describes it (CI checks it too)
 ```
 
 When it has been merged and the Apple workflow has passed on `main`, that workflow makes the tag and the release with the
-.ipa (its job `version`). Nobody tags by hand. Profil shows which version one has. How to choose the number and write
+.ipa (its job `version`). Nobody tags by hand. Profil shows which version one has; the phone's own settings say only 0.2.0, since Apple
+takes nothing but three numbers. How to choose the number and write
 the description: [.claude/skills/release/SKILL.md](.claude/skills/release/SKILL.md).
 
 ## Where everything is

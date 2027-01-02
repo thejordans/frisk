@@ -176,7 +176,8 @@ jobs:
 
   # A version: when main says one that isn't out yet and everything above passed, it gets its tag and its
   # page, both with the description in CHANGELOG.md. So nobody tags by hand, and what is tagged works
-  # (.claude/skills/release/SKILL.md). Can be run again if it stops halfway.
+  # (.claude/skills/release/SKILL.md). Can be run again if it stops halfway. One on the way to a version
+  # (v0.2.0-alpha.1) is marked as a prerelease, and releases/latest goes on being the last finished one.
   version:
     needs: [ios, ipa, macos]
     if: github.ref == 'refs/heads/main'
@@ -211,5 +212,11 @@ jobs:
           # only on the page: a tag has no file
           printf '\n---\n`Frisk-unsigned.ipa` is for iPhone. It has to be signed with an Apple ID to be installed: [how](%s), under "Apple". For other devices Frisk is built from the source, for now.\n' \
             "https://github.com/$GITHUB_REPOSITORY/blob/$tag/README.md#per-platform" >> notes.md
-          gh release create "$tag" Frisk-unsigned.ipa --verify-tag --latest --title "Frisk $tag" --notes-file notes.md
+          kind=(--latest)
+          if [[ $tag == *-* ]]; then
+            kind=(--prerelease --latest=false)
+            printf '\nThis is on the way to %s, for trying what is new as it is built. The newest finished version is [here](%s).\n' \
+              "${tag%%-*}" "https://github.com/$GITHUB_REPOSITORY/releases/latest" >> notes.md
+          fi
+          gh release create "$tag" Frisk-unsigned.ipa --verify-tag "${kind[@]}" --title "Frisk $tag" --notes-file notes.md
           echo "::notice title=Version::$tag is out"

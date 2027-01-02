@@ -209,6 +209,17 @@ Backups
 
 Each phase ends with something the family can use or that I can test on real devices.
 
+**What is left is in the issues** (2027-01-02), an epic for each big thing with its steps, and is planned there from now on. The
+phases below say what was planned and built. In this order, which can change:
+
+| Epic | Was phase | Comes out as |
+|---|---|---|
+| [Runs](https://github.com/thejordans/frisk/issues/2) | 6 | v0.2.0, each step an alpha on the way |
+| [Installing Frisk like any other app](https://github.com/thejordans/frisk/issues/3) | 2 (TestFlight, files for Linux, Android and Windows) | |
+| [Health: Apple Health and Health Connect](https://github.com/thejordans/frisk/issues/4) | 5 | |
+| [Packs, and a public catalog of recipes](https://github.com/thejordans/frisk/issues/5) | 3 | |
+| [Frisk takes over from Food](https://github.com/thejordans/frisk/issues/6) | 8, and a relay of our own from 7 | v1.0.0 |
+
 **0. Groundwork** — *built 2026-12-21 except running on Apple, Android and Windows devices
 (docs/ARCHITECTURE.md, "Groundwork")*
 - New repo, Cargo workspace, Flutter app skeleton, flutter_rust_bridge wired up, CI building the
